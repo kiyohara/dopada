@@ -1,15 +1,19 @@
 """Local checks for the coordinator dashboard and one-shot review briefs."""
+from contextlib import redirect_stdout
+import io
 import json
 from pathlib import Path
 import shlex
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts import preview, review, status
+from scripts.coordination import dashboard, issues, store
 
 
 class Dashboard(unittest.TestCase):
@@ -23,7 +27,7 @@ class Dashboard(unittest.TestCase):
             self.assertTrue(label and 1024 <= port <= 65535)
 
     def test_default_stays_local(self):
-        with patch.object(status, "pull_requests") as github, \
+        with patch.object(dashboard, "fetch") as github, \
              patch.object(status, "preview_status", return_value=("配信中", {"url": "SECRET"})):
             output = status.summary("main", ROOT)
             github.assert_not_called()
@@ -35,13 +39,6 @@ class Dashboard(unittest.TestCase):
             self.assertEqual(status.distance(ROOT, "main"), "+2/-3")
             self.assertEqual(status.distance(ROOT, "main"), "比較不可")
 
-    def test_other_head(self):
-        pr = dict(number=7, headRefOid="remote", statusCheckRollup=[{"conclusion": "SUCCESS"}])
-        with patch.object(subprocess, "run", return_value=Mock(stdout=json.dumps([pr]))):
-            result = status.pull_requests("feature/example", "local")
-            self.assertIn("別のHEAD", result)
-            self.assertIn("SUCCESS", result)
-
     def test_preview_liveness(self):
         marker = Mock()
         marker.read_text.return_value = json.dumps(dict(pid=123, url="game", menu="menu"))
@@ -50,6 +47,143 @@ class Dashboard(unittest.TestCase):
             self.assertEqual(preview.preview_status(ROOT)[0], "配信中")
             self.assertEqual(preview.preview_status(ROOT)[0], "稼働未確認")
             self.assertEqual(preview.preview_status(ROOT), ("停止中", None))
+
+
+class GitHubDashboard(unittest.TestCase):
+    head = "a" * 40
+    other = "b" * 40
+
+    @staticmethod
+    def repo(**fields):
+        return {"data": {"repository": dict(nameWithOwner=issues.REPOSITORY, **fields)}}
+
+    def page(self, collection, rows, more=False):
+        return self.repo(**{collection: dict(nodes=rows, pageInfo=dict(hasNextPage=more))})
+
+    def commit(self, state="SUCCESS"):
+        return dict(oid=self.head, statusCheckRollup=dict(state=state) if state else None)
+
+    @staticmethod
+    def issue(number, state="OPEN"):
+        return dict(number=number, state=state, labels=dict(nodes=[
+            dict(name="area:game"), dict(name="area:graphics"), dict(name="other-text")]))
+
+    def pr(self, number, state="OPEN", body="Refs #1", **extra):
+        row = dict(number=number, state=state, body=body, headRefOid=self.head,
+                   headRefName="feature/1-work", isCrossRepository=False,
+                   commits=dict(nodes=[dict(commit=self.commit())]))
+        return dict(row, **extra)
+
+    def responses(self, issues_list, prs):
+        return [Mock(stdout=json.dumps(value)) for value in (
+            self.repo(ref=dict(target=self.commit())),
+            [self.page("issues", issues_list)],
+            [self.page("pullRequests", prs)])]
+
+    def test_area_registry_and_empty_snapshot(self):
+        labels = json.loads((ROOT / ".github/labels.json").read_text())
+        self.assertCountEqual(dashboard.AREAS, [label["name"] for label in labels])
+        with patch.object(subprocess, "run", side_effect=self.responses([], [])):
+            lines = list(dashboard.report({}, {}))
+        self.assertEqual(lines, ["GitHub  main@aaaaaaaa  CI SUCCESS",
+                                 "Issue OPEN 0件  /  PR OPEN 0件  /  DB連携 0件"])
+
+    def test_command_offline_and_read_only_join(self):
+        with tempfile.TemporaryDirectory() as directory, \
+             patch.object(status, "DEFAULT_HOME", Path(directory)), \
+             patch.object(status, "worktrees", return_value={}):
+            path = Path(directory) / status.DB
+            with store.database(path, "rwc") as db:
+                store.initialize(db)
+                store.task(db, "main", "LOCAL", "open", "PRIVATE", owner="game-design")
+                store.task(db, "main", "LOCAL", None, issue=issues.PREFIX + "1")
+            before = path.read_bytes()
+            with patch.object(sys, "argv", ["status.py"]) as argv, \
+                 patch.object(subprocess, "run") as call, redirect_stdout(io.StringIO()) as out:
+                status.main()
+                call.assert_not_called()
+                argv.append("--github")
+                call.side_effect = self.responses([self.issue(1)], [self.pr(2, body="Refs #1\nREMOTE")])
+                status.main()
+                text = out.getvalue()
+                self.assertIn("LOCAL  担当 game-design", text)
+                self.assertIn("PR #2 OPEN", text)
+                for hidden in ("REMOTE", "PRIVATE", "other-text"):
+                    self.assertNotIn(hidden, text)
+                self.assertEqual(call.call_count, 3)
+                for args, _ in call.call_args_list:
+                    self.assertEqual(args[0][:5], ["gh", "api", "--hostname", "github.com", "graphql"])
+                    self.assertIn("query=query", args[0][6])
+                    for hidden in ("mutation", "LOCAL", "game-design", "PRIVATE"):
+                        self.assertNotIn(hidden, str(args))
+            self.assertEqual(before, path.read_bytes())
+
+    def test_multiple_prs_changed_branch_and_head(self):
+        prs = [self.pr(5, "MERGED"), self.pr(6, headRefName="design/1-art",
+               reviewDecision="CHANGES_REQUESTED", mergeable="CONFLICTING",
+               commits=dict(nodes=[dict(commit=self.commit("FAILURE"))]))]
+        data = self.responses([self.issue(1)], prs)
+        with patch.object(subprocess, "run", side_effect=data) as call:
+            lines = list(dashboard.report({}, {"design/1-art": ("graphic-design", self.other),
+                                               "main": ("main", self.other), "local-only": ("main", self.head)}))
+        self.assertIn("main@aaaaaaaa  CI SUCCESS  手元と別のHEAD", lines[0])
+        self.assertEqual(lines.pop(1), "Issue OPEN 1件  /  PR OPEN 1件  /  DB連携 0件")
+        self.assertIn("area:game area:graphics", lines[1])
+        self.assertNotIn("完了条件", lines[1])
+        self.assertIn("PR #5 MERGED", lines[2])
+        for part in ("PR #6 OPEN", "CI FAILURE", "graphic-design 手元と別のHEAD", "競合", "CHANGES_REQUESTED"):
+            self.assertIn(part, lines[3])
+        self.assertNotIn("local-only", str(call.call_args_list))
+
+    def test_only_explicit_references_and_no_fork_match(self):
+        body = "Refs #2\nRefs #2\nrefs #3\n<!--\nRefs #4\n-->\n~~~\nRefs #5\n~~~\n> Refs #6\n#7"
+        self.assertEqual(dashboard.references(body), {2, 3})
+        prs = [self.pr(8, body=body), self.pr(9, body="", isDraft=True),
+               self.pr(10, body="", isCrossRepository=True)]
+        data = self.responses([self.issue(1)], prs)
+        with patch.object(subprocess, "run", side_effect=data):
+            lines = list(dashboard.report({}, {"feature/1-work": ("game-design", self.head)}))
+        self.assertIn("PR OPEN 3件", lines.pop(1))
+        self.assertIn("関連PRなし", lines[1])
+        self.assertIn("参照先を確認", lines[2])
+        self.assertIn("ブランチ番号 #1 と不一致", lines[3])
+        self.assertEqual("\n".join(lines).count("PR #8 "), 2)
+        self.assertIn("ブランチ候補 #1", lines[-2])
+        self.assertIn("下書き", lines[-2])
+        self.assertIn("HEAD一致", lines[-2])
+        self.assertNotIn("HEAD一致", lines[-1])
+        self.assertNotIn("候補", lines[-1])
+
+    def test_pages_and_closure(self):
+        prs = [self.pr(5, "MERGED"), self.pr(6, "CLOSED", body="Refs #2"),
+               self.pr(7, body="Refs #3", headRefOid=self.other),
+               self.pr(8, body="Refs #3", commits=dict(nodes=[dict(commit=self.commit(None))]))]
+        data = self.responses([], prs)
+        data[1].stdout = json.dumps([self.page("issues", [self.issue(1)], True),
+                                     self.page("issues", [self.issue(2), self.issue(3, "CLOSED")])])
+        with patch.object(subprocess, "run", side_effect=data):
+            text = "\n".join(dashboard.report({}, {}))
+        for part in ("統合後の完了条件", "未統合のままPR終了", "終了済み・未統合PRあり",
+                     "PR #7 OPEN @bbbbbbbb  CI 未確認", "PR #8 OPEN @aaaaaaaa  CI 未報告"):
+            self.assertIn(part, text)
+
+    def test_incomplete_or_failed_lookup_never_means_empty(self):
+        for bad in (OSError("secret"), subprocess.TimeoutExpired("gh", 20), Mock(stdout="bad"),
+                    Mock(stdout=json.dumps([self.page("pullRequests", [], True)])),
+                    Mock(stdout=json.dumps([dict(self.page("pullRequests", []), errors=["secret"])])),
+                    Mock(stdout=json.dumps([self.page("pullRequests", [self.pr(2, state="secret")])]))):
+            data = self.responses([self.issue(1)], [])
+            data[2] = bad
+            with self.subTest(bad=bad), patch.object(subprocess, "run", side_effect=data):
+                text = "\n".join(dashboard.report(None, {}))
+                self.assertIn("PR 一覧未確認", text)
+                self.assertIn("Issue #1  OPEN", text)
+                for part in ("secret", "関連PRなし", "DB未連携"):
+                    self.assertNotIn(part, text)
+        with patch.object(subprocess, "run", side_effect=OSError):
+            text = "\n".join(dashboard.report({1: dict(code="A", owner=None)}, {}))
+            self.assertIn("Issue #1  未確認  A", text)
+            self.assertNotIn("OPEN 0件", text)
 
 
 class Brief(unittest.TestCase):

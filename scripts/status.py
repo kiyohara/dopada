@@ -1,6 +1,5 @@
 """DOPADA の作業状況を集約する。既定ではローカルの読み取りだけを行う。"""
 import argparse
-import json
 import sqlite3
 from pathlib import Path
 import subprocess
@@ -9,7 +8,7 @@ import sys
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.preview import ROOT, ROLES, git, preview_status, worktrees
-from scripts.coordination import store
+from scripts.coordination import dashboard, issues, store
 from scripts.coord import DEFAULT_HOME
 from scripts.coordination.backup import DB
 
@@ -22,28 +21,7 @@ def distance(root, ref):
     return f"+{ahead}/-{behind}"
 
 
-def pull_requests(branch, head):
-    if not branch or branch == "main":
-        return "—"
-    try:
-        result = subprocess.run(
-            ["gh", "pr", "list", "--base", "main", "--head", branch,
-             "--state", "open", "--json", "number,headRefOid,statusCheckRollup"],
-            cwd=ROOT, capture_output=True, text=True, timeout=15, check=True)
-        rows = json.loads(result.stdout)
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return "取得不可"
-    reports = []
-    for row in rows:
-        checks = row.get("statusCheckRollup") or []
-        states = sorted({c.get("conclusion") or c.get("state") or c.get("status") or "?"
-                         for c in checks})
-        match = "" if row["headRefOid"] == head else " (手元と別のHEAD)"
-        reports.append(f'#{row["number"]}{match} CI {",".join(states) or "未報告"}')
-    return " / ".join(reports) or "PRなし"
-
-
-def summary(role, root, github=False):
+def summary(role, root, branches=None):
     branch = git(root, "branch", "--show-current")
     head = git(root, "rev-parse", "--verify", "HEAD")
     if not head:
@@ -56,26 +34,34 @@ def summary(role, root, github=False):
     preview, _ = preview_status(root)
     line = (f"{role}  {branch or 'detached'}@{head[:8]}  対{ref} {distance(root, ref)}"
             f"  未コミット {dirty}  {ROLES[role][1]} {preview}")
-    if github:
-        line += "  " + pull_requests(branch, head)
+    if branches is not None and branch:
+        branches[branch] = (role, head)
     return line
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sessions", action="store_true", help="端末内でのみ使うセッションIDと作業場所も表示")
-    parser.add_argument("--github", action="store_true", help="gh で main 宛ての未マージ PR と CI を照会")
+    parser.add_argument("--github", action="store_true", help="gh で Issue、main 宛ての PR と CI を読み取り、共有DBと照合")
     args = parser.parse_args()
     roots = worktrees()
+    branches = {}
+    links = None
     if (DEFAULT_HOME / DB).is_file():
         try:
             with store.database(DEFAULT_HOME / DB) as db:
                 counts = [f"{r} {len(list(store.inbox(db, r)))}" for r in store.ROLES]
                 print("未処理  " + " / ".join(counts))
+                if args.github:
+                    links = {int(issues.number(row["issue_url"])): row
+                             for row in store.tasks(db, state="linked")}
         except (sqlite3.Error, ValueError, OSError):
             print("共有DB未確認。python3 scripts/coord.py doctor で確認してください")
     for role in ROLES:
-        print(summary(role, roots[role], args.github) if role in roots else f"{role}  worktree未登録")
+        print(summary(role, roots[role], branches) if role in roots else f"{role}  worktree未登録")
+    if args.github:
+        for line in dashboard.report(links, branches):
+            print(line)
     if args.sessions:
         for role in ("orchestrator", *ROLES):
             thread = git(ROOT, "config", "--local", "--get", f"dopada.thread-{role}")
