@@ -6,11 +6,13 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from scripts import coord
 from scripts.coordination import backup, issues, reviews, store
 
 
@@ -37,6 +39,38 @@ class Coordination(unittest.TestCase):
     def summary(self, title):
         self.cli("record", "--role", "orchestrator", "--type", "summary", "--title", title)
 
+    def test_briefing_allows_commit_during_output(self):
+        self.record("表示前の決定")
+        expected = self.cli("briefing")
+        path = self.home / backup.DB
+        render = store.briefing
+
+        def read_snapshot(db):
+            self.assertTrue(db.in_transaction)
+            return render(db)
+
+        def paused_output(text, end):
+            # Hold the output call open until a separate CLI process has committed.
+            self.record("表示中の決定")
+            self.assertEqual(text + end, expected + "\n")
+
+        with store.database(path) as reader, patch.object(store, "briefing", read_snapshot), \
+             patch.object(coord, "print", paused_output, create=True):
+            coord.report(reader, SimpleNamespace(command="briefing"))
+        self.assertIn("表示中の決定", self.cli("briefing"))
+
+    def test_briefing_single_withdrawal(self):
+        self.record("初期方針")
+        self.summary("初回")
+        self.cli("record", "--role", "main", "--type", "superseded",
+                 "--title", "終了", "--replaces", "1")
+        notice, summary = self.cli("briefing").split("## 全体の要約")
+        self.assertIn("要約後の決定", notice)
+        self.assertIn("撤回 #1 初期方針 → #3 終了", notice)
+        current = summary.split("## 有効な決定")[1].split("## 未完了")[0]
+        self.assertNotIn("初期方針", current)
+        self.assertEqual(self.cli("decisions"), "")
+
     def test_briefing_marks_decisions_since_latest_summary(self):
         self.record("3担当")
         self.assertNotIn("要約後の決定", self.cli("briefing"))
@@ -44,6 +78,9 @@ class Coordination(unittest.TestCase):
         self.cli("record", "--role", "main", "--type", "completed", "--title", "検証終了")
         self.assertNotIn("要約後の決定", self.cli("briefing"))
         self.record("4担当", "--replaces", "1")
+        notice = self.cli("briefing").split("## 全体の要約")[0]
+        self.assertIn("要約後の決定", notice)
+        self.assertIn("変更 #1 3担当 → #4 4担当", notice)
         self.record("新しい分担")
         report = self.cli("briefing")
         notice, summary = report.split("## 全体の要約")
@@ -56,6 +93,11 @@ class Coordination(unittest.TestCase):
         self.assertNotIn("3担当", current)
         self.summary("4担当と新しい分担を反映")
         self.assertNotIn("要約後の決定", self.cli("briefing"))
+        self.record("5担当", "--replaces", "4")
+        notice = self.cli("briefing").split("## 全体の要約")[0]
+        self.assertIn("要約後の決定", notice)
+        self.assertEqual([line for line in notice.splitlines() if line.startswith("- ")],
+                         ["- 変更 #4 4担当 → #7 5担当"])
 
     def test_briefing_keeps_withdrawal_beyond_recent_history(self):
         self.record("当初の方針")

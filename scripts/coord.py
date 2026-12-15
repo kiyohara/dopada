@@ -82,9 +82,11 @@ def report(db, args):
         print(f"{len(rows)} 件")
         return
     if args.command == "briefing":
-        # Read the summary, its changes and active decisions from one snapshot.
+        # Keep one snapshot, but release the read lock before a slow pipe can block.
         db.execute("BEGIN")
-        print(store.briefing(db), end="")
+        text = store.briefing(db)
+        db.commit()
+        print(text, end="")
         return
     if args.command == "decisions":
         rows = db.execute(store.ACTIVE + " ORDER BY id")
