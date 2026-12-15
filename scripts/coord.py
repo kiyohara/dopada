@@ -75,6 +75,8 @@ def report(db, args):
         print(f"{len(rows)} 件")
         return
     if args.command == "briefing":
+        # Read the summary, its changes and active decisions from one snapshot.
+        db.execute("BEGIN")
         print(store.briefing(db), end="")
         return
     if args.command == "decisions":

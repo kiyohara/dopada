@@ -200,9 +200,31 @@ def display(row):
             f'{source} {row["title"]}{suffix} {row["body"]} {row["ref"]}').rstrip()
 
 
+def decision_changes(db, after):
+    # Include intermediate decisions and withdrawals even when none remain active.
+    rows = db.execute("""
+        SELECT e.id, e.kind, e.title, e.replaces, previous.title AS previous_title
+        FROM events e LEFT JOIN events previous ON previous.id = e.replaces
+        WHERE e.id > ? AND e.kind IN ('decision', 'superseded') ORDER BY e.id
+    """, (after,))
+    for row in rows:
+        target = f'#{row["id"]} {row["title"]}'
+        if row["replaces"] is None:
+            yield f"- 追加 {target}"
+        else:
+            change = "撤回" if row["kind"] == "superseded" else "変更"
+            yield f'- {change} #{row["replaces"]} {row["previous_title"]} → {target}'
+
+
 def briefing(db):
-    lines = ["# DOPADA 開発引継ぎ", "", "## 全体の要約"]
+    lines = ["# DOPADA 開発引継ぎ"]
     summary = db.execute("SELECT * FROM events WHERE kind='summary' ORDER BY id DESC LIMIT 1").fetchone()
+    if summary:
+        changes = list(decision_changes(db, summary["id"]))
+        if changes:
+            lines.extend(["", "## 注意　要約後の決定", *changes,
+                          "現在の方針は「有効な決定」で確認してください。"])
+    lines.extend(["", "## 全体の要約"])
     lines.append(display(summary) if summary else "代表による要約は未登録")
     lines.extend(["", "## 有効な決定"])
     lines.extend("- " + display(row) for row in db.execute(ACTIVE + " ORDER BY id"))
