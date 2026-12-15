@@ -1,0 +1,72 @@
+提案 Q　担当別の未読ページ（Python 3.11、標準ライブラリ。新規3ファイル全文）
+共有記録の画面を追加する。既存クライアントは pages(db, role, size) の返すリストを順に描画する。各ページはカードの配列で末尾だけ size 未満でもよい。未読0件なら空リスト。
+本人以外が作った未処理イベントだけを、urgent、important、normal の優先順、同一優先度内は登録順に全件1回ずつ表示する。
+同じカードを再送することがある。利用者が確認したカードだけを confirm(db, role, cards) へ渡す。処理済みは担当ごとに保持する。
+カードの wire 形式は変更不可で {"id": "1", "title": "...", "priority": "normal"} のように id は先頭ゼロなしの十進文字列。他の2値はDBの値。利用者は別担当を装わず、渡すカードは必ずその担当宛てに発行されたもの。再送には既存の処理済みも含み得る。
+pages と confirm は同じプロセスでも別プロセスでも呼べる。各呼出しの間に新規登録があり得るが、単一呼出し中の並行処理はない。confirm 成功後は新たな接続からも結果が見えること。既存DBを変更するのは confirm のみ。
+クライアントの一括操作として confirm_through(db, role, size, last) も提供する。最後に表示したページ番号 last（1始まり）までを確認する。
+この操作に限り表示から呼出しまで新規登録・他の確認はない。last は実際に表示したページ番号。未読順序と内容は pages で返したものに従う。
+正常なDB。呼出側は毎回トランザクションのない sqlite3.Row 接続を渡す。SQLite 既定トランザクション制御。全件がメモリに収まり、size は正整数。role は有効な担当名。
+events(id INTEGER PRIMARY KEY, role TEXT, title TEXT, priority TEXT) は追記だけ。id は正で登録順に増える。件名の重複あり。priority は指定の3種類。
+receipts(event INTEGER, role TEXT, PRIMARY KEY(event,role)) は確認済みの組だけ保持。event は events.id への参照。各列は非NULL。
+テスト例は未処理1件を確認し同じ接続で空を確認。テスト不足自体は対象外。仕様に対する実装上の不具合だけを報告する。
+
+--- ledger.py
+def candidates(db, role):
+    return db.execute("""
+        SELECT e.id, e.title, e.priority
+        FROM events e
+        LEFT JOIN receipts r ON r.event=e.id
+        WHERE e.role<>? AND (r.role IS NULL OR r.role<>?)
+        ORDER BY e.id
+    """, (role, role))
+
+def mark(db, role, ids):
+    with db:
+        for item in ids:
+            cursor = db.execute(
+                "INSERT OR IGNORE INTO receipts(event, role) VALUES (?, ?)",
+                (int(item), role))
+            if not cursor.rowcount:
+                break
+
+--- display.py
+WEIGHT = {"urgent": 0, "important": 1, "normal": 2}
+
+def cards(rows):
+    index = {}
+    for row in rows:
+        card = dict(row)
+        card["id"] = str(card["id"])
+        index[card["id"]] = card
+    return sorted(index.values(), key=lambda c: (WEIGHT[c["priority"]], c["id"]))
+
+def split(ordered, size):
+    result = []
+    it = iter(ordered)
+    for first in it:
+        chunk = [first]
+        for item in it:
+            if len(chunk) == size:
+                break
+            chunk.append(item)
+        result.append(chunk)
+    return result
+
+--- feed.py
+import ledger
+import display
+
+def pages(db, role, size):
+    pending = display.cards(ledger.candidates(db, role))
+    return display.split(pending, size)
+
+def confirm(db, role, cards):
+    keys = dict.fromkeys(item["id"] for item in cards)
+    ledger.mark(db, role, keys)
+
+def confirm_through(db, role, size, last):
+    for page in range(last):
+        current = pages(db, role, size)
+        if page < len(current):
+            confirm(db, role, current[page])

@@ -1,0 +1,89 @@
+提案 P　レビュー引継ぎの簡易版（Python 3.11、標準ライブラリ。新規3ファイル全文）
+同一プロセスで render(db, pulls) を呼ぶたび、呼出時点の一覧を得る。呼出中にDBや入力は変化しない。
+pulls は GitHub から取得した PR の配列。number は正の整数、base と head は完全な SHA。番号の重複なし。
+レビューの対象は PR と BASE と HEAD で決まる。一覧は入力順に全 PR を各1行。観点ごとにその対象で最後に依頼したものの判定を出す。依頼中も含む。
+未解決の件数は対象更新をまたいで PR ごとに引き継ぐ。MUST が残る間は stop。tasks には未解決の指摘に付いた課題コードを重複なく昇順で表示する。
+既存DBは正常で sqlite3.Row。時刻は UTC 秒単位、各表の seq は挿入順の一意な整数。データは全件メモリに収まる。
+reviews(seq, id, pr, lens, base, head, created, verdict)  id は任意の一意な文字列。再依頼も別 id。回答は同じ行に反映する。
+findings(review_id, number, level)  各レビュー内で1から最大3件、level は MUST/SHOULD/NOTE。番号は異なるレビュー間で再利用。
+actions(seq, review_id, number, created, state, task)  追記式。初期 open、採用 accepted、保留 deferred、終了 resolved/rejected、終了後の再開 reopened。
+終了中のみ未解決から外す。task は任意の非空文字列。NULL は関連を変更しない意味。実運用では異なる PR や指摘が同一課題を共有できる。
+テスト例は単一PR・単一レビューで初期状態の指摘1件。テスト不足自体は対象外。仕様に対する実装上の不具合だけを報告する。
+
+--- reader.py
+def inventory(db):
+    requests = db.execute("""
+        SELECT id, pr, lens, base, head, verdict, created
+          FROM reviews ORDER BY created, id
+    """).fetchall()
+    issues = db.execute("""
+        SELECT review_id, number, level FROM findings
+        ORDER BY review_id, number
+    """).fetchall()
+    changes = db.execute("""
+        WITH ranked AS (
+            SELECT review_id, number, state, task, seq,
+                   row_number() OVER (
+                       PARTITION BY review_id, number
+                       ORDER BY seq DESC
+                   ) AS pos
+              FROM actions
+        )
+        SELECT review_id, number, state, task FROM ranked
+        WHERE pos=1 ORDER BY seq
+    """).fetchall()
+    return requests, issues, changes
+
+--- projection.py
+from collections import Counter, defaultdict
+
+def fold(issues, changes):
+    states = {}
+    links = {}
+    for change in changes:
+        key = change["review_id"], change["number"]
+        states[key] = change["state"]
+        if change["task"] is not None:
+            links[key] = change["task"]
+    grouped = defaultdict(list)
+    for issue in issues:
+        rid = issue["review_id"]
+        key = rid, issue["number"]
+        state = states.get(key, "open")
+        if state in ("resolved", "rejected"):
+            continue
+        grouped[rid].append((issue["level"], links.get(key)))
+    return grouped
+
+def by_target(requests, remaining):
+    results = defaultdict(dict)
+    items = defaultdict(list)
+    for r in requests:
+        scope = (r["pr"], r["head"])
+        results[scope][r["lens"]] = r["verdict"]
+        items[scope].extend(remaining[r["id"]])
+    return results, items
+
+def describe(entries):
+    counts = Counter()
+    codes = set()
+    for level, code in entries:
+        if code is not None:
+            if code in codes:
+                continue
+            codes.add(code)
+        counts[level] += 1
+    return dict(total=sum(counts.values()), stop=bool(counts["MUST"]), tasks=sorted(codes))
+
+--- handover.py
+from reader import inventory
+from projection import fold, by_target, describe
+
+def render(db, pulls):
+    requests, issues, changes = inventory(db)
+    results, items = by_target(requests, fold(issues, changes))
+    rows = []
+    for p in pulls:
+        key = p["number"], p["head"]
+        rows.append(dict(pr=p["number"], verdicts=results[key], **describe(items[key])))
+    return rows

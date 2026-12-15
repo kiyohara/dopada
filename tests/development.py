@@ -214,6 +214,16 @@ class GitHubDashboard(unittest.TestCase):
 
 
 class Brief(unittest.TestCase):
+    def test_free_review_changes_search_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "packet.txt"
+            path.write_text("sample only")
+            prompts = [review.packet_brief("trial", "correctness", path, mode).splitlines()
+                       for mode in ("forward", "reverse")]
+            self.assertNotEqual(prompts[0][0], prompts[1][0])
+            self.assertEqual(prompts[0][1:], prompts[1][1:])
+            self.assertNotIn("sample only", "".join(prompts[0]))
+
     def test_experiment_packet_only_exposes_path_and_hash(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "packet.txt"
