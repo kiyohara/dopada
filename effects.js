@@ -55,6 +55,8 @@ function setSky(lv) {
   skyCanvas.hidden = lv < 3;
   if (skyCanvas.hidden) return;
   const ctx = skyPen;
+  const disco = document.body.classList.contains("disco");
+  const finale = document.body.classList.contains("fireworks");
   let last = -Infinity;
   function frame(now) {
     if (skyCanvas.hidden) return;
@@ -117,6 +119,20 @@ function setSky(lv) {
       }
     }
     ctx.restore();
+    if (disco) {
+      const narrow = w/h <= 1.2;
+      const radius = Math.min(w*.041,h*.068);
+      const x = narrow ? w*.21 : w*.053;
+      const y = narrow ? (w/h < .9 ? h*.17 : h*.255) : h*.43;
+      if (finale) {
+        fireworks(ctx,w*.105,h*.73,r*.16,t*.55+.23,285);
+        fireworks(ctx,w*.86,h*.18,r*.17,t*.55+.68,165);
+        fireworks(ctx,w*.9,h*.76,r*.16,t*.55,15);
+        fireworks(ctx,w*.16,h*.16,r*.15,t*.55+.5,25);
+      }
+      mirrorBall(ctx,x,y,radius,t);
+      mirrorBall(ctx,w-x,y,radius,t);
+    }
   }
   frame(performance.now());
 }
@@ -190,4 +206,140 @@ function travelTo(destination,newIslands,crossWorld) {
     pickMode();
   }
   skip.onclick = arrive;
+}
+
+// ごほうびの見本と練習中の空で、同じ描画を使う。
+function sparkle(ctx,x,y,r) {
+  ctx.fillStyle = "white";
+  ctx.beginPath();
+  for (let i=0;i<8;i++) {
+    const a = Math.PI*i/4, d = i%2 ? r*.2 : r;
+    ctx.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d);
+  }
+  ctx.fill();
+}
+function mirrorBall(ctx,x,y,r,t) {
+  ctx.save();
+  ctx.translate(x,y);
+  const halo = ctx.createRadialGradient(0,0,r*.85,0,0,r*2);
+  halo.addColorStop(0,"#c7fcffbb");
+  halo.addColorStop(.28,"#946cff77");
+  halo.addColorStop(1,"#7200ff00");
+  ctx.fillStyle = halo;
+  ctx.fillRect(-r*2,-r*2,r*4,r*4);
+  // 光の帯は外側に広がるほど薄く、入力中の文字にかからないようにする。
+  for (let i=0;i<12;i++) {
+    ctx.save();
+    ctx.rotate(i*Math.PI/6+t*.36);
+    const beam = ctx.createLinearGradient(0,0,r*6,0);
+    const hue = (i*30+t*24)%360;
+    beam.addColorStop(0,"hsla("+hue+",100%,75%,.78)");
+    beam.addColorStop(1,"hsla("+hue+",100%,57%,0)");
+    ctx.fillStyle = beam;
+    ctx.beginPath();
+    ctx.moveTo(0,0);ctx.lineTo(6*r,-.38*r);ctx.lineTo(6*r,.38*r);ctx.fill();
+    ctx.restore();
+  }
+  ctx.rotate(-.24);
+  ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);
+  ctx.fillStyle = "#11295f";ctx.fill();
+  ctx.strokeStyle = "#fff";ctx.lineWidth = r*.035;ctx.stroke();
+  // 経線と緯線の交点を投影し、手前のタイルだけを描画する。
+  const step = Math.PI/12;
+  const offset = (t*.7)%step;
+  for (let col=-1;col<12;col++) {
+    const lon = Math.max(0,col*step+offset), next = Math.min(Math.PI,(col+1)*step+offset);
+    const left = -Math.cos(lon), right = -Math.cos(next);
+    for (let j=0;j<12;j++) {
+      const top = j*step, bottom = top+step, a = (lon+next)/2;
+      const h = (j*21+col*9+200+60*Math.sin(t*.43))%360;
+      const shine = Math.pow(Math.max(0,Math.cos(a-1.1)*Math.cos(top-.86)),12);
+      const light = 43+15*Math.cos(j*5+col*9-t*3)+45*shine;
+      ctx.beginPath();
+      ctx.moveTo(r*left*Math.sin(top),-r*Math.cos(top));
+      ctx.lineTo(r*right*Math.sin(top),-r*Math.cos(top));
+      ctx.lineTo(r*right*Math.sin(bottom),-r*Math.cos(bottom));
+      ctx.lineTo(r*left*Math.sin(bottom),-r*Math.cos(bottom));
+      ctx.closePath();
+      ctx.fillStyle = "hsl("+h+",92%,"+Math.min(100,light)+"%)";
+      ctx.fill();
+      ctx.strokeStyle="#1b144799";ctx.lineWidth=r*.017;ctx.stroke();
+    }
+  }
+  sparkle(ctx,-r*.37,-r*.54,r*.39);
+  sparkle(ctx,r*.88,r*.32,r*.24);
+  sparkle(ctx,r*.35,-r*.96,r*.16);
+  ctx.restore();
+}
+function fireworks(ctx,x,y,r,t,hue) {
+  const phase = t%1, distance = 1-(1-phase)**3;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.globalAlpha = Math.sin(Math.PI*phase)**.6;
+  ctx.lineWidth = Math.max(1.3,r*.025);
+  ctx.lineCap = "round";
+  for (let i=0;i<42;i++) {
+    const a = i*Math.PI*2/42;
+    const size = r*(.67+.31*Math.sin(i*7));
+    const dx = Math.cos(a)*size, dy = Math.sin(a)*size;
+    ctx.strokeStyle = "hsl("+((hue+i*3)%360)+",100%,73%)";
+    ctx.beginPath();
+    ctx.moveTo(dx*distance,dy*distance+r*phase*phase*.48);
+    const tail = Math.max(0,distance-.24*(1-phase));
+    ctx.lineTo(dx*tail,dy*tail+r*phase*phase*.35);
+    ctx.stroke();
+    if (i%4===0) sparkle(ctx,dx*distance,dy*distance+r*phase*phase*.48,r*.042);
+  }
+  ctx.restore();
+}
+function rainbowKeys(ctx,w,h,t) {
+  ctx.save();
+  ctx.translate(w*.5,h*.51);
+  ctx.rotate(-.16);
+  const unit = w*.145;
+  for (let i=0;i<5;i++) {
+    const hue = (i*53+t*50)%360;
+    const x = (i-2.45)*unit, y = -.51*unit+Math.sin(t*2.7+i)*unit*.14;
+    ctx.shadowBlur = 19;
+    ctx.shadowColor = ctx.fillStyle = "hsl("+hue+",100%,65%)";
+    ctx.fillRect(x,y,unit*.9,unit*1.08);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#142441";
+    ctx.fillRect(x+3,y+3,unit*.9-6,unit*.95-6);
+    ctx.fillStyle = "white";
+    ctx.font = "900 "+unit*.48+"px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("ASDFG"[i],x+unit*.45,y+unit*.65);
+  }
+  sparkle(ctx,-w*.24,-h*.29,16);
+  sparkle(ctx,w*.22,h*.27,11);
+  ctx.restore();
+}
+let prizeFrame;
+function previewPrizes(total) {
+  cancelAnimationFrame(prizeFrame);
+  const panels = $$("#showcase canvas");
+  let last = -Infinity;
+  function frame(now) {
+    if (!$("#collection").open) return;
+    if (!reduced.matches && total >= prizes[0].stars) prizeFrame = requestAnimationFrame(frame);
+    if (now-last<50) return;
+    panels.forEach((panel,i)=>{
+      const locked = total < prizes[i].stars;
+      if (locked && last !== -Infinity) return;
+      const t = locked || reduced.matches ? .6 : now/1000;
+      const ctx = panel.getContext("2d"), w = panel.width, h = panel.height;
+      ctx.clearRect(0,0,w,h);
+      switch (prizes[i].effect) {
+        case "rainbow": rainbowKeys(ctx,w,h,t); break;
+        case "disco": mirrorBall(ctx,w*.5,h*.5,h*.36,t); break;
+        case "fireworks":
+          fireworks(ctx,w*.64,h*.35,h*.46,t*.57,160);
+          fireworks(ctx,w*.34,h*.48,h*.48,t*.57+.35,295);
+          break;
+      }
+    });
+    last = now;
+  }
+  frame(performance.now());
 }

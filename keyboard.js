@@ -9,6 +9,7 @@ function buildSanwa(board) {
     const el = document.createElement("span");
     el.className = "key";
     el.style.cssText = 'left:'+100*x/width+'%;top:'+100*y/height+'%;width:'+100*w/width+'%;height:'+100*h/height+'%';
+    el.style.setProperty("--hue", Math.round(x*.21+y*.08)+"deg");
     const legend = document.createElement("b");
     legend.textContent = label;
     el.append(legend);

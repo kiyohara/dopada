@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1f38">
-  <title>DOPADA ｜ 星空のオーバードライブ</title>
+  <title>DOPADA ｜ 星でひらく光のショー</title>
   <link rel="stylesheet" href="game.css">
   <script defer src="keyboard.js"></script>
   <script defer src="glass.js"></script>
@@ -56,6 +56,7 @@
         <select id="hint"><option value="always">いつも</option><option value="delay">2秒後</option><option value="none">なし</option></select>
       </label>
     </div>
+    <button id="prizes" class="slate" aria-haspopup="dialog"><b id="starTotal"></b> ごほうび</button>
     <div id="relics" aria-label="集めた紋章"><svg viewBox="0 0 24 24"><use href="#gem"/></svg><div id="badges"></div>紋章 <b id="total">0</b><span>/ 3</span></div>
     <button id="sound" class="square" aria-label="音" aria-pressed="true"><svg viewBox="0 0 24 24"><use href="#soundIcon"/></svg></button>
     <button id="help" class="square" aria-label="遊び方" aria-haspopup="dialog">?</button>
@@ -98,7 +99,13 @@
     <div id="message"></div>
     <div id="board">
       <div id="keyboard" aria-hidden="true"></div>
-      <svg id="energy" aria-hidden="true"><rect x="0" y="0" width="100%" height="100%" rx="16" pathLength="100"/></svg>
+      <svg id="energy" aria-hidden="true">
+        <defs><linearGradient id="spectrum" x1="0%" y1="0%" x2="100%" y2="30%">
+          <stop stop-color="#ff59ac"/><stop offset=".18" stop-color="#ffb149"/><stop offset=".34" stop-color="#fff373"/>
+          <stop offset=".5" stop-color="#51ffaf"/><stop offset=".68" stop-color="#3ef4ff"/>
+          <stop offset=".85" stop-color="#9286ff"/><stop offset="1" stop-color="#ff60da"/>
+        </linearGradient></defs>
+        <rect x="0" y="0" width="100%" height="100%" rx="16" pathLength="100"/></svg>
       <div id="drive">
         <div>オーバードライブ <b id="lv"></b></div>
         <div id="gauge" role="meter" aria-label="オーバードライブ" aria-valuemin="0"><i></i></div>
@@ -109,6 +116,15 @@
     </div>
     <span id="compat" hidden>3D が使えないため C で案内中</span>
   </main>
+  <dialog id="collection" aria-labelledby="collectionTitle">
+    <button class="square close" aria-label="閉じる">×</button>
+    <div class="eyebrow">OVERDRIVE　/　STAR COLLECTION</div>
+    <h2 id="collectionTitle">星のごほうび</h2>
+    <p id="starGoal"></p>
+    <div id="showcase"></div>
+    <p id="starRule">島ごとの最高の★を合計するよ。★1 から ★2 に上げると、合計が1つ増える！</p>
+    <button class="primary" id="challenge"></button>
+  </dialog>
   <dialog id="players" aria-labelledby="playerTitle">
     <button class="square close" aria-label="閉じる">×</button>
     <div class="eyebrow">PLAYERS</div>
@@ -140,7 +156,7 @@
   </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <div class="eyebrow">FIELD GUIDE</div>
-    <h2 id="guideTitle">星空のオーバードライブ</h2>
+    <h2 id="guideTitle">星でひらく光のショー</h2>
     <p>左の人さし指を <b>F</b>、右を <b>J</b> に置こう。上の段のキーを打ったら指を元の位置に戻す。</p>
     <p>指ガイドは数字キー <b>1〜4</b> で切り替え。<b>4</b> のホログラムは、光る指がキーを押して戻るよ。</p>
     <p>光る島を選んで挑戦。★ 1つで次へ進める。もっと星を集めるならハードやマスターを選ぼう。</p>
@@ -154,6 +170,7 @@
     <div id="earned"></div>
     <p id="record"></p>
     <p id="goal"></p>
+    <button id="prizeResult" aria-haspopup="dialog"></button>
     <p id="summary"></p>
     <div id="routes"></div>
     <div class="options">

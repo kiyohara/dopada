@@ -377,7 +377,7 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 #modes span {flex:1}
 #modes b { display:block; font-size:2rem; margin-bottom:.28rem }
 #modes svg {color:var(--mint)}
-#modes button:first-child,#modes button:hover,#profiles button:hover { background:#104256; border-color:var(--mint) }
+#modes .recommended,#modes button:hover,#profiles button:hover { background:#104256; border-color:var(--mint) }
 #continue { margin:0 auto 1.5rem; color:var(--mint); font-size:1.7rem }
 #profiles { max-height:25rem; overflow:auto }
 #profiles button { justify-content:space-between }
@@ -520,4 +520,70 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 @media (prefers-reduced-motion:reduce) {
   .strike::before,.shatter,.opened .beacon,.wing,#flight.hit svg {display:none}
   #energy rect,#gauge i,.travel .island,.strike span,#trail {animation:none !important}
+}
+
+/* 島の最高記録を集めて手に入る演出 */
+#prizes { margin-left:auto; white-space:nowrap; box-shadow:inset 0 0 0 .12rem #ffdd73ad }
+#starTotal {color:var(--sun);font:bold 1.8rem Arial}
+#relics {margin-left:0}
+.playing #prizes {display:none}
+body:not(.playing) header {gap:.56rem;left:2%;width:96%}
+header .slate,#relics {white-space:nowrap;padding-inline:1rem}
+header .square {flex-shrink:0}
+#nickname {max-width:9rem}
+#brand {font-size:2.86rem}
+#worlds {margin-left:.45rem}
+#collection {
+  width:78rem;padding:3.2rem;
+  background:radial-gradient(ellipse at 32% 0,#254d74,transparent 55%),linear-gradient(155deg,#0d2341,#0b1530 70%,#24164f)
+}
+#collectionTitle {margin:.45rem 0}
+#starGoal {margin:.6rem auto 2rem;color:var(--sun);font-size:1.96rem}
+#showcase {display:grid;grid-template-columns:repeat(3,1fr);gap:1.4rem}
+#showcase > div {
+  position:relative;overflow:hidden;display:grid;justify-items:center;gap:.7rem;padding-bottom:1.45rem;
+  background:#0a1b38;border:.14rem solid #8496b5;border-radius:1.2rem;
+}
+#showcase canvas {width:100%;display:block;background:radial-gradient(#4d3589,#161736)}
+#showcase strong {position:absolute;top:.7rem;left:.7rem;padding:.35rem .72rem;
+  border-radius:.5rem;color:var(--sun);font:bold 1.52rem Arial;background:#09162ee8}
+#showcase b {font-size:1.88rem}
+#showcase span {display:flex;align-items:center;gap:.32rem;color:#b4c9e2;font-size:1.45rem}
+#showcase .sealed canvas {filter:saturate(.22) brightness(.64)}
+#showcase .sealed svg {width:1.4rem;height:1.4rem}
+#showcase .available {border-color:var(--mint);box-shadow:0 0 1.5rem #60ffe842}
+#showcase .available span {color:var(--mint)}
+#starRule {font-size:1.52rem;margin:1.7rem 0 .6rem;color:#dceaff}
+#challenge {margin:1rem auto .4rem;font-size:1.85rem;height:5rem}
+#prizeResult {width:96%;justify-content:space-between;gap:.6rem;
+  background:#0c1839;border:.14rem solid #617ca9;border-radius:.78rem;
+  padding:1rem 1.4rem;font-size:1.58rem}
+#prizeResult b {color:var(--sun)}
+#prizeResult span {color:var(--mint)}
+#prizeResult.discovered {background:linear-gradient(110deg,#362468,#0f446a,#453076);
+  border-color:var(--sun);box-shadow:0 0 1.3rem #ffdf5963}
+#prizeResult.discovered span {color:white;font-size:1.8rem}
+#finish {padding-top:2.9rem;padding-bottom:2.6rem}
+#finish p {margin-block:.85rem}
+#finish #trophy {width:5rem;height:5rem}
+#finish #trophy svg {width:4rem;height:4rem}
+.rainbow #energy rect {stroke:url(#spectrum);opacity:1;stroke-width:.5rem;filter:drop-shadow(0 0 .4rem #b7eaff)}
+.rainbow #gauge i {background:linear-gradient(90deg,#ff65a6,#ffc857,#9eff60,#46faff,#8bbaff,#ff89f0)}
+.rainbow #keyboard .key:not(.active,.base) {
+  border-color:hsl(var(--hue) 100% 73%);
+  box-shadow:0 .19rem hsl(var(--hue) 88% 54%),inset 0 -.5rem 1rem hsl(var(--hue) 100% 60% / .24)
+}
+.rainbow .strike i:nth-child(4n+1) {color:#ff6ed8}
+.rainbow .strike i:nth-child(4n+2) {color:#58fff4}
+.fireworks #scenery::after {background:radial-gradient(ellipse,#09132ff2 30%,#180e40f7 62%,#541767eb 87%,#3338adcf)}
+.fireworks #aura {box-shadow:inset 0 0 7rem #8447ff88,inset 0 0 2.3rem #46cbffa3}
+@media(max-aspect-ratio:6/5){
+  #relics {font-size:1.6rem;padding:0 .85rem}
+  #prizes,#player,#worlds,#lab {font-size:1.55rem;padding:0 .86rem}
+  #worlds {margin-left:0}
+  #nickname {max-width:9.7rem}
+  #collection {width:93rem}
+  #showcase b {font-size:2.1rem}
+  #showcase span,#showcase strong,#prizeResult,#starRule {font-size:1.9rem}
+  #challenge {font-size:2.3rem;height:6.6rem}
 }

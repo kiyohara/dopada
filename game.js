@@ -33,6 +33,13 @@ const hint = $("#hint");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const saveKey = "dopada.profiles.v4";
 const difficulty = $("#difficulty"), players = $("#players");
+// 解放は各島の自己ベストだけで決まる。古いセーブにもそのまま適用できる。
+const prizes = [
+  { stars:2, level:2, name:"虹色キーボード", effect:"rainbow" },
+  { stars:5, level:4, name:"ミラーボール", effect:"disco" },
+  { stars:12, level:5, name:"星空の大花火", effect:"fireworks" },
+];
+const starCount = (scores = records) => Object.values(scores).reduce((a,b)=>a+b,0);
 const modes = {
   always: { title:"ノーマル", goal:n => "指ガイドを見ながら "+n+" 文字打とう" },
   delay: { title:"ハード", goal:n => "2秒後のヒントが出る前に "+Math.ceil(.6*n)+" 文字以上を一発正解" },
@@ -87,7 +94,7 @@ $("#player").onclick = () => {
     button.className = "slate";
     button.textContent = (i === current ? "✓ " : "") + p.name;
     const total = document.createElement("strong");
-    total.textContent = "★ "+Object.values(p.records).reduce((a,b)=>a+b,0);
+    total.textContent = "★ "+starCount(p.records);
     button.append(total);
     button.onclick = () => switchPlayer(i);
     $("#profiles").append(button);
@@ -120,6 +127,56 @@ function nextStage() {
   const next = worlds[world].stages.findIndex((_,i) => unlocked(i) && !won(i));
   return next < 0 ? 4 : next;
 }
+function nextPrize(total) {
+  const prize = prizes.find(p => total < p.stars);
+  return prize ? prize.name+" まで あと★"+(prize.stars-total) : "すべての演出を解放！";
+}
+function updatePrizes() {
+  const total = starCount();
+  $("#starTotal").textContent = "★ "+total;
+  $("#prizes").title = nextPrize(total);
+}
+// ★1 の島を優先し、同じ星なら今の世界から選ぶ。
+function replayIsland() {
+  for (const best of [1,2]) {
+    for (const w of [world,1-world]) {
+      if (w === 1 && !records["0-4"]) continue;
+      const i = worlds[w].stages.findIndex((_,i) => records[id(i,w)] === best);
+      if (i !== -1) return {w,i,best};
+    }
+  }
+}
+function openCollection() {
+  const total = starCount(), collection = $("#collection");
+  $("#starGoal").textContent = "合計 ★"+total+"　／　"+nextPrize(total);
+  const cards = $("#showcase");
+  cards.replaceChildren();
+  for (const prize of prizes) {
+    const got = total >= prize.stars;
+    const card = document.createElement("div");
+    card.className = got ? "available" : "sealed";
+    card.innerHTML = '<canvas width="420" height="254" aria-hidden="true"></canvas>'+
+      '<strong>★ '+prize.stars+'</strong><b>'+prize.name+'</b><span>'+
+      (got ? 'Lv.'+prize.level+' から発動' : icon("lock")+' あと★'+(prize.stars-total))+'</span>';
+    cards.append(card);
+  }
+  const button = $("#challenge"), replay = replayIsland();
+  button.hidden = finish.open || !replay;
+  if (replay) {
+    const {w,i,best} = replay;
+    button.textContent = worlds[w].stages[i].name+"で ★"+(best+1)+" をねらう ≫";
+    button.onclick = () => {
+      collection.close();
+      world = w;
+      save();
+      showMap(i);
+      pickMode();
+    };
+  }
+  collection.showModal();
+  previewPrizes(total);
+}
+$("#prizes").onclick = $("#prizeResult").onclick = openCollection;
 function choose(i) {
   selected = i;
   const s = stage();
@@ -133,6 +190,7 @@ function choose(i) {
   start.innerHTML = text + icon("go");
 }
 function showMap(i, opened = []) {
+  updatePrizes();
   $("#nickname").textContent = profiles[current].name;
   $("#player").setAttribute("aria-label","プレイヤー切り替え　"+profiles[current].name);
   if (round) { pauseClock(); renderMotion("A"); }
@@ -217,15 +275,17 @@ function pickMode() {
     resume.onclick = () => { difficulty.close(); startStage(false,previous.hint,true); };
   }
   $("#modes").replaceChildren();
+  const goalIndex = records[id()] || 0;
   Object.entries(modes).forEach(([mode,m],i) => {
     const b = document.createElement("button");
     b.innerHTML = '<strong>'+stars(i+1)+'</strong><span><b>'+m.title+'</b>'+m.goal(n)+'</span>'+icon("go");
+    b.classList.toggle("recommended",goalIndex === i);
     b.onclick = () => { difficulty.close(); startStage(false,mode); };
     $("#modes").append(b);
   });
   $("#difficultyTitle").textContent = previous ? "つづきから？　やり直す？" : "どの星をねらう？";
   difficulty.showModal();
-  (previous ? resume : $("#modes button")).focus();
+  (previous ? resume : $("#modes .recommended") || $("#modes button")).focus();
 }
 $("#start").onclick = pickMode;
 $("#lab").onclick = () => startStage(true);
@@ -354,6 +414,7 @@ function startStage(trial = false, mode = "always", resume = false) {
   $("#location").textContent = s.name;
   $("#progress").setAttribute("aria-valuemax",round.sequence.length);
   $("#max").textContent = "/ "+round.sequence.length;
+  round.stars = starCount();
   round.lv = null;
   updateMeter();
   resumeClock();
@@ -434,6 +495,9 @@ function updateMeter() {
       if (!full && !reduced.matches) $("#gauge i").animate(
         [{width:"100%"},{width:"100%",offset:.65},{width:"0%"}],{duration:180});
     }
+    for (const prize of prizes) {
+      document.body.classList.toggle(prize.effect,round.stars >= prize.stars && level >= prize.level);
+    }
     round.lv = level;
     setSky(level);
   }
@@ -461,11 +525,20 @@ function complete() {
   const { trial,sequence,unaided,mistakes,time,hint:mode } = round;
   const s = trial ? lab : stage(), n = sequence.length;
   const fresh = !won(selected), score = rating(round);
+  const before = starCount();
+  $("#prizeResult").hidden = trial;
   const locked = worlds[world].stages.map((_,i) => !unlocked(i));
   if (!trial) {
     attempts().delete(id());
     records[id()] = Math.max(score, records[id()] || 0);
     save();
+    const total = starCount();
+    const unlockedPrizes = prizes.filter(p => before < p.stars && total >= p.stars);
+    const gain = total > before ? "（+"+(total-before)+"）" : "";
+    const notice = unlockedPrizes.length ? unlockedPrizes.map(p=>p.name).join("・")+" 解放！" : nextPrize(total);
+    $("#prizeResult").classList.toggle("discovered",unlockedPrizes.length > 0);
+    $("#prizeResult").innerHTML = '<b>合計 ★'+total+gain+'</b><span>'+notice+'</span>'+icon("go");
+    updatePrizes();
   }
   opened = [1,2,3,4].filter(i => locked[i] && unlocked(i));
   $("#rank").textContent = trial ? "TRAINING" : selected === 4 ? "WORLD CLEAR" : "STAGE CLEAR";
@@ -480,7 +553,7 @@ function complete() {
   $("#record").textContent = trial ? "A グローブ　 B 矢印　 C 動く手　 D ホログラム" :
     modes[mode].title+"　"+detail+"　最高 "+stars(records[id()]);
   $("#goal").textContent = trial ? "数字の 1〜4 で切り替えられるよ" :
-    score === 3 ? "マスター達成！" : score === 2 || mode === "none" ?
+    records[id()] === 3 ? "この島は★3達成！" : records[id()] === 2 ?
     "★3 はマスターで、"+modes.none.goal(n) : "★2 はハードで、"+modes.delay.goal(n);
   const routes = $("#routes");
   routes.replaceChildren();
@@ -504,7 +577,7 @@ function complete() {
     };
     routes.append(b);
   }
-  $("#again").textContent = trial ? "もう1回" : "星に再挑戦";
+  $("#again").textContent = trial || records[id()] === 3 ? "もう1回" : "★"+(records[id()]+1)+" に再挑戦";
   $("#return").textContent = nextWorld ? "世界地図" : "マップへ";
   $("#message").textContent = "CLEAR";
   renderMotion("A");
