@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 900" preserveAspectRatio="none">
+<defs>
+<linearGradient id="air" x2="0" y2="1">
+ <stop stop-color="#67cffc"/><stop offset=".6" stop-color="#bdedff"/><stop offset="1" stop-color="#fffbd3"/>
+</linearGradient>
+<linearGradient id="field" x2="0" y2="1">
+ <stop stop-color="#c5f476"/><stop offset="1" stop-color="#80db77"/>
+</linearGradient>
+<g id="cloud">
+<path d="M0 110 Q-2 80 51 72 C36 10 126 -11 154 37 C185 5 257 30 250 85 Q305 71 310 110Z" fill="#fff"/>
+<rect y="125" x="85" width="105" height="10" rx="5" fill="white"/>
+<rect y="125" x="203" width="26" height="10" rx="5" fill="white"/>
+</g>
+<g id="shrub" fill="#3fc5a7">
+ <path d="M0 125C0 89 16 72 41 85C34 26 85 5 104 65C150 25 179 76 167 92Q205 76 219 125Z"/>
+ <path d="M60 71Q57 49 75 49 M126 72Q139 64 144 78" fill="none" stroke="#7ee7bc" stroke-width="9" stroke-linecap="round"/>
+</g>
+<path id="shine" d="M0-16Q2-2 12 0Q2 2 0 16Q-2 2 -12 0Q-2-2 0-16" fill="white"/>
+<g id="flower" fill="white"><circle cx="-8" r="7"/><circle cx="8" r="7"/><circle cy="-8" r="7"/><circle cy="8" r="7"/><circle r="6" fill="#ffbd44"/></g>
+<path id="grass" d="M0 0l-9 -17 12 9 8-17 2 15 13-7 -10 17" fill="#61c973"/>
+</defs>
+<path fill="url(#air)" d="M0 0H1400V900H0Z"/>
+<g opacity=".87">
+ <use href="#cloud" transform="translate(-93 143) scale(1.32)"/>
+ <use href="#cloud" transform="translate(300 96) scale(.45)"/>
+ <use href="#cloud" transform="translate(993 112) scale(.46)"/>
+ <use href="#cloud" transform="translate(1220 180) scale(1.06)"/>
+</g>
+<g opacity=".68">
+ <use href="#cloud" transform="translate(112 358) scale(.7)"/>
+ <use href="#cloud" transform="translate(1015 319) scale(.96)"/>
+</g>
+<style>
+@media (max-aspect-ratio: 6/5) {
+  #balloon { transform: translate(1190px,168px) scale(1,.62) rotate(10deg) }
+}
+@media (max-aspect-ratio: 4/5) {
+  #balloon { transform: translate(1130px,164px) scale(1,.48) rotate(10deg) }
+}
+</style>
+<g id="balloon" stroke="#ff987c" stroke-width="4" transform="translate(1151 155) rotate(10)">
+ <path d="M-21 36L-12 61M21 36L12 61" stroke="#9c9db1"/>
+ <path d="M-12 73L-16 58H16L12 73Z" fill="#ffcc6a" stroke="#dd9765"/>
+ <path d="M-17 46 C-91 -27 -18 -76 27 -43 Q78 -12 17 46Z" fill="#ff7779" stroke="none"/>
+ <path d="M-8 46Q-42 -22 0 -51Q42 -22 8 46Z" fill="#fff3c6" stroke="none"/>
+ <path d="M-17 46H17" stroke-width="7" stroke="#ea695f" stroke-linecap="round"/>
+</g>
+<g>
+<use href="#shine" x="221" y="145"/><use href="#shine" x="358" y="295"/><use href="#shine" x="1030" y="230"/><use href="#shine" x="92" y="367"/><use href="#shine" x="1308" y="398"/>
+</g>
+<g fill="none" stroke="#62b7e5" stroke-linecap="round" stroke-width="5">
+ <path d="M261 190q12 -2 19 9q3 -13 14 -15 M311 224q9 -2 15 7q3 -10 12 -12"/>
+</g>
+<path d="M0 487Q108 397 220 539Q361 371 510 610H920Q995 425 1160 520 Q1295 375 1400 466V900H0" fill="#87dcca"/>
+<path d="M0 540Q113 402 164 590Q252 474 377 581L989 645Q1200 485 1259 581 Q1351 466 1400 510V900H0" fill="#60d4b4"/>
+<path d="M0 641 Q195 527 526 661L864 664Q1177 577 1400 552V900H0" fill="#a4eb86"/>
+<use href="#shrub" x="-42" y="555"/><use href="#shrub" x="1247" y="551"/>
+<path fill="url(#field)" d="M0 662 Q713 797 1400 651V900H0Z"/>
+<path d="M0 836Q208 764 439 856 Q704 955 1078 823Q1254 765 1400 802V900H0Z" fill="#a6ea68"/>
+<use href="#grass" x="72" y="745"/><use href="#grass" x="1260" y="765"/><use href="#grass" x="340" y="858"/><use href="#grass" x="1122" y="829"/>
+<use href="#flower" x="164" y="797"/><use href="#flower" x="1308" y="807"/><use href="#flower" transform="translate(1342 782) scale(.7)"/>
+<use href="#flower" transform="translate(300 751) scale(.72)"/><use href="#flower" x="1052" y="876"/>
+</svg>

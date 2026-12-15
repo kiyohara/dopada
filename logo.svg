@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 98" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<path id="letters" d="M44 20V62 M44 47A15 15 0 1 0 14 47A15 15 0 1 0 44 47 M87 47A15 15 0 1 0 57 47A15 15 0 1 0 87 47 M101 82V32 M101 47A15 15 0 1 0 131 47A15 15 0 1 0 101 47 M174 32V62 M174 47A15 15 0 1 0 144 47A15 15 0 1 0 174 47 M217 20V62 M217 47A15 15 0 1 0 187 47A15 15 0 1 0 217 47 M260 32V62 M260 47A15 15 0 1 0 230 47A15 15 0 1 0 260 47"/>
+</defs>
+<g transform="rotate(-4 140 45) translate(0 -2)">
+<use href="#letters" stroke="#25365e" stroke-width="22" y="4"/>
+<use href="#letters" stroke="#25365e" stroke-width="22"/>
+<use href="#letters" stroke="#fffefa" stroke-width="13"/>
+<path d="M244 1Q248 13 259 15 Q247 18 244 29 Q241 18 230 15 Q242 12 244 1Z" fill="#ffda43" stroke="#25365e" stroke-width="3"/>
+</g></svg>
