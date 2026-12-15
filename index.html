@@ -203,7 +203,7 @@
     <button class="square close" aria-label="計測ラボを閉じる">×</button>
     <div class="eyebrow">PERFORMANCE LAB</div>
     <h2 id="perfTitle">ガラスの手の計測ラボ</h2>
-    <button id="openStress" aria-haspopup="dialog"><span>4方式で負荷テスト</span><small>精細度・両手の組数を変更　›</small></button>
+    <button id="openStress" aria-haspopup="dialog"><span>6方式で負荷テスト</span><small>連続計測・中央値・CSV　›</small></button>
     <div class="labRow">手の計算
       <div class="labSwitch engineSwitch" role="group" aria-label="手の計算">
         <button data-engine="js" aria-pressed="true">JavaScript</button>
@@ -234,6 +234,7 @@
   </dialog>
   <dialog id="stress" aria-labelledby="stressTitle">
     <button class="square close" aria-label="負荷テストを閉じる">×</button>
+    <button class="slate" id="exportTest" disabled>CSV を保存</button>
     <div class="eyebrow">PERFORMANCE LAB　 /　 WEBGL</div>
     <h2 id="stressTitle">ガラスの手の負荷テスト</h2>
     <div class="testDeck">
@@ -259,24 +260,53 @@
             <button data-pairs="64" aria-pressed="false">64</button>
           </div>
         </div>
+        <div class="testPlan">
+          <label>条件
+            <select id="testPlan">
+              <option value="current">現在の設定</option>
+              <option value="fixed">同じ頂点数で3条件</option>
+              <option value="four">同じ頂点数の3条件＋24分割×64組</option>
+              <option value="pairs">組数を変えて4条件</option>
+              <option value="sides">精細度を変えて5条件</option>
+              <option value="full">全20条件（高負荷）</option>
+            </select>
+          </label>
+          <label>各条件
+            <select id="testRuns">
+              <option value="1">1回</option>
+              <option value="3">3回</option>
+              <option value="5">5回</option>
+            </select>
+          </label>
+        </div>
         <div class="testChart">
           <div>フレーム間隔 <span id="testInterval"></span></div>
           <canvas id="frameChart" width="600" height="92" aria-label="フレーム間隔の推移"></canvas>
         </div>
         <div class="testActions">
           <button class="slate" id="testSingle">選択のみ</button>
-          <button class="primary" id="testAll">4方式を比較</button>
+          <button class="slate" id="testBatch">D〜F を比較</button>
+          <button class="primary" id="testAll">6方式を比較</button>
           <button class="slate" id="stopTest" hidden>計測を中止</button>
         </div>
       </div>
     </div>
     <div id="testProgress"><i></i></div>
-    <div id="testMessage" role="status"></div>
+    <div class="testStatus">
+      <span id="testMessage" role="status"></span>
+      <button id="showHistory" hidden>条件別の FPS ↓</button>
+    </div>
     <table id="testTable">
-      <thead><tr><th>計算方式</th><th>平均 FPS</th><th>CPU</th><th>転送量</th><th>WebGL</th><th>GPU区間</th><th>25 ms 超</th></tr></thead>
+      <thead><tr><th>計算方式</th><th>回数</th><th>FPS</th><th>CPU</th><th>転送量</th><th>転送 / 描画 (回)</th><th>WebGL</th><th>GPU区間</th><th>25 ms 超</th></tr></thead>
       <tbody></tbody>
     </table>
-    <p>行を選ぶとグラフを表示。数値は1フレームの平均です。GPU時間は対応端末のみ測れます。</p>
+    <p>各30フレームの平均を比較。複数回なら各列の中央値を表示。方式名を押すと直近のグラフに切り替わります。</p>
+    <section id="testHistory" hidden>
+      <h3>条件別の FPS <small>条件を選ぶと上の表に詳細を表示</small></h3>
+      <table><thead><tr><th>分割 × 組数</th><th>頂点数</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
   </dialog>
   <dialog id="finish" aria-labelledby="resultTitle">
     <div id="trophy"></div>

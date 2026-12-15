@@ -68,7 +68,49 @@ async function check() {
   }
   const message=count+" vertices, max position error "+pos+", max normal error "+normal;
   if (!(pos<0.0001 && normal<0.005)) throw Error(message);
-  return message;
+  return message+", "+await checkBatch();
+}
+// 組ごとに姿勢を変え、D と E・F で同じ位置に同じ手が描かれるかを調べる。
+async function checkBatch() {
+  const canvas=document.createElement("canvas");
+  canvas.width=768;
+  canvas.height=480;
+  const renderer=createHandRenderer(canvas), gl=renderer.gl;
+  if (!renderer.enableBatch()) throw Error("batch not supported");
+  const anchors={};
+  [..."ASDFGHJKL;"].forEach((k,i)=>anchors[k]=[7.8+(i-4.5)*95/98,2.1]);
+  anchors.Y=[7.8+(47.5-21)/98,1.1];
+  function pixels() {
+    const data=new Uint8Array(canvas.width*canvas.height*4);
+    gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,data);
+    if (gl.getError()!==gl.NO_ERROR || !data.some(v=>v)) throw Error("batch readback failed");
+    return data;
+  }
+  let maxDiff=0;
+  for (const [sides,pairs] of [[24,1],[192,4],[48,16],[12,64],[24,64]]) {
+    const mesh=await createWasmHands(sides,true);
+    const data=new Float32Array(mesh.points.length*pairs);
+    const grid=Math.sqrt(pairs), w=canvas.width/grid, h=canvas.height/grid;
+    renderer.begin();
+    for (let i=0;i<pairs;i++) {
+      const reach=(i*.381966)%1;
+      mesh.build(anchors,"J","Y",reach,Math.sin(reach*Math.PI),Math.max(0,reach*5-4));
+      data.set(mesh.points,i*mesh.points.length);
+      renderer.draw(mesh,"J",true,0,5,15.6,9.75,(i%grid)*w,Math.floor(i/grid)*h,w,h);
+    }
+    const reference=pixels();
+    for (const instanced of [false,true]) {
+      renderer.begin();
+      renderer.drawBatch(mesh,"J",0,5,15.6,9.75,data,instanced);
+      const actual=pixels();
+      let sum=0;
+      for (let i=0;i<actual.length;i++) sum+=Math.abs(actual[i]-reference[i]);
+      const diff=sum/actual.length;
+      if (diff>.1) throw Error("batch mismatch "+[sides,pairs,instanced,diff]);
+      maxDiff=Math.max(maxDiff,diff);
+    }
+  }
+  return "D/E/F max mean pixel error "+maxDiff;
 }
 check().then(message=>document.querySelector("#report").textContent="PASS "+message)
   .catch(error=>document.querySelector("#report").textContent="FAIL "+error.message);

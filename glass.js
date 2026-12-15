@@ -5,7 +5,9 @@
 function handCircle(sides) {
   return Array.from({length:sides},(_,j) => [Math.cos(j*Math.PI*2/sides),Math.sin(j*Math.PI*2/sides)]);
 }
-const handGpuVertex = `#version 300 es
+function handVertexSource(batch) {
+  return `#version 300 es
+  ${batch ? "#define BATCH" : ""}
   precision highp float;
   uniform highp sampler2D rings;
   uniform int sides;
@@ -13,12 +15,21 @@ const handGpuVertex = `#version 300 es
   uniform vec2 size;
   out vec3 N, P;
   out float kind;
+  #ifdef BATCH
+    uniform int firstPair, grid;
+    #define RING(k, part) texelFetch(rings,ivec2(2*(k)+part,pairIndex),0)
+  #else
+    #define RING(k, part) texelFetch(rings,ivec2(part,k),0)
+  #endif
   void main() {
+    #ifdef BATCH
+      int pairIndex = firstPair + gl_InstanceID;
+    #endif
     int i = gl_VertexID / sides;
-    vec4 center = texelFetch(rings,ivec2(0,i),0);
-    vec4 info = texelFetch(rings,ivec2(1,i),0);
-    vec4 prev = texelFetch(rings,ivec2(0,int(info.z)),0);
-    vec4 next = texelFetch(rings,ivec2(0,int(info.w)),0);
+    vec4 center = RING(i,0);
+    vec4 info = RING(i,1);
+    vec4 prev = RING(int(info.z),0);
+    vec4 next = RING(int(info.w),0);
     vec3 axis = next.xyz - prev.xyz;
     float d = length(axis);
     vec3 u = vec3(normalize(vec2(axis.y,-axis.x)),0.);
@@ -32,7 +43,13 @@ const handGpuVertex = `#version 300 es
     kind = info.y;
     vec2 p = vec2(point.x,point.y-.145*point.z)/size;
     gl_Position = vec4(p.x*2.-1.,1.-p.y*2.,-point.z*.22,1.);
+    #ifdef BATCH
+      vec2 cell = vec2(pairIndex % grid, pairIndex / grid);
+      gl_Position.xy = (gl_Position.xy + 1. + 2.*cell)/float(grid) - 1.;
+    #endif
   }`;
+}
+const handGpuVertex = handVertexSource(false);
 
 function createHandRenderer(canvas) {
   const options = {alpha:true,premultipliedAlpha:false,antialias:true};
@@ -88,7 +105,7 @@ function createHandRenderer(canvas) {
       color += (spec + edge*edge*.88)*vec3(.9,1.,1.);
       gl_FragColor = vec4(color,min(1.,alpha+spec));
     }`;
-  function pipeline(gpu) {
+  function pipeline(gpu,batch=false) {
     const program = gl.createProgram();
     function shader(type, source) {
       const s = gl.createShader(type);
@@ -98,7 +115,7 @@ function createHandRenderer(canvas) {
       gl.attachShader(program,s);
       gl.deleteShader(s);
     }
-    shader(gl.VERTEX_SHADER,gpu ? handGpuVertex : cpuVertex);
+    shader(gl.VERTEX_SHADER,batch ? handVertexSource(true) : gpu ? handGpuVertex : cpuVertex);
     const inputs = gpu ? "#version 300 es\nin highp vec3 N,P; in highp float kind; out mediump vec4 colorOut;" :
       "varying mediump vec3 N,P; varying mediump float kind;";
     shader(gl.FRAGMENT_SHADER,inputs+(gpu ? fragment.replace("gl_FragColor","colorOut") : fragment));
@@ -106,7 +123,7 @@ function createHandRenderer(canvas) {
     if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
     const uniform = name=>gl.getUniformLocation(program,name);
     return {program,size:uniform("size"),clock:uniform("clock"),level:uniform("level"),
-      sides:uniform("sides"),circle:uniform("circle[0]")};
+      sides:uniform("sides"),circle:uniform("circle[0]"),firstPair:uniform("firstPair"),grid:uniform("grid")};
   }
   const cpu=pipeline(false);
   let gpu;
@@ -125,20 +142,38 @@ function createHandRenderer(canvas) {
     gl.vertexAttribPointer(location,n,gl.FLOAT,false,28,offset);
     attributes.push(location);
   }
-  if (gpu) {
-    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
-    gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,2,268);
+  function texture(width,height) {
+    const id=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,id);
+    gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,width,height);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+    return id;
   }
-  let active, lastFinger, lastSides, circleSides;
+  if (gpu) gpu.texture=texture(2,268);
+  let active, lastFinger, lastSides, batch;
+  // 負荷テスト専用。通常の練習では一括転送用の領域を確保しない。
+  function enableBatch() {
+    if (!gpu) return false;
+    if (batch===undefined) {
+      try {
+        batch=pipeline(true,true);
+        batch.texture=texture(268*2,64);
+        active=null;
+      } catch(error) {
+        console.warn("一括転送を休止",error);
+        batch=null;
+      }
+    }
+    return !!batch;
+  }
   function begin() {
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   }
-  function draw(mesh,from,upload,time,lv,width,height,x=0,y=0,w=canvas.width,h=canvas.height) {
-    const target = mesh.gpu ? gpu : cpu;
+  function prepare(target,mesh,from,time,lv,width,height) {
     if (active!==target) {
       gl.useProgram(target.program);
+      if (mesh.gpu) gl.bindTexture(gl.TEXTURE_2D,target.texture);
       for (const loc of attributes) {
         if (mesh.gpu) gl.disableVertexAttribArray(loc);
         else gl.enableVertexAttribArray(loc);
@@ -151,25 +186,42 @@ function createHandRenderer(canvas) {
       lastFinger=from;
       lastSides=mesh.sides;
     }
-    if (upload) {
-      if (mesh.gpu) {
-        gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,2,268,gl.RGBA,gl.FLOAT,mesh.points);
-        if (circleSides!==mesh.sides) {
-          gl.uniform1i(target.sides,mesh.sides);
-          gl.uniform2fv(target.circle,new Float32Array(handCircle(mesh.sides).flat()));
-          circleSides=mesh.sides;
-        }
-      } else {
-        gl.bufferData(gl.ARRAY_BUFFER,mesh.points,gl.DYNAMIC_DRAW);
-      }
+    if (mesh.gpu && target.circleSides!==mesh.sides) {
+      gl.uniform1i(target.sides,mesh.sides);
+      gl.uniform2fv(target.circle,new Float32Array(handCircle(mesh.sides).flat()));
+      target.circleSides=mesh.sides;
     }
     gl.uniform2f(target.size,width,height);
     gl.uniform1f(target.clock,time);
     gl.uniform1f(target.level,(lv-1)/4);
+  }
+  function draw(mesh,from,upload,time,lv,width,height,x=0,y=0,w=canvas.width,h=canvas.height) {
+    prepare(mesh.gpu ? gpu : cpu,mesh,from,time,lv,width,height);
+    if (upload) {
+      if (mesh.gpu) gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,2,268,gl.RGBA,gl.FLOAT,mesh.points);
+      else gl.bufferData(gl.ARRAY_BUFFER,mesh.points,gl.DYNAMIC_DRAW);
+    }
     gl.viewport(x,y,w,h);
     gl.drawElements(gl.TRIANGLES,mesh.faces.length,gl.UNSIGNED_SHORT,0);
   }
-  return {gl,gl2,gpu:!!gpu,begin,draw};
+  // 全組で同じ指・分割数・三角形を使う。E と F は組番号の渡し方だけが違う。
+  function drawBatch(mesh,from,time,lv,width,height,points,instanced) {
+    const count=points.length/mesh.points.length;
+    prepare(batch,mesh,from,time,lv,width,height);
+    gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,536,count,gl.RGBA,gl.FLOAT,points);
+    gl.viewport(0,0,canvas.width,canvas.height);
+    gl.uniform1i(batch.grid,Math.sqrt(count));
+    if (instanced) {
+      gl.uniform1i(batch.firstPair,0);
+      gl.drawElementsInstanced(gl.TRIANGLES,mesh.faces.length,gl.UNSIGNED_SHORT,0,count);
+    } else {
+      for (let i=0;i<count;i++) {
+        gl.uniform1i(batch.firstPair,i);
+        gl.drawElements(gl.TRIANGLES,mesh.faces.length,gl.UNSIGNED_SHORT,0);
+      }
+    }
+  }
+  return {gl,gl2,gpu:!!gpu,begin,draw,enableBatch,drawBatch};
 }
 
 function createGlass(canvas) {
