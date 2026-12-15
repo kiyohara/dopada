@@ -6,10 +6,10 @@ import sqlite3
 from uuid import uuid4
 
 from ..roles import ROLES
-from . import delivery, issues, plans, reviews
+from . import delivery, handover, issues, plans, reviews
 
-VERSION = 6
-SUPPORTED = (1, 2, 3, 4, 5, VERSION)
+VERSION = 7
+SUPPORTED = (1, 2, 3, 4, 5, 6, VERSION)
 KINDS = ("decision", "requirement", "feedback", "discovery", "completed", "blocked",
          "proposal", "superseded", "summary", "task")
 STATES = ("deferred", "open", "running", "review", "done", "linked")
@@ -18,7 +18,8 @@ PRIORITIES = ("normal", "important", "urgent")
 LEGACY = ("project", "events", "receipts", "tasks")
 V4 = LEGACY + reviews.TABLES
 V5 = V4 + ("deliveries",)
-TABLES = V5 + plans.TABLES
+V6 = V5 + plans.TABLES
+TABLES = V6 + ("checkpoint",)
 
 
 def tables_for(schema):
@@ -26,7 +27,9 @@ def tables_for(schema):
         return LEGACY
     if schema == 4:
         return V4
-    return V5 if schema == 5 else TABLES
+    if schema == 5:
+        return V5
+    return V6 if schema == 6 else TABLES
 
 
 SCHEMA = f"""
@@ -52,6 +55,7 @@ CREATE INDEX task_history ON events(task_code,id);
 {reviews.SCHEMA}
 {delivery.SCHEMA}
 {plans.SCHEMA}
+{handover.SCHEMA}
 PRAGMA user_version={VERSION};
 """
 ACTIVE = """SELECT * FROM events WHERE kind='decision' AND NOT EXISTS
@@ -95,6 +99,8 @@ def check(db):
         delivery.check(db)
     if version(db) >= 6:
         plans.check(db)
+    if version(db) >= 7:
+        handover.check(db)
 
 
 def check_tasks(db):
@@ -298,7 +304,9 @@ def upgraded(data):
     if data["schema"] == VERSION:
         return data
     tables = data["tables"].copy()
-    tables.update({table: [] for table in plans.TABLES})
+    tables["checkpoint"] = []
+    if data["schema"] < 6:
+        tables.update({table: [] for table in plans.TABLES})
     if data["schema"] < 5:
         tables["deliveries"] = list(delivery.legacy(tables, ROLES))
     if data["schema"] < 4:
@@ -332,7 +340,9 @@ def load(db, data, *, upgrade=False):
         extra = reviews.SCHEMA if data["schema"] == 3 else ""
         if data["schema"] < 5:
             extra += delivery.SCHEMA
-        db.executescript("BEGIN IMMEDIATE;" + extra + plans.SCHEMA + f"PRAGMA user_version={VERSION};")
+        if data["schema"] < 6:
+            extra += plans.SCHEMA
+        db.executescript("BEGIN IMMEDIATE;" + extra + handover.SCHEMA + f"PRAGMA user_version={VERSION};")
         expected = upgraded(data)
         if data["schema"] < 5:
             db.executemany("INSERT INTO deliveries(event,recipient,need) VALUES(:event,:recipient,:need)",

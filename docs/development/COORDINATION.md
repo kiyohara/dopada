@@ -6,7 +6,7 @@
 
 ## 旧版の共有DBを更新する場合
 
-schema 6 は課題の更新ごとに[編集予定と組み込み担当](OVERVIEW.md)を plans と edits に保存する。schema 1〜5 から直接移行できる。schema 5 の宛先ごとの分類・受諾・結果は再分類せず引き継ぐ。schema 4 の [独立レビュー](REVIEW.md) の履歴を含め、移行前の記録と確認日時は保持する。schema 4 以前の一斉共有は移行時点の登録担当に対して再現し、廃止済み担当の確認記録も残す。旧記録は下記の既定分類を使う。既読化や過去の作業依頼の推定はしない。
+schema 7 は[代表の差分確認位置](HANDOVER.md)を checkpoint に保存する。schema 1〜6 から直接移行できる。初回の確認位置は未登録とし、既存の要約や受信箱を維持する。schema 6 は課題の更新ごとに[編集予定と組み込み担当](OVERVIEW.md)を plans と edits に保存する。schema 5 の宛先ごとの分類・受諾・結果は再分類せず引き継ぐ。schema 4 の [独立レビュー](REVIEW.md) の履歴を含め、移行前の記録と確認日時は保持する。schema 4 以前の一斉共有は移行時点の登録担当に対して再現し、廃止済み担当の確認記録も残す。旧記録は下記の既定分類を使う。既読化や過去の作業依頼の推定はしない。
 
 全員の書き込みを止め、旧版で `python3 scripts/coord.py backup --reason schema` を実行する。全 worktree のツールを揃えた後、開発基盤が `python3 scripts/coord.py migrate` を一度実行し、`python3 scripts/coord.py doctor` で確認する。移行直前にも保存し、全テーブルの内容が一致した場合だけ変更を確定する。移行後の自動保存だけ失敗した場合は `backup` を再実行する。
 
@@ -14,7 +14,7 @@ schema 6 は課題の更新ごとに[編集予定と組み込み担当](OVERVIEW
 
 ## 代表とチーフが毎回行うこと
 
-1. 自分の役割を確認し、`briefing` と自分の `inbox` を読む。代表は `audit` も確認する。急ぎの情報と担当への影響を優先する。
+1. 代表は [差分と全体要約](HANDOVER.md) を `delta` で読み、`audit` も確認する。チーフは `briefing` と自分の `inbox` を読む。急ぎの情報と担当への影響を優先する。
 2. 他担当が知らずに作業すると手戻りになりそうな決定は確定時に、それ以外の重要な成果・発見・保留事項は終了時に短く残す。一時担当の結論はチーフが検証・要約する。個人情報、認証情報、会話の全文、実機URL、マシン固有のパスやIDは記録しない。
 3. 代表は全体像が変わったら `summary` を更新し、未完の作業は `task` に残す。各担当が確認・反映したイベントだけを番号指定で `ack` する。自分の記録は自分の受信箱には入らない。処理済みでも `history` で参照できる。既読と作業完了は別に管理する。
 4. 通常は次回の開始時に共有する。緊急時は `urgent` とし、必要なら許可の範囲で別途通知する。DB の記録は自動送信も権限付与も行わない。アクセスに失敗したら、未共有の内容を会話に残し、DB復旧時に重複を確認して登録する。
@@ -30,7 +30,7 @@ python3 scripts/coord.py record --role game-design --type feedback --actor user 
 python3 scripts/coord.py record --role main --type decision --actor user --priority important --title "合意した内容" --ref "関連コミットや資料"
 python3 scripts/coord.py task --role main EXAMPLE-1 --state deferred --title "後で検討すること"
 python3 scripts/coord.py task --role main EXAMPLE-1 --state running --owner performance
-python3 scripts/coord.py record --role orchestrator --actor orchestrator --type summary --title "現在の目標" --body "成果、依存関係、次に判断すること"
+python3 scripts/coord.py delta
 python3 scripts/coord.py ack --role orchestrator 1 3
 ```
 

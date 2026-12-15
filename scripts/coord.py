@@ -9,11 +9,11 @@ from tempfile import TemporaryDirectory
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.coordination import backup, delivery, reviews, store
+from scripts.coordination import backup, delivery, handover, reviews, store
 from scripts.preview import ROOT, git, worktrees
 
 DEFAULT_HOME = Path.home() / ".local/share/dopada"
-CHANGES = ("init", "record", "ack", "task", "respond", "review", "review-action", "migrate")
+CHANGES = ("init", "record", "ack", "task", "respond", "review", "review-action", "migrate", "checkpoint")
 
 
 def options():
@@ -21,6 +21,14 @@ def options():
     parser.add_argument("--home", type=Path, default=DEFAULT_HOME, help="隔離した検証・復元先")
     sub = parser.add_subparsers(dest="command", required=True)
     reviews.options(sub)
+    p = sub.add_parser("delta", help="代表の前回確認以降の差分と現在の要点を読む")
+    p.add_argument("--expand", action="store_true", help="折り畳んだ差分をすべて表示")
+    p = sub.add_parser("checkpoint", help="代表が確認位置を保存。全体要約も同時に更新可能")
+    p.add_argument("--role", choices=("orchestrator",), required=True)
+    p.add_argument("--token", required=True, help="確認した delta に表示される値")
+    for field, label in (("goal", "目標"), ("progress", "進捗"), ("pending", "判断待ち"), ("next", "次の担当と行動")):
+        p.add_argument("--" + field, help=label + "（100字以内）")
+    p.add_argument("--source", nargs="+", type=int, help="根拠となる記録番号（8件以内）")
     for name in ("init", "briefing", "decisions", "doctor", "migrate"):
         sub.add_parser(name)
     sub.add_parser("config").add_argument("--backup-dir", type=Path)
@@ -97,10 +105,10 @@ def report(db, args):
             print(store.task_line(row, args.github), f'更新 {row["created"][:10]} #{row["event"]}')
         print(f"{len(rows)} 件")
         return
-    if args.command == "briefing":
+    if args.command in ("briefing", "delta"):
         # Keep one snapshot, but release the read lock before a slow pipe can block.
         db.execute("BEGIN")
-        text = store.briefing(db)
+        text = store.briefing(db) if args.command == "briefing" else handover.report(db, args.expand)
         db.commit()
         print(text, end="")
         return
@@ -187,6 +195,8 @@ def change(db, args):
         store.initialize(db)
         return "初期化完了"
     db.execute("BEGIN IMMEDIATE")
+    if args.command == "checkpoint":
+        return handover.save(db, args)
     if args.command == "review":
         return reviews.register(db, args, store.now())
     if args.command == "review-action":

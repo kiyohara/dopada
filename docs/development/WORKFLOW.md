@@ -138,4 +138,4 @@ Issue #123  OPEN  area:game area:graphics  EXAMPLE-1  担当 game-design
 ## 次に検証すること
 
 - [Phase 3-C4 の比較結果](../../experiments/review/README.md) を踏まえ、重要な指摘を3件に絞った場合に残りの件数と対象条件を併記する効果を検討する。
-- [Phase 3-D2 の代表用一覧](OVERVIEW.md)で停滞や競合を照合する。要約の更新支援は D3 で扱う。
+- [Phase 3-D2 の代表用一覧](OVERVIEW.md)で停滞や競合を照合する。[Phase 3-D3 の差分報告と全体要約](HANDOVER.md)で前回確認以降の情報を整理する。

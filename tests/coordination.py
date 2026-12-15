@@ -39,6 +39,146 @@ class Coordination(unittest.TestCase):
     def summary(self, title):
         self.cli("record", "--role", "orchestrator", "--type", "summary", "--title", title)
 
+    def delta_token(self):
+        return self.cli("delta").split("--token ")[-1]
+
+    def checkpoint(self, *args, token=None, fail=False):
+        return self.cli("checkpoint", "--role", "orchestrator", "--token",
+                        token or self.delta_token(), *args, fail=fail)
+
+    def test_delta_read_only_rollup_and_expand(self):
+        path = self.home / backup.DB
+        self.assertIn("要約未登録", self.cli("delta"))
+        self.summary("旧要約")
+        with store.database(path, "rw") as db:
+            for i in range(20):
+                store.record(db, "main", "completed", f"結果{i}", "詳細" * 250)
+            store.task(db, "main", "T1", "open", "課題")
+            store.task(db, "main", "T1", "done")
+        before = path.read_bytes()
+        short = self.cli("delta")
+        self.assertIn("#1 の後から #23", short)
+        self.assertIn("ほか17件", short)
+        self.assertIn("結果19", short)
+        self.assertNotIn("詳細詳細", short)
+        self.assertIn("課題更新 2回・最新状態 1件", short)
+        self.assertIn("#23 T1 done", short)
+        self.assertLess(len(short), 1000)
+        full = self.cli("delta", "--expand")
+        self.assertIn("結果0 詳細", full)
+        self.assertIn("T1 open", full)
+        self.assertEqual(full.split("--token ")[-1], self.delta_token())
+        self.assertEqual(short, self.cli("delta"))
+        self.assertEqual(before, path.read_bytes())
+
+    def test_delta_releases_read_lock_before_output(self):
+        self.record("最初")
+        captured = []
+
+        def during_output(text, end):
+            self.record("割り込み")
+            captured.append(text.strip().split("--token ")[-1])
+
+        with patch.object(coord, "print", during_output, create=True):
+            coord.run(SimpleNamespace(command="delta", home=self.home, expand=False))
+        self.checkpoint(token=captured[0], fail=True)
+        self.assertIn("割り込み", self.cli("delta"))
+
+    def test_checkpoint_independent_of_receipts_summary_and_audit(self):
+        self.record("旧方針")
+        self.summary("旧要約")
+        self.record("変更後", "--replaces", "1")
+        self.cli("record", "--role", "main", "--type", "superseded", "--title", "撤回", "--replaces", "3")
+        self.cli("record", "--role", "main", "--type", "proposal", "--to", "orchestrator:DECISION",
+                 "--title", "持ち越し")
+        self.cli("ack", "--role", "orchestrator", "5")
+        audit = self.home / "cursor-main.json"
+        audit.write_text("{}")
+        before = self.cli("inbox", "--role", "orchestrator")
+        self.assertIn("撤回 #3 → #4", self.cli("delta"))
+        token = self.delta_token()
+        self.cli("checkpoint", "--role", "main", "--token", token, fail=True)
+        self.checkpoint(token=token)
+        self.checkpoint(token=token, fail=True)
+        after = self.cli("delta")
+        for word in ("差分なし", "持ち越し", "確認済み・未受諾", "要約後の決定"):
+            self.assertIn(word, after)
+        self.assertIn("前回までの決定・撤回 #4 #3", after)
+        self.assertIn("要約後の決定", self.cli("briefing"))
+        self.assertEqual(before, self.cli("inbox", "--role", "orchestrator"))
+        self.assertEqual("{}", audit.read_text())
+
+    def test_summary_atomic_evidence_and_stale_snapshot(self):
+        self.record("方針")
+        token = self.delta_token()
+        fields = ("--goal", "目標", "--progress", "進捗", "--pending", "保留", "--next", "調整")
+        for args in (fields, ("--source", "1"), (*fields, "--source", "9"),
+                     (*fields, "--goal", "改行\nあり", "--source", "1"),
+                     (*fields, "--goal", "長" * 101, "--source", "1")):
+            self.checkpoint(*args, token=token, fail=True)
+        self.assertEqual(token, self.delta_token())
+        self.record("追加")
+        self.checkpoint(*fields, "--source", "1", token=token, fail=True)
+        self.assertIn("要約未登録", self.cli("delta"))
+        self.checkpoint(*fields, "--source", "1", "2")
+        text = self.cli("delta")
+        for word in ("#3 目標", "判断待ち 保留", "根拠 #1 #2", "差分なし", "ACK 2"):
+            self.assertIn(word, text)
+        self.assertIn("根拠 #1 #2", self.cli("briefing"))
+        self.assertNotIn("要約後の決定", text)
+        self.record("再変更", "--replaces", "1")
+        self.assertIn("要約後の決定", self.cli("delta"))
+        self.assertIn("#1 → #4", self.cli("delta"))
+
+    def test_response_only_and_review_only_updates(self):
+        self.cli("record", "--role", "main", "--type", "proposal", "--title", "依頼",
+                 "--to", "performance:ACTION")
+        self.cli("record", "--role", "performance", "--type", "completed", "--title", "結果")
+        args = self.review_args()
+        self.cli(*args)
+        self.checkpoint()
+        token = self.delta_token()
+        self.cli("ack", "--role", "performance", "1")
+        self.checkpoint(token=token, fail=True)
+        self.assertIn("確認 1件", self.cli("delta"))
+        self.cli("respond", "--role", "performance", "1", "--accept")
+        self.assertIn("#1 performance 受諾", self.cli("delta"))
+        self.checkpoint()
+        self.cli("respond", "--role", "performance", "1", "--result", "2")
+        self.assertIn("対応済み → #2", self.cli("delta"))
+        token = self.delta_token()
+        self.cli(*args, "--verdict", "PASS", "--summary", "確認", "--finding", "NOTE", "補足")
+        self.checkpoint(token=token, fail=True)
+        self.assertIn("correctness PASS", self.cli("delta"))
+        self.checkpoint()
+        self.cli("review-action", "trial", "1", "--role", "main", "--action", "resolved", "--reason", "済")
+        self.assertIn("指摘1 resolved", self.cli("delta"))
+        self.checkpoint()
+        self.assertIn("差分なし", self.cli("delta"))
+        self.cli("doctor")
+
+    def test_checkpoint_migration_and_restore(self):
+        self.cli("task", "--role", "main", "T", "--state", "running", "--title", "作業",
+                 "--edit", "main", "scripts/coord.py")
+        with store.database(self.home / backup.DB, "rw") as db:
+            db.execute("DROP TABLE checkpoint")
+            db.execute("PRAGMA user_version=6")
+            old = store.export(db)
+        self.cli("migrate")
+        with store.database(self.home / backup.DB) as db:
+            self.assertEqual(store.export(db)["tables"], dict(old["tables"], checkpoint=[]))
+        self.checkpoint()
+        self.record("復元後も差分に残す")
+        saved = self.cli("backup")
+        for mode in ((), ("--from-json",)):
+            new = self.root / ("json" if mode else "copy")
+            self.cli("restore", saved, *mode, home=new)
+            text = self.cli("delta", home=new)
+            self.assertIn("#1 の後から #3", text)
+            self.assertIn("復元後も差分に残す", text)
+            self.assertIn("T review", text)
+        self.cli("doctor")
+
     def test_briefing_allows_commit_during_output(self):
         self.record("表示前の決定")
         expected = self.cli("briefing")
@@ -406,7 +546,7 @@ class Coordination(unittest.TestCase):
         saved, = self.destination.glob("schema-*")
         self.assertEqual(backup.verify(saved), before)
         with store.database(self.home / backup.DB) as db:
-            self.assertEqual(store.export(db)["tables"], dict(before["tables"], plans=[], edits=[]))
+            self.assertEqual(store.export(db)["tables"], dict(before["tables"], plans=[], edits=[], checkpoint=[]))
         self.assertIn("受諾済み", self.cli("inbox", "--role", "game-design"))
         self.assertEqual(self.cli("inbox", "--role", "performance"), "")
         self.cli("doctor")
@@ -506,6 +646,7 @@ class Coordination(unittest.TestCase):
 
     @staticmethod
     def drop_plans(db):
+        db.execute("DROP TABLE checkpoint")
         db.execute("DROP TABLE edits")
         db.execute("DROP TABLE plans")
 
@@ -533,7 +674,7 @@ class Coordination(unittest.TestCase):
         with store.database(self.home / backup.DB) as db:
             self.assertEqual(store.export(db), dict(schema=store.VERSION, tables=dict(
                 before["tables"], reviews=[], findings=[], finding_actions=[],
-                edits=[], plans=[], deliveries=store.upgraded(before)["tables"]["deliveries"])))
+                edits=[], plans=[], checkpoint=[], deliveries=store.upgraded(before)["tables"]["deliveries"])))
         self.cli("restore", saved, home=self.root / "old")
         self.assertEqual(len(self.cli("history", "--task", "T1").splitlines()), 2)
         self.cli("doctor")

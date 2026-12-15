@@ -17,6 +17,7 @@ def snapshot(path):
         work = list(store.tasks(db))
         return dict(
             tasks=work,
+            checkpoint=db.execute("SELECT event,checked FROM checkpoint").fetchone(),
             plans={t["code"]: plans.get(db, t["event"]) for t in work
                    if t["state"] not in ("done", "deferred")},
             incoming={r: list(store.inbox(db, r)) for r in store.ROLES},
@@ -224,6 +225,9 @@ def report(home, roots, days, github=False, now=None):
         last = f"#{data['last']}" if data["last"] else "なし"
         summary = f"#{data['summary']}" if data["summary"] else "なし"
         yield f"■ 受信箱  最新記録 {last} / 全体要約 {summary}"
+        position = data["checkpoint"]
+        point = f'#{position["event"] or 0} ({position["checked"]})' if position else "未登録"
+        yield f"  代表の前回確認 {point}  差分は coord.py delta"
         since = data["since"]
         decisions = since.get("decision", 0) + since.get("superseded", 0)
         period = "要約以後" if data["summary"] else "開始以後"
