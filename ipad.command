@@ -13,6 +13,8 @@ PATH = "/" + secrets.token_urlsafe(9) + "/"
 FILES = {
     "index.html": "text/html; charset=utf-8",
     "game.css": "text/css; charset=utf-8",
+    "keyboard.js": "text/javascript; charset=utf-8",
+    "glass.js": "text/javascript; charset=utf-8",
     "game.js": "text/javascript; charset=utf-8",
     "motion.js": "text/javascript; charset=utf-8",
     "ruins.png": "image/png",

@@ -6,10 +6,70 @@ keyboard.append(overlay);
 let motionFrame;
 let lastMotion;
 
+const canvas = $("#glass");
+let drawGlass, pressed;
+canvas.addEventListener("webglcontextlost", event => {
+  event.preventDefault();
+  drawGlass = null;
+  if (lastMotion?.[0] === "D") renderMotion(...lastMotion);
+});
+canvas.addEventListener("webglcontextrestored", () => {
+  drawGlass = undefined;
+  if (lastMotion?.[0] === "D") renderMotion(...lastMotion);
+});
+function animateGlass(from,to,center,unit) {
+  canvas.hidden = false;
+  const ratio = Math.min(2,devicePixelRatio);
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  if (canvas.width !== Math.round(width*ratio)) canvas.width = Math.round(width*ratio);
+  if (canvas.height !== Math.round(height*ratio)) canvas.height = Math.round(height*ratio);
+  const anchors = {};
+  for (const name of home+to) anchors[name] = center(name).map(v => v/unit);
+  // キーを覆う瞬間も、戻る場所を小さな目印で示す。
+  overlay.style.display = "block";
+  overlay.setAttribute("viewBox","0 0 "+width+" "+keyboard.clientHeight);
+  const [x,y] = anchors[from], [tx,ty] = anchors[to];
+  const marker = from === to ? "" :
+    '<g transform="translate('+(x+(tx>x ? -.25 : .25))+' '+(y-.175)+')">'+
+    '<circle r=".205" fill="#56ffe0" stroke="#052b45" stroke-width=".035"/>'+
+    '<text text-anchor="middle" y=".105" font-family="Arial" font-weight="bold" font-size=".3" fill="#08182d">'+from+'</text></g>';
+  overlay.innerHTML = '<g transform="scale('+unit+')">'+marker+
+    '<circle id="contact" cx="'+tx+'" cy="'+(ty+.235)+'" fill="none" stroke="#fff7a3" stroke-width=".036"/></g>';
+  const contact = $("#contact");
+  const start = performance.now();
+  let last = -Infinity;
+  pressed = keys.get(to);
+  const frame = now => {
+    if (!reduced.matches) motionFrame = requestAnimationFrame(frame);
+    if (now-last < 1000/30-1) return;
+    last = now;
+    const time = (now-start)/1000;
+    const phase = reduced.matches ? .48 : (time%2.18)/2.18;
+    const pressure = drawGlass(anchors,from,to,phase,time,round.lv,width/unit,height/unit);
+    pressed.classList.toggle("down",pressure > .5);
+    const ripple = (phase-.395)/.22;
+    contact.setAttribute("r",.14+Math.max(0,ripple)*.46);
+    contact.setAttribute("opacity",ripple >= 0 && ripple < 1 && !reduced.matches ? 1-ripple : 0);
+  };
+  frame(start);
+}
+
 function renderMotion(mode, from, to) {
   cancelAnimationFrame(motionFrame);
   overlay.replaceChildren();
   lastMotion = [mode,from,to];
+  pressed?.classList.remove("down");
+  canvas.hidden = true;
+  $("#compat").hidden = true;
+  if (mode === "D" && drawGlass === undefined) {
+    try { drawGlass = createGlass(canvas); }
+    catch (error) { console.warn(error); drawGlass = null; }
+  }
+  if (mode === "D" && !drawGlass) {
+    mode = "C";
+    $("#compat").hidden = false;
+  }
+  overlay.classList.toggle("above",mode === "D");
   overlay.style.display = mode === "A" ? "none" : "block";
   if (mode === "A") return;
   const center = key => {
@@ -19,6 +79,7 @@ function renderMotion(mode, from, to) {
   const [x,y] = center(from);
   const [endX,endY] = center(to);
   const unit = y-center("R")[1];
+  if (mode === "D") return animateGlass(from,to,center,unit);
   const dx = endX-x, dy = endY-y;
   overlay.setAttribute("viewBox", "0 0 "+keyboard.clientWidth+" "+keyboard.clientHeight);
   if (mode === "B") {

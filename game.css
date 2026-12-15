@@ -87,7 +87,7 @@ header > * { pointer-events: auto }
   background:var(--sun); clip-path: polygon(0 0,50% 42%,100% 0,50% 100%);
   animation: hover 1.25s infinite ease-in-out;
 }
-.island:hover { filter: brightness(1.13) drop-shadow(0 .25rem .5rem #05152c) }
+.island:hover:not(:disabled) { filter: brightness(1.13) drop-shadow(0 .25rem .5rem #05152c) }
 #brief {
   position:absolute; bottom: 3.7%; left:4.6%; right:4.6%; display:flex;
   align-items:center; justify-content:space-between; gap:2rem; pointer-events:none;
@@ -115,19 +115,16 @@ header > * { pointer-events: auto }
   backdrop-filter: blur(.34rem); -webkit-backdrop-filter: blur(.34rem);
 }
 #run {
-  width: 82rem; height:min(100%,78rem); position:absolute; inset:0; margin:auto;
+  width: 80rem; height:min(100%,73rem); position:absolute; inset:0; margin:auto;
   display:flex; flex-direction:column; align-items:center; justify-content:space-evenly; padding-top:6.4rem;
 }
-.status { display:flex; width:96%; justify-content:space-between; align-items:center }
-.status h2 { font-size:2.08rem; letter-spacing:.07em }
+.status { position:absolute; top:9rem; pointer-events:none; display:flex; width:96%; justify-content:space-between; align-items:center }
+.status h2 { font-size:1.92rem; letter-spacing:.07em }
 .status .eyebrow { font-size:1rem }
 #progress { display:flex; align-items:center; font: 800 1.65rem Arial; color:#c3d7eb; gap:.65rem }
 #count { color:white; font-size:2.4rem; margin-left:.7rem }
-#meter { display:flex; gap:.35rem; width:30rem; transform:skew(-15deg) }
-#meter i { background:#172b43; border:.1rem solid #a7c6d4; flex:1; height:1.25rem }
-#meter i.on { background:var(--mint); border-color:#93ffed; box-shadow:0 0 1rem #5affe673 }
-.lesson { display:flex; align-items:center; justify-content:center; gap:3rem; height:21rem }
-.hand { width:18rem }
+.lesson { display:flex; align-items:center; justify-content:center; gap:1rem; height:16rem }
+.hand { width:14rem }
 .hand svg { display:block; width:100%; overflow:visible; stroke:#a7c9e6; stroke-width:2; stroke-linejoin:round }
 .palm,.digit rect { fill:#183454 }
 .plate,.cuff { fill:#295173 }
@@ -138,30 +135,45 @@ header > * { pointer-events: auto }
 .digit.active .seam { stroke:#159e96 }
 .arrow { display:none; fill:var(--mint); stroke: #071829; stroke-width:1.5 }
 .active .arrow { display:block; animation:hover 1s infinite ease-in-out }
-#prompt { width:21rem; display:grid; place-items:center; gap:1.35rem }
+#prompt { width:17rem; display:grid; place-items:center; gap:1.35rem }
 #target {
-  width:13rem; height:12rem; display:grid; place-items:center; border-radius:1.6rem;
+  width:11rem; height:10rem; display:grid; place-items:center; border-radius:1.6rem;
   background:linear-gradient(#bcfff2,#53ffdc); color:#071830; border:.32rem solid white;
-  box-shadow: 0 .6rem #1ba39c, 0 0 3rem #55ffe04f; font: 1000 8.5rem/1 "Arial Black",Arial,sans-serif;
+  box-shadow: 0 .6rem #1ba39c, 0 0 3rem #55ffe04f; font: 1000 7rem/1 "Arial Black",Arial,sans-serif;
 }
-#finger { font-size:2.3rem; letter-spacing:.04em; text-shadow:0 .15rem .35rem #04112d }
+#finger { font-size:2.13rem; letter-spacing:.04em; text-shadow:0 .15rem .35rem #04112d }
+#board { width:100%; aspect-ratio:1500/610; position:relative; flex:none; margin-bottom:2.8rem }
 #keyboard {
-  width:100%; padding:1.12rem; background:#061628e8; border:.17rem solid #89bdd494;
-  border-radius:1.65rem; box-shadow: 0 .5rem 1.2rem #03142866;
-  display:grid; gap:.62rem;
+  position:relative; width:100%; height:100%; background:linear-gradient(115deg,#102840,#082038 60%,#122746);
+  border-radius:1.65rem; box-shadow:0 0 0 .16rem #89bdd494,0 .5rem 1.2rem #03142866;
 }
-.row { display:flex; gap:.44rem }
 .key {
-  display:grid; place-items:center; position:relative; flex:var(--width,1) 0 0; min-width:0;
-  font: 700 1.9rem/1 Arial,sans-serif; color:#dae8fa; height:3.85rem; border-radius:.58rem;
-  background:linear-gradient(#324f6e,#1e3755); border:.13rem solid #5e7b98; box-shadow:0 .22rem #101f36;
+  position:absolute; display:grid; place-items:center; border-radius:.55rem; border:.115rem solid #6383a0;
+  font:700 1.9rem/1 Arial,sans-serif; color:#edf8ff;
+  background:linear-gradient(#416285,#263e5c); box-shadow:0 .2rem #021323;
 }
-.key.special { font-size:1.18rem; background:#132b45; color:#a1bcd5 }
-.key.home::after { content:""; position:absolute; bottom:.32rem; height:.21rem; width:1.6rem; background:currentColor }
+.key b { transform:translate(-.42rem,-.27rem); font-weight:800 }
+.key small,.key sup { position:absolute; font-size:.92rem; bottom:.36rem; right:.31rem; color:#c1d1e3 }
+.key sup { right:.44rem;top:.3rem;bottom:auto; font-size:1.1rem }
+.key.special { text-align:center; white-space:pre-line; font-size:1.02rem; line-height:1.18;
+  background:linear-gradient(#2c465f,#1b344e); color:#bdd3e6 }
+.key.special b {transform:none}
+.key.enter { clip-path:polygon(0 0,100% 0,100% 100%,16% 100%,16% 46%,0 46%) }
+.key.enter b { font-size:1.4rem; padding-left:.8rem }
+.key.home::after { content:""; position:absolute; bottom:.32rem; height:.21rem; left:.53rem; width:1.4rem; background:currentColor }
 .key.active {
-  transform:scale(1.08); background:var(--mint); border:.22rem solid white;
-  box-shadow:0 0 1.3rem #4cffd999; color:var(--night); font-weight:1000; z-index:1;
+  transform:scale(1.07); background:var(--mint); border:.22rem solid white; z-index:1;
+  box-shadow:0 0 1.3rem #4cffd999; color:var(--night); transition:transform .09s;
 }
+.key.active b { font-size:2.6rem; transform:none }
+.key.active small,.key.active sup {display:none}
+#energy { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible }
+#energy rect { stroke:var(--mint); fill:none; stroke-width:.4rem; stroke-linecap:round;
+  transition:stroke-dasharray .25s; filter:drop-shadow(0 0 .38rem #52fff4) }
+[data-lv="3"] #energy rect,[data-lv="4"] #energy rect,[data-lv="5"] #energy rect { stroke:#ffde5a; filter:drop-shadow(0 0 .5rem orange) }
+#drive { position:absolute; top:100%; transform:translateY(-50%); right:1.2%; z-index:4; color:#e1f4ff;
+  font-size:1.14rem; background:#06162e; border:.12rem solid #8cbdcf; border-radius:3rem; padding:.32rem 1rem }
+#drive b { color:var(--sun); font:italic 900 1.45rem Arial; margin-left:.32rem }
 #message { font-size:1.68rem; text-align:center; text-shadow:0 .15rem .35rem #061730; margin:.45rem 0 }
 .hit { animation:pop .2s ease-out !important }
 dialog {
@@ -200,8 +212,6 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   .lesson { height:28rem }
   #target {width:16rem;height:15rem;font-size:11rem}
   #finger {font-size:2.5rem}
-  .key {height:5.2rem;font-size:2.6rem}
-  .key.special {font-size:1.4rem}
   #message,.status h2 {font-size:2.3rem}
   dialog {width:69rem}
   dialog p {font-size:2.3rem}
@@ -263,7 +273,7 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 #atlas[open] #regions { animation:discover .45s ease-out }
 @keyframes discover { from { opacity:0; transform:scale(.87) } }
 
-/* 打鍵中でも選べる案内。ヒントのタイミングは3種類に共通する。 */
+/* 打鍵中でも切り替えられる指ガイド */
 .playing #worlds,.playing #lab,.playing #relics { display:none }
 #controlBar { display:none }
 .playing #controlBar { display:flex; gap:1.5rem; margin:0 auto }
@@ -277,14 +287,8 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 .segments [aria-pressed=true] b { color:inherit }
 #timing { align-items:center; gap:.6rem; padding-left:1.3rem; font-size:1.33rem; color:#d2e6f8 }
 #hint { color:white; font:inherit; background:#20425f; height:100%; border:none; border-radius:.65rem; padding:0 .7rem }
-#keyboard { position:relative }
 #motion { position:absolute; top:0; left:0; z-index:2; width:100%; height:100%; overflow:visible; pointer-events:none }
 .key.base { color:var(--sun); border-color:var(--sun); background:#2e3d4b }
-#meter { width:24rem; }
-#wacha { min-width:21rem; font-size:1.25rem; color:#e6f6ff }
-#wacha b { float:right; color:var(--sun); font:italic 900 1.53rem Arial }
-.bar { margin-top:.3rem; overflow:hidden; height:.65rem; background:#112542; border-radius:.5rem; box-shadow:0 0 0 .1rem #85a8c6 }
-.bar i { display:block; height:100%; background:linear-gradient(90deg,#ffa64a,#ffeb5a) }
 #earned { font-size:3rem; line-height:1; text-shadow:0 0 1rem #ffc2304d }
 #record { color:#c5e5ff; font-size:1.34rem; margin-bottom:0 }
 #finish { width:54rem; padding:3.8rem 2.4rem 3rem }
@@ -313,9 +317,6 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   .segments button { height:5.15rem; font-size:1.75rem }
   .segments b { font-size:1.94rem }
   #timing { font-size:1.7rem }
-  #meter { width:26rem }
-  #wacha { font-size:1.8rem; width:25rem }
-  #wacha b { font-size:2rem }
   #finish,#guide {width:74rem}
   #guide p,#record {font-size:2rem}
   .mapStars {font-size:1.65rem}
@@ -330,4 +331,99 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   #atlas {padding:5rem 3rem}
   #atlas h2 {font-size:4.5rem}
   .mapStars {font-size:1.85rem;top:96%}
+}
+
+/* 遊べる島と未開放の島 */
+#fog i {
+  position:absolute; transform:translate(-50%,-50%); width:36%; height:32%;
+  background:radial-gradient(ellipse,#03132eed 5%,#06162cb8 45%,transparent 72%);
+  backdrop-filter:grayscale(1); -webkit-backdrop-filter:grayscale(1);
+  mask-image:radial-gradient(ellipse,black 46%,transparent 72%);
+  -webkit-mask-image:radial-gradient(ellipse,black 46%,transparent 72%);
+}
+.locked { filter:grayscale(.9); opacity:.78; cursor:default; scale:.88; transform-origin:0 0 }
+.locked .label { border-color:#7c90a5 }
+.beacon { position:absolute; pointer-events:none; z-index:-1; left:50%; bottom:50%; width:5rem; height:13vh;
+  transform:translateX(-50%); background:linear-gradient(90deg,transparent,#58ffe352,white,#58ffe352,transparent);
+  mask-image:linear-gradient(transparent,#000); -webkit-mask-image:linear-gradient(transparent,#000) }
+.beacon::before { content:""; position:absolute; top:32%; left:50%; transform:translateX(-50%); width:12rem;
+  height:3rem; border-radius:50%; border:.25rem solid white; box-shadow:0 0 1.4rem cyan,inset 0 0 1rem cyan }
+.ready { position:absolute; left:52%; top:91%; transform:translateX(-50%); white-space:nowrap;
+  color:#071e2c; background:var(--mint); font-size:1.24rem; border-radius:2rem; padding:.2rem 1.1rem }
+.island[aria-pressed=true] .ready { background:var(--sun) }
+.opened .beacon { animation:unlock 1s ease-out }
+@keyframes unlock { from { height:0; opacity:.5 } 50% { height:24vh; filter:brightness(2) } }
+.playing #player {display:none}
+#nickname { max-width:12rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.close { position:absolute; top:1.6rem; right:1.6rem }
+#difficulty,#players { width:62rem }
+#difficulty p,#players p { font-size:1.52rem;color:#cfe7ff;margin-bottom:0 }
+#modes,#profiles { display:grid; gap:1rem }
+#modes button,#profiles button {
+  text-align:left; gap:1.5rem; padding:1.4rem 1.6rem; background:#0a1f39; border:.15rem solid #6694bb;
+  border-radius:1rem; font-size:1.5rem; height:auto;
+}
+#modes strong,#profiles strong { color:var(--sun); font-size:1.95rem }
+#modes span {flex:1}
+#modes b { display:block; font-size:2rem; margin-bottom:.28rem }
+#modes svg {color:var(--mint)}
+#modes button:first-child,#modes button:hover,#profiles button:hover { background:#104256; border-color:var(--mint) }
+#continue { margin:0 auto 1.5rem; color:var(--mint); font-size:1.7rem }
+#profiles { max-height:25rem; overflow:auto }
+#profiles button { justify-content:space-between }
+#newName { width:24rem; height:5rem; font:inherit; font-size:1.7rem; padding:1rem; border:none; border-radius:.55rem; user-select:text }
+#routes { display:flex; justify-content:center; gap:1.15rem }
+#routes .primary,#addPlayer .primary { min-width:0; font-size:1.68rem; gap:.6rem; height:5rem; padding:0 1.35rem; white-space:nowrap }
+#routes svg { width:1.45rem }
+#goal { color:var(--sun); font-size:1.55rem }
+#finish {width:60rem}
+#finish .options { margin-top:2rem }
+#finish .slate {height:4.4rem}
+#mode { font-size:1.52rem; color:var(--sun); align-self:center }
+#message { font-size:1.55rem; margin:0 0 .6rem }
+#glass { mask-image:linear-gradient(black 88%,transparent); -webkit-mask-image:linear-gradient(black 88%,transparent); position:absolute; left:0;top:0;width:100%;height:149%;z-index:3;pointer-events:none }
+.hologram #board { margin-bottom:0 }
+.hologram .hand {display:none}
+.hologram .lesson { height:8.6rem }
+.hologram #prompt { display:flex; align-items:center; width:auto; gap:2.2rem }
+.hologram #target { width:8.6rem; height:7.9rem; font-size:5.8rem; border-radius:1.25rem }
+.hologram #finger {font-size:2.2rem}
+.hologram #run {padding-bottom:10.6rem}
+.hologram .key.active { background:#ffdb51; box-shadow:0 0 1.3rem #ffac35 }
+.hologram .key.active b {transform:translateY(-.63rem);font-size:2.16rem}
+.hologram .key.down { transform:scale(.96) translateY(.13rem); background:#fff1a0 }
+#motion.above {z-index:4}
+.hologram:has(#motion.above) .key.base > * {visibility:hidden}
+.hologram .key.base { color:var(--mint); border-color:var(--mint); background:#0f3448 }
+#compat {position:absolute;bottom:1rem;font-size:1.4rem}
+@media(max-aspect-ratio:6/5) {
+  .status { top:11rem }
+  .status h2 {font-size:2.36rem}
+  #prompt {width:20rem}
+  #run { height:min(100%,90rem) }
+  .lesson { height:21rem }
+  .hand { width:16rem }
+  #target {width:13rem;height:12rem;font-size:9rem}
+  .hologram .lesson {height:11rem}
+  .hologram #run { padding-bottom:11.8rem }
+  .hologram #target {width:11rem;height:10rem;font-size:7rem}
+  .hologram #finger {font-size:2.6rem}
+  #message {font-size:1.94rem}
+  .key {font-size:2.25rem}
+  .key.special {font-size:1.16rem}
+  .key small {font-size:1.13rem}
+  #difficulty,#players,#finish { width:74rem }
+  #difficulty p,#goal,#players p,#modes button,#profiles button,#mode {font-size:2rem}
+  #modes b,#modes strong {font-size:2.55rem}
+  #routes .primary,#addPlayer .primary {font-size:2rem;height:6rem}
+  #brand {font-size:2.9rem}
+  #nickname {max-width:10rem}
+  header .slate,.segments button {padding:0 1rem; font-size:1.7rem}
+  .ready {font-size:1.68rem}
+}
+@media(max-aspect-ratio:9/10) {
+  .ready {top:98%;font-size:1.85rem}
+  .status h2 {font-size:2.36rem}
+  .status {top:12rem}
+  .hologram #run {padding-bottom:15rem}
 }

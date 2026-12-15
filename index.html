@@ -4,8 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1f38">
-  <title>DOPADA ｜ 天空城のその先へ</title>
+  <title>DOPADA ｜ 光をまとう両手</title>
   <link rel="stylesheet" href="game.css">
+  <script defer src="keyboard.js"></script>
+  <script defer src="glass.js"></script>
   <script defer src="game.js"></script>
   <script defer src="motion.js"></script>
 </head>
@@ -39,12 +41,15 @@
     <button id="back" class="slate" hidden><span>‹</span> マップ</button>
     <button id="worlds" class="slate" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12H22"/></svg>世界地図</button>
     <button id="lab" class="slate">指ガイド体験</button>
+    <button id="player" class="slate" aria-haspopup="dialog"><span id="nickname"></span> ▾</button>
     <div id="controlBar">
       <div class="segments" id="styles" role="group" aria-label="指ガイドの切り替え">
         <button data-style="A"><b>A</b> グローブ</button>
         <button data-style="B"><b>B</b> 矢印</button>
         <button data-style="C"><b>C</b> 動く手</button>
+        <button data-style="D"><b>D</b> ホログラム</button>
       </div>
+      <div id="mode"></div>
       <label id="timing">ヒント
         <select id="hint"><option value="always">いつも</option><option value="delay">2秒後</option><option value="none">なし</option></select>
       </label>
@@ -60,6 +65,7 @@
         <path d="M500 800 V505 V205"/>
         <path d="M500 800 Q715 805 830 505 Q770 190 500 205"/>
       </svg>
+      <div id="fog"></div>
       <div id="islands"></div>
     </div>
     <section id="brief" aria-live="polite">
@@ -74,9 +80,8 @@
   <main id="run" hidden>
     <div class="status">
       <div><div class="eyebrow" id="level"></div><h2 id="location"></h2></div>
-      <div id="wacha"><div><span>わちゃメーター</span> <b id="lv"></b></div><div class="bar"><i></i></div></div>
       <div id="progress" role="progressbar" aria-label="正解数" aria-valuemin="0">
-        <div id="meter"></div><strong id="count"></strong><span id="max"></span>
+        正解 <strong id="count"></strong><span id="max"></span>
       </div>
     </div>
     <div class="lesson">
@@ -87,9 +92,34 @@
       </div>
       <div id="right" class="hand" aria-hidden="true"></div>
     </div>
-    <div id="keyboard" aria-hidden="true"></div>
     <div id="message"></div>
+    <div id="board">
+      <div id="keyboard" aria-hidden="true"></div>
+      <svg id="energy" aria-hidden="true"><rect x="0" y="0" width="100%" height="100%" rx="16" pathLength="100"/></svg>
+      <div id="drive">オーバードライブ <b id="lv"></b></div>
+      <canvas id="glass" hidden aria-hidden="true"></canvas>
+    </div>
+    <span id="compat" hidden>3D が使えないため C で案内中</span>
   </main>
+  <dialog id="players" aria-labelledby="playerTitle">
+    <button class="square close" aria-label="閉じる">×</button>
+    <div class="eyebrow">PLAYERS</div>
+    <h2 id="playerTitle">プレイヤーを選ぶ</h2>
+    <div id="profiles"></div>
+    <p>別の名前で始めると、今の記録を残して最初から遊べるよ。</p>
+    <form id="addPlayer">
+      <input id="newName" aria-label="新しいプレイヤーの名前" required maxlength="10" placeholder="ニックネーム" autocomplete="off">
+      <button class="primary">追加して遊ぶ</button>
+    </form>
+  </dialog>
+  <dialog id="difficulty" aria-labelledby="difficultyTitle">
+    <button class="square close" aria-label="閉じる">×</button>
+    <div class="eyebrow" id="mission"></div>
+    <h2 id="difficultyTitle">どの星をねらう？</h2>
+    <button id="continue" class="slate"></button>
+    <div id="modes"></div>
+    <p>★ 1つで次へ進めるよ。最高の星は残るよ。</p>
+  </dialog>
   <dialog id="atlas" aria-labelledby="atlasTitle">
     <button id="closeAtlas" class="square" aria-label="地図を閉じる">×</button>
     <div class="eyebrow">DOPADA　 /　 WORLD MAP</div>
@@ -102,11 +132,11 @@
   </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <div class="eyebrow">FIELD GUIDE</div>
-    <h2 id="guideTitle">天空城のその先へ</h2>
+    <h2 id="guideTitle">光をまとう両手</h2>
     <p>左の人さし指を <b>F</b>、右を <b>J</b> に置こう。上の段のキーを打ったら指を元の位置に戻す。</p>
-    <p><b>A</b> は指とキー、<b>B</b> は移動する方向、<b>C</b> は手の動き。練習中も画面か数字の <b>1・2・3</b> で切り替えられるよ。</p>
-    <p>最初は星1つで先に進める。星2つはヒントが出る前かヒントなしで6割正解。星3つは全問ヒントなしで、正確さ90%以上、平均2秒以内。</p>
-    <p>まずはゆっくり。正解するたびにわちゃメーターが上がり、空が変わる！</p>
+    <p>指ガイドは数字キー <b>1〜4</b> で切り替え。<b>4</b> のホログラムは、光る指がキーを押して戻るよ。</p>
+    <p>光る島を選んで挑戦。★ 1つで次へ進める。もっと星を集めるならハードやマスターを選ぼう。</p>
+    <p>正解するとキーボードのふちが光る。オーバードライブのレベルが上がると、空にも変化が！</p>
     <form method="dialog"><button class="primary">とじる</button></form>
   </dialog>
   <dialog id="finish" aria-labelledby="resultTitle">
@@ -114,10 +144,12 @@
     <div id="rank" class="eyebrow"></div>
     <h2 id="resultTitle"></h2>
     <div id="earned"></div>
-    <p id="summary"></p>
     <p id="record"></p>
+    <p id="goal"></p>
+    <p id="summary"></p>
+    <div id="routes"></div>
     <div class="options">
-      <button id="return" class="primary">マップへ</button>
+      <button id="return" class="slate">マップへ</button>
       <button id="again" class="slate">もう1回</button>
     </div>
   </dialog>
