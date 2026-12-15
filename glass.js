@@ -199,21 +199,32 @@ function createGlass(canvas) {
     crystal(.46,1.5,2);
     crystal(.32,1.69,accent);
   }
+  // 到達後の静止区間は頂点を再送せず、光の時間だけ更新する。
+  let lastAnchors,lastReach,lastPress,lastFinger;
   return function draw(anchors,from,to,phase,time,lv,width,height) {
-    vertex = index = 0;
     const delta = anchors[to].map((v,i) => v-anchors[from][i]);
     const smooth = x => .5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x)));
     const reach = smooth(phase/.29)-smooth((phase-.66)/.28);
     const lift = Math.sin(Math.PI*reach);
     const press = smooth((phase-.30)/.12)-smooth((phase-.56)/.1);
-    hand(anchors,false,from,delta,reach,lift,press);
-    hand(anchors,true,from,delta,reach,lift,press);
+    if (anchors!==lastAnchors || reach!==lastReach || press!==lastPress) {
+      vertex = index = 0;
+      hand(anchors,false,from,delta,reach,lift,press);
+      hand(anchors,true,from,delta,reach,lift,press);
+      gl.bufferData(gl.ARRAY_BUFFER,points.subarray(0,vertex*7),gl.DYNAMIC_DRAW);
+      // 金色の輪は使う指だけに付くので、指が変わると頂点の接続順も変わる。
+      if (from!==lastFinger) {
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,faces.subarray(0,index),gl.DYNAMIC_DRAW);
+        lastFinger=from;
+      }
+      lastAnchors=anchors;
+      lastReach=reach;
+      lastPress=press;
+    }
     gl.uniform2f(size,width,height);
     gl.uniform1f(clock,time);
     gl.uniform1f(level,(lv-1)/4);
     gl.viewport(0,0,canvas.width,canvas.height);
-    gl.bufferData(gl.ARRAY_BUFFER,points.subarray(0,vertex*7),gl.DYNAMIC_DRAW);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,faces.subarray(0,index),gl.DYNAMIC_DRAW);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.drawElements(gl.TRIANGLES,index,gl.UNSIGNED_SHORT,0);
     return press;

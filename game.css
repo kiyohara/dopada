@@ -568,6 +568,9 @@ header .square {flex-shrink:0}
 #finish #trophy {width:5rem;height:5rem}
 #finish #trophy svg {width:4rem;height:4rem}
 .rainbow #energy rect {stroke:url(#spectrum);opacity:1;stroke-width:.5rem;filter:drop-shadow(0 0 .4rem #b7eaff)}
+/* 動く破線にフィルターを掛けると毎フレーム枠全体を再描画する。光彩はキーボード側で描く。 */
+body[data-lv="5"] #energy rect {filter:none}
+.lightFX[data-lv="5"] #energy rect,.lightFX[data-lv="5"] #gauge i {animation:none}
 .rainbow #gauge i {background:linear-gradient(90deg,#ff65a6,#ffc857,#9eff60,#46faff,#8bbaff,#ff89f0)}
 .rainbow #keyboard .key:not(.active,.base) {
   border-color:hsl(var(--hue) 100% 73%);
@@ -586,4 +589,40 @@ header .square {flex-shrink:0}
   #showcase b {font-size:2.1rem}
   #showcase span,#showcase strong,#prizeResult,#starRule {font-size:1.9rem}
   #challenge {font-size:2.3rem;height:6.6rem}
+}
+
+/* 空の3Dレイヤーは入力を受け取らない。接近時もお題と指先を最前面に保つ。 */
+#show3d {position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#show3d.near {z-index:1}
+.playing .lesson,.playing #message {position:relative;pointer-events:none}
+.playing .status,.playing .lesson,.playing #message {z-index:2}
+.playing .status,.playing #finger,.playing #message {text-shadow:0 .14rem .45rem #030b1b,0 0 .8rem #030b1b}
+.key.active,.key.base {z-index:2}
+#stats {
+  position:fixed;bottom:.5rem;left:.7rem;z-index:12;background:#020d1cee;
+  font:700 max(1.18rem,12px) monospace;line-height:1.45;letter-spacing:.01em;padding:.55rem .9rem;color:#87ffdf;
+  border-radius:.45rem;pointer-events:none
+}
+#renderSettings,.showOptions,.cinemaBar {display:flex;align-items:center;justify-content:center;gap:1.65rem}
+#renderSettings {padding:1rem;border-radius:.7rem;background:#061928;font-size:1.55rem}
+#renderSettings select {font:inherit;color:white;background:#20425f;border:none;border-radius:.6rem;padding:.42rem 1rem}
+#renderSettings input {width:1.6rem;height:1.6rem;vertical-align:middle;accent-color:var(--mint)}
+#guide {padding-block:2.3rem}
+#guide form {margin-top:1.4rem}
+#collection {padding-block:2.55rem}
+.showOptions {margin-top:1rem}
+#theater {height:5rem;font-size:1.7rem;color:var(--mint);border:1px solid #68ffe590}
+#theater:disabled {color:#b4c9e2;opacity:.8;cursor:default}
+#cinema {
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  background:radial-gradient(ellipse at 65% 31%,#54329870,transparent 63%),
+    linear-gradient(180deg,#070c23e8,#100d3d99 72%,#06112cdd),url(ruins.png) center / cover;
+  border:none;border-radius:0;padding:0;overflow:hidden
+}
+.cinemaBar {position:absolute;top:2rem;left:3rem;right:3rem;z-index:2}
+.cinemaBar .close {position:static}
+#showLabel {margin-right:auto;font-size:1.72rem;text-shadow:0 0 .7rem #091831}
+@media(max-aspect-ratio:6/5) {
+  #renderSettings,#theater,.cinemaBar .slate {font-size:2.1rem}
+  #theater {height:6.6rem}
 }

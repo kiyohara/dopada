@@ -4,13 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1f38">
-  <title>DOPADA ｜ 星でひらく光のショー</title>
+  <title>DOPADA ｜ 飛龍と光の大空</title>
   <link rel="stylesheet" href="game.css">
   <script defer src="keyboard.js"></script>
   <script defer src="glass.js"></script>
   <script defer src="game.js"></script>
   <script defer src="motion.js"></script>
   <script defer src="effects.js"></script>
+  <script defer src="vendor/three.min.js"></script>
+  <script defer src="dragon.js"></script>
+  <script defer src="lights.js"></script>
+  <script defer src="sky3d.js"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -29,6 +33,8 @@
   <div id="scenery" aria-hidden="true"></div>
   <div id="aura" aria-hidden="true"></div>
   <canvas id="starscape" aria-hidden="true" hidden></canvas>
+  <canvas id="show3d" hidden aria-hidden="true"></canvas>
+  <output id="stats" hidden aria-live="off"></output>
   <div id="flight" aria-hidden="true">
     <svg viewBox="0 0 400 200" fill="#060f21">
       <path d="M20 143Q66 97 160 129L216 105Q272 124 314 86L304 75L333 81L323 63L352 82L380 87L359 95L340 94Q299 137 243 132L256 146L236 158L240 144L215 134L194 137L162 153L153 144Q59 116 20 143"/>
@@ -123,7 +129,16 @@
     <p id="starGoal"></p>
     <div id="showcase"></div>
     <p id="starRule">島ごとの最高の★を合計するよ。★1 から ★2 に上げると、合計が1つ増える！</p>
-    <button class="primary" id="challenge"></button>
+    <div class="showOptions">
+      <button class="slate" id="theater">3Dショーを見る</button>
+      <button class="primary" id="challenge"></button>
+    </div>
+  </dialog>
+  <dialog id="cinema" aria-label="3Dショー">
+    <div class="cinemaBar"><span id="showLabel"></span>
+      <button class="slate" id="flyAgain">もう一度飛ぶ</button>
+      <button class="square close" aria-label="ショーを閉じる">×</button>
+    </div>
   </dialog>
   <dialog id="players" aria-labelledby="playerTitle">
     <button class="square close" aria-label="閉じる">×</button>
@@ -156,11 +171,18 @@
   </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <div class="eyebrow">FIELD GUIDE</div>
-    <h2 id="guideTitle">星でひらく光のショー</h2>
+    <h2 id="guideTitle">飛龍と光の大空</h2>
     <p>左の人さし指を <b>F</b>、右を <b>J</b> に置こう。上の段のキーを打ったら指を元の位置に戻す。</p>
     <p>指ガイドは数字キー <b>1〜4</b> で切り替え。<b>4</b> のホログラムは、光る指がキーを押して戻るよ。</p>
     <p>光る島を選んで挑戦。★ 1つで次へ進める。もっと星を集めるならハードやマスターを選ぼう。</p>
     <p>正解するとキーから光が飛ぶ。<b>もう1回</b> が出たら、同じキーをもう一度！ 右下のメーターがたまるとレベルアップ。Lv.5 の空を見てみよう。</p>
+    <p>地図の「★ ごほうび」から、解放した演出と飛龍を3Dショーで見られるよ。</p>
+    <div id="renderSettings">
+      <label>3D画質 <select id="quality">
+        <option value="auto">自動</option><option value="0">軽量</option><option value="1">標準</option><option value="2">高</option>
+      </select></label>
+      <label><input id="monitor" type="checkbox"> FPSを表示</label>
+    </div>
     <form method="dialog"><button class="primary">とじる</button></form>
   </dialog>
   <dialog id="finish" aria-labelledby="resultTitle">

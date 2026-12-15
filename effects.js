@@ -50,18 +50,18 @@ const skyCanvas = $("#starscape");
 const skyPen = skyCanvas.getContext("2d");
 const starPoints = Array.from({length:170},()=>[Math.random(),Math.random(),Math.random()]);
 let skyFrame;
-function setSky(lv) {
+function setSky(lv,use3d = !$("#show3d").hidden) {
   cancelAnimationFrame(skyFrame);
   skyCanvas.hidden = lv < 3;
   if (skyCanvas.hidden) return;
   const ctx = skyPen;
-  const disco = document.body.classList.contains("disco");
+  const disco = !use3d && document.body.classList.contains("disco");
   const finale = document.body.classList.contains("fireworks");
   let last = -Infinity;
   function frame(now) {
     if (skyCanvas.hidden) return;
     if (!reduced.matches && !finish.open && !guide.open && !document.hidden) skyFrame = requestAnimationFrame(frame);
-    if (now-last < 40) return;
+    if (now-last < (use3d?64:40)) return;
     last = now;
     const w = skyCanvas.clientWidth, h = skyCanvas.clientHeight;
     if (skyCanvas.width !== w || skyCanvas.height !== h) {
@@ -321,7 +321,7 @@ function previewPrizes(total) {
   const panels = $$("#showcase canvas");
   let last = -Infinity;
   function frame(now) {
-    if (!$("#collection").open) return;
+    if (!$("#collection").open || $("#cinema").open) return;
     if (!reduced.matches && total >= prizes[0].stars) prizeFrame = requestAnimationFrame(frame);
     if (now-last<50) return;
     panels.forEach((panel,i)=>{
@@ -330,6 +330,7 @@ function previewPrizes(total) {
       const t = locked || reduced.matches ? .6 : now/1000;
       const ctx = panel.getContext("2d"), w = panel.width, h = panel.height;
       ctx.clearRect(0,0,w,h);
+      if (!locked && i>0 && skyShow.preview(ctx,prizes[i].effect,t)) return;
       switch (prizes[i].effect) {
         case "rainbow": rainbowKeys(ctx,w,h,t); break;
         case "disco": mirrorBall(ctx,w*.5,h*.5,h*.36,t); break;

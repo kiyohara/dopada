@@ -193,7 +193,7 @@ function showMap(i, opened = []) {
   updatePrizes();
   $("#nickname").textContent = profiles[current].name;
   $("#player").setAttribute("aria-label","プレイヤー切り替え　"+profiles[current].name);
-  if (round) { pauseClock(); renderMotion("A"); }
+  if (round) { pauseClock(); renderMotion("A"); skyShow.stop(); }
   $("#starscape").hidden = true;
   $("#strikes").replaceChildren();
   $("#repeatCue").hidden = true;
@@ -489,7 +489,6 @@ function updateMeter() {
   $("#gauge").setAttribute("aria-valuenow",value);
   $("#gauge i").style.width = (value/max*100)+"%";
   if (level !== round.lv) {
-    if (level === 4) jump($("#flight"));
     if (round.lv) {
       jump($("#drive"));
       if (!full && !reduced.matches) $("#gauge i").animate(
@@ -499,7 +498,9 @@ function updateMeter() {
       document.body.classList.toggle(prize.effect,round.stars >= prize.stars && level >= prize.level);
     }
     round.lv = level;
-    setSky(level);
+    const use3d = skyShow.start(level);
+    if (level === 4 && !use3d) jump($("#flight"));
+    setSky(level,use3d);
   }
 }
 
@@ -521,6 +522,7 @@ function rating(r) {
 }
 let opened = [];
 function complete() {
+  skyShow.stop();
   clearInterval(musicTimer);
   const { trial,sequence,unaided,mistakes,time,hint:mode } = round;
   const s = trial ? lab : stage(), n = sequence.length;
@@ -598,6 +600,7 @@ function answer(letter) {
   pauseClock(true);
   if (!round.shown && !round.missed && (round.hint === "none" || round.time-round.questionStart < 2000)) round.unaided++;
   strikeKey(keys.get(key),round.lv);
+  skyShow.pulse();
   round.count++;
   round.missed = round.shown = false;
   round.questionStart = round.time;
