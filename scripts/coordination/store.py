@@ -6,16 +6,23 @@ import sqlite3
 from uuid import uuid4
 
 from ..roles import ROLES
-from . import issues
+from . import issues, reviews
 
-VERSION = 3
-SUPPORTED = (1, 2, VERSION)
+VERSION = 4
+SUPPORTED = (1, 2, 3, VERSION)
 KINDS = ("decision", "requirement", "feedback", "discovery", "completed", "blocked",
          "proposal", "superseded", "summary", "task")
 STATES = ("deferred", "open", "running", "review", "done", "linked")
 ACTORS = ("user", "chief", "orchestrator", "inferred")
 PRIORITIES = ("normal", "important", "urgent")
-TABLES = ("project", "events", "receipts", "tasks")
+LEGACY = ("project", "events", "receipts", "tasks")
+TABLES = LEGACY + reviews.TABLES
+
+
+def tables_for(schema):
+    return TABLES if schema == VERSION else LEGACY
+
+
 SCHEMA = f"""
 CREATE TABLE project(id TEXT PRIMARY KEY NOT NULL);
 CREATE TABLE events(
@@ -36,6 +43,7 @@ CREATE TABLE tasks(
  issue_url TEXT UNIQUE, CHECK((state='linked') = (issue_url IS NOT NULL))
 );
 CREATE INDEX task_history ON events(task_code,id);
+{reviews.SCHEMA}
 PRAGMA user_version={VERSION};
 """
 ACTIVE = """SELECT * FROM events WHERE kind='decision' AND NOT EXISTS
@@ -71,8 +79,10 @@ def check(db):
         raise ValueError("DB の整合性エラー")
     if db.execute("SELECT count(*) FROM project").fetchone()[0] != 1:
         raise ValueError("プロジェクトIDが不正です")
-    if version(db) == VERSION:
+    if version(db) >= 3:
         check_tasks(db)
+    if version(db) == VERSION:
+        reviews.check(db)
 
 
 def check_tasks(db):
@@ -234,6 +244,11 @@ def briefing(db):
     if any(row["state"] == "linked" for row in current):
         lines.extend(["", "## GitHub で追跡中"])
         lines.extend("- " + row["code"] + " " + row["issue_url"] for row in current if row["state"] == "linked")
+    if version(db) == VERSION:
+        groups = {pr: rows for pr, rows in reviews.load(db).items() if reviews.needs_attention(rows)}
+        if groups:
+            lines.extend(["", "## 独立レビュー（ローカル記録）"])
+            lines.extend(f"- PR #{pr}  " + reviews.compact(rows) for pr, rows in groups.items())
     lines.extend(["", "## 最近の動き"])
     lines.extend("- " + display(row) for row in db.execute("SELECT * FROM events ORDER BY id DESC LIMIT 5"))
     lines.extend(["", "## 未処理件数"])
@@ -245,14 +260,17 @@ def briefing(db):
 def export(db):
     return {"schema": version(db), "tables": {
         table: [dict(row) for row in db.execute(f"SELECT * FROM {table} ORDER BY rowid")]
-        for table in TABLES}}
+        for table in tables_for(version(db))}}
 
 
 def upgraded(data):
     if data["schema"] == VERSION:
         return data
-    # v1/v2 kept only the latest event ID in tasks. Prior IDs were encoded in the task body.
     tables = data["tables"].copy()
+    tables.update({table: [] for table in reviews.TABLES})
+    if data["schema"] == 3:
+        return {"schema": VERSION, "tables": tables}
+    # v1/v2 kept only the latest event ID in tasks. Prior IDs were encoded in the task body.
     codes = {row["code"] for row in tables["tasks"]}
     events = []
     for row in tables["events"]:
@@ -269,13 +287,20 @@ def upgraded(data):
 
 
 def load(db, data, *, upgrade=False):
-    if data["schema"] not in SUPPORTED or set(data["tables"]) != set(TABLES):
+    if data["schema"] not in SUPPORTED or set(data["tables"]) != set(tables_for(data["schema"])):
         raise ValueError("未対応のエクスポート形式です")
     # The schema and all rows change in one transaction. Keep retired roles in history.
     if upgrade and (version(db) != data["schema"] or version(db) == VERSION):
         raise ValueError("移行元のスキーマが一致しません")
+    if upgrade and data["schema"] == 3:
+        # Version 3 already has task history and links. Leave all existing rows in place.
+        db.executescript("BEGIN IMMEDIATE;" + reviews.SCHEMA + f"PRAGMA user_version={VERSION};")
+        check(db)
+        if export(db) != upgraded(data):
+            raise ValueError("レビュー管理の追加時に既存の記録が変化しました")
+        return
     data = upgraded(data)
-    reset = "".join(f"DROP TABLE {t};" for t in reversed(TABLES)) if upgrade else ""
+    reset = "".join(f"DROP TABLE {t};" for t in reversed(LEGACY)) if upgrade else ""
     db.executescript("BEGIN IMMEDIATE;" + reset + SCHEMA)
     for table in TABLES:
         columns = [col[1] for col in db.execute(f"PRAGMA table_info({table})")]

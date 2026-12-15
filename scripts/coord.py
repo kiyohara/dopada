@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.coordination import backup, store
+from scripts.coordination import backup, reviews, store
 from scripts.preview import ROOT, git, worktrees
 
 DEFAULT_HOME = Path.home() / ".local/share/dopada"
@@ -19,6 +19,7 @@ def options():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--home", type=Path, default=DEFAULT_HOME, help="隔離した検証・復元先")
     sub = parser.add_subparsers(dest="command", required=True)
+    reviews.options(sub)
     for name in ("init", "briefing", "decisions", "doctor", "migrate"):
         sub.add_parser(name)
     sub.add_parser("config").add_argument("--backup-dir", type=Path)
@@ -67,6 +68,12 @@ def options():
 
 
 def report(db, args):
+    if args.command == "reviews":
+        db.execute("BEGIN")
+        groups = reviews.load(db, args.pr)
+        db.commit()
+        print("\n".join(reviews.details(groups, args.open, args.history)) or "該当なし")
+        return
     if args.command == "tasks":
         owner = "" if args.owner == "none" else args.owner
         rows = list(store.tasks(db, state=args.state, owner=owner, search=args.search))
@@ -153,6 +160,10 @@ def change(db, args):
         store.initialize(db)
         return "初期化完了"
     db.execute("BEGIN IMMEDIATE")
+    if args.command == "review":
+        return reviews.register(db, args, store.now())
+    if args.command == "review-action":
+        return reviews.act(db, args, store.now())
     if args.command == "ack":
         store.acknowledge(db, args.role, args.ids)
         return f"処理済み {args.ids}"
@@ -185,7 +196,7 @@ def run(args):
     if not home.is_dir():
         raise ValueError("共有DBが未設定です。移行時は restore、新規作成時は init を使ってください")
     # Serialize writers through verification and rotation. No lock or writes on normal reads.
-    writing = cmd in ("init", "restore", "backup", "record", "ack", "task", "migrate") or (
+    writing = cmd in ("init", "restore", "backup", "record", "ack", "task", "review", "review-action", "migrate") or (
         cmd == "config" and args.backup_dir) or (cmd == "audit" and args.mark)
     if writing:
         with (home / "write.lock").open("a") as lock:
@@ -221,7 +232,7 @@ def execute(args, home, path, config):
         raise ValueError("DB がありません。移行時は restore、新規作成時は init を使ってください")
     if cmd == "backup":
         print(backup.snapshot(path, folder, args.reason))
-    elif cmd in ("init", "record", "ack", "task", "migrate"):
+    elif cmd in ("init", "record", "ack", "task", "review", "review-action", "migrate"):
         if cmd == "migrate":
             with store.database(path, "rw", versions=store.SUPPORTED) as db:
                 if store.version(db) == store.VERSION:

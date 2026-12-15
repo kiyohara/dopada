@@ -104,7 +104,7 @@ def verify(folder, from_json=False):
             if store.export(db) != data:
                 raise ValueError("SQLite とエクスポートの不一致")
     if (data["tables"]["project"] != [{"id": manifest["project"]}]
-            or manifest["counts"] != {t: len(data["tables"][t]) for t in store.TABLES}):
+            or manifest["counts"] != {t: len(data["tables"][t]) for t in store.tables_for(data["schema"])}):
         raise ValueError("プロジェクトまたは件数の不一致")
     return data
 

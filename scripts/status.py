@@ -8,7 +8,7 @@ import sys
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.preview import ROOT, ROLES, git, preview_status, worktrees
-from scripts.coordination import dashboard, issues, store
+from scripts.coordination import dashboard, issues, reviews, store
 from scripts.coord import DEFAULT_HOME
 from scripts.coordination.backup import DB
 
@@ -47,21 +47,27 @@ def main():
     roots = worktrees()
     branches = {}
     links = None
+    groups = None
     if (DEFAULT_HOME / DB).is_file():
         try:
             with store.database(DEFAULT_HOME / DB) as db:
+                db.execute("BEGIN")
                 counts = [f"{r} {len(list(store.inbox(db, r)))}" for r in store.ROLES]
-                print("未処理  " + " / ".join(counts))
                 if args.github:
                     links = {int(issues.number(row["issue_url"])): row
                              for row in store.tasks(db, state="linked")}
+                groups = reviews.load(db)
+            print("未処理  " + " / ".join(counts))
         except (sqlite3.Error, ValueError, OSError):
             print("共有DB未確認。python3 scripts/coord.py doctor で確認してください")
     for role in ROLES:
         print(summary(role, roots[role], branches) if role in roots else f"{role}  worktree未登録")
     if args.github:
-        for line in dashboard.report(links, branches):
+        for line in dashboard.report(links, branches, groups):
             print(line)
+    elif groups:
+        for pr, rows in groups.items():
+            print(f"PR #{pr}  " + reviews.compact(rows))
     if args.sessions:
         for role in ("orchestrator", *ROLES):
             thread = git(ROOT, "config", "--local", "--get", f"dopada.thread-{role}")

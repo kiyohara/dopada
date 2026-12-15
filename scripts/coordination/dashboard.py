@@ -5,6 +5,7 @@ import re
 import subprocess
 
 from .issues import REPOSITORY
+from . import reviews
 
 OWNER, NAME = REPOSITORY.split("/")
 COMMIT = "oid statusCheckRollup { state }"
@@ -16,7 +17,7 @@ ISSUES = """issues(first:50, after:$endCursor) {
 PULLS = """pullRequests(first:50, after:$endCursor, baseRefName:"main") {
   pageInfo { hasNextPage endCursor }
   nodes {
-    number state body headRefName headRefOid isCrossRepository isDraft reviewDecision mergeable
+    number state body baseRefOid headRefName headRefOid isCrossRepository isDraft reviewDecision mergeable
     commits(last:1) { nodes { commit { """ + COMMIT + """ } } }
   }
 }"""
@@ -171,7 +172,7 @@ def issue_note(issue, related):
     return "  未統合のままPR終了" if related else "  関連PRなし"
 
 
-def report(links, branches):
+def report(links, branches, groups=None):
     """None means unavailable, an empty mapping means verified empty."""
     yield "GitHub  " + (attempt(lambda: main_line(branches)) or "main CI 未確認")
     issues = attempt(read_issues)
@@ -216,3 +217,9 @@ def report(links, branches):
         yield "Issue 参照のない公開中の PR"
         for pr in unlinked:
             yield "  " + pull_line(pr, branches)
+    if groups is not None:
+        for n in sorted(set(groups) | {n for n, p in (pulls or {}).items() if p["state"] == "OPEN"}):
+            if n not in groups:
+                yield f"PR #{n}  独立レビュー未登録"
+            else:
+                yield f"PR #{n}  " + reviews.compact(groups[n], (pulls or {}).get(n))

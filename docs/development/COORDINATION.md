@@ -6,7 +6,9 @@
 
 ## 旧版の共有DBを更新する場合
 
-schema 3 で課題の更新履歴に ID、課題に Issue URL を追加した。schema 1・2 から直接移行できる。全員の書き込みを止め、旧版で `python3 scripts/coord.py backup --reason schema` を実行する。全 worktree のツールを揃えた後、開発基盤が `python3 scripts/coord.py migrate` を一度実行し、`python3 scripts/coord.py doctor` で確認する。移行直前にも保存し、全テーブルの内容が一致した場合だけ変更を確定する。移行後の自動保存だけ失敗した場合は `backup` を再実行する。
+schema 4 では [独立レビュー](REVIEW.md) の依頼と判定、指摘、対応履歴を3テーブルに保存する。schema 1・2・3 から直接移行できる。schema 3 からは既存テーブルをそのまま残して3テーブルを追加する。
+
+全員の書き込みを止め、旧版で `python3 scripts/coord.py backup --reason schema` を実行する。全 worktree のツールを揃えた後、開発基盤が `python3 scripts/coord.py migrate` を一度実行し、`python3 scripts/coord.py doctor` で確認する。移行直前にも保存し、全テーブルの内容が一致した場合だけ変更を確定する。移行後の自動保存だけ失敗した場合は `backup` を再実行する。
 
 旧版の課題履歴は記録時の本文から ID を復元し、対応が取れなければ移行を中止する。schema 2 以降は担当の増減だけで DB の更新作業は必要ない。旧世代も `verify` と `restore` で扱える。復元後も linked はリンクを保持する。復元時にローカルで未完了の仕事の担当が不在なら `main` の `review` とし、引継ぎ先を確認する。履歴・処理済み記録はそのまま残る。
 

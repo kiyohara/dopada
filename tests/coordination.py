@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.coordination import backup, issues, store
+from scripts.coordination import backup, issues, reviews, store
 
 
 class Coordination(unittest.TestCase):
@@ -218,6 +218,99 @@ class Coordination(unittest.TestCase):
             self.assertIn("未確認", issues.status(url))
             self.assertEqual(list(store.tasks(db))[0]["state"], "linked")
 
+    def review_args(self, name="trial", lens="correctness"):
+        head = subprocess.check_output(["git", "-C", ROOT, "rev-parse", "HEAD"], text=True).strip()
+        base = subprocess.check_output(["git", "-C", ROOT, "rev-parse", "HEAD^1"], text=True).strip()
+        return ("review", name, "--role", "main", "--pr", "12", "--lens", lens,
+                "--base", base, "--start", base, "--head", head)
+
+    def test_pending_review_and_follow_up(self):
+        args = self.review_args()
+        self.cli(*args)
+        self.assertIn("PENDING", self.cli("reviews"))
+        self.cli(*args, fail=True)
+        result = ("--verdict", "PASS", "--summary", "4条件を確認",
+                  "--finding", "SHOULD", "再確認が必要")
+        self.cli(*args, "--lens", "privacy", *result, fail=True)
+        self.cli(*args, *result)
+        self.cli(*args, *result, fail=True)
+        action = ("review-action", "trial", "1", "--role", "main")
+        self.cli(*action, "--action", "accepted", "--reason", "再現", "--task", "T1", fail=True)
+        self.cli("task", "--role", "main", "T1", "--state", "deferred", "--title", "追試")
+        self.cli(*action, "--action", "accepted", "--reason", "再現", "--task", "T1")
+        self.cli("task", "--role", "main", "T1", "--state", "done")
+        self.assertIn("SHOULD 1", self.cli("briefing"))
+        self.assertIn("T1", self.cli("reviews", "--open"))
+        self.cli(*action, "--action", "resolved", "--reason", "修正確認")
+        self.cli(*action, "--action", "rejected", "--reason", "重複", fail=True)
+        self.assertEqual("該当なし", self.cli("reviews", "--open"))
+        self.cli(*action, "--action", "reopened", "--reason", "再発")
+        history = self.cli("reviews", "--pr", "12", "--history")
+        for phrase in ("accepted 再現 T1", "resolved 修正確認 T1", "reopened 再発 T1", "未照合"):
+            self.assertIn(phrase, history)
+        self.assertEqual("該当なし", self.cli("reviews", "--pr", "11"))
+        self.cli("reviews", "--pr", "0", fail=True)
+        generation = Path(self.cli("backup"))
+        for mode in ((), ("--from-json",)):
+            new = self.root / ("json" if mode else "copy")
+            self.cli("restore", generation, *mode, home=new)
+            self.assertEqual(history, self.cli("reviews", "--history", home=new))
+        self.cli("doctor")
+
+    def test_briefing_shows_outstanding_reviews_but_keeps_all_history(self):
+        args = self.review_args()
+        self.cli(*args)
+        self.assertIn("PENDING", self.cli("briefing"))
+        self.cli(*args, "--verdict", "INCONCLUSIVE", "--summary", "条件の確認待ち")
+        self.cli(*self.review_args("other", "privacy"), "--verdict", "PASS", "--summary", "確認")
+        self.assertIn("INCONCLUSIVE", self.cli("briefing"))
+        self.cli(*self.review_args("retry"), "--verdict", "PASS", "--summary", "再確認")
+        self.assertNotIn("独立レビュー", self.cli("briefing"))
+        self.assertIn("INCONCLUSIVE", self.cli("reviews"))
+
+    def test_reject_invalid_review_atomically(self):
+        args = self.review_args()
+        ok = ("--verdict", "PASS", "--summary", "確認")
+        for extra in (("--head", "abcd"), ("--pr", "0"), ("--start", "a"*40),
+                      ("--finding", "NOTE", "未回答"), (*ok, "--finding", "MUST", "不整合"),
+                      (*ok, "--finding", "NOTE", "最初", "--finding", "NOTE", " "),
+                      ("--verdict", "CHANGES_REQUESTED", "--summary", "指摘なし")):
+            self.cli(*args, *extra, fail=True)
+        self.assertEqual(self.cli("reviews"), "該当なし")
+        self.cli(*args, "--verdict", "CHANGES_REQUESTED", "--summary", "修正が必要",
+                 "--finding", "MUST", "条件未達")
+        self.cli("review-action", "trial", "1", "--role", "main",
+                 "--action", "deferred", "--reason", "後日", fail=True)
+        self.assertIn("BLOCKED", self.cli("reviews"))
+
+    def test_schema_three_keeps_links_and_every_event(self):
+        task = ("task", "--role", "main", "T1")
+        self.cli(*task, "--state", "open", "--title", "Issue 参照")
+        self.cli(*task, "--issue", issues.PREFIX + "11")
+        self.cli("ack", "--role", "orchestrator", "1")
+        path = self.home / backup.DB
+        with store.database(path, "rw") as db:
+            self.legacy_tables(db)
+            db.execute("PRAGMA user_version=3")
+            before = store.export(db)
+        self.cli("migrate")
+        self.cli("migrate")
+        generation, = self.destination.glob("schema-*")
+        self.assertEqual(backup.verify(generation), before)
+        with store.database(path) as db:
+            after = store.export(db)["tables"]
+            self.assertEqual({k: after[k] for k in before["tables"]}, before["tables"])
+            self.assertEqual(reviews.load(db), {})
+        new = self.root / "legacy"
+        self.cli("restore", generation, "--from-json", home=new)
+        self.assertEqual(self.cli("tasks"), self.cli("tasks", home=new))
+        self.cli("doctor")
+
+    @staticmethod
+    def legacy_tables(db):
+        for table in reversed(reviews.TABLES):
+            db.execute(f"DROP TABLE {table}")
+
     def test_migrate_preserves_history_and_receipts(self):
         self.record("初期決定")
         self.record("更新", "--replaces", "1")
@@ -225,6 +318,7 @@ class Coordination(unittest.TestCase):
         self.cli("task", "--role", "main", "T1", "--state", "open", "--title", "開始")
         self.cli("task", "--role", "main", "T1", "--state", "running", "--title", "続行")
         with store.database(self.home / backup.DB, "rw") as db:
+            self.legacy_tables(db)
             db.execute("PRAGMA user_version=1")
             before = store.export(db)
         self.cli("migrate")
@@ -232,7 +326,8 @@ class Coordination(unittest.TestCase):
         saved, = self.destination.glob("schema-*")
         self.assertEqual(backup.verify(saved), before)
         with store.database(self.home / backup.DB) as db:
-            self.assertEqual(store.export(db), dict(before, schema=store.VERSION))
+            self.assertEqual(store.export(db), dict(schema=store.VERSION, tables=dict(
+                before["tables"], reviews=[], findings=[], finding_actions=[])))
         self.cli("restore", saved, home=self.root / "old")
         self.assertEqual(len(self.cli("history", "--task", "T1").splitlines()), 2)
         self.cli("doctor")
@@ -240,6 +335,7 @@ class Coordination(unittest.TestCase):
     def test_real_legacy_columns(self):
         path = self.home / backup.DB
         with store.database(path, "rw") as db:
+            self.legacy_tables(db)
             db.executescript("""
                 DROP TABLE tasks;
                 DROP TABLE receipts;
@@ -265,6 +361,7 @@ class Coordination(unittest.TestCase):
         self.record("保持")
         path = self.home / backup.DB
         with store.database(path, "rw") as db:
+            self.legacy_tables(db)
             db.execute("PRAGMA user_version=1")
             data = store.export(db)
         del data["tables"]["events"][0]["title"]

@@ -118,6 +118,33 @@ class GitHubDashboard(unittest.TestCase):
                         self.assertNotIn(hidden, str(args))
             self.assertEqual(before, path.read_bytes())
 
+    def test_local_reviews_match_both_shas_once_per_pr(self):
+        finding = dict(level="SHOULD", action="accepted", task="LOCAL_TASK")
+        groups = {7: [dict(lens=lens, base=self.other, head=self.head, verdict="PASS",
+                           findings=[finding] * count, summary="PRIVATE")
+                      for lens, count in (("correctness", 1), ("test_quality", 2))]}
+        for base, head, expected in ((self.other, self.head, "PASS  |"),
+                                     (self.head, self.head, "STALE"),
+                                     (self.other, self.other, "STALE"),
+                                     (None, self.head, "PASS（未照合）")):
+            pr = self.pr(7, body="Refs #1\nRefs #2", baseRefOid=base, headRefOid=head)
+            replies = self.responses([self.issue(1), self.issue(2)], [pr, self.pr(8)])
+            with patch.object(subprocess, "run", side_effect=replies) as call:
+                output = "\n".join(dashboard.report({}, {}, groups))
+            self.assertEqual(output.count("PR #7  独立レビュー"), 1)
+            self.assertIn("PR #8  独立レビュー未登録", output)
+            self.assertIn("correctness@aaaaaaaa " + expected, output)
+            self.assertIn("SHOULD 3", output)
+            self.assertEqual(output.count("LOCAL_TASK"), 1)
+            self.assertNotIn("PRIVATE", output)
+            self.assertNotIn("LOCAL_TASK", str(call.call_args_list))
+            self.assertNotIn("PRIVATE", str(call.call_args_list))
+        for result in (self.responses([], []), [OSError("offline")] * 3):
+            with patch.object(subprocess, "run", side_effect=result):
+                output = "\n".join(dashboard.report({}, {}, groups))
+            self.assertEqual(output.count("PASS（未照合）"), 2)
+            self.assertNotIn("STALE", output)
+
     def test_multiple_prs_changed_branch_and_head(self):
         prs = [self.pr(5, "MERGED"), self.pr(6, headRefName="design/1-art",
                reviewDecision="CHANGES_REQUESTED", mergeable="CONFLICTING",
