@@ -36,6 +36,12 @@ python3 scripts/coord.py ack --role orchestrator 1 3
 - `decision` は決定済みの内容だけ。変更時は `--replaces 旧ID` を加える。撤回だけなら `--type superseded --replaces 旧ID`。履歴は消えず、現行の決定一覧から旧版が外れる。提案は `proposal`、要望は `requirement`、反応は `feedback`、発見は `discovery`、完了は `completed`、障害は `blocked`。優先度は `normal`、`important`、`urgent`。
 - タスクは `deferred`（保留）、`open`、`running`、`review`（確認待ち）、`done`（完了）、`linked`（GitHub で追跡）。[課題管理の操作](WORKFLOW.md)も参照する。新規の担当と期日は省略すると未定。更新時に省略した値は維持する。担当や時期を勝手に割り当てない。
 
+### 要約後に決定が変わったとき
+
+`briefing` の冒頭に「注意　要約後の決定」が出たら、追加・変更・撤回の順序と「有効な決定」を照合する。矢印の左は以前の決定、右は変更先や撤回の記録。途中の変更はすでに無効な場合もある。通常の完了報告、未処理件数、`ack` はこの表示に影響しない。
+
+代表は変更を反映してから新しい全体要約を記録する。表示の基準は最新の要約の記録順で、本文の反映漏れは自動判定しない。要約が未登録なら「有効な決定」を直接確認する。
+
 ### 代表による共有漏れの確認
 
 `python3 scripts/status.py --sessions` で登録先を照合し、Codex の `read_thread` で各チーフの最新の完了ターンIDを取得する。次の例では `$TURN` にそのIDを入れる。

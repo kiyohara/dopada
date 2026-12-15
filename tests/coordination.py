@@ -34,6 +34,46 @@ class Coordination(unittest.TestCase):
     def record(self, title, *extra):
         return self.cli("record", "--role", "main", "--type", "decision", "--title", title, *extra)
 
+    def summary(self, title):
+        self.cli("record", "--role", "orchestrator", "--type", "summary", "--title", title)
+
+    def test_briefing_marks_decisions_since_latest_summary(self):
+        self.record("3担当")
+        self.assertNotIn("要約後の決定", self.cli("briefing"))
+        self.summary("3担当で開発")
+        self.cli("record", "--role", "main", "--type", "completed", "--title", "検証終了")
+        self.assertNotIn("要約後の決定", self.cli("briefing"))
+        self.record("4担当", "--replaces", "1")
+        self.record("新しい分担")
+        report = self.cli("briefing")
+        notice, summary = report.split("## 全体の要約")
+        self.assertIn("要約後の決定", notice)
+        self.assertIn("変更 #1 3担当 → #4 4担当", notice)
+        self.assertIn("追加 #5 新しい分担", notice)
+        self.assertNotIn("検証終了", notice)
+        current = summary.split("## 有効な決定")[1].split("## 未完了")[0]
+        self.assertIn("4担当", current)
+        self.assertNotIn("3担当", current)
+        self.summary("4担当と新しい分担を反映")
+        self.assertNotIn("要約後の決定", self.cli("briefing"))
+
+    def test_briefing_keeps_withdrawal_beyond_recent_history(self):
+        self.record("当初の方針")
+        self.summary("初回")
+        self.record("変更した方針", "--replaces", "1")
+        self.cli("record", "--role", "main", "--type", "superseded", "--title", "試行終了",
+                 "--replaces", "3")
+        for i in range(5):
+            self.cli("record", "--role", "main", "--type", "completed", "--title", f"作業{i}")
+        self.cli("ack", "--role", "orchestrator", "3", "4")
+        report = self.cli("briefing")
+        notice = report.split("## 全体の要約")[0]
+        self.assertIn("変更 #1 当初の方針 → #3 変更した方針", notice)
+        self.assertIn("撤回 #3 変更した方針 → #4 試行終了", notice)
+        self.assertEqual(self.cli("decisions"), "")
+        self.summary("撤回を反映")
+        self.assertNotIn("要約後の決定", self.cli("briefing"))
+
     def test_ack_is_explicit_atomic_and_per_role(self):
         self.record("初期決定")
         self.record("更新", "--replaces", "1")
