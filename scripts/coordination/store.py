@@ -6,10 +6,10 @@ import sqlite3
 from uuid import uuid4
 
 from ..roles import ROLES
-from . import delivery, issues, reviews
+from . import delivery, issues, plans, reviews
 
-VERSION = 5
-SUPPORTED = (1, 2, 3, 4, VERSION)
+VERSION = 6
+SUPPORTED = (1, 2, 3, 4, 5, VERSION)
 KINDS = ("decision", "requirement", "feedback", "discovery", "completed", "blocked",
          "proposal", "superseded", "summary", "task")
 STATES = ("deferred", "open", "running", "review", "done", "linked")
@@ -17,13 +17,16 @@ ACTORS = ("user", "chief", "orchestrator", "inferred")
 PRIORITIES = ("normal", "important", "urgent")
 LEGACY = ("project", "events", "receipts", "tasks")
 V4 = LEGACY + reviews.TABLES
-TABLES = V4 + ("deliveries",)
+V5 = V4 + ("deliveries",)
+TABLES = V5 + plans.TABLES
 
 
 def tables_for(schema):
     if schema < 4:
         return LEGACY
-    return V4 if schema == 4 else TABLES
+    if schema == 4:
+        return V4
+    return V5 if schema == 5 else TABLES
 
 
 SCHEMA = f"""
@@ -48,6 +51,7 @@ CREATE TABLE tasks(
 CREATE INDEX task_history ON events(task_code,id);
 {reviews.SCHEMA}
 {delivery.SCHEMA}
+{plans.SCHEMA}
 PRAGMA user_version={VERSION};
 """
 ACTIVE = """SELECT * FROM events WHERE kind='decision' AND NOT EXISTS
@@ -87,8 +91,10 @@ def check(db):
         check_tasks(db)
     if version(db) >= 4:
         reviews.check(db)
-    if version(db) == VERSION:
+    if version(db) >= 5:
         delivery.check(db)
+    if version(db) >= 6:
+        plans.check(db)
 
 
 def check_tasks(db):
@@ -124,7 +130,7 @@ def record(db, role, kind, title, body="", priority="normal", actor="chief", ref
 
 
 def task(db, role, code, state, title=None, owner=None, due=None, actor="chief", ref="",
-         *, issue=None, unlink=False, to=None):
+         *, issue=None, unlink=False, to=None, edits=None, integrator=None, clear=False):
     old = db.execute("SELECT tasks.*, title FROM tasks JOIN events ON events.id=tasks.event WHERE code=?",
                      (code,)).fetchone()
     if not old and (not code.strip() or not title or not state or issue is not None or unlink):
@@ -157,7 +163,17 @@ def task(db, role, code, state, title=None, owner=None, due=None, actor="chief",
         body += f" {url}"
     if unlink:
         body += f" リンク解除 {previous}"
+    plan = plans.update(db, old["event"] if old else None, edits, integrator, clear)
+    if plan:
+        target, paths = plan
+        body += " 編集 " + (", ".join(f"{r}={p}" for r, p in paths) or "未定")
+        if target or any(r == "graphic-design" for r, _ in paths):
+            body += f" 組み込み {target if target and target != 'none' else '未定'}"
+    elif clear:
+        body += " 編集予定を解除"
     event = record(db, role, "task", title, body, actor=actor, ref=ref, task_code=code, to=to)
+    if plan:
+        plans.save(db, event, plan)
     db.execute("""INSERT INTO tasks(code,event,state,owner,due,issue_url) VALUES(?,?,?,?,?,?)
                ON CONFLICT(code) DO UPDATE SET event=excluded.event,state=excluded.state,
                owner=excluded.owner,due=excluded.due,issue_url=excluded.issue_url""",
@@ -198,7 +214,7 @@ def initialize(db):
 
 
 def inbox(db, role):
-    if version(db) == VERSION:
+    if version(db) >= 5:
         return delivery.pending(db, role)
     # Snapshot the pre-migration database with its original inbox semantics.
     return db.execute("""SELECT * FROM events WHERE role<>? AND NOT EXISTS
@@ -267,7 +283,7 @@ def briefing(db):
     lines.extend(["", "## 未処理件数"])
     for role in ROLES:
         rows = inbox(db, role)
-        counts = delivery.counts(rows) if version(db) == VERSION else len(list(rows))
+        counts = delivery.counts(rows) if version(db) >= 5 else len(list(rows))
         lines.append(f"- {role}　{counts}")
     return "\n".join(lines) + "\n"
 
@@ -282,7 +298,9 @@ def upgraded(data):
     if data["schema"] == VERSION:
         return data
     tables = data["tables"].copy()
-    tables["deliveries"] = list(delivery.legacy(tables, ROLES))
+    tables.update({table: [] for table in plans.TABLES})
+    if data["schema"] < 5:
+        tables["deliveries"] = list(delivery.legacy(tables, ROLES))
     if data["schema"] < 4:
         tables.update({table: [] for table in reviews.TABLES})
     if data["schema"] >= 3:
@@ -312,10 +330,13 @@ def load(db, data, *, upgrade=False):
     if upgrade and data["schema"] >= 3:
         # Append the missing tables in one transaction without rewriting history.
         extra = reviews.SCHEMA if data["schema"] == 3 else ""
-        db.executescript("BEGIN IMMEDIATE;" + extra + delivery.SCHEMA + f"PRAGMA user_version={VERSION};")
+        if data["schema"] < 5:
+            extra += delivery.SCHEMA
+        db.executescript("BEGIN IMMEDIATE;" + extra + plans.SCHEMA + f"PRAGMA user_version={VERSION};")
         expected = upgraded(data)
-        db.executemany("INSERT INTO deliveries(event,recipient,need) VALUES(:event,:recipient,:need)",
-                       expected["tables"]["deliveries"])
+        if data["schema"] < 5:
+            db.executemany("INSERT INTO deliveries(event,recipient,need) VALUES(:event,:recipient,:need)",
+                           expected["tables"]["deliveries"])
         check(db)
         if export(db) != expected:
             raise ValueError("移行時に既存の記録が変化しました")

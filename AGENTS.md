@@ -10,7 +10,7 @@
 
 ## 代表とチーフ
 
-- **開始時**　[共有記録の手順](docs/development/COORDINATION.md)に従う。代表とチーフは `python3 scripts/coord.py briefing` と `python3 scripts/coord.py inbox --role <担当>` を確認する。担当は `orchestrator` または [登録済みのチーフ](scripts/roles.py)。常設担当の変更は[チーフセッションの追加と削除](docs/development/CHIEFS.md)に従う。代表は `audit` で共有漏れも確認する。一時担当は共有DBを読み書きしない。
+- **開始時**　[共有記録の手順](docs/development/COORDINATION.md)に従う。代表とチーフは `python3 scripts/coord.py briefing` と `python3 scripts/coord.py inbox --role <担当>` を確認する。担当は `orchestrator` または [登録済みのチーフ](scripts/roles.py)。常設担当の変更は[チーフセッションの追加と削除](docs/development/CHIEFS.md)に従う。代表は [代表用一覧](docs/development/OVERVIEW.md)（`python3 scripts/status.py --overview`）で判断待ち・停滞・編集の重複を確認し、`audit` で会話の共有漏れも照合する。一時担当は共有DBを読み書きしない。
 - **方針決定時・終了時**　直接の対話も含め、他担当や引継ぎに影響する決定・発見・障害・成果を `record`、未完の仕事を `task` に記録する。要約に反映・対応後にのみ明示したIDを `ack` する。既存DBが見つからなければ移行の要否を確認し、勝手に初期化しない。
 - **受信箱**　`record` と `task` では必要に応じて `--to 担当:分類` で FYI・ACK・ACTION・DECISION・BLOCKED を指定する。通常の参考情報は `inbox --role <担当> --need FYI` で展開する。依頼は確認後も残る。受諾と結果は [共有記録の手順](docs/development/COORDINATION.md) に従って `respond` で記録する。
 - [役割・依頼と報告](docs/development/ORCHESTRATION.md) に従う。代表は読み取りと調整に専念し、実装と検証は担当チーフが行う。`python3 scripts/status.py` で状況を確認できる。会話ID・端末内のパス・試用URLは公開しない。

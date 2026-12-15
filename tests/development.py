@@ -1,5 +1,6 @@
 """Local checks for the coordinator dashboard and one-shot review briefs."""
 from contextlib import redirect_stdout
+from datetime import datetime, timezone
 import io
 import json
 from pathlib import Path
@@ -13,7 +14,7 @@ from unittest.mock import Mock, patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts import preview, review, status
-from scripts.coordination import dashboard, issues, store
+from scripts.coordination import changes, dashboard, issues, overview, store
 
 
 class Dashboard(unittest.TestCase):
@@ -47,6 +48,152 @@ class Dashboard(unittest.TestCase):
             self.assertEqual(preview.preview_status(ROOT)[0], "配信中")
             self.assertEqual(preview.preview_status(ROOT)[0], "稼働未確認")
             self.assertEqual(preview.preview_status(ROOT), ("停止中", None))
+
+
+class Overview(unittest.TestCase):
+    now = datetime(2026, 1, 15, tzinfo=timezone.utc)
+    old = "2026-01-08T00:00:00+00:00"
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        self.path = self.home / status.DB
+        with store.database(self.path, "rwc") as db:
+            store.initialize(db)
+
+    def report(self, days=7):
+        before = self.path.read_bytes()
+        with patch.object(overview.dashboard, "fetch") as network, patch.object(overview, "pages") as pages:
+            lines = list(overview.report(self.home, {}, days, now=self.now))
+            network.assert_not_called()
+            pages.assert_not_called()
+        self.assertEqual(self.path.read_bytes(), before)
+        return "\n".join(lines)
+
+    def test_age_boundary_receipts_and_quiet_work(self):
+        with store.database(self.path, "rw") as db:
+            for state in ("deferred", "done", "open", "running", "review"):
+                store.task(db, "main", state, state, state, owner="performance")
+            for n in range(3):
+                store.record(db, "main", "proposal", f"依頼{n}", to=["game-design:ACTION"])
+            store.record(db, "main", "proposal", "要判断", to=["orchestrator:DECISION"])
+            store.record(db, "main", "blocked", "要解消", to=["performance:BLOCKED"])
+            store.record(db, "main", "decision", "要確認")
+            db.execute("UPDATE events SET created=?", (self.old,))
+            store.acknowledge(db, "game-design", [6, 7, 8])
+            db.execute("UPDATE deliveries SET accepted=? WHERE event=7", ("2026-01-14T00:00:00+00:00",))
+            result = store.record(db, "game-design", "completed", "完了")
+            db.execute("UPDATE deliveries SET result=? WHERE event=8", (result,))
+        text = self.report()
+        self.assertEqual(text.count("停滞候補"), 5)
+        for key in ("停滞候補 running", "停滞候補 review", "未受諾7日", "DECISION #9", "BLOCKED #10",
+                    "受諾済み  依頼1", "未確認"):
+            self.assertIn(key, text)
+        self.assertNotIn("依頼2", text)
+        self.assertNotIn("停滞候補", self.report(8))
+
+    def test_plans_closed_and_missing_integrator(self):
+        with store.database(self.path, "rw") as db:
+            store.task(db, "main", "P", "open", "島", owner="game-design",
+                       edits=[("game-design", "map.js"), ("graphic-design", "map.js")])
+            store.task(db, "main", "Q", "deferred", "保留", edits=[("main", "map.js")])
+            store.task(db, "main", "R", "done", "完了", edits=[("performance", "map.js")])
+        text = self.report()
+        self.assertIn("P 組み込み担当を決定", text)
+        self.assertIn("重複候補 map.js", text)
+        self.assertNotIn("予定 Q", text)
+        self.assertNotIn("予定 R", text)
+        with store.database(self.path, "rw") as db:
+            store.task(db, "main", "P", None, integrator="game-design",
+                       edits=[("game-design", "map.js"), ("graphic-design", "island.png")])
+        text = self.report()
+        self.assertNotIn("組み込み担当を決定", text)
+        self.assertNotIn("重複候補", text)
+
+    def test_git_observations_and_overlap(self):
+        def git(root, command, *args):
+            if command == "status":
+                self.assertIn("--no-renames", args)
+                self.assertIn("--untracked-files=all", args)
+                return " M map.js\0D  old.js\0A  moved.js\0?? a b.js\0UU clash\0"
+            if command == "diff":
+                return "branch.js\0" if "tip" in args else "map.js\0"
+            return {"rev-parse": "tip", "branch": "game", "merge-base": "base",
+                    "rev-list": "2\t1"}[command]
+        with patch.object(changes, "read", git):
+            tree = changes.inspect(ROOT, "game-design", "main")
+        self.assertEqual(tree.local, {"map.js", "old.js", "moved.js", "a b.js", "clash"})
+        self.assertEqual((tree.behind, tree.ahead), (2, 1))
+        other = changes.Tree("performance", "perf", "other", local={"branch.js", "a b.js"})
+        text = "\n".join(changes.conflicts([tree, other], [("old.js", "graphic-design", "A"),
+                                                          ("moved.js", "game-design", "B")]))
+        self.assertIn("未解消 game-design  clash", text)
+        self.assertIn("分岐後に変更", text)
+        for path in ("map.js", "branch.js", "a b.js", "old.js"):
+            self.assertIn(f"重複候補 {path}", text)
+        self.assertNotIn("moved.js", text)
+
+    def test_audit_and_containment_are_read_only(self):
+        tree = changes.Tree("performance", "perf", "b" * 40, ahead=1)
+        cursor = self.home / "cursor-performance.json"
+        cursor.write_text(json.dumps({"head": "a" * 40, "event": 3, "thread": "local"}))
+        before = cursor.read_bytes()
+        with patch.object(changes, "read", side_effect=["local", "sha", "local"]):
+            self.assertIn("共有漏れ候補", changes.audit(ROOT, self.home, tree, "main", 3))
+            self.assertIsNone(changes.audit(ROOT, self.home, tree, "main", 4))
+        self.assertEqual(before, cursor.read_bytes())
+        records = [dict(ref="123abcd docs", id=4, role="performance")]
+        with patch.object(changes, "read", side_effect=["sha", subprocess.CalledProcessError(1, [])]):
+            self.assertIn("main 未包含", next(changes.integration(ROOT, "main", records)))
+        with patch.object(changes, "read", side_effect=["sha", ""]):
+            self.assertEqual(list(changes.integration(ROOT, "main", records)), [])
+
+    def test_linked_plan_needs_open_issue_and_due_date(self):
+        with store.database(self.path, "rw") as db:
+            store.task(db, "main", "PUBLIC", "open", "共同作業", owner="game-design",
+                       due="2026-01-01", edits=[("graphic-design", "art.png")])
+            store.task(db, "main", "PUBLIC", None, issue=issues.PREFIX + "12")
+        data = overview.snapshot(self.path)
+        for remote in (None, {12: {"state": "CLOSED"}}):
+            alerts = []
+            self.assertEqual(overview.work_items(data, remote, self.now, 7, alerts, []), [])
+            self.assertEqual(len(alerts), 1 if remote is None else 0)
+        alerts = []
+        edits = overview.work_items(data, {12: {"state": "OPEN"}}, self.now, 7, alerts, [])
+        self.assertEqual(edits, [("art.png", "graphic-design", "PUBLIC")])
+        self.assertIn("PUBLIC 期日超過 2026-01-01", alerts)
+        self.assertIn("PUBLIC 組み込み担当を決定", alerts)
+
+    def test_pages_uses_only_fixed_endpoint_and_public_numeric_id(self):
+        latest = [{"environment": "github-pages", "id": 17, "sha": "a" * 40}]
+        with patch.object(subprocess, "run", side_effect=[
+                Mock(stdout=json.dumps(latest)), Mock(stdout='[{"state":"success"}]')]) as call:
+            self.assertIn("@aaaaaaaa success", overview.pages())
+        self.assertEqual(call.call_count, 2)
+        for args, _ in call.call_args_list:
+            self.assertEqual(args[0][:6], ["gh", "api", "--hostname", "github.com", "--method", "GET"])
+            self.assertTrue(args[0][-1].startswith("repos/" + issues.REPOSITORY + "/deployments"))
+        latest[0]["id"] = "unexpected"
+        with patch.object(subprocess, "run", return_value=Mock(stdout=json.dumps(latest))) as call:
+            self.assertIsNone(dashboard.attempt(overview.pages))
+            self.assertEqual(call.call_count, 1)
+
+    def test_github_failure_stale_and_closed(self):
+        pull = dict(number=2, state="OPEN", branch=None, headRefOid="b" * 40, baseRefOid="a" * 40,
+                    ci="FAILURE", refs={1}, hint=None, mergeable="CONFLICTING")
+        groups = {n: [dict(lens="privacy", head="c" * 40, base="a" * 40)] for n in (2, 3)}
+        warnings = []
+        with patch.object(dashboard, "main_line", side_effect=OSError), \
+             patch.object(dashboard, "read_pulls", return_value={2: pull, 3: dict(pull, state="MERGED")}), \
+             patch.object(dashboard, "read_issues", return_value={}), \
+             patch.object(overview, "pages", side_effect=ValueError):
+            remote, lines = overview.online({}, groups, warnings)
+        self.assertEqual(remote, {})
+        self.assertIn("Pages 未確認", lines)
+        self.assertTrue(any("STALE" in w for w in warnings))
+        self.assertTrue(any("競合" in w for w in warnings))
+        self.assertFalse(any("#3" in w for w in warnings))
 
 
 class GitHubDashboard(unittest.TestCase):

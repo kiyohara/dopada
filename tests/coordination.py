@@ -13,7 +13,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts import coord
-from scripts.coordination import backup, issues, reviews, store
+from scripts.coordination import backup, issues, plans, reviews, store
 
 
 class Coordination(unittest.TestCase):
@@ -392,9 +392,55 @@ class Coordination(unittest.TestCase):
                  "--action", "deferred", "--reason", "後日", fail=True)
         self.assertIn("BLOCKED", self.cli("reviews"))
 
+    def test_migrate_five_preserves_targeted_delivery(self):
+        self.cli("record", "--role", "main", "--type", "proposal", "--title", "相談",
+                 "--to", "game-design:DECISION")
+        self.cli("ack", "--role", "game-design", "1")
+        self.cli("respond", "--role", "game-design", "1", "--accept")
+        with store.database(self.home / backup.DB, "rw") as db:
+            self.drop_plans(db)
+            db.execute("PRAGMA user_version=5")
+            before = store.export(db)
+        self.cli("migrate")
+        self.cli("migrate")
+        saved, = self.destination.glob("schema-*")
+        self.assertEqual(backup.verify(saved), before)
+        with store.database(self.home / backup.DB) as db:
+            self.assertEqual(store.export(db)["tables"], dict(before["tables"], plans=[], edits=[]))
+        self.assertIn("受諾済み", self.cli("inbox", "--role", "game-design"))
+        self.assertEqual(self.cli("inbox", "--role", "performance"), "")
+        self.cli("doctor")
+
+    def test_edit_plan_round_trip_and_replacement(self):
+        task = ("task", "--role", "orchestrator", "ART")
+        initial = ("--state", "open", "--title", "島の制作")
+        for args in (("main", "../file"), ("main", "/tmp/file"), ("main", "./file"),
+                     ("main", ".git/config"), ("main", "x/*"), ("orchestrator", "file")):
+            self.cli(*task, *initial, "--edit", *args, fail=True)
+        self.assertEqual(self.cli("history"), "")
+        self.cli(*task, *initial, "--edit", "graphic-design", "public/島 a.png",
+                 "--edit", "game-design", "public/map.js")
+        self.cli(*task, "--integrator", "game-design")
+        self.cli(*task, "--state", "running")
+        self.cli(*task, "--edit", "main", "public/art.svg")
+        self.cli(*task, "--clear-plan", "--integrator", "main", fail=True)
+        self.cli(*task, "--clear-plan")
+        generation = Path(self.cli("backup"))
+        restored = self.root / "restored"
+        self.cli("restore", generation, "--from-json", home=restored)
+        for folder in (restored, self.home):
+            with store.database(folder / backup.DB) as db:
+                original = plans.get(db, 1)
+                self.assertIsNone(original[0])
+                self.assertEqual(len(original[1]), 2)
+                self.assertEqual(plans.get(db, 3), ("game-design", original[1]))
+                self.assertEqual(plans.get(db, 4), ("game-design", [("main", "public/art.svg")]))
+                self.assertIsNone(plans.get(db, 5))
+
     def test_schema_four_keeps_retired_receipts_and_rejects_invalid_delivery(self):
         self.record("方針")
         with store.database(self.home / backup.DB, "rw") as db:
+            self.drop_plans(db)
             db.execute("DROP TABLE deliveries")
             db.execute("INSERT INTO receipts VALUES(1,'former','2026-01-01')")
             db.execute("PRAGMA user_version=4")
@@ -413,6 +459,7 @@ class Coordination(unittest.TestCase):
         self.cli("ack", "--role", "performance", "1")
         path = self.home / backup.DB
         with store.database(path, "rw") as db:
+            self.drop_plans(db)
             db.execute("DROP TABLE deliveries")
             db.execute("PRAGMA user_version=4")
             before = store.export(db)
@@ -458,7 +505,13 @@ class Coordination(unittest.TestCase):
         self.cli("doctor")
 
     @staticmethod
+    def drop_plans(db):
+        db.execute("DROP TABLE edits")
+        db.execute("DROP TABLE plans")
+
+    @staticmethod
     def legacy_tables(db):
+        Coordination.drop_plans(db)
         db.execute("DROP TABLE deliveries")
         for table in reversed(reviews.TABLES):
             db.execute(f"DROP TABLE {table}")
@@ -480,7 +533,7 @@ class Coordination(unittest.TestCase):
         with store.database(self.home / backup.DB) as db:
             self.assertEqual(store.export(db), dict(schema=store.VERSION, tables=dict(
                 before["tables"], reviews=[], findings=[], finding_actions=[],
-                deliveries=store.upgraded(before)["tables"]["deliveries"])))
+                edits=[], plans=[], deliveries=store.upgraded(before)["tables"]["deliveries"])))
         self.cli("restore", saved, home=self.root / "old")
         self.assertEqual(len(self.cli("history", "--task", "T1").splitlines()), 2)
         self.cli("doctor")

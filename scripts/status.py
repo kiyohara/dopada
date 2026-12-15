@@ -8,7 +8,7 @@ import sys
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.preview import ROOT, ROLES, git, preview_status, worktrees
-from scripts.coordination import dashboard, delivery, issues, reviews, store
+from scripts.coordination import dashboard, delivery, issues, overview, reviews, store
 from scripts.coord import DEFAULT_HOME
 from scripts.coordination.backup import DB
 
@@ -42,9 +42,26 @@ def summary(role, root, branches=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sessions", action="store_true", help="端末内でのみ使うセッションIDと作業場所も表示")
-    parser.add_argument("--github", action="store_true", help="gh で Issue、main 宛ての PR と CI を読み取り、共有DBと照合")
+    parser.add_argument("--github", action="store_true", help="gh で Issue・PR・CI を確認。--overview では直近の Pages 配信も照会")
+    parser.add_argument("--overview", action="store_true", help="代表用の判断待ち・停滞・競合候補を表示")
+    parser.add_argument("--stale-days", type=int, help="停滞候補にする日数。既定7日")
     args = parser.parse_args()
+    if args.stale_days is not None and (not args.overview or args.stale_days < 1):
+        parser.error("--stale-days は --overview と一緒に1以上を指定してください")
     roots = worktrees()
+    if args.overview:
+        for line in overview.report(DEFAULT_HOME, roots, args.stale_days or 7, args.github):
+            print(line)
+    else:
+        standard(roots, args.github)
+    if args.sessions:
+        for role in ("orchestrator", *ROLES):
+            thread = git(ROOT, "config", "--local", "--get", f"dopada.thread-{role}")
+            root = roots.get("main" if role == "orchestrator" else role)
+            print(f"{role}  {thread or '未登録'}  {root or '場所不明'}")
+
+
+def standard(roots, github):
     branches = {}
     links = None
     groups = None
@@ -53,7 +70,7 @@ def main():
             with store.database(DEFAULT_HOME / DB) as db:
                 db.execute("BEGIN")
                 counts = [f"{r}  {delivery.counts(store.inbox(db, r))}" for r in store.ROLES]
-                if args.github:
+                if github:
                     links = {int(issues.number(row["issue_url"])): row
                              for row in store.tasks(db, state="linked")}
                 groups = reviews.load(db)
@@ -62,17 +79,12 @@ def main():
             print("共有DB未確認。python3 scripts/coord.py doctor で確認してください")
     for role in ROLES:
         print(summary(role, roots[role], branches) if role in roots else f"{role}  worktree未登録")
-    if args.github:
+    if github:
         for line in dashboard.report(links, branches, groups):
             print(line)
     elif groups:
         for pr, rows in groups.items():
             print(f"PR #{pr}  " + reviews.compact(rows))
-    if args.sessions:
-        for role in ("orchestrator", *ROLES):
-            thread = git(ROOT, "config", "--local", "--get", f"dopada.thread-{role}")
-            root = roots.get("main" if role == "orchestrator" else role)
-            print(f"{role}  {thread or '未登録'}  {root or '場所不明'}")
 
 
 if __name__ == "__main__":

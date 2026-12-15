@@ -61,6 +61,10 @@ def options():
             p.add_argument("--ref", default="", help="関連する資料、コミット、依頼ID")
         if name == "task":
             p.add_argument("code")
+            p.add_argument("--edit", nargs=2, action="append", metavar=("担当", "相対パス"),
+                           help="編集予定の全組を指定。複数回指定可")
+            p.add_argument("--integrator", choices=(*store.ROLES[1:], "none"), help="素材の組み込み担当")
+            p.add_argument("--clear-plan", action="store_true", help="編集予定と組み込み担当を解除")
             p.add_argument("--state", choices=store.STATES, help="新規登録時は必須")
             p.add_argument("--owner", choices=(*store.ROLES, "none"))
             p.add_argument("--due", help="期日。none で解除")
@@ -193,12 +197,14 @@ def change(db, args):
         store.acknowledge(db, args.role, args.ids)
         return f"確認済み {args.ids}"
     if args.command == "task":
-        if not any((args.state, args.title, args.owner, args.due, args.issue, args.unlink, args.ref)):
+        if not any((args.state, args.title, args.owner, args.due, args.issue, args.unlink, args.ref,
+                    args.edit, args.integrator, args.clear_plan)):
             raise ValueError("変更する項目を指定してください")
         owner = "" if args.owner == "none" else args.owner
         due = "" if args.due == "none" else args.due
         event = store.task(db, args.role, args.code, args.state, args.title, owner,
-                           due, args.actor, args.ref, issue=args.issue, unlink=args.unlink, to=args.to)
+                           due, args.actor, args.ref, issue=args.issue, unlink=args.unlink, to=args.to,
+                           edits=args.edit, integrator=args.integrator, clear=args.clear_plan)
     else:
         event = store.record(db, args.role, args.type, args.title, args.body, args.priority,
                              args.actor, args.ref, args.replaces, to=args.to)
