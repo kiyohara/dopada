@@ -17,32 +17,40 @@
 1. **担当を決める。** 責任を持つ成果物、対象外の判断、共同作業の受け渡し、完了条件を合意する。登録名は英小文字で始まる英小文字・数字・ハイフンの組み合わせ。廃止済みを含め別の役割の名前は使い回さない。空きポート、ブランチ、専用の場所を決める。
 2. **現状を確認する。** `python3 scripts/status.py --sessions`、`git worktree list`、`python3 scripts/coord.py doctor`、`./ipad.command --list` を確認する。Codex の実行状況も照合し、並行する変更を避ける。`python3 scripts/coord.py backup` で変更前を保存する。
 3. **共通設定を反映する。** `CHIEFS` に1行加え、役割表・[プレビュー表](../DEPLOYMENT.md)・[AGENTS.md](../../AGENTS.md) を更新する。`tests/development.py`、`tests/coordination.py`、`tests/preview.py` を python3 で実行する。共通変更を main にコミットし、各担当が使うツールを揃える。古い一覧のままでは新しい配信担当を認識できない。作業中のブランチは担当と取り込みを調整する。
-4. **専用の場所を用意する。** 下は初回の例。値を置き換え、設定が true であり、ブランチ・パス・会話登録が未使用と確認してから実行する。すでに同じ担当がある場合は重複作成しない。
+4. **開始ブランチを用意する。** 下は初回の例。値を置き換え、設定が true であり、ブランチ・会話登録が未使用と確認してから作成する。すでに同じ担当がある場合は重複作成しない。
 
 ```sh
 role=graphic-design
 branch=design/graphic-design
-tree="$HOME/.codex/worktrees/$role/dopada"
 git config --bool --get extensions.worktreeConfig
 git config --local --get "dopada.thread-$role"
 git branch --list "$branch"
-git worktree add -b "$branch" "$tree" main
-git -C "$tree" config --worktree dopada.preview "$role"
-git -C "$tree" status -sb
+git branch "$branch" main
 ```
 
-5. **新しい会話を作る。** Git で作った worktree を Codex で関連付け、利用者の依頼に基づいてプロジェクトに独立した会話を作る。開始ブランチを指定する。作成後に `read_thread` の作業場所と `git worktree list`、チェックアウト中のブランチを照合する。同じコミットでも別の場所なら登録を止め、実際の担当先を確定する。二重に配信設定を入れない。
-6. **初回確認と登録。** 下の依頼文を使う。会話の完了報告を確認し、取得した会話 ID を `thread` に入れる。新任の受信箱には過去の記録も含まれる。確認した分だけ本人が `ack` する。
+5. **会話と専用の場所を作る。** 利用者の依頼に基づき、Codex の対象プロジェクトに独立した会話を作る。初回の依頼文は下の例を使う。作成方法に応じて次のどちらかを選ぶ。
+   - Codex が worktree を生成する場合は開始ブランチを指定する。**開始ブランチを指定しても、同じコミットの detached HEAD が作られる場合がある。** 事前に別の worktree を用意しない。作成待ちなら `wait_threads` で実際の会話 ID を得る。
+   - 既存の作業場所を直接指定できる環境では、`tree="$HOME/.codex/worktrees/$role/dopada"` を例に未使用の場所を選び、`git worktree add "$tree" "$branch"` で作成する。Codex に関連付けてその場所で会話を作る。親会話への関連付けだけでは新しい会話の作業場所は決まらない。
 
 ```text
 あなたは DOPADA の常設〈表示名〉チーフ（〈登録名〉）です。
 責務は〈成果物〉。〈他担当〉とは〈境界・引渡条件〉を共有します。
 AGENTS.md と docs/development/ の ORCHESTRATION.md、CHIEFS.md、COORDINATION.md を確認してください。
-作業場所・ブランチ・dopada.preview を照合し、briefing と inbox --role 〈登録名〉を確認してください。
+作業場所・ブランチ・dopada.preview（初回は未設定の場合あり）を確認し、briefing と inbox --role 〈登録名〉を確認してください。
 初回は制作やコード変更をせず、担当範囲と確認結果、問題の有無だけを報告してください。
 ```
 
+6. **初回確認と登録。** 初回ターン完了後、`read_thread` の作業場所を `tree`、会話 ID を `thread`、完了ターン ID を `turn` に入れる。`git worktree list` でこの会話専用の場所と確認する。作業中の変更や他の担当の設定があれば止める。下の `switch` は新規の detached HEAD で開始ブランチと同じコミット、かつブランチが他で使用されていない場合だけ実行する。新任の受信箱には過去の記録も含まれる。確認した分だけ本人が `ack` する。
+
 ```sh
+git worktree list
+git -C "$tree" status -sb
+git -C "$tree" config --worktree --get dopada.preview
+git -C "$tree" rev-parse HEAD "$branch"
+# 上の条件を満たす detached HEAD の場合のみ
+git -C "$tree" switch "$branch"
+# 担当ブランチを確認して登録
+git -C "$tree" config --worktree dopada.preview "$role"
 git config --local "dopada.thread-$role" "$thread"
 python3 scripts/status.py --sessions
 python3 scripts/coord.py audit --role "$role" --turn "$turn"
