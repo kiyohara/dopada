@@ -11,6 +11,7 @@
   <script defer src="game.js"></script>
   <script defer src="hands/glass.wasm.js"></script>
   <script defer src="performance.js"></script>
+  <script defer src="stress.js"></script>
   <script defer src="motion.js"></script>
   <script defer src="effects.js"></script>
   <script defer src="vendor/three.min.js"></script>
@@ -202,10 +203,13 @@
     <button class="square close" aria-label="計測ラボを閉じる">×</button>
     <div class="eyebrow">PERFORMANCE LAB</div>
     <h2 id="perfTitle">ガラスの手の計測ラボ</h2>
+    <button id="openStress" aria-haspopup="dialog"><span>4方式で負荷テスト</span><small>精細度・両手の組数を変更　›</small></button>
     <div class="labRow">手の計算
-      <div class="labSwitch" role="group" aria-label="手の計算">
+      <div class="labSwitch engineSwitch" role="group" aria-label="手の計算">
         <button data-engine="js" aria-pressed="true">JavaScript</button>
         <button data-engine="wasm" aria-pressed="false" disabled>Rust + Wasm</button>
+        <button data-engine="jsGPU" aria-pressed="false" disabled>JS + GPU</button>
+        <button data-engine="wasmGPU" aria-pressed="false" disabled>Wasm + GPU</button>
       </div>
     </div>
     <div class="labRow">FPS上限
@@ -217,7 +221,7 @@
     </div>
     <label class="labRow" id="liveOption"><input type="checkbox" id="labMonitor">プレイ中に計測値と切り替えボタンを表示</label>
     <section id="comparison">
-      <h3>両手の計算時間 <small>短いほど高速</small></h3>
+      <h3>CPUで両手を生成 <small>短いほど高速</small></h3>
       <p>18キーの同じ動きを交互に計算。描画を除いた1回あたりの時間を比べます。</p>
       <div class="benchRow">JavaScript <div><i id="jsBar"></i></div><b id="jsTime">—</b></div>
       <div class="benchRow">Rust + Wasm <div><i id="wasmBar"></i></div><b id="wasmTime">—</b></div>
@@ -226,7 +230,53 @@
         <button class="primary" id="compareHands" disabled>比較する</button>
       </div>
     </section>
-    <p>「指ガイド体験」で <b>4</b> を押すと、練習中の手の動きも比べられます。</p>
+    <p>指ガイド体験の <b>4</b> で切り替え。GPU版には WebGL 2 が必要です。</p>
+  </dialog>
+  <dialog id="stress" aria-labelledby="stressTitle">
+    <button class="square close" aria-label="負荷テストを閉じる">×</button>
+    <div class="eyebrow">PERFORMANCE LAB　 /　 WEBGL</div>
+    <h2 id="stressTitle">ガラスの手の負荷テスト</h2>
+    <div class="testDeck">
+      <div class="testScene">
+        <canvas id="handGrid" width="768" height="480" aria-label="両手の3Dプレビュー"></canvas>
+        <div><span id="testMode"></span><b id="testCount"></b></div>
+      </div>
+      <div class="testControls">
+        <label>断面の精細度
+          <select id="testSides">
+            <option value="12">LOW　12 分割</option>
+            <option value="24" selected>NORMAL　24 分割</option>
+            <option value="48">HIGH　48 分割</option>
+            <option value="96">ULTRA　96 分割</option>
+            <option value="192">EXTREME　192 分割</option>
+          </select>
+        </label>
+        <div class="labRow">両手の組数
+          <div class="labSwitch" role="group" aria-label="両手の組数">
+            <button data-pairs="1" aria-pressed="true">1</button>
+            <button data-pairs="4" aria-pressed="false">4</button>
+            <button data-pairs="16" aria-pressed="false">16</button>
+            <button data-pairs="64" aria-pressed="false">64</button>
+          </div>
+        </div>
+        <div class="testChart">
+          <div>フレーム間隔 <span id="testInterval"></span></div>
+          <canvas id="frameChart" width="600" height="92" aria-label="フレーム間隔の推移"></canvas>
+        </div>
+        <div class="testActions">
+          <button class="slate" id="testSingle">選択のみ</button>
+          <button class="primary" id="testAll">4方式を比較</button>
+          <button class="slate" id="stopTest" hidden>計測を中止</button>
+        </div>
+      </div>
+    </div>
+    <div id="testProgress"><i></i></div>
+    <div id="testMessage" role="status"></div>
+    <table id="testTable">
+      <thead><tr><th>計算方式</th><th>平均 FPS</th><th>CPU</th><th>転送量</th><th>WebGL</th><th>GPU区間</th><th>25 ms 超</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p>行を選ぶとグラフを表示。数値は1フレームの平均です。GPU時間は対応端末のみ測れます。</p>
   </dialog>
   <dialog id="finish" aria-labelledby="resultTitle">
     <div id="trophy"></div>

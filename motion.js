@@ -56,6 +56,12 @@ function animateGlass(from,to,center,unit) {
   frame(start);
 }
 
+function prepareGlass() {
+  if (drawGlass === undefined) {
+    try { drawGlass = createGlass(canvas); }
+    catch (error) { console.warn(error); drawGlass = null; }
+  }
+}
 function renderMotion(mode, from, to) {
   cancelAnimationFrame(motionFrame);
   overlay.replaceChildren();
@@ -63,10 +69,7 @@ function renderMotion(mode, from, to) {
   pressed?.classList.remove("down");
   canvas.hidden = true;
   $("#compat").hidden = true;
-  if (mode === "D" && drawGlass === undefined) {
-    try { drawGlass = createGlass(canvas); }
-    catch (error) { console.warn(error); drawGlass = null; }
-  }
+  if (mode === "D") prepareGlass();
   if (mode === "D" && !drawGlass) {
     mode = "C";
     $("#compat").hidden = false;

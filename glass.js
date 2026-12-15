@@ -1,20 +1,45 @@
 "use strict";
 
-// キーピッチを1とした三次元座標。x は右、y は手前、z はキー面からの高さ。
-// 各関節に直交する断面を連結し、指、手の甲、前腕、腕輪を同じメッシュにする。
-function createGlass(canvas) {
-  const gl = canvas.getContext("webgl", {alpha:true, premultipliedAlpha:false, antialias:true});
+// 頂点番号から断面とその周上の角度を決め、隣接する断面から軸と傾きを復元する。
+// 断面の端では隣の指を参照せず、自分自身の番号が入っている。
+function handCircle(sides) {
+  return Array.from({length:sides},(_,j) => [Math.cos(j*Math.PI*2/sides),Math.sin(j*Math.PI*2/sides)]);
+}
+const handGpuVertex = `#version 300 es
+  precision highp float;
+  uniform highp sampler2D rings;
+  uniform int sides;
+  uniform vec2 circle[192];
+  uniform vec2 size;
+  out vec3 N, P;
+  out float kind;
+  void main() {
+    int i = gl_VertexID / sides;
+    vec4 center = texelFetch(rings,ivec2(0,i),0);
+    vec4 info = texelFetch(rings,ivec2(1,i),0);
+    vec4 prev = texelFetch(rings,ivec2(0,int(info.z)),0);
+    vec4 next = texelFetch(rings,ivec2(0,int(info.w)),0);
+    vec3 axis = next.xyz - prev.xyz;
+    float d = length(axis);
+    vec3 u = vec3(normalize(vec2(axis.y,-axis.x)),0.);
+    vec3 v = cross(u,axis/d);
+    vec2 cs = circle[gl_VertexID % sides];
+    float c = cs.x, s = cs.y;
+    float a = center.w, b = info.x;
+    vec3 point = center.xyz + a*c*u + b*s*v;
+    N = c*u*b/a + s*v + (prev.w-next.w)*axis/(d*d);
+    P = point;
+    kind = info.y;
+    vec2 p = vec2(point.x,point.y-.145*point.z)/size;
+    gl_Position = vec4(p.x*2.-1.,1.-p.y*2.,-point.z*.22,1.);
+  }`;
+
+function createHandRenderer(canvas) {
+  const options = {alpha:true,premultipliedAlpha:false,antialias:true};
+  const gl2 = canvas.getContext("webgl2",options);
+  const gl = gl2 || canvas.getContext("webgl",options);
   if (!gl) return null;
-  const program = gl.createProgram();
-  function shader(type, source) {
-    const s = gl.createShader(type);
-    gl.shaderSource(s,source);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
-    gl.attachShader(program,s);
-    gl.deleteShader(s);
-  }
-  shader(gl.VERTEX_SHADER,`
+  const cpuVertex = `
     attribute vec3 position, normal;
     attribute float material;
     uniform vec2 size;
@@ -26,12 +51,9 @@ function createGlass(canvas) {
       kind = material;
       vec2 p = vec2(P.x, P.y - 0.145 * P.z) / size;
       gl_Position = vec4(p.x*2.-1.,1.-p.y*2.,-P.z*.22,1.);
-    }`);
-  // フレネル反射、環境光の帯、内側を走る光。奥側の面は深度テストで隠す。
-  shader(gl.FRAGMENT_SHADER,`
+    }`;
+  const fragment = `
     precision mediump float;
-    varying mediump vec3 N, P;
-    varying mediump float kind;
     uniform float level, clock;
     float shine(vec3 n,vec3 l,float sharpness){
       return pow(max(0.,dot(n,normalize(l))),sharpness);
@@ -65,65 +87,132 @@ function createGlass(canvas) {
       }
       color += (spec + edge*edge*.88)*vec3(.9,1.,1.);
       gl_FragColor = vec4(color,min(1.,alpha+spec));
-    }`);
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);
+    }`;
+  function pipeline(gpu) {
+    const program = gl.createProgram();
+    function shader(type, source) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s,source);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s));
+      gl.attachShader(program,s);
+      gl.deleteShader(s);
+    }
+    shader(gl.VERTEX_SHADER,gpu ? handGpuVertex : cpuVertex);
+    const inputs = gpu ? "#version 300 es\nin highp vec3 N,P; in highp float kind; out mediump vec4 colorOut;" :
+      "varying mediump vec3 N,P; varying mediump float kind;";
+    shader(gl.FRAGMENT_SHADER,inputs+(gpu ? fragment.replace("gl_FragColor","colorOut") : fragment));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+    const uniform = name=>gl.getUniformLocation(program,name);
+    return {program,size:uniform("size"),clock:uniform("clock"),level:uniform("level"),
+      sides:uniform("sides"),circle:uniform("circle[0]")};
+  }
+  const cpu=pipeline(false);
+  let gpu;
+  if (gl2) {
+    try { gpu=pipeline(true); }
+    catch(error) { console.warn("GPU 頂点生成を休止",error); }
+  }
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
-  const buffer = gl.createBuffer(), indices = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);
+  const vertices=gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER,vertices);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+  const attributes = [];
   for (const [name,n,offset] of [["position",3,0],["normal",3,12],["material",1,24]]) {
-    const location = gl.getAttribLocation(program,name);
-    gl.enableVertexAttribArray(location);
+    const location=gl.getAttribLocation(cpu.program,name);
     gl.vertexAttribPointer(location,n,gl.FLOAT,false,28,offset);
+    attributes.push(location);
   }
-  const size = gl.getUniformLocation(program,"size"), clock = gl.getUniformLocation(program,"clock");
-  const level = gl.getUniformLocation(program,"level");
-  // 到達後の静止区間は頂点を再送せず、光の時間だけ更新する。
-  let lastAnchors,lastReach,lastPress,lastFinger,lastEngine;
-  let index;
+  if (gpu) {
+    gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+    gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,2,268);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+  }
+  let active, lastFinger, lastSides, circleSides;
+  function begin() {
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  }
+  function draw(mesh,from,upload,time,lv,width,height,x=0,y=0,w=canvas.width,h=canvas.height) {
+    const target = mesh.gpu ? gpu : cpu;
+    if (active!==target) {
+      gl.useProgram(target.program);
+      for (const loc of attributes) {
+        if (mesh.gpu) gl.disableVertexAttribArray(loc);
+        else gl.enableVertexAttribArray(loc);
+      }
+      active=target;
+    }
+    // 接続は全方式共通。指または分割数を変えた時だけ更新する。
+    if (from!==lastFinger || mesh.sides!==lastSides) {
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.faces,gl.STATIC_DRAW);
+      lastFinger=from;
+      lastSides=mesh.sides;
+    }
+    if (upload) {
+      if (mesh.gpu) {
+        gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,2,268,gl.RGBA,gl.FLOAT,mesh.points);
+        if (circleSides!==mesh.sides) {
+          gl.uniform1i(target.sides,mesh.sides);
+          gl.uniform2fv(target.circle,new Float32Array(handCircle(mesh.sides).flat()));
+          circleSides=mesh.sides;
+        }
+      } else {
+        gl.bufferData(gl.ARRAY_BUFFER,mesh.points,gl.DYNAMIC_DRAW);
+      }
+    }
+    gl.uniform2f(target.size,width,height);
+    gl.uniform1f(target.clock,time);
+    gl.uniform1f(target.level,(lv-1)/4);
+    gl.viewport(x,y,w,h);
+    gl.drawElements(gl.TRIANGLES,mesh.faces.length,gl.UNSIGNED_SHORT,0);
+  }
+  return {gl,gl2,gpu:!!gpu,begin,draw};
+}
+
+function createGlass(canvas) {
+  const renderer=createHandRenderer(canvas);
+  if (!renderer) return null;
+  perfLab.gameGPU(renderer.gpu);
+  let lastAnchors,lastReach,lastPress,lastEngine;
   return function draw(anchors,from,to,phase,time,lv,width,height) {
     const smooth = x => .5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x)));
     const reach = smooth(phase/.29)-smooth((phase-.66)/.28);
     const lift = Math.sin(Math.PI*reach);
     const press = smooth((phase-.30)/.12)-smooth((phase-.56)/.1);
-    if (anchors!==lastAnchors || reach!==lastReach || press!==lastPress || lastEngine!==perfLab.engine) {
-      const mesh = perfLab.build(anchors,from,to,reach,lift,press);
-      index = mesh.faces.length;
-      gl.bufferData(gl.ARRAY_BUFFER,mesh.points,gl.DYNAMIC_DRAW);
-      // 金色の輪は使う指だけに付くので、指が変わると頂点の接続順も変わる。
-      if (from!==lastFinger || mesh!==lastEngine) {
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.faces,gl.DYNAMIC_DRAW);
-        lastFinger=from;
-      }
-      lastEngine=mesh;
+    const upload=anchors!==lastAnchors || reach!==lastReach || press!==lastPress || lastEngine!==perfLab.engine;
+    if (upload) {
+      lastEngine=perfLab.build(anchors,from,to,reach,lift,press);
       lastAnchors=anchors;
       lastReach=reach;
       lastPress=press;
     }
-    gl.uniform2f(size,width,height);
-    gl.uniform1f(clock,time);
-    gl.uniform1f(level,(lv-1)/4);
-    gl.viewport(0,0,canvas.width,canvas.height);
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.drawElements(gl.TRIANGLES,index,gl.UNSIGNED_SHORT,0);
+    renderer.begin();
+    renderer.draw(lastEngine,from,upload,time,lv,width,height);
     return press;
   };
 }
 
-
 // 同じ入力で両手を一度に作り、位置・法線・材質と三角形の頂点番号を返す。
-function createJsHands() {
-  const points = new Float32Array(6432*7), faces = new Uint16Array(34560);
-  let vertex, index;
-  const sides = 24;
-  const circle = Array.from({length:sides},(_,j) => [Math.cos(j*Math.PI*2/sides),Math.sin(j*Math.PI*2/sides)]);
+function createJsHands(sides=24,gpu=false) {
+  const points = new Float32Array(268*(gpu ? 8 : sides*7)), faces = new Uint16Array(240*6*sides);
+  let vertex, index, lastFinger, rebuild;
+  const circle = handCircle(sides);
   function tube(rings, material) {
     const start = vertex;
     for (let i=0;i<rings.length;i++) {
       const [x,y,z,a,b=a] = rings[i];
+      if (gpu) {
+        const n = start/sides+i, k = n*8;
+        points[k]=x; points[k+1]=y; points[k+2]=z; points[k+3]=a;
+        points[k+4]=b; points[k+5]=material;
+        points[k+6]=i ? n-1 : n;
+        points[k+7]=i+1<rings.length ? n+1 : n;
+        vertex+=sides;
+        continue;
+      }
       const prev = rings[i-1] || rings[i], next = rings[i+1] || rings[i];
       const dx = next[0]-prev[0], dy = next[1]-prev[1], dz = next[2]-prev[2];
       const d = Math.hypot(dx,dy,dz), h = Math.hypot(dx,dy);
@@ -141,6 +230,7 @@ function createJsHands() {
         vertex++;
       }
     }
+    if (!rebuild) return;
     for (let i=start;i<vertex-sides;i++) {
       const j = (i-start+1)%sides ? i+1 : i+1-sides;
       faces[index++] = i; faces[index++] = j; faces[index++] = i+sides;
@@ -237,22 +327,25 @@ function createJsHands() {
   function build(anchors,from,to,reach,lift,press) {
     const delta = anchors[to].map((v,i) => v-anchors[from][i]);
     vertex = index = 0;
+    rebuild = from!==lastFinger;
     hand(anchors,false,from,delta,reach,lift,press);
     hand(anchors,true,from,delta,reach,lift,press);
-    if (vertex*7!==points.length || index!==faces.length) throw Error("Unexpected hand mesh size");
+    if (vertex!==268*sides || (rebuild && index!==faces.length)) throw Error("Unexpected hand mesh size");
+    lastFinger=from;
   }
-  return {points,faces,build};
+  return {points,faces,build,sides,gpu};
 }
 
-async function createWasmHands() {
-  const bytes = Uint8Array.from(atob(glassBinary),c=>c.charCodeAt(0));
-  const {instance} = await WebAssembly.instantiate(bytes);
+let glassModule;
+async function createWasmHands(sides=24,gpu=false) {
+  glassModule ??= WebAssembly.compile(Uint8Array.from(atob(glassBinary),c=>c.charCodeAt(0)));
+  const instance = await WebAssembly.instantiate(await glassModule);
   const wasm = instance.exports;
   const buffer = wasm.memory.buffer;
-  const xy = new Float64Array(buffer,wasm.anchors(),16);
+  const xy = new Float64Array(buffer,wasm.anchors(sides,gpu),16);
   // WebGL に渡す配列は Wasm のメモリを直接参照し、毎回のコピーを省く。
-  const points = new Float32Array(buffer,wasm.points(),6432*7);
-  const faces = new Uint16Array(buffer,wasm.faces(),34560);
+  const points = new Float32Array(buffer,gpu?wasm.rings():wasm.points(),268*(gpu?8:sides*7));
+  const faces = new Uint16Array(buffer,wasm.faces(),240*6*sides);
   function build(anchors,from,to,reach,lift,press) {
     const names = "ASDFJKL;";
     for (let i=0;i<names.length;i++) {
@@ -263,5 +356,5 @@ async function createWasmHands() {
     wasm.build(names.indexOf(from),anchors[to][0]-anchors[from][0],
       anchors[to][1]-anchors[from][1],reach,lift,press);
   }
-  return {points,faces,build};
+  return {points,faces,build,sides,gpu};
 }

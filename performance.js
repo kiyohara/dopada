@@ -3,6 +3,10 @@
 // 両手のメッシュ生成と WebGL の描画を分け、同じエンジンを練習と単体計測で使う。
 const perfLab = (() => {
   const js = createJsHands();
+  const jsGPU = createJsHands(24,true);
+  let wasmGPU, gpuReady=false;
+  const engines = () => ({js,wasm,jsGPU:gpuReady && jsGPU,wasmGPU:gpuReady && wasmGPU});
+  const labels = {js:"JS",wasm:"Wasm",jsGPU:"JS + GPU",wasmGPU:"Wasm + GPU"};
   const panel = $("#perf"), stats = $("#stats"), monitor = $("#monitor");
   const result = $("#benchResult"), compare = $("#compareHands");
   let wasm, loading, engine = js, rate = 30;
@@ -17,37 +21,44 @@ const perfLab = (() => {
     $("#skyStats").hidden = !skyActive;
     stats.hidden = !monitor.checked || !(handActive || skyActive) || document.hidden || guide.open;
     $("#swapEngine").hidden = !handActive;
-    $("#swapEngine").disabled = !wasm;
-    $("#swapEngine").textContent = (engine === js ? "JS" : "Wasm") + (wasm ? " ⇄" : "");
+    $("#swapEngine").disabled = !wasm && !gpuReady;
+    const key=Object.keys(engines()).find(k=>engines()[k]===engine);
+    $("#swapEngine").textContent = labels[key] + (wasm || gpuReady ? " ⇄" : "");
     $("#swapRate").textContent = (rate ? rate+" fps" : "無制限")+" ⇄";
   }
   function select(next,limit) {
     engine = next;
     rate = limit;
-    for (const b of $$("[data-engine]")) b.setAttribute("aria-pressed",b.dataset.engine===(engine===js?"js":"wasm"));
+    for (const b of $$("[data-engine]")) {
+      b.disabled = !engines()[b.dataset.engine];
+      b.setAttribute("aria-pressed",engines()[b.dataset.engine]===engine);
+    }
     for (const b of $$("[data-rate]")) b.setAttribute("aria-pressed",Number(b.dataset.rate)===rate);
     reset();
     if (handActive && reduced.matches && !guide.open) renderMotion(...lastMotion);
   }
   function unavailable(error) {
     console.warn("Wasm を休止",error);
-    wasm = null;
+    wasm = wasmGPU = null;
     select(js,rate);
-    $('[data-engine="wasm"]').disabled = compare.disabled = true;
+    $('[data-engine="wasm"]').disabled = compare.disabled = true; $("#openStress").disabled=false;
     result.textContent = "Wasm が使えないため、JavaScript で続けます。";
   }
   function prepare() {
-    loading ??= createWasmHands().then(mesh=>{
-      wasm = mesh;
-      $('[data-engine="wasm"]').disabled = compare.disabled = false;
+    loading ??= Promise.all([createWasmHands(),createWasmHands(24,true)]).then(meshes=>{
+      [wasm,wasmGPU]=meshes;
+      compare.disabled = false;
       result.textContent = "両手 6,432 頂点";
-      reset();
+      select(engine,rate);
     }).catch(unavailable);
   }
-  $("#openLab").onclick = () => { prepare(); panel.showModal(); };
-  for (const b of $$("[data-engine]")) b.onclick = () => select(b.dataset.engine==="js"?js:wasm,rate);
+  $("#openLab").onclick = () => { prepareGlass(); prepare(); panel.showModal(); };
+  for (const b of $$("[data-engine]")) b.onclick = () => select(engines()[b.dataset.engine],rate);
   for (const b of $$("[data-rate]")) b.onclick = () => select(engine,Number(b.dataset.rate));
-  $("#swapEngine").onclick = () => select(engine===js?wasm:js,rate);
+  $("#swapEngine").onclick = () => {
+    const list = Object.values(engines()).filter(Boolean);
+    select(list[(list.indexOf(engine)+1)%list.length],rate);
+  };
   $("#swapRate").onclick = () => select(engine,rate===30?60:rate===60?0:30);
   monitor.onchange = $("#labMonitor").onchange = event => {
     monitor.checked = $("#labMonitor").checked = event.target.checked;
@@ -63,7 +74,7 @@ const perfLab = (() => {
     try {
       engine.build(anchors,from,to,reach,lift,press);
     } catch (error) {
-      if (engine===js) throw error;
+      if (engine===js || engine===jsGPU) throw error;
       unavailable(error);
       js.build(anchors,from,to,reach,lift,press);
     }
@@ -132,14 +143,14 @@ const perfLab = (() => {
   function cancel() {
     if (!wasm || !compare.disabled) return;
     run++;
-    compare.disabled=false;
+    compare.disabled=false; $("#openStress").disabled=false;
     result.textContent="計測を中断しました";
   }
   panel.addEventListener("close",cancel);
   document.addEventListener("visibilitychange",cancel);
   compare.onclick = async () => {
     const id=++run, inputs=samples(), jsTimes=[], wasmTimes=[];
-    compare.disabled=true;
+    compare.disabled=true; $("#openStress").disabled=true;
     $("#jsBar").style.width=$("#wasmBar").style.width="0";
     $("#jsTime").textContent=$("#wasmTime").textContent="—";
     try {
@@ -157,11 +168,15 @@ const perfLab = (() => {
       if (a>0 && b>0) plot(a,b);
       else result.textContent="時計の精度が足りません";
       compare.textContent="もう一度";
-      compare.disabled=false;
+      compare.disabled=false; $("#openStress").disabled=false;
     } catch (error) { unavailable(error); }
   };
 
   return {
+    gameGPU(available){
+      gpuReady=available;
+      select(!available && engine.gpu ? js : engine,rate);
+    },
     get engine(){return engine;},
     get rate(){return rate;},
     get interval(){return rate ? 1000/rate-1 : 0;},

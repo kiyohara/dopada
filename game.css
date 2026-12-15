@@ -630,12 +630,12 @@ body[data-lv="5"] #energy rect {filter:none}
 /* 計測ラボ */
 #openLab {height:4.8rem;color:var(--mint);font-size:1.67rem}
 #perf {
-  width:58rem;padding:2.6rem 3rem 1.6rem;text-align:left;
+  width:64rem;padding:1.75rem 3rem 1rem;text-align:left;
   background:radial-gradient(ellipse at 96% 0,#304a78aa,transparent 50%),linear-gradient(155deg,#10334c,#071830 70%);
   border:1px solid #81e6dc;
 }
 #perf .eyebrow {letter-spacing:.17em;color:var(--mint);font-size:1.22rem}
-#perf h2 {font-size:2.6rem;margin:.45rem 0 1.8rem}
+#perf h2 {font-size:2.6rem;margin:.45rem 0 1rem}
 .labRow,.benchFooter,#comparison h3 {display:flex;justify-content:space-between;align-items:center}
 .labRow {margin-top:.75rem;font-size:1.6rem}
 .labSwitch {display:flex;border:1px solid #7495ae88;background:#03142a;padding:.34rem;border-radius:.9rem;width:37rem}
@@ -668,7 +668,7 @@ body[data-lv="5"] #energy rect {filter:none}
 #stats button:not(:disabled):active {background:#166f75}
 #skyStats {margin-top:.3em;color:#c6d8fc}
 @media (max-aspect-ratio:6/5) {
-  #perf {width:78rem;padding:3rem 4rem}
+  #perf {width:89rem;padding:3rem 4rem}
   #perf h2 {font-size:3.2rem}
   #perf .labRow,#perf .labSwitch button,#perf h3,#perf #compareHands {font-size:2.15rem}
   .labSwitch {width:50rem}
@@ -677,4 +677,79 @@ body[data-lv="5"] #energy rect {filter:none}
   #liveOption input {width:2.5rem;height:2.5rem}
   .benchRow {grid-template-columns:15rem 1fr 14rem}
   .benchRow,.benchRow b {font-size:2rem}
+}
+
+/* 4種類の組み合わせを試す独立した描画画面 */
+#perf .engineSwitch {width:47rem}
+.engineSwitch button {font-size:1.33rem;flex:auto;padding-inline:.6rem}
+.engineSwitch [data-engine^=wasm][aria-pressed=true] {background:#c3b3ff;color:#24164f}
+#openStress {
+  width:100%;padding:1.05rem 1.35rem;justify-content:space-between;
+  background:linear-gradient(110deg,#11475f,#242c67);border:1px solid #66deeb99;border-radius:.7rem;
+  color:var(--mint);font-size:1.62rem;margin-bottom:.4rem
+}
+#openStress small {color:#dceaff;font-size:1.35rem}
+#openStress:disabled {opacity:.55}
+#stress {
+  width:min(92vw,132dvh);max-height:96dvh;padding:2em 2.5em 1.25em;text-align:left;
+  background:radial-gradient(ellipse at 100% 0,#273867,transparent 55%),linear-gradient(135deg,#0c2b44,#07142b 70%);
+  border:1px solid #79ebdf;font-size:min(1.18vw,1.72dvh);font-variant-numeric:tabular-nums;
+}
+#stress h2 {font-size:2em;margin:.22em 0 .63em}
+#stress .eyebrow {color:#77ffe1;font-size:.94em;letter-spacing:.15em}
+#stress .close {font-size:1.7em;width:2.1em;height:2.1em}
+.testDeck {display:grid;grid-template-columns:1.18fr 1fr;gap:2em}
+.testScene {
+  display:grid;grid-template-rows:1fr auto;place-items:center;border:1px solid #426285;border-radius:.9em;overflow:hidden;
+  background:linear-gradient(#4679a422 1px,transparent 1px),linear-gradient(90deg,#4679a422 1px,transparent 1px),
+    radial-gradient(ellipse,#153b60,#040d24);
+  background-size:2em 2em,2em 2em,cover;
+}
+#handGrid {width:87%;display:block}
+.testScene div {
+  width:100%;display:flex;justify-content:space-between;padding:.58em .9em;
+  background:#08192be8;color:#b7d2f7;font-size:1.03em
+}
+#testMode {color:var(--mint)}
+.testControls {display:flex;flex-direction:column;justify-content:space-between;gap:.85em}
+.testControls label,.testControls .labRow,.testChart div,.testActions {
+  display:flex;align-items:center;justify-content:space-between;font-size:1.16em;margin:0
+}
+#testSides,.testControls .labSwitch {width:66%;height:2.95em;font:inherit;color:white;background:#04152e;
+  border:1px solid #58789a;border-radius:.55em;padding:.26em}
+#testSides {padding-left:.85em}
+.testControls .labSwitch button {min-height:0;font-size:1em}
+.testChart {background:#040f24b3;padding:.7em 1em;border-radius:.65em}
+.testChart div {color:#d9eaff;font-size:1em}
+#testInterval {color:var(--mint)}
+#frameChart {display:block;width:100%;margin:.55em 0 0}
+.testActions {gap:.8em}
+.testActions button {width:100%;font-size:1em;min-width:0;height:3.25em;padding:0 .5em}
+#stopTest {color:#ffd980;border:1px solid #e3b355}
+#stress button:disabled {opacity:.65;cursor:default}
+#testProgress {background:#213c5a;height:.28em;margin-top:1.25em}
+#testProgress i {display:block;height:100%;width:0;background:var(--mint)}
+#testMessage {margin:.84em 0;color:#cbdff7;font-size:1.05em}
+#testTable {width:100%;border-collapse:collapse;text-align:right;font-size:1.07em}
+#testTable th {font-size:.91em;color:#a2bed9}
+#testTable th,#testTable td {padding:.48em .7em;border-bottom:1px solid #6888b03d;white-space:nowrap}
+#testTable th:first-child,#testTable td:first-child {text-align:left;width:22%}
+#testTable button {gap:.7em;justify-content:flex-start;width:100%}
+#testTable button b {border:1px solid;border-radius:.4em;width:1.9em;height:1.9em;line-height:1.8em;color:#84e9ff}
+#testTable tr:nth-child(even) b {color:#c4adff}
+#testTable tr:has([aria-pressed=true]) {background:#29657566;color:#72ffe8}
+#stress p {color:#a5bfd9;font-weight:500;font-size:.96em;margin:1em 0 0}
+@media(max-aspect-ratio:6/5) {
+  #perf .engineSwitch {width:65rem}
+  #perf .engineSwitch button {font-size:1.89rem}
+  #openStress {font-size:2.3rem;padding:1.6rem}
+  #openStress small {font-size:1.9rem}
+  #stress {width:96vw;padding:2em 1.45em;font-size:1.52vw}
+  .testDeck {grid-template-columns:1fr;gap:1.4em}
+  #handGrid {width:77%}
+  .testControls {display:grid;grid-template-columns:1fr 1fr;gap:1.15em}
+  .testControls label,.testControls .labRow {flex-direction:column;align-items:flex-start;gap:.55em}
+  #testSides,.testControls .labSwitch {width:100%}
+  .testActions button {font-size:.89em;height:4em}
+  #testTable th,#testTable td {padding:.62em .35em}
 }

@@ -17,6 +17,7 @@ FILES = {
     "glass.js": "text/javascript; charset=utf-8",
     "hands/glass.wasm.js": "text/javascript; charset=utf-8",
     "performance.js": "text/javascript; charset=utf-8",
+    "stress.js": "text/javascript; charset=utf-8",
     "game.js": "text/javascript; charset=utf-8",
     "effects.js": "text/javascript; charset=utf-8",
     "vendor/three.min.js": "text/javascript; charset=utf-8",

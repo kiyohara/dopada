@@ -2,15 +2,23 @@
 use std::cell::RefCell;
 use std::f64::consts::TAU;
 
-const SIDES: usize = 24;
+const MAX_SIDES: usize = 192;
+const RINGS: usize = 268;
+const SEGMENTS: usize = 240;
 type Point = [f64; 3];
 type Ring = [f64; 5]; // 中心 x,y,z と断面の半径 a,b
 
 struct Mesh {
     anchors: [[f64; 2]; 8], // A S D F J K L ;
-    circle: [(f64, f64); SIDES],
-    points: [[f32; 7]; 6432],
-    faces: [u16; 34560],
+    circle: [(f64, f64); MAX_SIDES],
+    points: [[f32; 7]; RINGS * MAX_SIDES],
+    faces: [u16; SEGMENTS * 6 * MAX_SIDES],
+    // RGBA32F の2画素に1断面。中心と半径、材質番号、前後の断面番号。
+    rings: [[f32; 8]; RINGS],
+    sides: usize,
+    gpu: bool,
+    last_finger: usize,
+    rebuild_faces: bool,
     vertex: usize,
     index: usize,
 }
@@ -19,22 +27,32 @@ struct Mesh {
 thread_local! {
     static MESH: RefCell<Mesh> = const { RefCell::new(Mesh {
         anchors: [[0.0; 2]; 8],
-        circle: [(0.0, 0.0); SIDES],
-        points: [[0.0; 7]; 6432],
-        faces: [0; 34560],
+        circle: [(0.0, 0.0); MAX_SIDES],
+        points: [[0.0; 7]; RINGS * MAX_SIDES],
+        faces: [0; SEGMENTS * 6 * MAX_SIDES],
+        rings: [[0.0; 8]; RINGS],
+        sides: 0, gpu: false, last_finger: 0, rebuild_faces: false,
         vertex: 0, index: 0,
     }) };
 }
 
 #[no_mangle]
-pub extern "C" fn anchors() -> *mut [f64; 2] {
+pub extern "C" fn anchors(sides: usize, gpu: bool) -> *mut [f64; 2] {
     MESH.with_borrow_mut(|m| {
-        for (i, entry) in m.circle.iter_mut().enumerate() {
-            let a = i as f64 * TAU / SIDES as f64;
+        assert!(matches!(sides, 12 | 24 | 48 | 96 | 192));
+        m.sides = sides;
+        m.last_finger = 8;
+        m.gpu = gpu;
+        for (i, entry) in m.circle[..sides].iter_mut().enumerate() {
+            let a = i as f64 * TAU / sides as f64;
             *entry = (a.cos(), a.sin());
         }
         m.anchors.as_mut_ptr()
     })
+}
+#[no_mangle]
+pub extern "C" fn rings() -> *const [f32; 8] {
+    MESH.with_borrow(|m| m.rings.as_ptr())
 }
 #[no_mangle]
 pub extern "C" fn points() -> *const [f32; 7] {
@@ -49,10 +67,16 @@ pub extern "C" fn build(finger: usize, dx: f64, dy: f64, reach: f64, lift: f64, 
     MESH.with_borrow_mut(|m| {
         m.vertex = 0;
         m.index = 0;
+        m.rebuild_faces = m.last_finger != finger;
         let movement = Movement { finger, dx, dy, reach, lift, press };
         m.hand(false, &movement);
         m.hand(true, &movement);
-        assert!(m.vertex == m.points.len() && m.index == m.faces.len());
+        assert!(m.vertex == RINGS * m.sides);
+        // 金色の輪を付ける指が変わったときだけ三角形の接続を作り直す。
+        if m.rebuild_faces {
+            assert!(m.index == SEGMENTS * 6 * m.sides);
+            m.last_finger = finger;
+        }
     });
 }
 
@@ -68,7 +92,18 @@ struct Movement {
 impl Mesh {
     fn tube(&mut self, rings: &[Ring], material: f32) {
         let start = self.vertex;
+        let sides = self.sides;
         for (i, &[x,y,z,a,b]) in rings.iter().enumerate() {
+            if self.gpu {
+                let n = start / sides + i;
+                self.rings[n] = [
+                    x as f32, y as f32, z as f32, a as f32, b as f32, material,
+                    (n - usize::from(i > 0)) as f32,
+                    (n + usize::from(i+1 < rings.len())) as f32,
+                ];
+                self.vertex += sides;
+                continue;
+            }
             let prev = rings[i.saturating_sub(1)];
             let next = rings[(i+1).min(rings.len()-1)];
             let (dx,dy,dz) = (next[0]-prev[0],next[1]-prev[1],next[2]-prev[2]);
@@ -77,7 +112,7 @@ impl Mesh {
             let (ux,uy) = (dy/h,-dx/h);
             let (vx,vy,vz) = (uy*dz/d,-ux*dz/d,h/d);
             let slope = (prev[3]-next[3])/d;
-            for &(c,s) in &self.circle {
+            for &(c,s) in &self.circle[..sides] {
                 self.points[self.vertex] = [
                     (x+a*c*ux+b*s*vx) as f32, (y+a*c*uy+b*s*vy) as f32, (z+b*s*vz) as f32,
                     (c*ux*b/a+s*vx+slope*dx/d) as f32, (c*uy*b/a+s*vy+slope*dy/d) as f32,
@@ -86,10 +121,11 @@ impl Mesh {
                 self.vertex += 1;
             }
         }
-        for i in start..self.vertex-SIDES {
-            let j = if (i-start+1)%SIDES == 0 { i+1-SIDES } else { i+1 };
+        if !self.rebuild_faces { return; }
+        for i in start..self.vertex-sides {
+            let j = if (i-start+1)%sides == 0 { i+1-sides } else { i+1 };
             self.faces[self.index..self.index+6].copy_from_slice(
-                &[i,j,i+SIDES,j,j+SIDES,i+SIDES].map(|v| v as u16)
+                &[i,j,i+sides,j,j+sides,i+sides].map(|v| v as u16)
             );
             self.index += 6;
         }
