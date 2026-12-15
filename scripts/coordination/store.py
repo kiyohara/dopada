@@ -1,16 +1,18 @@
 """Portable data only. Local chat bindings stay in Git config."""
 from contextlib import contextmanager
 from datetime import datetime, timezone
+import re
 import sqlite3
 from uuid import uuid4
 
 from ..roles import ROLES
+from . import issues
 
-VERSION = 2
-SUPPORTED = (1, VERSION)
+VERSION = 3
+SUPPORTED = (1, 2, VERSION)
 KINDS = ("decision", "requirement", "feedback", "discovery", "completed", "blocked",
          "proposal", "superseded", "summary", "task")
-STATES = ("deferred", "open", "running", "review", "done")
+STATES = ("deferred", "open", "running", "review", "done", "linked")
 ACTORS = ("user", "chief", "orchestrator", "inferred")
 PRIORITIES = ("normal", "important", "urgent")
 TABLES = ("project", "events", "receipts", "tasks")
@@ -20,7 +22,8 @@ CREATE TABLE events(
  id INTEGER PRIMARY KEY, created TEXT NOT NULL, role TEXT NOT NULL CHECK(length(role)>0),
  kind TEXT NOT NULL CHECK(kind IN {KINDS}), title TEXT NOT NULL, body TEXT NOT NULL,
  priority TEXT NOT NULL CHECK(priority IN {PRIORITIES}), actor TEXT NOT NULL CHECK(actor IN {ACTORS}),
- ref TEXT NOT NULL, replaces INTEGER UNIQUE REFERENCES events(id),
+ ref TEXT NOT NULL, task_code TEXT, replaces INTEGER UNIQUE REFERENCES events(id),
+ CHECK((kind='task') = (task_code IS NOT NULL)),
  CHECK(replaces IS NULL OR (replaces < id AND kind IN ('decision','superseded')))
 );
 CREATE TABLE receipts(
@@ -29,8 +32,10 @@ CREATE TABLE receipts(
 );
 CREATE TABLE tasks(
  code TEXT PRIMARY KEY NOT NULL, event INTEGER NOT NULL REFERENCES events(id),
- state TEXT NOT NULL CHECK(state IN {STATES}), owner TEXT CHECK(length(owner)>0), due TEXT
+ state TEXT NOT NULL CHECK(state IN {STATES}), owner TEXT CHECK(length(owner)>0), due TEXT,
+ issue_url TEXT UNIQUE, CHECK((state='linked') = (issue_url IS NOT NULL))
 );
+CREATE INDEX task_history ON events(task_code,id);
 PRAGMA user_version={VERSION};
 """
 ACTIVE = """SELECT * FROM events WHERE kind='decision' AND NOT EXISTS
@@ -66,9 +71,21 @@ def check(db):
         raise ValueError("DB の整合性エラー")
     if db.execute("SELECT count(*) FROM project").fetchone()[0] != 1:
         raise ValueError("プロジェクトIDが不正です")
+    if version(db) == VERSION:
+        check_tasks(db)
 
 
-def record(db, role, kind, title, body="", priority="normal", actor="chief", ref="", replaces=None):
+def check_tasks(db):
+    if db.execute("""SELECT 1 FROM tasks t WHERE t.event IS NOT
+                     (SELECT max(id) FROM events WHERE task_code=t.code)""").fetchone() or db.execute(
+            "SELECT 1 FROM events WHERE kind='task' AND task_code NOT IN (SELECT code FROM tasks)").fetchone():
+        raise ValueError("タスクと履歴の不一致")
+    for row in db.execute("SELECT issue_url FROM tasks WHERE issue_url IS NOT NULL"):
+        issues.number(row[0])
+
+
+def record(db, role, kind, title, body="", priority="normal", actor="chief", ref="", replaces=None,
+           *, task_code=None):
     if role not in ROLES:
         raise ValueError("未登録の役割です")
     if not title.strip():
@@ -81,27 +98,78 @@ def record(db, role, kind, title, body="", priority="normal", actor="chief", ref
         raise ValueError("全体要約は代表が更新します")
     if actor == "inferred" and kind in ("decision", "superseded"):
         raise ValueError("推定は proposal として記録してください")
-    return db.execute("""INSERT INTO events(created,role,kind,title,body,priority,actor,ref,replaces)
-        VALUES(?,?,?,?,?,?,?,?,?)""", (now(), role, kind, title, body, priority, actor, ref, replaces)).lastrowid
+    return db.execute("""INSERT INTO events(created,role,kind,title,body,priority,actor,ref,replaces,task_code)
+        VALUES(?,?,?,?,?,?,?,?,?,?)""",
+        (now(), role, kind, title, body, priority, actor, ref, replaces, task_code)).lastrowid
 
 
-def task(db, role, code, state, title=None, owner=None, due=None, actor="chief", ref=""):
-    old = db.execute("SELECT * FROM tasks JOIN events ON events.id=tasks.event WHERE code=?",
+def task(db, role, code, state, title=None, owner=None, due=None, actor="chief", ref="",
+         *, issue=None, unlink=False):
+    old = db.execute("SELECT tasks.*, title FROM tasks JOIN events ON events.id=tasks.event WHERE code=?",
                      (code,)).fetchone()
+    if not old and (not code.strip() or not title or not state or issue is not None or unlink):
+        raise ValueError("新規登録には ID・--title・--state が必要です。Issue は登録後に指定してください")
+    previous = old["issue_url"] if old else None
     if old:
         title = title or old["title"]
-        owner = owner or old["owner"]
-        due = due or old["due"]
-    if not code.strip() or not title:
-        raise ValueError("新しいタスクには ID と --title が必要です")
+        owner = old["owner"] if owner is None else owner
+        due = old["due"] if due is None else due
+    owner = owner or None
+    due = due or None
     if owner and owner not in ROLES:
         raise ValueError("現在の担当に引き継いでください")
+    if issue is not None:
+        issues.number(issue)
+        if previous and previous != issue:
+            raise ValueError("既存のリンクを解除してから変更してください")
+        if db.execute("SELECT 1 FROM tasks WHERE issue_url=? AND code<>?", (issue, code)).fetchone():
+            raise ValueError("別の課題に登録済みの Issue です")
+        state = state or "linked"
+    if unlink and (not previous or issue is not None or not state or state == "linked"):
+        raise ValueError("登録済みのリンクを解除するには --unlink と移行先の --state を指定してください")
+    url = None if unlink else issue or previous
+    if state is None:
+        state = old["state"]
+    if (state == "linked") != bool(url):
+        raise ValueError("linked には --issue が必要です。ローカル管理に戻すには --unlink を指定してください")
     body = f"{code} {state} 担当 {owner or '未定'} 期日 {due or '未定'}"
-    event = record(db, role, "task", title, body, actor=actor, ref=ref)
-    db.execute("""INSERT INTO tasks VALUES(?,?,?,?,?) ON CONFLICT(code) DO UPDATE SET
-        event=excluded.event,state=excluded.state,owner=excluded.owner,due=excluded.due""",
-               (code, event, state, owner, due))
+    if url:
+        body += f" {url}"
+    if unlink:
+        body += f" リンク解除 {previous}"
+    event = record(db, role, "task", title, body, actor=actor, ref=ref, task_code=code)
+    db.execute("""INSERT INTO tasks(code,event,state,owner,due,issue_url) VALUES(?,?,?,?,?,?)
+               ON CONFLICT(code) DO UPDATE SET event=excluded.event,state=excluded.state,
+               owner=excluded.owner,due=excluded.due,issue_url=excluded.issue_url""",
+               (code, event, state, owner, due, url))
     return event
+
+
+def tasks(db, *, state=None, owner=None, search=None):
+    # Match literal text (including Japanese and SQL wildcard characters) across revisions.
+    matches = None
+    if search:
+        needle = search.casefold()
+        matches = {r["task_code"] for r in db.execute(
+            "SELECT task_code,title,body,ref FROM events WHERE kind='task'")
+            if any(needle in r[k].casefold() for k in ("task_code", "title", "body", "ref"))}
+    for row in db.execute("""SELECT tasks.*,title,created FROM tasks JOIN events ON events.id=tasks.event
+                             ORDER BY code"""):
+        if state and row["state"] != state:
+            continue
+        if owner is not None and (row["owner"] or "") != owner:
+            continue
+        if matches is None or row["code"] in matches:
+            yield row
+
+
+def task_line(row, github=False):
+    text = (f'{row["code"]} [{row["state"]}] {row["title"]} '
+            f'担当 {row["owner"] or "未定"} / 期日 {row["due"] or "未定"}')
+    if row["state"] == "linked":
+        url = row["issue_url"]
+        text += f" {url} ({issues.status(url) if github else '未確認'})"
+    return text
 
 
 def initialize(db):
@@ -139,10 +207,11 @@ def briefing(db):
     lines.extend(["", "## 有効な決定"])
     lines.extend("- " + display(row) for row in db.execute(ACTIVE + " ORDER BY id"))
     lines.extend(["", "## 未完了・保留中のタスク"])
-    for row in db.execute("""SELECT * FROM tasks JOIN events ON tasks.event=events.id
-                             WHERE state!='done' ORDER BY code"""):
-        lines.append(f'- {row["code"]} [{row["state"]}] {row["title"]} '
-                     f'担当 {row["owner"] or "未定"} / 期日 {row["due"] or "未定"}')
+    current = list(tasks(db))
+    lines.extend("- " + task_line(row) for row in current if row["state"] not in ("done", "linked"))
+    if any(row["state"] == "linked" for row in current):
+        lines.extend(["", "## GitHub で追跡中"])
+        lines.extend("- " + row["code"] + " " + row["issue_url"] for row in current if row["state"] == "linked")
     lines.extend(["", "## 最近の動き"])
     lines.extend("- " + display(row) for row in db.execute("SELECT * FROM events ORDER BY id DESC LIMIT 5"))
     lines.extend(["", "## 未処理件数"])
@@ -157,12 +226,33 @@ def export(db):
         for table in TABLES}}
 
 
+def upgraded(data):
+    if data["schema"] == VERSION:
+        return data
+    # v1/v2 kept only the latest event ID in tasks. Prior IDs were encoded in the task body.
+    tables = data["tables"].copy()
+    codes = {row["code"] for row in tables["tasks"]}
+    events = []
+    for row in tables["events"]:
+        code = None
+        if row["kind"] == "task":
+            match = re.match(r"^(.+?) (?:deferred|open|running|review|done) 担当 ", row["body"], re.S)
+            if not match or match[1] not in codes:
+                raise ValueError("旧タスク履歴を特定できません。移行を中止します")
+            code = match[1]
+        events.append(dict(row, task_code=code))
+    tables["events"] = events
+    tables["tasks"] = [dict(row, issue_url=None) for row in tables["tasks"]]
+    return {"schema": VERSION, "tables": tables}
+
+
 def load(db, data, *, upgrade=False):
     if data["schema"] not in SUPPORTED or set(data["tables"]) != set(TABLES):
         raise ValueError("未対応のエクスポート形式です")
     # The schema and all rows change in one transaction. Keep retired roles in history.
-    if upgrade and (version(db) != 1 or data["schema"] != 1):
-        raise ValueError("移行元は schema 1 に限ります")
+    if upgrade and (version(db) != data["schema"] or version(db) == VERSION):
+        raise ValueError("移行元のスキーマが一致しません")
+    data = upgraded(data)
     reset = "".join(f"DROP TABLE {t};" for t in reversed(TABLES)) if upgrade else ""
     db.executescript("BEGIN IMMEDIATE;" + reset + SCHEMA)
     for table in TABLES:
@@ -173,5 +263,5 @@ def load(db, data, *, upgrade=False):
                 raise ValueError(f"{table} の項目不一致")
             db.execute(sql, [row[col] for col in columns])
     check(db)
-    if export(db) != dict(data, schema=VERSION):
+    if export(db) != data:
         raise ValueError("移行・復元後の内容が一致しません")

@@ -1,6 +1,7 @@
 """Run against isolated local stores. Never use the developer's live DB."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -10,7 +11,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.coordination import backup, store
+from scripts.coordination import backup, issues, store
 
 
 class Coordination(unittest.TestCase):
@@ -103,10 +104,85 @@ class Coordination(unittest.TestCase):
         self.assertIn("保存済", self.cli("history"))
         self.assertEqual((self.destination / "README.md").read_text(), "別の用途")
 
+    def test_search_and_history(self):
+        self.cli("task", "--role", "main", "T10", "--state", "done", "--title", "別件")
+        self.cli("task", "--role", "main", "T1", "--state", "open", "--title", "旧題",
+                 "--owner", "main", "--due", "2027-01-01", "--ref", "ABC%_")
+        self.cli("task", "--role", "game-design", "T1", "--title", "新題")
+        for term in ("旧題", "abc%_", "新題", "t1"):
+            matches = self.cli("tasks", "--owner", "main", "--state", "open", "--search", term)
+            self.assertIn("T1 [open] 新題 担当 main / 期日 2027-01-01", matches)
+            self.assertNotIn("別件", matches)
+        self.assertIn("1 件", self.cli("tasks", "--search", "%"))
+        self.assertIn("0 件", self.cli("tasks", "--search", "' OR 1=1"))
+        history = self.cli("history", "--task", "T1").splitlines()
+        self.assertEqual(len(history), 2)
+        self.assertIn("新題", history[0])
+        self.assertIn("旧題", history[1])
+        self.assertEqual(history[0], self.cli("history", "--task", "T1", "--role", "game-design"))
+        self.cli("task", "--role", "main", "T1", "--owner", "none", "--due", "none")
+        self.assertIn("新題 担当 未定 / 期日 未定", self.cli("tasks", "--owner", "none"))
+
+    def test_link_lifecycle_and_restore(self):
+        url = issues.PREFIX + "123"
+        cmd = ("task", "--role", "main")
+        for code in ("T1", "T2"):
+            self.cli(*cmd, code, "--state", "deferred", "--title", "試行")
+        self.cli(*cmd, "T1", "--state", "linked", fail=True)
+        self.cli(*cmd, "T1", "--issue", url)
+        self.cli(*cmd, "T1", "--ref", "追記")
+        self.cli(*cmd, "T2", "--issue", url, fail=True)
+        self.cli(*cmd, "T1", "--issue", url + "4", fail=True)
+        self.cli(*cmd, "T1", "--state", "done", fail=True)
+        self.cli(*cmd, "T1", "--unlink", fail=True)
+        self.assertEqual(len(self.cli("history", "--task", "T1").splitlines()), 3)
+        self.assertIn(url + " (未確認)", self.cli("tasks", "--state", "linked"))
+        self.assertIn("GitHub で追跡中", self.cli("briefing"))
+        folder = Path(self.cli("backup"))
+        new = self.root / "linked"
+        self.cli("restore", folder, "--from-json", home=new)
+        self.assertEqual(self.cli("tasks"), self.cli("tasks", home=new))
+        self.assertEqual(self.cli("history", "--task", "T1"),
+                         self.cli("history", "--task", "T1", home=new))
+        self.cli(*cmd, "T1", "--unlink", "--state", "open")
+        self.assertNotIn(url, self.cli("tasks"))
+        self.assertIn("リンク解除 " + url, self.cli("history", "--task", "T1"))
+        self.cli("doctor")
+
+    def test_issue_lookup_is_opt_in_and_sends_only_issue_number(self):
+        url = issues.PREFIX + "5"
+        with store.database(self.home / backup.DB, "rw") as db, patch.object(subprocess, "run") as call:
+            store.task(db, "main", "LOCAL", "open", "架空の非公開メモ", ref="非公開の参照")
+            for bad in (url + "?query=abc", url + "#abc", url + "/x", issues.PREFIX + "0",
+                        url.replace("github.com", "example.org"), url.replace("/issues/", "/pull/"),
+                        url.replace("/dopada/", "/other/")):
+                with self.assertRaises(ValueError):
+                    store.task(db, "main", "LOCAL", None, issue=bad)
+            store.task(db, "main", "LOCAL", None, issue=url)
+            row, = store.tasks(db)
+            store.briefing(db)
+            self.assertIn("未確認", store.task_line(row))
+            call.assert_not_called()
+            call.return_value.stdout = json.dumps(dict(state="closed", html_url=url, title="外部の題名"))
+            line = store.task_line(row, github=True)
+            self.assertIn("(closed)", line)
+            self.assertNotIn("外部の題名", line)
+            call.assert_called_once_with(
+                ["gh", "api", "--hostname", "github.com", "--method", "GET",
+                 f"repos/{issues.REPOSITORY}/issues/5"], capture_output=True, timeout=10, check=True)
+            for data in (dict(pull_request={}, state="open", html_url=url),
+                         dict(state="open", html_url=url + "1"), {}):
+                call.return_value.stdout = json.dumps(data)
+                self.assertIn("未確認", issues.status(url))
+            call.side_effect = OSError("offline")
+            self.assertIn("未確認", issues.status(url))
+            self.assertEqual(list(store.tasks(db))[0]["state"], "linked")
+
     def test_migrate_preserves_history_and_receipts(self):
         self.record("初期決定")
         self.record("更新", "--replaces", "1")
         self.cli("ack", "--role", "game-design", "1", "2")
+        self.cli("task", "--role", "main", "T1", "--state", "open", "--title", "開始")
         self.cli("task", "--role", "main", "T1", "--state", "running", "--title", "続行")
         with store.database(self.home / backup.DB, "rw") as db:
             db.execute("PRAGMA user_version=1")
@@ -118,6 +194,31 @@ class Coordination(unittest.TestCase):
         with store.database(self.home / backup.DB) as db:
             self.assertEqual(store.export(db), dict(before, schema=store.VERSION))
         self.cli("restore", saved, home=self.root / "old")
+        self.assertEqual(len(self.cli("history", "--task", "T1").splitlines()), 2)
+        self.cli("doctor")
+
+    def test_real_legacy_columns(self):
+        path = self.home / backup.DB
+        with store.database(path, "rw") as db:
+            db.executescript("""
+                DROP TABLE tasks;
+                DROP TABLE receipts;
+                DROP TABLE events;
+                CREATE TABLE events(id INTEGER PRIMARY KEY, created, role, kind, title, body,
+                                    priority, actor, ref, replaces);
+                CREATE TABLE receipts(event, role, processed);
+                CREATE TABLE tasks(code, event, state, owner, due);
+                INSERT INTO events VALUES
+                 (1,'2026-01-01','main','task','試作','T1 open 担当 未定 期日 未定','normal','chief','',NULL),
+                 (2,'2026-01-02','main','task','改訂','T1 review 担当 main 期日 未定','normal','chief','',NULL);
+                INSERT INTO tasks VALUES ('T1',2,'review','main',NULL);
+                INSERT INTO receipts VALUES (1,'orchestrator','2026-01-02');
+                PRAGMA user_version=2;
+            """)
+        self.cli("migrate")
+        self.assertIn("試作", self.cli("history", "--task", "T1"))
+        self.assertIn("改訂", self.cli("tasks", "--search", "試作"))
+        self.assertNotIn("試作", self.cli("inbox", "--role", "orchestrator"))
         self.cli("doctor")
 
     def test_failed_migration_rolls_back(self):

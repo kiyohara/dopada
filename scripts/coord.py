@@ -30,7 +30,13 @@ def options():
         p.add_argument("--from-json", action="store_true")
     p = sub.add_parser("history")
     p.add_argument("--role", help="廃止した担当の記録も照会可能")
-    p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--task", help="指定 ID の全更新を表示")
+    p.add_argument("--limit", type=int)
+    p = sub.add_parser("tasks", help="課題一覧・履歴を含む文字検索")
+    p.add_argument("--state", choices=store.STATES)
+    p.add_argument("--owner", choices=(*store.ROLES, "none"))
+    p.add_argument("--search", help="ID・件名・本文・参照の部分一致")
+    p.add_argument("--github", action="store_true", help="リンク済み Issue の状態を読み取る")
     for name in ("record", "inbox", "ack", "task"):
         p = sub.add_parser(name)
         p.add_argument("--role", required=True, choices=store.ROLES)
@@ -42,9 +48,12 @@ def options():
             p.add_argument("--ref", default="", help="関連する資料、コミット、依頼ID")
         if name == "task":
             p.add_argument("code")
-            p.add_argument("--state", choices=store.STATES, required=True)
-            p.add_argument("--owner", choices=store.ROLES)
-            p.add_argument("--due")
+            p.add_argument("--state", choices=store.STATES, help="新規登録時は必須")
+            p.add_argument("--owner", choices=(*store.ROLES, "none"))
+            p.add_argument("--due", help="期日。none で解除")
+            link = p.add_mutually_exclusive_group()
+            link.add_argument("--issue", help="既存 Issue の URL をローカルに登録")
+            link.add_argument("--unlink", action="store_true", help="--state でローカルに戻す")
         if name == "record":
             p.add_argument("--type", choices=store.KINDS[:-1], required=True)
             p.add_argument("--body", default="")
@@ -58,6 +67,13 @@ def options():
 
 
 def report(db, args):
+    if args.command == "tasks":
+        owner = "" if args.owner == "none" else args.owner
+        rows = list(store.tasks(db, state=args.state, owner=owner, search=args.search))
+        for row in rows:
+            print(store.task_line(row, args.github), f'更新 {row["created"][:10]} #{row["event"]}')
+        print(f"{len(rows)} 件")
+        return
     if args.command == "briefing":
         print(store.briefing(db), end="")
         return
@@ -66,8 +82,10 @@ def report(db, args):
     elif args.command == "inbox":
         rows = store.inbox(db, args.role)
     else:
-        rows = db.execute("SELECT * FROM events WHERE (? IS NULL OR role=?) ORDER BY id DESC LIMIT ?",
-                          (args.role, args.role, args.limit))
+        limit = args.limit if args.limit is not None else (-1 if args.task else 20)
+        rows = db.execute("""SELECT * FROM events WHERE (? IS NULL OR role=?)
+                           AND (? IS NULL OR task_code=?) ORDER BY id DESC LIMIT ?""",
+                          (args.role, args.role, args.task, args.task, limit))
     for row in rows:
         print(store.display(row))
 
@@ -137,8 +155,12 @@ def change(db, args):
         store.acknowledge(db, args.role, args.ids)
         return f"処理済み {args.ids}"
     if args.command == "task":
-        event = store.task(db, args.role, args.code, args.state, args.title, args.owner,
-                           args.due, args.actor, args.ref)
+        if not any((args.state, args.title, args.owner, args.due, args.issue, args.unlink, args.ref)):
+            raise ValueError("変更する項目を指定してください")
+        owner = "" if args.owner == "none" else args.owner
+        due = "" if args.due == "none" else args.due
+        event = store.task(db, args.role, args.code, args.state, args.title, owner,
+                           due, args.actor, args.ref, issue=args.issue, unlink=args.unlink)
     else:
         event = store.record(db, args.role, args.type, args.title, args.body, args.priority,
                              args.actor, args.ref, args.replaces)

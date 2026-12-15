@@ -19,6 +19,8 @@ GitHub の [Pages 設定](https://github.com/kiyohara/dopada/settings/pages) の
 
 リポジトリ自体は公開されており、`public/` の外にあるソース、資料、Git 履歴も GitHub から閲覧できる。個人のプレイ記録や認証情報はコミットしない。
 
+**公開時の必須ルール**　[開発ルール](../AGENTS.md)に従い、利用者本人と子供の情報を一切含めない。push する全コミットの差分と作成者・コミッター情報、CI に出る内容、添付・生成物のメタデータも確認する。確認できないものは公開しない。
+
 ## iPad で複数の開発版を比べる
 
 1. Mac と iPad を同じ信頼できる Wi-Fi につなぐ。[ipad-all.command](../ipad-all.command) を Finder でダブルクリックする。

@@ -114,7 +114,7 @@ def rebuild(path, data, migrate):
     with store.database(path, "rwc") as db:
         store.load(db, data)
         if migrate:
-            for row in db.execute("SELECT * FROM tasks WHERE state!='done'").fetchall():
+            for row in db.execute("SELECT * FROM tasks WHERE state NOT IN ('done','linked')").fetchall():
                 retired = row["owner"] and row["owner"] not in store.ROLES
                 if retired or row["state"] == "running":
                     store.task(db, "main", row["code"], "review", owner="main" if retired else None,

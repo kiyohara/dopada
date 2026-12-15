@@ -6,9 +6,9 @@
 
 ## 旧版の共有DBを更新する場合
 
-schema 1 では担当名を SQLite の制約に列挙していた。全員の書き込みを止め、旧版で `python3 scripts/coord.py backup --reason schema` を実行する。全 worktree のツールを揃えた後、開発基盤が `python3 scripts/coord.py migrate` を一度実行し、`python3 scripts/coord.py doctor` で確認する。移行直前にも保存し、全テーブルの内容が一致した場合だけ変更を確定する。移行後の自動保存だけ失敗した場合は `backup` を再実行する。
+schema 3 で課題の更新履歴に ID、課題に Issue URL を追加した。schema 1・2 から直接移行できる。全員の書き込みを止め、旧版で `python3 scripts/coord.py backup --reason schema` を実行する。全 worktree のツールを揃えた後、開発基盤が `python3 scripts/coord.py migrate` を一度実行し、`python3 scripts/coord.py doctor` で確認する。移行直前にも保存し、全テーブルの内容が一致した場合だけ変更を確定する。移行後の自動保存だけ失敗した場合は `backup` を再実行する。
 
-schema 2 以降は担当の増減だけで DB の更新作業は必要ない。旧世代も `verify` と `restore` で扱える。復元時に未完了の仕事の担当が不在なら `main` の `review` とし、引継ぎ先を確認する。履歴・処理済み記録はそのまま残る。
+旧版の課題履歴は記録時の本文から ID を復元し、対応が取れなければ移行を中止する。schema 2 以降は担当の増減だけで DB の更新作業は必要ない。旧世代も `verify` と `restore` で扱える。復元後も linked はリンクを保持する。復元時にローカルで未完了の仕事の担当が不在なら `main` の `review` とし、引継ぎ先を確認する。履歴・処理済み記録はそのまま残る。
 
 ## 代表とチーフが毎回行うこと
 
@@ -34,7 +34,7 @@ python3 scripts/coord.py ack --role orchestrator 1 3
 
 - 担当は `orchestrator` と [登録中のチーフ](../../scripts/roles.py)。追加・削除の際は[引継ぎ手順](CHIEFS.md)を使う。記録者の役割を `--role` に、情報の由来を `--actor` に指定する。ユーザーの合意は `user`、チーフの報告は `chief`、代表の判断は `orchestrator`、補足推定は `inferred`。直接の発言と推定を混同しない。
 - `decision` は決定済みの内容だけ。変更時は `--replaces 旧ID` を加える。撤回だけなら `--type superseded --replaces 旧ID`。履歴は消えず、現行の決定一覧から旧版が外れる。提案は `proposal`、要望は `requirement`、反応は `feedback`、発見は `discovery`、完了は `completed`、障害は `blocked`。優先度は `normal`、`important`、`urgent`。
-- タスクは `deferred`（保留）、`open`、`running`、`review`（確認待ち）、`done`。新規の担当と期日は省略すると未定。更新時に省略した値は維持する。担当や時期を勝手に割り当てない。
+- タスクは `deferred`（保留）、`open`、`running`、`review`（確認待ち）、`done`（完了）、`linked`（GitHub で追跡）。[課題管理の操作](WORKFLOW.md)も参照する。新規の担当と期日は省略すると未定。更新時に省略した値は維持する。担当や時期を勝手に割り当てない。
 
 ### 代表による共有漏れの確認
 
