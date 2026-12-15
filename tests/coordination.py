@@ -42,7 +42,6 @@ class Coordination(unittest.TestCase):
     def test_briefing_allows_commit_during_output(self):
         self.record("表示前の決定")
         expected = self.cli("briefing")
-        path = self.home / backup.DB
         render = store.briefing
 
         def read_snapshot(db):
@@ -54,9 +53,9 @@ class Coordination(unittest.TestCase):
             self.record("表示中の決定")
             self.assertEqual(text + end, expected + "\n")
 
-        with store.database(path) as reader, patch.object(store, "briefing", read_snapshot), \
+        with patch.object(store, "briefing", read_snapshot), \
              patch.object(coord, "print", paused_output, create=True):
-            coord.report(reader, SimpleNamespace(command="briefing"))
+            coord.run(SimpleNamespace(command="briefing", home=self.home))
         self.assertIn("表示中の決定", self.cli("briefing"))
 
     def test_briefing_single_withdrawal(self):
