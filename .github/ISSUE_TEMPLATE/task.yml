@@ -1,0 +1,54 @@
+name: 改善・不具合・実験の提案
+description: 目指す結果と確認方法を共有します。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **この投稿は公開されます。** 名前・連絡先・会話の原文・プレイ記録は書かず、架空の例を使ってください。
+        スクリーンショットやログを添える場合は、通知、ファイル名、端末の情報、メタデータも確認してください。
+  - type: dropdown
+    id: area
+    attributes:
+      label: 主な領域
+      options:
+        - ゲーム・操作
+        - グラフィック・素材
+        - パフォーマンス
+        - 開発基盤
+        - 未定・複数領域
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: 目的と現状
+      description: どんな場面で何を改善したいですか？ 不具合なら再現手順も添えてください。
+      placeholder: 同じキーが続くとき、直前の入力が成功したか見分けたい。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 完了条件と確認方法
+      description: どんな結果が得られれば完了ですか？ 実験なら比較条件や測定項目を書いてください。
+      placeholder: A を続けて入力し、画面のキーボード上で成功を毎回確認できる。
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 今回の対象外
+      placeholder: スコア計算と次の出題方法は変更しない。
+  - type: textarea
+    id: handoff
+    attributes:
+      label: 分担と依存関係
+      description: 決まっていれば、担当する役割、成果物、受け渡し先、関連する公開 Issue を書いてください。
+      placeholder: 素材担当が状態別の画像を用意し、ゲーム担当が表示を切り替える。
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 公開前の確認
+      options:
+        - label: タイトル・本文・添付に利用者や子供の個人情報が含まれていないことを確認しました。
+          required: true

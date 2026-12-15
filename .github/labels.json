@@ -1,0 +1,6 @@
+[
+  {"name":"area:game","color":"F9C74F","description":"ゲームのルール、練習内容、操作と画面の挙動"},
+  {"name":"area:graphics","color":"E86A92","description":"ビジュアル設計、素材制作と視認性"},
+  {"name":"area:performance","color":"8957E5","description":"描画負荷、性能計測、最適化と実機検証"},
+  {"name":"area:infra","color":"087E8B","description":"開発環境、テスト、AI 開発フローと配信"}
+]
