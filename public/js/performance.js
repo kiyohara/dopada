@@ -97,9 +97,9 @@ const perfLab = (() => {
     handStart=now;
     handFrames=builds=buildTime=0;
   }
-  function skyFrame(fps,info,quality,width,height,particles) {
+  function skyFrame(fps,info,quality,width,height,particles,subject) {
     if (!stats.hidden) {
-      $("#skyStats").textContent = "背景 "+timing(fps)+"　飛龍 "+average(poseTime,poses)+"　"+
+      $("#skyStats").textContent = "背景 "+timing(fps)+"　"+subject+" "+average(poseTime,poses)+"　"+
         quality+" "+width+"×"+height+"　"+info.calls+" calls　"+info.triangles+" △　"+particles+" 粒";
     }
     poses=poseTime=0;
@@ -183,7 +183,7 @@ const perfLab = (() => {
     get measuring(){return monitor.checked;},
     hand(active){ if (handActive!==active) {handActive=active;reset();} },
     sky(active){ skyActive=active;reset(); },
-    dragon(ms){ poses++;poseTime+=ms; },
+    pose(ms){ poses++;poseTime+=ms; },
     build,handFrame,skyFrame
   };
 })();

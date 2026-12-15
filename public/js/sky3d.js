@@ -9,6 +9,7 @@ const skyShow = (() => {
     {name:"高",ratio:1.35,count:1600}
   ];
   let renderer,scene,camera,dragon,disco,sparks,failed=false,lost=false;
+  let whale,whaleMode=null,swimTime=0;
   let frame,active=false,elapsed=0,last=0,angle=0,kick=0,flight=0;
   let previousLevel=0,quality=1,windowStart=0,frames=0,slow=0,fast=0;
   let scale,hasBalls,hasFireworks,sampledRate;
@@ -16,11 +17,28 @@ const skyShow = (() => {
     cancelAnimationFrame(frame);
     canvas.hidden = true;
     canvas.classList.remove("near");
-    document.body.classList.remove("lightFX");
+    document.body.classList.remove("lightFX","whale3d");
+    if (whale) whale.root.visible=false;
+    whaleMode=null;
     active=false;
     previousLevel=0;
     last=0;
     perfLab.sky(false);
+  }
+  function prepareWhale(T) {
+    if (typeof buildWhale!=="function" || typeof createWhaleMotion!=="function") return;
+    try {
+      whale=createWhaleMotion(buildWhale(T));
+      whale.swim("card",0,1,0,true);
+      scene.add(whale.root);
+      renderer.render(scene,camera);
+      whale.root.visible=false;
+    } catch(error) {
+      // 追加モデルの準備に失敗しても既存のショーを使えるようにする。
+      if (whale?.root) scene.remove(whale.root);
+      whale=null;
+      console.warn("クジラの3D表示を休止",error);
+    }
   }
   function fallback(error) {
     if (error) console.warn("3D 演出を休止",error);
@@ -72,6 +90,7 @@ const skyShow = (() => {
       // 初回の打鍵時にシェーダーのコンパイルを待たせない。
       renderer.setSize(8,8,false);
       renderer.render(scene,camera);
+      prepareWhale(T);
       return true;
     } catch(error) {
       failed=true;
@@ -111,21 +130,29 @@ const skyShow = (() => {
   }
   function draw(now,dt) {
     const demo=cinema.open;
+    const solo=whaleMode==="cinema";
     const t=elapsed;
     const aspect=camera.aspect;
-    if (!reduced.matches) flight+=dt;
+    if (!reduced.matches && !whaleMode) flight+=dt;
     if (demo && flight>8) flight=0;
-    const flying=flight<6.4;
+    // SVG に縮退した場合も飛龍との重なりを避ける。
+    const flying=!whaleMode && flight<6.4;
     dragon.root.visible=dragon.wake.mesh.visible=flying;
-    canvas.classList.toggle("near",flight>2.25 && flight<4.45 && !demo && !reduced.matches);
-    if (flying) {
+    canvas.classList.toggle("near",flying && flight>2.25 && flight<4.45 && !demo && !reduced.matches);
+    const swimming=!!(whale && whaleMode);
+    if (whale) whale.root.visible=swimming;
+    if (flying || swimming) {
       const before = perfLab.measuring ? performance.now() : 0;
-      poseDragon(flight,demo);
-      if (perfLab.measuring) perfLab.dragon(performance.now()-before);
+      if (swimming) {
+        swimTime+=dt;
+        if (solo) swimTime=Math.min(swimTime,whale.duration);
+        whale.swim(whaleMode,swimTime,aspect,kick,reduced.matches);
+      } else poseDragon(flight,demo);
+      if (perfLab.measuring) perfLab.pose(performance.now()-before);
     }
     kick*=Math.exp(-dt*4.4);
     angle+=dt*(1.24+kick*3);
-    disco.spin(t,kick,angle);
+    if (hasBalls) disco.spin(t,kick,angle);
     const narrow=aspect<=1.2;
     for (const [i,ball] of disco.balls.entries()) {
       ball.visible=hasBalls;
@@ -133,33 +160,35 @@ const skyShow = (() => {
       const side=i?1:-1;
       const arrival=reduced.matches?1:Math.min(1,t/1.3);
       const z=-12*(1-arrival)**2+.19*Math.sin(t*1.73+i);
-      const x=(demo ? .365 : narrow ? .29 : .447)*10*aspect*side;
-      const y=demo ? 2.66 : narrow ? (aspect<.9 ? 3.32 : 2.46) : .65;
+      const x=(demo ? .365 : narrow && !whaleMode ? .29 : .447)*10*aspect*side;
+      const y=demo ? 2.66 : narrow && !whaleMode ? (aspect<.9 ? 3.32 : 2.46) : .65;
       ball.position.set(x*(12-z)/12,y+11*(1-arrival)**2+.09*Math.sin(2*t+i),z);
       const radius=demo ? Math.min(.92,aspect*.78) : Math.min(aspect*.41,.68);
       ball.scale.setScalar(radius*(1+.075*kick));
     }
     sparks.root.visible=hasFireworks;
-    if(hasFireworks) sparks.update(t,aspect,scale,levels[quality].count,kick);
+    const particles=hasFireworks ? levels[quality].count/(whaleMode ? 4 : 1) : 0;
+    if (particles) sparks.update(t,aspect,scale,particles,whaleMode ? 0 : kick);
     renderer.render(scene,camera);
+    document.body.classList.toggle("whale3d",swimming && !demo);
     if (reduced.matches) perfLab.sky(true);
-    else sample(now);
-    if (!demo && !flying && !hasBalls && !hasFireworks) {
+    else sample(now,particles);
+    if (!demo && !flying && !swimming && !hasBalls && !hasFireworks) {
       canvas.hidden = true;
       document.body.classList.remove("lightFX");
       active=false;
       perfLab.sky(false);
     }
   }
-  function sample(now) {
+  function sample(now,particles) {
     frames++;
     if (now-windowStart<1250) return;
     const fps=1000*frames/(now-windowStart);
     perfLab.skyFrame(fps,renderer.info.render,levels[quality].name,canvas.width,canvas.height,
-      hasFireworks?levels[quality].count:0);
+      particles,whaleMode ? "クジラ" : "飛龍");
     frames=0; windowStart=now;
     // 一時的な処理落ちでは切り替えず、回復にはさらに長い安定期間を設ける。
-    if ($("#quality").value!=="auto" || reduced.matches) return;
+    if ($("#quality").value!=="auto" || reduced.matches || (whaleMode==="cinema" && swimTime>=whale.duration)) return;
     const target=sampledRate || 60;
     slow=fps<target*.76 ? slow+1 : 0;
     fast=fps>target*.93 ? fast+1 : 0;
@@ -177,7 +206,9 @@ const skyShow = (() => {
       windowStart=now;
     }
     if (reduced.matches || !last || now-last>=perfLab.interval) {
-      const dt=last?Math.min(.15,(now-last)/1000):0;
+      // 鑑賞は表示中の実時間で進める。再開時は last をリセットして休止時間を除く。
+      const delta=last ? (now-last)/1000 : 0;
+      const dt=whaleMode==="cinema" ? delta : Math.min(.15,delta);
       last=now;
       elapsed+=dt;
       try { draw(now,dt); } catch(error) {
@@ -186,21 +217,24 @@ const skyShow = (() => {
         return;
       }
     }
+    // 鑑賞の最後は静止し、再生・閉じるボタンを残す。
+    if (whaleMode==="cinema" && swimTime>=whale.duration) return;
     if (active && !reduced.matches) frame=requestAnimationFrame(loop);
   }
   function resume() {
     cancelAnimationFrame(frame);
-    if (!active) return;
+    if (!active || document.hidden || guide.open) return;
     last=frames=slow=fast=0;
     windowStart=performance.now();
     perfLab.sky(true);
     updateSize();
     loop(windowStart);
   }
-  function start(level) {
+  function start(level,solo=false) {
     const demo=cinema.open;
+    const practice=!demo && level===5 && document.body.classList.contains("whale");
     if (!demo && level<4) return false;
-    if (reduced.matches && !demo && level===5 && !document.body.classList.contains("disco")) {
+    if (reduced.matches && !demo && !practice && level===5 && !document.body.classList.contains("disco")) {
       stop();
       return true;
     }
@@ -210,9 +244,11 @@ const skyShow = (() => {
       flight=reduced.matches?2.6:0;
       kick=0;
     }
-    hasBalls=demo?starCount()>=prizes[1].stars:document.body.classList.contains("disco");
-    hasFireworks=demo?starCount()>=prizes[2].stars:document.body.classList.contains("fireworks");
-    if (!demo && level===5 && previousLevel===4 && !active && !hasBalls) return true;
+    whaleMode=solo ? "cinema" : practice ? "practice" : null;
+    swimTime=0;
+    hasBalls=!solo && (demo?starCount()>=prizes[1].stars:document.body.classList.contains("disco"));
+    hasFireworks=!solo && (demo?starCount()>=prizes[2].stars:document.body.classList.contains("fireworks"));
+    if (!demo && !practice && level===5 && previousLevel===4 && !active && !hasBalls) return true;
     previousLevel=level;
     active=true;
     canvas.hidden=false;
@@ -221,14 +257,18 @@ const skyShow = (() => {
   }
   function preview(ctx,effect,t) {
     if (active || !prepare()) return false;
+    const card=effect==="whale";
+    if (card && !whale) return false;
     try {
       const {width:w,height:h}=ctx.canvas;
       resize(w,h,1);
       dragon.root.visible=dragon.wake.mesh.visible=false;
       sparks.root.visible=effect==="fireworks";
-      disco.balls[0].visible=!sparks.root.visible;
+      if (whale) whale.root.visible=card;
+      disco.balls[0].visible=!card && !sparks.root.visible;
       disco.balls[1].visible=false;
-      if (sparks.root.visible) sparks.update(t,.74,1,720,0);
+      if (card) whale.swim("card",t,camera.aspect,0,reduced.matches);
+      else if (sparks.root.visible) sparks.update(t,.74,1,720,0);
       else {
         disco.balls[0].position.set(0,0,0);
         disco.balls[0].scale.setScalar(3.45);
@@ -247,17 +287,24 @@ const skyShow = (() => {
     quality=event.target.value==="auto"?1:Number(event.target.value);
     resume();
   };
-  $("#theater").onclick=()=>{
-    if (!prepare()) return;
+  function watch(solo) {
+    if (!prepare() || (solo && !whale)) return false;
     stop();
     cinema.append(canvas,stats);
-    $("#showLabel").textContent="天空の飛龍"+(starCount()>=prizes[1].stars?"　＋　ミラーボール":"")+
+    $("#flyAgain").textContent=solo ? "もう一度泳ぐ" : "もう一度飛ぶ";
+    $("#showLabel").textContent=solo ? "天空のクジラ" : "天空の飛龍"+(starCount()>=prizes[1].stars?"　＋　ミラーボール":"")+
       (starCount()>=prizes[2].stars?"　＋　星空の大花火":"");
     cinema.showModal();
-    start(5);
+    return start(5,solo);
+  }
+  $("#theater").onclick=()=>watch(false);
+  $("#flyAgain").onclick=()=>{
+    if (whaleMode==="cinema") swimTime=0;
+    else { flight=reduced.matches?2.6:0; kick=1; }
+    resume();
   };
-  $("#flyAgain").onclick=()=>{ flight=reduced.matches?2.6:0; kick=1; resume(); };
   cinema.onclose=()=>{
+    if (cinema.open) return;
     stop();
     $("#flight").before(canvas,stats);
     if ($("#collection").open) previewPrizes(starCount());
@@ -271,5 +318,5 @@ const skyShow = (() => {
   });
   // 配信時にもネットワークへの追加リクエストは不要。
   setTimeout(()=>{if (!round && !document.hidden) prepare();},350);
-  return {start,stop,preview,pulse(){kick=1;}};
+  return {start,stop,preview,watchWhale:()=>watch(true),pulse(){kick=1;}};
 })();
