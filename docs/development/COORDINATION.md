@@ -6,7 +6,7 @@
 
 ## 旧版の共有DBを更新する場合
 
-schema 4 では [独立レビュー](REVIEW.md) の依頼と判定、指摘、対応履歴を3テーブルに保存する。schema 1・2・3 から直接移行できる。schema 3 からは既存テーブルをそのまま残して3テーブルを追加する。
+schema 5 は宛先ごとの分類・受諾・結果を deliveries に保存する。schema 1〜4 から直接移行できる。schema 4 の [独立レビュー](REVIEW.md) の履歴を含め、移行前の記録と確認日時は保持する。以前の一斉共有は移行時点の登録担当に対して再現し、廃止済み担当の確認記録も残す。旧記録は下記の既定分類を使う。既読化や過去の作業依頼の推定はしない。
 
 全員の書き込みを止め、旧版で `python3 scripts/coord.py backup --reason schema` を実行する。全 worktree のツールを揃えた後、開発基盤が `python3 scripts/coord.py migrate` を一度実行し、`python3 scripts/coord.py doctor` で確認する。移行直前にも保存し、全テーブルの内容が一致した場合だけ変更を確定する。移行後の自動保存だけ失敗した場合は `backup` を再実行する。
 
@@ -37,6 +37,42 @@ python3 scripts/coord.py ack --role orchestrator 1 3
 - 担当は `orchestrator` と [登録中のチーフ](../../scripts/roles.py)。追加・削除の際は[引継ぎ手順](CHIEFS.md)を使う。記録者の役割を `--role` に、情報の由来を `--actor` に指定する。ユーザーの合意は `user`、チーフの報告は `chief`、代表の判断は `orchestrator`、補足推定は `inferred`。直接の発言と推定を混同しない。
 - `decision` は決定済みの内容だけ。変更時は `--replaces 旧ID` を加える。撤回だけなら `--type superseded --replaces 旧ID`。履歴は消えず、現行の決定一覧から旧版が外れる。提案は `proposal`、要望は `requirement`、反応は `feedback`、発見は `discovery`、完了は `completed`、障害は `blocked`。優先度は `normal`、`important`、`urgent`。
 - タスクは `deferred`（保留）、`open`、`running`、`review`（確認待ち）、`done`（完了）、`linked`（GitHub で追跡）。[課題管理の操作](WORKFLOW.md)も参照する。新規の担当と期日は省略すると未定。更新時に省略した値は維持する。担当や時期を勝手に割り当てない。
+
+## 受信箱と宛先（Phase 3-D1）
+
+`record` と `task` に `--to 担当:分類` を必要なだけ指定する。宛先は受信箱に載せる相手。アクセス制御ではない。全体要約、決定、最近の動き、履歴やバックアップから他担当も参照できる。代表に影響する直接相談は代表も宛先に含める。別チャットへの送信や外部公開は行わない。
+
+| 分類 | 受け手に期待すること | 受信箱を離れる条件 |
+| --- | --- | --- |
+| FYI | 参考情報。必要なときに読む | 内容を確認した担当が任意で ack |
+| ACK | 方針や手順の変更を確認し反映する | ack |
+| ACTION | 指定された作業に対応する | 結果の記録を respond で関連付ける |
+| DECISION | 選択や判断を返す | 同上 |
+| BLOCKED | 止まっている作業の障害を解消する | 同上 |
+
+- 宛先を省略すると、記録者以外の全員に共有する。決定・撤回・障害の報告、重要・緊急の記録は ACK、それ以外は FYI。課題の担当指定だけでは作業依頼を作らない。
+- 指定した場合はその宛先だけが対象。`all:FYI` と個別の指定を併用すると、個別指定が順序によらず優先される。登録時点の役割に展開し、後から追加された役割には遡及しない。自分、未登録の担当、同じ宛先の重複はエラー。
+- `--type` は記録した事実、`--priority` は緊急度、`--to` は相手に望む行動。判断を求める提案は `--type proposal --to orchestrator:DECISION` とする。判断が確定したら別途 `--type decision` で共有する。障害も、解消を依頼する相手を明示して BLOCKED を使う。
+- 受信箱では緊急度、その中で BLOCKED・DECISION・ACTION・ACK・FYI の順に表示する。通常の FYI は種類ごとの件数と最新の題名にまとめる。要約や件数を見ただけで一括確認しない。後続の決定・撤回が表示されたら有効な決定も照合する。
+
+例として、素材の完成を全員に知らせ、組み込みを1名に依頼し、代表に確認を求める。以下の番号は架空の例。実際に返された記録番号に置き換える。
+
+```sh
+python3 scripts/coord.py record --role graphic-design --type completed --title "島の素材が完成" \
+  --body "地図に組み込み、選択状態の表示を確認する" \
+  --to all:FYI --to game-design:ACTION --to orchestrator:ACK
+python3 scripts/coord.py inbox --role game-design
+python3 scripts/coord.py inbox --role game-design --need ACTION
+python3 scripts/coord.py inbox --role game-design --expand
+python3 scripts/coord.py delivery 101
+python3 scripts/coord.py ack --role game-design 101
+python3 scripts/coord.py respond --role game-design 101 --accept
+python3 scripts/coord.py record --role game-design --type completed --title "島を組み込み選択状態を確認" --to graphic-design:ACK --to orchestrator:FYI
+python3 scripts/coord.py respond --role game-design 101 --result 102
+python3 scripts/coord.py delivery 101
+```
+
+`ack` は宛先本人による確認。依頼は確認後も残る。引き受けたら `--accept` を使う。すぐ回答できる場合は確認から直接 `--result` に進める。依頼より後に自分が記録した根拠の番号を指定する。依頼元にも結果が届く宛先を選ぶ。担当変更や対応できない場合も、理由と引継ぎ先を明示し、必要に応じて別の依頼を作る。受信箱の処理と課題の状態は独立している。課題の完了や承認は別に記録する。
 
 ### 要約後に決定が変わったとき
 

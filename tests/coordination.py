@@ -132,6 +132,74 @@ class Coordination(unittest.TestCase):
         self.cli("record", "--role", "main", "--type", "decision", "--title", "推測",
                  "--actor", "inferred", fail=True)
 
+    def test_routes_filter_digest_and_priority(self):
+        args = ("--role", "game-design")
+        for title in ("経過1", "経過2"):
+            self.cli("record", "--role", "main", "--type", "completed", "--title", title)
+        self.record("共有規則")
+        self.cli("record", "--role", "main", "--type", "proposal", "--title", "素材",
+                 "--to", "game-design:ACTION", "--to", "all:FYI", "--to", "orchestrator:DECISION")
+        self.cli("record", "--role", "main", "--type", "blocked", "--title", "停止",
+                 "--to", "game-design:BLOCKED")
+        self.record("優先", "--priority", "urgent", "--to", "game-design:FYI")
+        text = self.cli("inbox", *args)
+        self.assertIn("FYI 参考 2件", text)
+        self.assertNotIn("経過1", text)
+        self.assertIn("経過2", text)
+        self.assertIn("経過1", self.cli("inbox", *args, "--expand"))
+        self.assertIn("経過1", self.cli("inbox", *args, "--need", "FYI"))
+        self.assertNotIn("共有規則", self.cli("inbox", *args, "--need", "action"))
+        self.assertEqual([line.split("・")[0] for line in text.splitlines()[:4]],
+                         ["[FYI", "[BLOCKED", "[ACTION", "[ACK"])
+        self.assertIn("orchestrator DECISION", self.cli("delivery", "4"))
+        self.assertNotIn("停止", self.cli("inbox", "--role", "performance", "--expand"))
+        self.assertIn("素材", self.cli("inbox", "--role", "performance", "--need", "FYI"))
+        self.assertEqual(self.cli("inbox", "--role", "main"), "")
+        self.assertIn("BLOCKED 1 / ACTION 1 / ACK 1 / FYI 3", self.cli("briefing"))
+
+    def test_invalid_targets_are_atomic_and_frozen(self):
+        for bad in ("retired:ACK", "main:ACK", "all:BAD", "orchestrator:ACK", "game-design"):
+            self.cli("record", "--role", "main", "--type", "completed", "--title", "除外",
+                     "--to", "orchestrator:FYI", "--to", bad, fail=True)
+        self.assertEqual(self.cli("history"), "")
+        self.record("全員")
+        self.record("限定", "--to", "game-design:ACK")
+        self.cli("ack", "--role", "performance", "1", "2", fail=True)
+        self.assertIn("全員", self.cli("inbox", "--role", "performance"))
+        with store.database(self.home / backup.DB) as db:
+            self.assertEqual(list(store.inbox(db, "future-chief")), [])
+            self.assertEqual(db.execute("SELECT count(*) FROM receipts").fetchone()[0], 0)
+
+    def test_confirm_accept_and_result_are_distinct(self):
+        self.cli("task", "--role", "main", "ART", "--title", "素材確認", "--state", "open",
+                 "--to", "game-design:ACTION", "--to", "graphic-design:ACK")
+        who = ("--role", "game-design")
+        reply = ("respond", *who, "1")
+        self.cli(*reply, "--accept", fail=True)
+        self.cli("ack", *who, "1")
+        self.assertIn("確認済み・未受諾", self.cli("inbox", *who))
+        self.cli("respond", "--role", "graphic-design", "1", "--accept", fail=True)
+        self.cli(*reply, "--accept")
+        self.cli(*reply, "--accept", fail=True)
+        self.assertIn("ACTION・受諾済み", self.cli("inbox", *who))
+        self.record("別担当", "--to", "orchestrator:FYI")
+        for result in ("1", "2", "999"):
+            self.cli(*reply, "--result", result, fail=True)
+        self.cli("record", *who, "--type", "completed", "--title", "照合済み", "--to", "main:ACK")
+        self.cli(*reply, "--result", "3")
+        self.cli(*reply, "--result", "3", fail=True)
+        self.assertEqual(self.cli("inbox", *who), "")
+        status = self.cli("delivery", "1")
+        self.assertIn("対応済み → #3", status)
+        self.assertIn("graphic-design ACK 未確認", status)
+        self.assertIn("ART [open]", self.cli("tasks"))
+        generation = Path(self.cli("backup"))
+        for mode in ((), ("--from-json",)):
+            other = self.root / ("json" if mode else "sqlite")
+            self.cli("restore", generation, *mode, home=other)
+            self.assertEqual(status, self.cli("delivery", "1", home=other))
+            self.assertEqual(self.cli("inbox", *who, home=other), "")
+
     def test_consistent_generation_and_restore(self):
         self.cli("task", "--role", "main", "T1", "--title", "保留事項", "--state", "deferred")
         self.cli("task", "--role", "main", "T2", "--title", "試作", "--state", "running")
@@ -324,6 +392,48 @@ class Coordination(unittest.TestCase):
                  "--action", "deferred", "--reason", "後日", fail=True)
         self.assertIn("BLOCKED", self.cli("reviews"))
 
+    def test_schema_four_keeps_retired_receipts_and_rejects_invalid_delivery(self):
+        self.record("方針")
+        with store.database(self.home / backup.DB, "rw") as db:
+            db.execute("DROP TABLE deliveries")
+            db.execute("INSERT INTO receipts VALUES(1,'former','2026-01-01')")
+            db.execute("PRAGMA user_version=4")
+        self.cli("migrate")
+        self.assertIn("former ACK 確認済み", self.cli("delivery", "1"))
+        with self.assertRaises(ValueError), store.database(self.home / backup.DB, "rw") as db:
+            db.execute("DELETE FROM deliveries WHERE recipient='former'")
+            store.check(db)
+        self.cli("doctor")
+
+    def test_schema_four_preserves_review_and_pending_ids(self):
+        self.cli(*self.review_args())
+        self.record("決定")
+        self.record("変更", "--replaces", "1")
+        self.cli("task", "--role", "main", "T1", "--state", "done", "--title", "旧作業")
+        self.cli("ack", "--role", "performance", "1")
+        path = self.home / backup.DB
+        with store.database(path, "rw") as db:
+            db.execute("DROP TABLE deliveries")
+            db.execute("PRAGMA user_version=4")
+            before = store.export(db)
+            expected = {r: [e["id"] for e in store.inbox(db, r)] for r in store.ROLES}
+        self.cli("migrate")
+        self.cli("migrate")
+        saved, = self.destination.glob("schema-*")
+        self.assertEqual(backup.verify(saved), before)
+        with store.database(path) as db:
+            tables = store.export(db)["tables"]
+            self.assertEqual({k: tables[k] for k in store.V4}, before["tables"])
+            for role, ids in expected.items():
+                self.assertCountEqual([e["id"] for e in store.inbox(db, role)], ids)
+        inbox = self.cli("inbox", "--role", "orchestrator")
+        self.assertIn("後続 #2", inbox)
+        self.assertIn("FYI 参考 1件", inbox)
+        self.assertNotIn("ACTION", inbox)
+        self.cli("restore", saved, "--from-json", home=self.root / "old")
+        self.assertEqual(inbox, self.cli("inbox", "--role", "orchestrator", home=self.root / "old"))
+        self.cli("doctor")
+
     def test_schema_three_keeps_links_and_every_event(self):
         task = ("task", "--role", "main", "T1")
         self.cli(*task, "--state", "open", "--title", "Issue 参照")
@@ -349,6 +459,7 @@ class Coordination(unittest.TestCase):
 
     @staticmethod
     def legacy_tables(db):
+        db.execute("DROP TABLE deliveries")
         for table in reversed(reviews.TABLES):
             db.execute(f"DROP TABLE {table}")
 
@@ -368,7 +479,8 @@ class Coordination(unittest.TestCase):
         self.assertEqual(backup.verify(saved), before)
         with store.database(self.home / backup.DB) as db:
             self.assertEqual(store.export(db), dict(schema=store.VERSION, tables=dict(
-                before["tables"], reviews=[], findings=[], finding_actions=[])))
+                before["tables"], reviews=[], findings=[], finding_actions=[],
+                deliveries=store.upgraded(before)["tables"]["deliveries"])))
         self.cli("restore", saved, home=self.root / "old")
         self.assertEqual(len(self.cli("history", "--task", "T1").splitlines()), 2)
         self.cli("doctor")

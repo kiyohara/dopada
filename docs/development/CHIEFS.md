@@ -40,7 +40,7 @@ AGENTS.md と docs/development/ の ORCHESTRATION.md、CHIEFS.md、COORDINATION.
 初回は制作やコード変更をせず、担当範囲と確認結果、問題の有無だけを報告してください。
 ```
 
-6. **初回確認と登録。** 初回ターン完了後、`read_thread` の作業場所を `tree`、会話 ID を `thread`、完了ターン ID を `turn` に入れる。`git worktree list` でこの会話専用の場所と確認する。作業中の変更や他の担当の設定があれば止める。下の `switch` は新規の detached HEAD で開始ブランチと同じコミット、かつブランチが他で使用されていない場合だけ実行する。新任の受信箱には過去の記録も含まれる。確認した分だけ本人が `ack` する。
+6. **初回確認と登録。** 初回ターン完了後、`read_thread` の作業場所を `tree`、会話 ID を `thread`、完了ターン ID を `turn` に入れる。`git worktree list` でこの会話専用の場所と確認する。作業中の変更や他の担当の設定があれば止める。下の `switch` は新規の detached HEAD で開始ブランチと同じコミット、かつブランチが他で使用されていない場合だけ実行する。新しい役割には過去の宛先指定は遡及しない。着任時に `briefing` と有効な決定を確認し、必要な引継ぎを新しい役割宛てに記録する。
 
 ```sh
 git worktree list
@@ -63,7 +63,7 @@ python3 scripts/coord.py audit --role "$role" --turn "$turn"
 
 ## 削除（役割の廃止）
 
-1. 代表は新規の依頼を止める。対象の会話、worktree、ブランチ、登録名を照合し、実行中の仕事・一時担当を回収する。`briefing` と `history --role "$role"` から未完の仕事と引継ぎ先を確認する。例として `python3 scripts/coord.py task --role main "$code" --state review --owner "$next"` で担当を移す。決定と保留理由、次の判断、関連コミットを残す。
+1. 代表は新規の依頼を止める。対象の会話、worktree、ブランチ、登録名を照合し、実行中の仕事・一時担当を回収する。`briefing` と `history --role "$role"` に加え、`inbox --role "$role" --expand` から未完の仕事と引継ぎ先を確認する。残っている依頼は後任宛てに記録し、旧担当が引継ぎ結果を残す。例として `python3 scripts/coord.py task --role main "$code" --state review --owner "$next"` で担当を移す。決定と保留理由、次の判断、関連コミットを残す。
 2. `git -C "$tree" status --short --ignored`、`git -C "$tree" log --oneline main..HEAD`、未 push の履歴、PR、作業中の原画・生成物を確認する。必要な成果を引き渡し、`python3 scripts/coord.py backup` を実行する。DB バックアップにはソースや素材は入らない。引継ぎが済まなければここで止める。
 3. 対象の配信を終了する。一括配信中は起動担当と再起動を調整する。登録名が一覧にある間に端末の紐付けを外す。以下は `role`、`tree`、`thread` が照合済みの専用担当に限る。値が一致しなければ中止する。
 

@@ -9,10 +9,11 @@ from tempfile import TemporaryDirectory
 
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from scripts.coordination import backup, reviews, store
+from scripts.coordination import backup, delivery, reviews, store
 from scripts.preview import ROOT, git, worktrees
 
 DEFAULT_HOME = Path.home() / ".local/share/dopada"
+CHANGES = ("init", "record", "ack", "task", "respond", "review", "review-action", "migrate")
 
 
 def options():
@@ -38,12 +39,23 @@ def options():
     p.add_argument("--owner", choices=(*store.ROLES, "none"))
     p.add_argument("--search", help="ID・件名・本文・参照の部分一致")
     p.add_argument("--github", action="store_true", help="リンク済み Issue の状態を読み取る")
-    for name in ("record", "inbox", "ack", "task"):
+    sub.add_parser("delivery", help="記録の内容、宛先別の分類と応答を照会").add_argument("id", type=int)
+    for name in ("record", "inbox", "ack", "task", "respond"):
         p = sub.add_parser(name)
         p.add_argument("--role", required=True, choices=store.ROLES)
+        if name == "inbox":
+            p.add_argument("--need", type=str.upper, choices=delivery.NEEDS)
+            p.add_argument("--expand", action="store_true", help="参考情報も全件展開")
+        if name == "respond":
+            p.add_argument("id", type=int)
+            reply = p.add_mutually_exclusive_group(required=True)
+            reply.add_argument("--accept", action="store_true", help="確認した依頼を受諾")
+            reply.add_argument("--result", type=int, help="結果を記録したイベント番号")
         if name == "ack":
             p.add_argument("ids", nargs="+", type=int)
         if name in ("record", "task"):
+            p.add_argument("--to", action="append", metavar="担当:分類",
+                           help="複数指定可。all は記録者以外の全員。分類は " + ", ".join(delivery.NEEDS))
             p.add_argument("--title", required=name == "record")
             p.add_argument("--actor", choices=store.ACTORS, default="chief")
             p.add_argument("--ref", default="", help="関連する資料、コミット、依頼ID")
@@ -88,10 +100,19 @@ def report(db, args):
         db.commit()
         print(text, end="")
         return
+    if args.command == "delivery":
+        rows = delivery.details(db, args.id)
+        print(store.display(rows[0]))
+        for row in rows:
+            print(row["recipient"], row["need"], delivery.state(row))
+        return
     if args.command == "decisions":
         rows = db.execute(store.ACTIVE + " ORDER BY id")
     elif args.command == "inbox":
-        rows = store.inbox(db, args.role)
+        lines = list(delivery.render(store.inbox(db, args.role), store.display, args.need, args.expand))
+        for line in lines:
+            print(line)
+        return
     else:
         limit = args.limit if args.limit is not None else (-1 if args.task else 20)
         rows = db.execute("""SELECT * FROM events WHERE (? IS NULL OR role=?)
@@ -166,19 +187,21 @@ def change(db, args):
         return reviews.register(db, args, store.now())
     if args.command == "review-action":
         return reviews.act(db, args, store.now())
+    if args.command == "respond":
+        return delivery.respond(db, args.role, args.id, args.result, store.now())
     if args.command == "ack":
         store.acknowledge(db, args.role, args.ids)
-        return f"処理済み {args.ids}"
+        return f"確認済み {args.ids}"
     if args.command == "task":
         if not any((args.state, args.title, args.owner, args.due, args.issue, args.unlink, args.ref)):
             raise ValueError("変更する項目を指定してください")
         owner = "" if args.owner == "none" else args.owner
         due = "" if args.due == "none" else args.due
         event = store.task(db, args.role, args.code, args.state, args.title, owner,
-                           due, args.actor, args.ref, issue=args.issue, unlink=args.unlink)
+                           due, args.actor, args.ref, issue=args.issue, unlink=args.unlink, to=args.to)
     else:
         event = store.record(db, args.role, args.type, args.title, args.body, args.priority,
-                             args.actor, args.ref, args.replaces)
+                             args.actor, args.ref, args.replaces, to=args.to)
     return f"記録 #{event}"
 
 
@@ -198,7 +221,7 @@ def run(args):
     if not home.is_dir():
         raise ValueError("共有DBが未設定です。移行時は restore、新規作成時は init を使ってください")
     # Serialize writers through verification and rotation. No lock or writes on normal reads.
-    writing = cmd in ("init", "restore", "backup", "record", "ack", "task", "review", "review-action", "migrate") or (
+    writing = cmd in (*CHANGES, "restore", "backup") or (
         cmd == "config" and args.backup_dir) or (cmd == "audit" and args.mark)
     if writing:
         with (home / "write.lock").open("a") as lock:
@@ -234,7 +257,7 @@ def execute(args, home, path, config):
         raise ValueError("DB がありません。移行時は restore、新規作成時は init を使ってください")
     if cmd == "backup":
         print(backup.snapshot(path, folder, args.reason))
-    elif cmd in ("init", "record", "ack", "task", "review", "review-action", "migrate"):
+    elif cmd in CHANGES:
         if cmd == "migrate":
             with store.database(path, "rw", versions=store.SUPPORTED) as db:
                 if store.version(db) == store.VERSION:

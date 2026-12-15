@@ -6,21 +6,24 @@ import sqlite3
 from uuid import uuid4
 
 from ..roles import ROLES
-from . import issues, reviews
+from . import delivery, issues, reviews
 
-VERSION = 4
-SUPPORTED = (1, 2, 3, VERSION)
+VERSION = 5
+SUPPORTED = (1, 2, 3, 4, VERSION)
 KINDS = ("decision", "requirement", "feedback", "discovery", "completed", "blocked",
          "proposal", "superseded", "summary", "task")
 STATES = ("deferred", "open", "running", "review", "done", "linked")
 ACTORS = ("user", "chief", "orchestrator", "inferred")
 PRIORITIES = ("normal", "important", "urgent")
 LEGACY = ("project", "events", "receipts", "tasks")
-TABLES = LEGACY + reviews.TABLES
+V4 = LEGACY + reviews.TABLES
+TABLES = V4 + ("deliveries",)
 
 
 def tables_for(schema):
-    return TABLES if schema == VERSION else LEGACY
+    if schema < 4:
+        return LEGACY
+    return V4 if schema == 4 else TABLES
 
 
 SCHEMA = f"""
@@ -44,6 +47,7 @@ CREATE TABLE tasks(
 );
 CREATE INDEX task_history ON events(task_code,id);
 {reviews.SCHEMA}
+{delivery.SCHEMA}
 PRAGMA user_version={VERSION};
 """
 ACTIVE = """SELECT * FROM events WHERE kind='decision' AND NOT EXISTS
@@ -81,8 +85,10 @@ def check(db):
         raise ValueError("プロジェクトIDが不正です")
     if version(db) >= 3:
         check_tasks(db)
-    if version(db) == VERSION:
+    if version(db) >= 4:
         reviews.check(db)
+    if version(db) == VERSION:
+        delivery.check(db)
 
 
 def check_tasks(db):
@@ -95,7 +101,7 @@ def check_tasks(db):
 
 
 def record(db, role, kind, title, body="", priority="normal", actor="chief", ref="", replaces=None,
-           *, task_code=None):
+           *, task_code=None, to=None):
     if role not in ROLES:
         raise ValueError("未登録の役割です")
     if not title.strip():
@@ -108,13 +114,17 @@ def record(db, role, kind, title, body="", priority="normal", actor="chief", ref
         raise ValueError("全体要約は代表が更新します")
     if actor == "inferred" and kind in ("decision", "superseded"):
         raise ValueError("推定は proposal として記録してください")
-    return db.execute("""INSERT INTO events(created,role,kind,title,body,priority,actor,ref,replaces,task_code)
+    routes = delivery.targets(role, kind, priority, to, ROLES)
+    event = db.execute("""INSERT INTO events(created,role,kind,title,body,priority,actor,ref,replaces,task_code)
         VALUES(?,?,?,?,?,?,?,?,?,?)""",
         (now(), role, kind, title, body, priority, actor, ref, replaces, task_code)).lastrowid
+    db.executemany("INSERT INTO deliveries(event,recipient,need) VALUES(?,?,?)",
+                   [(event, recipient, need) for recipient, need in routes.items()])
+    return event
 
 
 def task(db, role, code, state, title=None, owner=None, due=None, actor="chief", ref="",
-         *, issue=None, unlink=False):
+         *, issue=None, unlink=False, to=None):
     old = db.execute("SELECT tasks.*, title FROM tasks JOIN events ON events.id=tasks.event WHERE code=?",
                      (code,)).fetchone()
     if not old and (not code.strip() or not title or not state or issue is not None or unlink):
@@ -147,7 +157,7 @@ def task(db, role, code, state, title=None, owner=None, due=None, actor="chief",
         body += f" {url}"
     if unlink:
         body += f" リンク解除 {previous}"
-    event = record(db, role, "task", title, body, actor=actor, ref=ref, task_code=code)
+    event = record(db, role, "task", title, body, actor=actor, ref=ref, task_code=code, to=to)
     db.execute("""INSERT INTO tasks(code,event,state,owner,due,issue_url) VALUES(?,?,?,?,?,?)
                ON CONFLICT(code) DO UPDATE SET event=excluded.event,state=excluded.state,
                owner=excluded.owner,due=excluded.due,issue_url=excluded.issue_url""",
@@ -188,6 +198,9 @@ def initialize(db):
 
 
 def inbox(db, role):
+    if version(db) == VERSION:
+        return delivery.pending(db, role)
+    # Snapshot the pre-migration database with its original inbox semantics.
     return db.execute("""SELECT * FROM events WHERE role<>? AND NOT EXISTS
         (SELECT 1 FROM receipts WHERE receipts.event=events.id AND receipts.role=?)
         ORDER BY CASE priority WHEN 'urgent' THEN 1 WHEN 'important' THEN 2 ELSE 3 END, id""",
@@ -198,7 +211,7 @@ def acknowledge(db, role, ids):
     if role not in ROLES:
         raise ValueError("未登録の役割です")
     for event in ids:
-        if not db.execute("SELECT 1 FROM events WHERE id=? AND role<>?", (event, role)).fetchone():
+        if not db.execute("SELECT 1 FROM deliveries WHERE event=? AND recipient=?", (event, role)).fetchone():
             raise ValueError(f"対象外のイベント {event}")
         db.execute("INSERT OR IGNORE INTO receipts VALUES(?,?,?)", (event, role, now()))
 
@@ -244,7 +257,7 @@ def briefing(db):
     if any(row["state"] == "linked" for row in current):
         lines.extend(["", "## GitHub で追跡中"])
         lines.extend("- " + row["code"] + " " + row["issue_url"] for row in current if row["state"] == "linked")
-    if version(db) == VERSION:
+    if version(db) >= 4:
         groups = {pr: rows for pr, rows in reviews.load(db).items() if reviews.needs_attention(rows)}
         if groups:
             lines.extend(["", "## 独立レビュー（ローカル記録）"])
@@ -253,7 +266,9 @@ def briefing(db):
     lines.extend("- " + display(row) for row in db.execute("SELECT * FROM events ORDER BY id DESC LIMIT 5"))
     lines.extend(["", "## 未処理件数"])
     for role in ROLES:
-        lines.append(f"- {role}　{len(list(inbox(db, role)))}")
+        rows = inbox(db, role)
+        counts = delivery.counts(rows) if version(db) == VERSION else len(list(rows))
+        lines.append(f"- {role}　{counts}")
     return "\n".join(lines) + "\n"
 
 
@@ -267,8 +282,10 @@ def upgraded(data):
     if data["schema"] == VERSION:
         return data
     tables = data["tables"].copy()
-    tables.update({table: [] for table in reviews.TABLES})
-    if data["schema"] == 3:
+    tables["deliveries"] = list(delivery.legacy(tables, ROLES))
+    if data["schema"] < 4:
+        tables.update({table: [] for table in reviews.TABLES})
+    if data["schema"] >= 3:
         return {"schema": VERSION, "tables": tables}
     # v1/v2 kept only the latest event ID in tasks. Prior IDs were encoded in the task body.
     codes = {row["code"] for row in tables["tasks"]}
@@ -292,12 +309,16 @@ def load(db, data, *, upgrade=False):
     # The schema and all rows change in one transaction. Keep retired roles in history.
     if upgrade and (version(db) != data["schema"] or version(db) == VERSION):
         raise ValueError("移行元のスキーマが一致しません")
-    if upgrade and data["schema"] == 3:
-        # Version 3 already has task history and links. Leave all existing rows in place.
-        db.executescript("BEGIN IMMEDIATE;" + reviews.SCHEMA + f"PRAGMA user_version={VERSION};")
+    if upgrade and data["schema"] >= 3:
+        # Append the missing tables in one transaction without rewriting history.
+        extra = reviews.SCHEMA if data["schema"] == 3 else ""
+        db.executescript("BEGIN IMMEDIATE;" + extra + delivery.SCHEMA + f"PRAGMA user_version={VERSION};")
+        expected = upgraded(data)
+        db.executemany("INSERT INTO deliveries(event,recipient,need) VALUES(:event,:recipient,:need)",
+                       expected["tables"]["deliveries"])
         check(db)
-        if export(db) != upgraded(data):
-            raise ValueError("レビュー管理の追加時に既存の記録が変化しました")
+        if export(db) != expected:
+            raise ValueError("移行時に既存の記録が変化しました")
         return
     data = upgraded(data)
     reset = "".join(f"DROP TABLE {t};" for t in reversed(LEGACY)) if upgrade else ""
