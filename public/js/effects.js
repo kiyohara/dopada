@@ -57,6 +57,7 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
   const ctx = skyPen;
   const disco = !use3d && document.body.classList.contains("disco");
   const finale = document.body.classList.contains("fireworks");
+  const whale = document.body.classList.contains("whale");
   let last = -Infinity;
   function frame(now) {
     if (skyCanvas.hidden) return;
@@ -124,7 +125,11 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
       const radius = Math.min(w*.041,h*.068);
       const x = narrow ? w*.21 : w*.053;
       const y = narrow ? (w/h < .9 ? h*.17 : h*.255) : h*.43;
-      if (finale) {
+      if (finale && whale) {
+        // 上空はクジラのために空け、足元に小さな花火を残す。
+        fireworks(ctx,w*.105,h*.73,r*.085,t*.32+.23,205);
+        fireworks(ctx,w*.9,h*.76,r*.08,t*.32+.73,35);
+      } else if (finale) {
         fireworks(ctx,w*.105,h*.73,r*.16,t*.55+.23,285);
         fireworks(ctx,w*.86,h*.18,r*.17,t*.55+.68,165);
         fireworks(ctx,w*.9,h*.76,r*.16,t*.55,15);
@@ -321,7 +326,7 @@ function previewPrizes(total) {
   const panels = $$("#showcase canvas");
   let last = -Infinity;
   function frame(now) {
-    if (!$("#collection").open || $("#cinema").open) return;
+    if (!$("#collection").open || $("#cinema").open || $("#whaleStill").open) return;
     if (!reduced.matches && total >= prizes[0].stars) prizeFrame = requestAnimationFrame(frame);
     if (now-last<50) return;
     panels.forEach((panel,i)=>{
@@ -330,8 +335,14 @@ function previewPrizes(total) {
       const t = locked || reduced.matches ? .6 : now/1000;
       const ctx = panel.getContext("2d"), w = panel.width, h = panel.height;
       ctx.clearRect(0,0,w,h);
-      if (!locked && i>0 && skyShow.preview(ctx,prizes[i].effect,t)) return;
-      switch (prizes[i].effect) {
+      const effect = prizes[i].effect;
+      if (effect === "whale") {
+        const rendered = !locked && skyShow.watchWhale && skyShow.preview(ctx,effect,t);
+        panel.classList.toggle("whaleStill",!rendered);
+        return;
+      }
+      if (!locked && i>0 && skyShow.preview(ctx,effect,t)) return;
+      switch (effect) {
         case "rainbow": rainbowKeys(ctx,w,h,t); break;
         case "disco": mirrorBall(ctx,w*.5,h*.5,h*.36,t); break;
         case "fireworks":
