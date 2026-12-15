@@ -23,7 +23,7 @@ button:active:not(:disabled) { scale: .97 }
 button svg, #relics svg { width: 2.1rem; height: 2.1rem }
 #scenery, #world, #map, #roads, #particles { position: absolute; inset: 0; width:100%; height:100% }
 #scenery {
-  background: url(islands.png) center / 100% 100% no-repeat;
+  background: url(../assets/islands.png) center / 100% 100% no-repeat;
 }
 #world {
   background: linear-gradient(180deg, #041737bb, #09244300 18%, transparent 67%, #04152e40 76%, #041327ed 94%, #041323);
@@ -259,7 +259,7 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 }
 #atlas {
   width:min(94vw,94rem); height:auto; padding:4rem 3rem;
-  background:radial-gradient(ellipse at 52% 28%,#274573 0%,#102842e6 38%,#06152afa 70%), url(ruins.png) center/cover;
+  background:radial-gradient(ellipse at 52% 28%,#274573 0%,#102842e6 38%,#06152afa 70%), url(../assets/ruins.png) center/cover;
 }
 #atlas h2 { font-size:3.4rem; letter-spacing:.1em }
 #closeAtlas { position:absolute; top:1.6rem; right:1.6rem }
@@ -268,12 +268,12 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   position:relative; width:45%; height:26rem; flex-direction:column; gap:.25rem;
   align-items:flex-start; justify-content:flex-end; padding:1.65rem 2.1rem;
   border-radius:1.35rem; border:.22rem solid var(--mint);
-  background:linear-gradient(transparent 26%,#081c36ef),url(islands.png) center/cover;
+  background:linear-gradient(transparent 26%,#081c36ef),url(../assets/islands.png) center/cover;
   text-shadow:0 .25rem .45rem #06152a; transition:transform .24s;
 }
 #regions button:last-child {
   border-color:#fdc864;
-  background:linear-gradient(transparent 26%,#190b39ef),url(ruins.png) center/cover;
+  background:linear-gradient(transparent 26%,#190b39ef),url(../assets/ruins.png) center/cover;
 }
 #regions button:disabled { filter:grayscale(.8) brightness(.72); cursor:default }
 #regions button:hover:not(:disabled) { transform:translateY(-.5rem) }
@@ -616,7 +616,7 @@ body[data-lv="5"] #energy rect {filter:none}
 #cinema {
   position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
   background:radial-gradient(ellipse at 65% 31%,#54329870,transparent 63%),
-    linear-gradient(180deg,#070c23e8,#100d3d99 72%,#06112cdd),url(ruins.png) center / cover;
+    linear-gradient(180deg,#070c23e8,#100d3d99 72%,#06112cdd),url(../assets/ruins.png) center / cover;
   border:none;border-radius:0;padding:0;overflow:hidden
 }
 .cinemaBar {position:absolute;top:2rem;left:3rem;right:3rem;z-index:2}

@@ -21,8 +21,8 @@ const ruins = [
 ].map((s,i) => ({...s, x:sky[i].x, y:[77,51,51,51,22][i]}));
 
 const worlds = [
-  { name:"天空の試練", stages:sky, art:"islands.png", colors:["#75ffe9","#62ffc9","#ff9169","#87daff","#ffde65"] },
-  { name:"浮遊遺跡", stages:ruins, art:"ruins.png", colors:["#75ffe9","#68cbff","#dc9cff","#ffac50","#ffde65"] },
+  { name:"天空の試練", stages:sky, art:"assets/islands.png", colors:["#75ffe9","#62ffc9","#ff9169","#87daff","#ffde65"] },
+  { name:"浮遊遺跡", stages:ruins, art:"assets/ruins.png", colors:["#75ffe9","#68cbff","#dc9cff","#ffac50","#ffde65"] },
 ];
 const home = "ASDFJKL;";
 const origin = { Q:"A", W:"S", E:"D", R:"F", T:"F", Y:"J", U:"J", I:"K", O:"L", P:";" };

@@ -12,4 +12,4 @@ rustc --edition=2021 --target wasm32-unknown-unknown --crate-type=cdylib \
     printf 'const glassBinary = "'
     base64 < "$work/glass.wasm" | tr -d '\n\r'
     printf '";\n'
-} > glass.wasm.js
+} > ../public/wasm/glass.wasm.js

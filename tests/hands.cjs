@@ -1,10 +1,10 @@
-// node hands/check.cjs   ブラウザや GPU を使わず、同じ姿勢の全頂点・断面・接続を照合する。
+// node tests/hands.cjs   ブラウザや GPU を使わず、同じ姿勢の全頂点・断面・接続を照合する。
 const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const read = name => fs.readFileSync(path.join(__dirname,name),"utf8");
 const {createJsHands,createWasmHands} = new Function(
-  read("glass.wasm.js")+read("../glass.js")+"\nreturn {createJsHands,createWasmHands}"
+  read("../public/wasm/glass.wasm.js")+read("../public/js/glass.js")+"\nreturn {createJsHands,createWasmHands}"
 )();
 
 const anchors = {};

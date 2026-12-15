@@ -1,45 +1,29 @@
 #!/usr/bin/env python3
 """Mac で起動している間だけ、ゲームを同じ Wi-Fi の iPad に配信する。"""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
+from urllib.parse import unquote, urlsplit
+from scripts.pages import site_files
+import mimetypes
 import errno
 import re
 import secrets
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parent
 PATH = "/" + secrets.token_urlsafe(9) + "/"
-FILES = {
-    "index.html": "text/html; charset=utf-8",
-    "game.css": "text/css; charset=utf-8",
-    "keyboard.js": "text/javascript; charset=utf-8",
-    "glass.js": "text/javascript; charset=utf-8",
-    "hands/glass.wasm.js": "text/javascript; charset=utf-8",
-    "performance.js": "text/javascript; charset=utf-8",
-    "stress.js": "text/javascript; charset=utf-8",
-    "game.js": "text/javascript; charset=utf-8",
-    "effects.js": "text/javascript; charset=utf-8",
-    "vendor/three.min.js": "text/javascript; charset=utf-8",
-    "dragon.js": "text/javascript; charset=utf-8",
-    "lights.js": "text/javascript; charset=utf-8",
-    "sky3d.js": "text/javascript; charset=utf-8",
-    "motion.js": "text/javascript; charset=utf-8",
-    "ruins.png": "image/png",
-    "islands.png": "image/png",
-}
+FILES = site_files()
 
 
 class Game(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.path.startswith(PATH):
             return self.send_error(404)
-        name = self.path[len(PATH):] or "index.html"
-        if name not in FILES:
+        name = unquote(urlsplit(self.path).path[len(PATH):]) or "index.html"
+        if name not in FILES or FILES[name].resolve() != FILES[name] or not FILES[name].is_file():
             return self.send_error(404)
-        data = (ROOT / name).read_bytes()
+        data = FILES[name].read_bytes()
         self.send_response(200)
-        self.send_header("Content-Type", FILES[name])
+        self.send_header("Content-Type", mimetypes.guess_type(name)[0] or "application/octet-stream")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()

@@ -1,0 +1,65 @@
+# DOPADA の公開と更新
+
+[公開版](https://kiyohara.github.io/dopada/) ／ [友だちに見せるQRコード](dopada-qr.png) ／ [GitHub Actions](https://github.com/kiyohara/dopada/actions/workflows/pages.yml)
+
+## 開発から公開まで
+
+開発用の `main` と必要に応じた作業ブランチを同じリポジトリで管理する。ゲームは [public/](../public/) 内で直接開発する。Mac で開くファイルは [public/index.html](../public/index.html)。[iPad 用のプレビュー](../ipad.command) と GitHub Pages も同じディレクトリを配信する。
+
+| 操作 | 自動テスト | 公開 |
+| --- | --- | --- |
+| `main` 宛てのプルリクエスト | 実行 | 変更なし |
+| `main` への push | 実行 | 変更なし |
+| `main` の履歴上のコミットに `vX.Y.Z` タグを付けて push | 実行 | 成功後に更新 |
+| 既存のリリースタグを指定して手動実行 | 実行 | 成功後にその版を再公開 |
+
+[ワークフロー](../.github/workflows/pages.yml) は数値3つのタグを対象とし、`git merge-base --is-ancestor` で `main` に含まれるコミットか確認する。テスト後に `public/` の内容だけを Pages 用の成果物として送る。HTML からの参照は `/dopada/` のようなサブパスとファイルの直接起動に対応できるよう相対パスで書く。
+
+GitHub の [Pages 設定](https://github.com/kiyohara/dopada/settings/pages) の公開元は GitHub Actions。`github-pages` 環境では `v*` タグからのデプロイを許可する。[GitHub Pages のワークフローの仕組み](https://docs.github.com/ja/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)も参照。旧 `gh-pages` ブランチには移行前の配信履歴を残す。今後は更新しない。
+
+リポジトリ自体は公開されており、`public/` の外にあるソース、資料、Git 履歴も GitHub から閲覧できる。個人のプレイ記録や認証情報はコミットしない。
+
+## リリース手順
+
+リポジトリのルートで実行する。テストには Node.js と Python 3.9 以降、配信確認には curl を使う。
+
+```sh
+python3 scripts/pages.py
+python3 tests/preview.py
+node tests/hands.cjs
+```
+
+Chrome や Safari で描画も確認するときは [tests/hands.html](../tests/hands.html) を開く。ゲームの動作確認では最初の島で F と J を24回打ち、再読み込みしても★が残るかを確認する。
+
+公開するコミットを `main` に統合して push した後、対象を選ぶ。例ではリモートの `main` の先頭を使う。過去の版を選ぶ場合は `rev` にそのコミットIDを指定する。
+
+```sh
+git fetch origin main --tags
+rev=$(git rev-parse origin/main)
+git show --stat "$rev"
+git merge-base --is-ancestor "$rev" origin/main
+```
+
+公開対象を確認してから、未使用の版番号でタグを作る。例の番号は次のリリースに合わせて変更する。
+
+```sh
+tag=v0.7.1
+git tag -a "$tag" "$rev" -m "DOPADA $tag"
+git push origin "refs/tags/$tag"
+```
+
+[実行結果](https://github.com/kiyohara/dopada/actions/workflows/pages.yml) で test と deploy の成功を確認する。手元の `public/` が公開対象と一致していれば `python3 scripts/pages.py --verify` で配信ファイルを照合できる。共有作業中の未コミット変更やキャッシュによる差分にも注意する。
+
+## 切り戻し
+
+Actions 移行後に作成した公開済みのタグを指定する。GitHub CLI で次を実行すると、そのタグのワークフローが再度実行される。既存タグや `main` の巻き戻しは不要。
+
+```sh
+gh workflow run pages.yml --ref v0.7.0
+```
+
+## 友だちに試してもらう
+
+物理キーボードをつないで「挑戦する」→「ノーマル」を選ぶ。名前は「プレイヤー1」のままで遊べる。ニックネームと進み具合はブラウザ内に保存される。同じ端末・ブラウザを共有する場合はプレイヤーを切り替える。自宅内の試用URLから公開版に記録は自動で移らない。
+
+ゲームから感想や打鍵内容を送る機能はない。遊んだ後に「一番おもしろかったのはどこ？」「何をしたらいいか迷ったところはあった？」と聞き、島の名前や画面の様子と一緒にメモすると改善に使いやすい。

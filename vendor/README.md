@@ -1,6 +1,6 @@
 # Three.js
 
-[Three.js r180](https://www.npmjs.com/package/three/v/0.180.0) を同梱。MIT ライセンスの全文は `three.min.js` の先頭にある。ゲームは外部への通信やビルドなしで動作する。
+[Three.js r180](https://www.npmjs.com/package/three/v/0.180.0) を同梱。MIT ライセンスの全文は `public/vendor/three.min.js` の先頭にある。ゲームは外部への通信やビルドなしで動作する。
 
 `file://` でも使えるように、公式パッケージの `build/three.cjs` を関数で包んで `THREE` を公開し、[Terser 5.44.1](https://www.npmjs.com/package/terser/v/5.44.1) で圧縮した。Terser は配信対象に含めない。
 
