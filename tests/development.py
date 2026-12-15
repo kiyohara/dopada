@@ -187,6 +187,46 @@ class GitHubDashboard(unittest.TestCase):
 
 
 class Brief(unittest.TestCase):
+    def test_independent_uses_common_ancestor_and_same_scope(self):
+        base, start, head = ("a" * 40, "b" * 40, "c" * 40)
+        paths = ["docs/guide.md", "src/a [1].py", "tests/追加.py"]
+        changed = ("\0".join(paths) + "\0").encode()
+        prompts = []
+        for lens in review.LENSES:
+            with patch.object(subprocess, "run", side_effect=[
+                    Mock(returncode=0, stdout=start + "\n"),
+                    Mock(returncode=0, stdout=changed)]) as run:
+                prompt = review.independent("trial_" + lens, lens, base, head, "動作", ["条件1", "条件2"])
+            self.assertEqual(run.call_args_list[0].args[0][-4:], ["merge-base", "--all", base, head])
+            self.assertEqual(run.call_args_list[1].args[0][-3:], [start, head, "--"])
+            self.assertIn(f"BASE {base}\n比較元 {start}\nHEAD {head}", prompt)
+            self.assertIn("1. 条件1\n2. 条件2", prompt)
+            self.assertIn(review.LENSES[lens], prompt)
+            self.assertIn("INCONCLUSIVE", prompt)
+            lines = prompt.splitlines()
+            self.assertEqual(shlex.split(next(x for x in lines if x.startswith("対象 ")))[1:], paths)
+            command = shlex.split(next(x for x in lines if x.startswith("git diff ")))
+            self.assertEqual(command[-3:], [start, head, "--"])
+            self.assertIn("--no-textconv", command)
+            self.assertIn("--no-ext-diff", command)
+            prompts.append([x for x in lines if not x.startswith(("独立レビュー ", "観点 "))])
+        self.assertTrue(all(x == prompts[0] for x in prompts))
+
+    def test_independent_rejects_unfixed_or_partial_scope(self):
+        for ancestor, changes in [("", b"x\0"), ("a\nb", b"x\0"), ("a", b""), ("a", b"x\ny\0")]:
+            with self.subTest(ancestor=ancestor, changes=changes), patch.object(
+                    subprocess, "run", side_effect=[Mock(returncode=0, stdout=ancestor),
+                                                    Mock(returncode=0, stdout=changes)]), self.assertRaises(ValueError):
+                review.independent("trial", "correctness", "base", "head", "動作", ["条件"])
+        cmd = [sys.executable, ROOT / "scripts/review.py", "trial", "--lens", "correctness",
+               "--base", "HEAD", "--goal", "動作"]
+        for extra in (["--criterion", "条件"], ["--head", "HEAD"], ["--head", "HEAD", "--criterion", " "],
+                      ["--head", "HEAD", "--criterion", "条件", "README.md"],
+                      ["--head", "HEAD", "--criterion", "条件"]):
+            result = subprocess.run([*cmd, *extra], capture_output=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(result.stdout, b"")
+
     def generate(self, *args):
         return subprocess.run([sys.executable, ROOT / "scripts/review.py", "test_01",
                                "--focus", "確認", *args], text=True, capture_output=True)
