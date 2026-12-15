@@ -35,10 +35,38 @@ assert.notDeepEqual(pose(0,false),pose(1,false),"遊泳");
 assert.deepEqual(pose(0,false),pose(0,false),"姿勢の再現性");
 console.log("造形・遊泳・静止 OK");
 
-// 下の関数は一時コピーのゲーム内で実行。通常のプロファイルにはアクセスしない。
-function exercise(gl) {
+// 一時コピーの sky3d.js だけに時計と観測点を設ける。dialog のイベントはブラウザに任せる。
+function instrument(source) {
+  const entry="const skyShow = (() => {";
+  assert.ok(source.includes(entry));
+  return source.replace(entry,entry+`
+    let now=1000, ticket=0;
+    const performance={now:()=>now};
+    const pending=new Map();
+    const requestAnimationFrame=fn=>{ pending.set(++ticket,fn); return ticket; };
+    const cancelAnimationFrame=id=>pending.delete(id);
+    window.skyTest={
+      tick(ms) {
+        now+=ms;
+        const callbacks=[...pending.values()];
+        pending.clear();
+        for(const fn of callbacks) fn(now);
+      },
+      get pending(){ return pending.size; },
+      get pose(){ return whale.root.position.x; },
+      get time(){ return swimTime; },
+      get flying(){ return dragon.root.visible && dragon.wake.mesh.visible; },
+      get swimming(){ return whale.root.visible && !dragon.root.visible && !dragon.wake.mesh.visible; },
+      get glow(){ return whale.root.getObjectByName("whale-markings").material.color.r; },
+      get particles(){ return sparks.root.visible ? sparks.root.children[0].geometry.drawRange.count : 0; }
+    };
+  `);
+}
+
+async function exercise(gl) {
   const check = (ok,name)=>{ if (!ok) throw Error(name); };
   const has = key=>document.body.classList.contains(key);
+  const sky=window.skyTest, canvas=$("#show3d");
   const typeTo = n=>{
     while (round.count<n) {
       const i = round.count;
@@ -56,14 +84,31 @@ function exercise(gl) {
   startStage(false,"none");
   typeTo(17);
   check(has("fireworks") && !has("whale"),"★14 花火");
+  const particles=gl && sky.particles;
   typeTo(24);
   check(starCount()===16 && $("#prizeResult").textContent.includes("天空のクジラ 解放"),"★14→16");
   $("#prizeResult").click();
   $("#whaleWatch").click();
   check(gl ? $("#cinema").open && $("#showLabel").textContent==="天空のクジラ" :
     $("#whaleStill").open,"単独鑑賞");
-  if (gl) $("#flyAgain").click();
-  $(gl ? "#cinema" : "#whaleStill").close();
+  const viewer=$(gl ? "#cinema" : "#whaleStill");
+  if (gl) {
+    check(viewer.contains(canvas) && sky.time===0 && sky.swimming,"鑑賞開始");
+    const start=sky.pose;
+    sky.tick(4000);
+    check(sky.time===4 && sky.pose!==start,"鑑賞中");
+    sky.tick(4000);
+    check(sky.time===8 && !sky.pending && viewer.open,"8秒で静止");
+    $("#flyAgain").click();
+    check(sky.time===0 && sky.pose===start,"再生開始");
+    sky.tick(500);
+    check(sky.time===.5 && sky.pose!==start,"再生継続");
+  }
+  const closed=new Promise(resolve=>viewer.addEventListener("close",resolve,{once:true}));
+  viewer.querySelector(".close").click();
+  await closed;
+  check(!viewer.open && $("#collection").open,"一覧へ復帰");
+  if (gl) check(!canvas.closest("dialog") && !sky.pending,"鑑賞後の描画先復帰");
   $("#collection").close();
   finish.close();
   switchPlayer(1);
@@ -75,12 +120,28 @@ function exercise(gl) {
   startStage(false,"none");
   typeTo(16);
   check(round.lv===4 && !has("whale"),"OD4");
+  if (gl) check(sky.flying,"飛龍と航跡");
   typeTo(17);
   check(round.lv===5 && has("whale") && round.sequence.length-round.count===7,"OD5 残り7文字");
   check(has("whale3d")===gl && (getComputedStyle($("#whaleSky")).display==="none")===gl,"3D・SVG切替");
+  if (gl) {
+    const rect=canvas.getBoundingClientRect();
+    check(canvas.isConnected && !canvas.closest("dialog") && rect.width>0 && rect.height>0 &&
+      getComputedStyle(canvas).visibility==="visible" && sky.swimming,"練習中の描画領域と交代");
+    check(particles>0 && sky.particles===particles/4,"花火抑制");
+    for (let i=0;i<5;i++) sky.tick(150);
+    const dim=sky.glow;
+    typeTo(18);
+    sky.tick(100);
+    check(sky.glow>dim,"正解で発光");
+  }
   typeTo(24);
   check(!has("whale") && !has("whale3d") && !$("#prizeResult").classList.contains("discovered"),"終了・再解放なし");
-  finish.close();
+  $("#again").click();
+  $("#modes button").click();
+  typeTo(12);
+  check(round.lv===4 && !has("whale") && (!gl || sky.flying),"再挑戦時の飛龍");
+  showMap(0);
   switchPlayer(2);
   check(starCount()===0,"別プレイヤー");
   startStage(true);
@@ -105,6 +166,7 @@ function browser(chrome,gl) {
   try {
     const root=path.join(dir,"public");
     fs.cpSync(site,root,{recursive:true});
+    fs.writeFileSync(path.join(root,"js/sky3d.js"),instrument(read("js/sky3d.js")));
     const profiles=[[1,3,3,3,3,1],[3,3,3,3,3],[],[3,3,3,3],[1,3,3,3,3,1]].map((scores,i)=>({
       name:"test"+i,world:0,style:i===1?"D":"A",
       records:Object.fromEntries(scores.map((n,j)=>[Math.floor(j/5)+"-"+j%5,n]))
@@ -112,11 +174,11 @@ function browser(chrome,gl) {
     const index=path.join(root,"index.html");
     const script='<script>localStorage.setItem("dopada.profiles.v4",'+
       JSON.stringify(JSON.stringify({profiles,current:0}))+');'+
-      'window.addEventListener("load",()=>{try{('+exercise.toString()+')('+gl+');document.title="PASS"}'+
+      'window.addEventListener("load",async()=>{try{await ('+exercise.toString()+')('+gl+');document.title="PASS"}'+
       'catch(e){document.title="FAIL "+e.message}});</script>';
     fs.writeFileSync(index,read("index.html").replace("</body>",()=>script+"</body>"));
     const html=execFileSync(chrome,["--headless=new","--no-first-run","--disable-background-networking",
-      "--user-data-dir="+path.join(dir,"profile"),"--window-size=1194,834","--dump-dom",
+      "--user-data-dir="+path.join(dir,"profile"),"--window-size=1194,834","--virtual-time-budget=3000","--dump-dom",
       ...(gl?["--use-angle=swiftshader","--enable-unsafe-swiftshader"]:["--disable-webgl"]),
       pathToFileURL(index).href],{encoding:"utf8",timeout:45000,stdio:["ignore","pipe","pipe"]});
     assert.equal(html.match(/<title>(.*?)<\/title>/)?.[1],"PASS");
