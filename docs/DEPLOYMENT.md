@@ -19,6 +19,25 @@ GitHub の [Pages 設定](https://github.com/kiyohara/dopada/settings/pages) の
 
 リポジトリ自体は公開されており、`public/` の外にあるソース、資料、Git 履歴も GitHub から閲覧できる。個人のプレイ記録や認証情報はコミットしない。
 
+## iPad で複数の開発版を比べる
+
+1. Mac と iPad を同じ信頼できる Wi-Fi につなぐ。[ipad-all.command](../ipad-all.command) を Finder でダブルクリックする。
+2. Mac のブラウザに開いた一覧の上部にある QR コードを iPad で読み取る。個別の QR コードから直接ゲームを開くこともできる。一覧はブランチ名、短いコミット ID、`public/` の未コミット変更の有無を再読み込み時に表示する。
+3. 一覧で環境を選び、別の環境を試すときは Safari で戻る。開発中のファイル変更や追加はゲームを再読み込みすると反映される。配信を終えるときは起動したターミナルで control + C を押す。
+
+| 担当 | ポート | worktree 内の設定 |
+| --- | --- | --- |
+| 統合版 | 8791 | 元の作業フォルダ。設定不要 |
+| ゲームデザイン | 8792 | `git config --worktree dopada.preview game-design` |
+| パフォーマンス | 8793 | `git config --worktree dopada.preview performance` |
+
+担当は初回だけ各専用 worktree で設定する。`git config --get extensions.worktreeConfig` が有効なリポジトリで使う。ブランチ名を変えてもポートは変わらない。worktree を作り直す場合は旧担当の設定を `git config --worktree --unset dopada.preview` で外すか、旧 worktree を整理してから新しい場所で設定する。未登録の追加 worktree は一括配信に含まれない。
+
+- `./ipad.command --list` で配信中の URL を確認する。`./ipad.command` は現在の環境だけ、`./ipad.command --all` は登録した全環境をブラウザを開かずに起動する。使用中のポートがあると起動を中止する。単独配信から一括配信へ切り替える際は先に元の配信を終了する。
+- URL は起動ごとに変わる。一覧の URL を知る人はすべての配信先を開けるので、公開しない。記録は同じブラウザでも IP アドレスやポートごとに分かれる。ブランチを切り替えても同じ接続先なら記録を共有する。
+- QR コードは Mac 上の Swift と Core Image で生成する。生成できない場合はターミナルに表示された URL を使う。プレビュー用の一覧や QR コードは GitHub Pages の配信対象に含めない。
+- 自動テスト用の `--local` はループバックの空きポートのみを使う。Wi-Fi 配信の一覧には表示されない。
+
 ## リリース手順
 
 リポジトリのルートで実行する。テストには Node.js と Python 3.9 以降、配信確認には curl を使う。

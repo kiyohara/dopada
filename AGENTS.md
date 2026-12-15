@@ -6,7 +6,8 @@
 - 作業を始めるときは `git rev-parse --show-toplevel`、`git status -sb`、`git worktree list` で担当・場所・ブランチを照合する。作業中の差分は保持し、コミット前に `git diff` と `git diff --cached` を確認する。
 - worktree は会話ごとに継続利用し、ブランチは作業単位で切り替える。機能は `feature/*`、性能実験は `perf/*` を目安にする。前の作業を統合したら、次のブランチは最新の統合先から作る。専用 worktree で `main` をチェックアウトする必要はない。
 - 作業再開時や統合前は `git fetch origin` の上で `git log --oneline HEAD..main` と `git log --oneline HEAD..origin/main` を確認する。特に共通コード・開発ルールの変更を把握する。取り込みが必要な場合は手元の変更と履歴を確認してから進める。
-- ブランチ、タグ、stash、remote 設定は各 worktree で共有する。他の会話が使用中のブランチや退避した変更を操作しない。並行して `ipad.command` を使う場合は起動時に表示された URL とポートを確認する。
+- ブランチ、タグ、stash、remote 設定は各 worktree で共有する。他の会話が使用中のブランチや退避した変更を操作しない。
+- [iPad プレビュー](docs/DEPLOYMENT.md#ipad-で複数の開発版を比べる) は `./ipad.command --list` で配信中の URL を確認して再利用する。統合版は 8791、ゲームデザインは 8792、パフォーマンスは 8793。単独起動は担当先の `./ipad.command`、一括起動は `./ipad-all.command`。他の会話の配信を停止しない。
 - `main` を統合先とする。公開は [タグによるリリース](docs/DEPLOYMENT.md) で行う。`main` の更新とリリースは別の操作。
 
 ## ファイル配置とテスト

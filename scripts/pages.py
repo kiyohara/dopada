@@ -9,12 +9,12 @@ PUBLIC = Path(__file__).resolve().parents[1] / "public"
 URL = "https://kiyohara.github.io/dopada/"
 
 
-def site_files():
-    if not PUBLIC.is_dir() or PUBLIC.is_symlink():
+def site_files(public=PUBLIC):
+    if not public.is_dir() or public.is_symlink():
         raise SystemExit("public/ ディレクトリを確認してください")
     files = {}
-    for path in sorted(PUBLIC.rglob("*")):
-        relative = path.relative_to(PUBLIC)
+    for path in sorted(public.rglob("*")):
+        relative = path.relative_to(public)
         if path.is_symlink():
             raise SystemExit(f"公開ディレクトリ内のリンク {relative}")
         if path.is_file() and not any(part.startswith(".") for part in relative.parts):
