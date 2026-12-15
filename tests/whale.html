@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>天空のクジラ ｜ DOPADA</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0;background:#050d1b;color:#f2f6ff;font:14px system-ui,sans-serif}
+main {position:relative;isolation:isolate;max-width:1800px;margin:auto;padding:3vw 5vw;
+  background:radial-gradient(ellipse at 55% 36%,#1c4763 0%,#0d243e 34%,transparent 68%),#050d1b}
+#stars, #scene {position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
+header,footer,nav {display:flex;align-items:center;justify-content:space-between;gap:12px}
+small,nav,button {font:600 12px system-ui;letter-spacing:.18em;color:#deca9e}
+h1 {font:400 clamp(25px,3vw,50px) "Hiragino Mincho ProN",serif;letter-spacing:.14em;margin:8px 0}
+button {background:#08172a99;padding:10px 18px;border:1px solid #718da4;border-radius:22px;color:white;cursor:pointer}
+button:hover {background:#285174}
+#hero {height:clamp(250px,35vw,610px);cursor:grab;touch-action:none}
+#hero:active {cursor:grabbing}
+section {display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid #94bfd15c}
+figure {margin:16px 0;text-align:center}
+figure+figure {border-left:1px solid #94bfd14a}
+figure div {height:clamp(110px,14vw,260px)}
+figcaption {color:#b3cde2;letter-spacing:.18em;font-size:12px}
+footer {margin-top:24px;color:#b3cde2;font-size:13px}
+#notice {position:absolute;top:30%;left:10%;right:10%;text-align:center}
+@media(max-width:680px) {header,footer {align-items:start;flex-direction:column} small,button {font-size:10px} figure div {height:22vw} figcaption {font-size:10px} }
+</style>
+<main>
+  <canvas id="stars"></canvas><canvas id="scene"></canvas>
+  <header><div><small>DOPADA　 /　 SKY WHALE　　01</small><h1>天空のクジラ</h1></div>
+    <nav><button id="reset">角度を戻す</button><button id="toggle">泳ぐ</button></nav>
+  </header>
+  <div id="hero" aria-label="ドラッグでクジラを回転"></div>
+  <section>
+    <figure><div></div><figcaption>正面</figcaption></figure>
+    <figure><div></div><figcaption>側面</figcaption></figure>
+    <figure><div></div><figcaption>上面</figcaption></figure>
+  </section>
+  <footer><span>上のクジラをドラッグして、好きな角度から確認できます。</span><small>Lv.1　 /　 初期造形</small></footer>
+  <p id="notice">表示には同梱の Three.js と whale.js、WebGL 2 が必要です。</p>
+</main>
+<script src="../public/vendor/three.min.js"></script>
+<script src="../public/js/whale.js"></script>
+<script>
+"use strict";
+const page=document.querySelector("main"), hero=document.querySelector("#hero");
+const canvas=document.querySelector("#scene"), sky=document.querySelector("#stars");
+const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+const scene=new THREE.Scene(), camera=new THREE.OrthographicCamera(-1,1,1,-1,.01,10);
+camera.position.z=3;
+function light(color,power,x,y,z) {
+  const source=new THREE.DirectionalLight(color,power);
+  source.position.set(x,y,z);
+  scene.add(source);
+}
+light(0xffedce,2.55,-4,7,6);
+light(0x79edff,3.3,3,3,-4);
+scene.add(new THREE.HemisphereLight(0xd7faff,0x9e6dff,1.7));
+const model=buildWhale(THREE);
+scene.add(model.root);
+const panels=[hero,...page.querySelectorAll("figure div")];
+const initial=[-.38,-.94,.04,1.07];
+const views=[[...initial],[0,0,0,.88],[0,-Math.PI/2,0,1.08],[Math.PI/2,-Math.PI/2,0,1.08]];
+let boxes=[],moving=false,time=0,last=0,animation;
+function draw() {
+  renderer.setScissorTest(true);
+  for (const [i,{x,y,w,h}] of boxes.entries()) {
+    const [pitch,yaw,roll,width]=views[i];
+    const height=i===0 ? Math.max(.29,.56*Math.abs(Math.sin(pitch)*Math.cos(yaw))) : i===3 ? .36 : .16;
+    const half=Math.max(width/2,w/h*height);
+    camera.left=-(camera.right=half);
+    camera.bottom=-(camera.top=half*h/w);
+    camera.updateProjectionMatrix();
+    model.root.rotation.set(pitch,yaw,roll,"ZXY");
+    model.setPose(i===0 ? {bend:.17*Math.cos(time),tail:.24*Math.cos(time-.9),fin:.14*Math.sin(time-.3),glow:.5+.4*Math.sin(time)} : {});
+    renderer.setViewport(x,y,w,h);
+    renderer.setScissor(x,y,w,h);
+    renderer.render(scene,camera);
+  }
+}
+function layout() {
+  const b=page.getBoundingClientRect(),ratio=Math.min(devicePixelRatio,2);
+  renderer.setPixelRatio(ratio);
+  renderer.setSize(b.width,b.height,false);
+  sky.width=b.width*ratio; sky.height=b.height*ratio;
+  const ctx=sky.getContext("2d");
+  ctx.scale(ratio,ratio);
+  let seed=27;
+  const random=()=> (seed=seed*16807%2147483647)/2147483647;
+  for(let i=0;i<440;i++) {
+    ctx.fillStyle="rgba(202,231,255,"+(.10+.53*random())+")";
+    ctx.beginPath();
+    ctx.arc(random()*b.width,random()*b.height,.2+random()**4*1.1,0,Math.PI*2);
+    ctx.fill();
+  }
+  boxes=panels.map(el=>{
+    const r=el.getBoundingClientRect();
+    return {x:r.left-b.left,y:b.bottom-r.bottom,w:r.width,h:r.height};
+  });
+  draw();
+}
+function frame(now) {
+  if(!moving) return;
+  time+=Math.min(now-last,50)*.00175; last=now;
+  draw();
+  animation=requestAnimationFrame(frame);
+}
+const toggle=document.querySelector("#toggle");
+toggle.onclick=()=>{
+  moving=!moving;
+  toggle.textContent=moving?"止める":"泳ぐ";
+  if (moving) { last=performance.now(); animation=requestAnimationFrame(frame); }
+  else cancelAnimationFrame(animation);
+};
+let x,y;
+hero.onpointerdown=e=>{
+  x=e.clientX; y=e.clientY;
+  hero.setPointerCapture(e.pointerId);
+};
+hero.onpointermove=e=>{
+  if(!hero.hasPointerCapture(e.pointerId)) return;
+  views[0][1]+=(e.clientX-x)*.009;
+  views[0][0]=THREE.MathUtils.clamp(views[0][0]+(e.clientY-y)*.009,-1.57,1.57);
+  x=e.clientX; y=e.clientY;
+  draw();
+};
+document.querySelector("#reset").onclick=()=>{views[0]=[...initial]; draw()};
+layout();
+new ResizeObserver(layout).observe(page);
+document.querySelector("#notice").hidden=true;
+</script>
+</html>
