@@ -214,6 +214,18 @@ class GitHubDashboard(unittest.TestCase):
 
 
 class Brief(unittest.TestCase):
+    def test_experiment_packet_only_exposes_path_and_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "packet.txt"
+            path.write_bytes(b"abc")
+            prompt = review.packet_brief("trial_1", "correctness", path)
+            self.assertIn(str(path.resolve()), prompt)
+            self.assertIn("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", prompt)
+            self.assertNotIn("git show", prompt)
+            self.assertNotIn("results.csv", prompt)
+            with self.assertRaises(ValueError):
+                review.packet_brief("trial_1", None, path)
+
     def test_independent_uses_common_ancestor_and_same_scope(self):
         base, start, head = ("a" * 40, "b" * 40, "c" * 40)
         paths = ["docs/guide.md", "src/a [1].py", "tests/追加.py"]

@@ -137,5 +137,5 @@ Issue #123  OPEN  area:game area:graphics  EXAMPLE-1  担当 game-design
 
 ## 次に検証すること
 
-- [修正と再レビューの試行](REVIEW.md#修正後の追試) を踏まえ、Phase 3-C4 で既知の不具合に対する検出力を比較する。
+- [Phase 3-C4 の比較結果](../../experiments/review/README.md) を踏まえ、重要な指摘を3件に絞った場合に残りの件数と対象条件を併記する効果を検討する。
 - Phase 3-D では人手で繰り返した照合から、停滞・競合の検出や要約の更新支援を選ぶ。
