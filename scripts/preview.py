@@ -163,15 +163,21 @@ def marker(root):
 def list_running(roots):
     for role, root in roots.items():
         path = marker(root)
+        if not path:
+            continue
         try:
-            if not path:
-                continue
             info = json.loads(path.read_text())
-            os.kill(info["pid"], 0)
-        except (OSError, ValueError, KeyError):
+            url, menu = info["url"], info["menu"]
+            try:
+                os.kill(info["pid"], 0)
+                state = "配信中"
+            except PermissionError:
+                # サンドボックスからは Terminal のプロセスを照会できない場合がある。
+                state = "稼働未確認"
+        except (OSError, ValueError, KeyError, TypeError):
             print(f"{role}　停止中")
             continue
-        print(f'{role}　{revision(root)}　{info["url"]}\n  一覧　{info["menu"]}')
+        print(f"{role}　{state}　{revision(root)}　{url}\n  一覧　{menu}")
 
 
 def serve(roots, address, local, open_menu):
