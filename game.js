@@ -10,14 +10,14 @@ const sky = [
   { name: "風の森", x: 17, y: 50, keys: "DK", intro: "中指で D と K を打ち、風の紋章を手に入れろ。", symbol: "wind", reward: "風" },
   { name: "紅蓮の塔", x: 50, y: 50, keys: "SL", intro: "薬指で S と L を打ち、炎の紋章を手に入れろ。", symbol: "flame", reward: "炎" },
   { name: "氷晶の峰", x: 83, y: 50, keys: "A;", intro: "小指で A と ; を打ち、氷の紋章を手に入れろ。", symbol: "ice", reward: "氷" },
-  { name: "天空城", x: 50, y: 20, keys: "FJDKSLA;", intro: "8本の指を使う最後の試練。16文字で天空城を制覇！", symbol: "crown" },
+  { name: "天空城", x: 50, y: 20, keys: "FJDKSLA;", intro: "8本の指を使う最後の試練。32文字で天空城を制覇！", symbol: "crown" },
 ];
 const ruins = [
   { name:"時空の門", keys:"RUTY", intro:"人さし指を伸ばして R・U、さらに T・Y へ。", symbol:"summit" },
   { name:"水の庭園", keys:"EI", intro:"中指で E と I を打ち、水の紋章を集めよう。", symbol:"wind", reward:"水" },
   { name:"紫水晶の神殿", keys:"WO", intro:"薬指で W と O を打ち、光の紋章を集めよう。", symbol:"gem", reward:"光" },
   { name:"時計の塔", keys:"QP", intro:"小指で Q と P を打ち、時の紋章を集めよう。", symbol:"ice", reward:"時" },
-  { name:"星の観測所", keys:"RUEIWOQPTY", intro:"上段の全10キー。20文字で夜空に星を取り戻せ！", symbol:"crown" },
+  { name:"星の観測所", keys:"RUEIWOQPTY", intro:"上段の全10キー。30文字で夜空に星を取り戻せ！", symbol:"crown" },
 ].map((s,i) => ({...s, x:sky[i].x, y:[77,51,51,51,22][i]}));
 
 const worlds = [
@@ -136,6 +136,9 @@ function showMap(i, opened = []) {
   $("#nickname").textContent = profiles[current].name;
   $("#player").setAttribute("aria-label","プレイヤー切り替え　"+profiles[current].name);
   if (round) { pauseClock(); renderMotion("A"); }
+  $("#starscape").hidden = true;
+  $("#strikes").replaceChildren();
+  $("#repeatCue").hidden = true;
   delete document.body.dataset.lv;
   round = null;
   clearTimeout(hintTimer);
@@ -181,6 +184,7 @@ function showMap(i, opened = []) {
       if (!won(n)) button.insertAdjacentHTML("beforeend",'<span class="ready">▶ 挑戦できる</span>');
     }
     $("#islands").append(button);
+    if (opened.includes(n)) breakLock(button,opened.indexOf(n));
   });
   choose(i);
 }
@@ -204,7 +208,7 @@ function openAtlas(discovered = false) {
 $("#worlds").onclick = () => openAtlas();
 $("#closeAtlas").onclick = () => atlas.close();
 function pickMode() {
-  const n = questions(stage()).length;
+  const n = lengthOf(stage());
   $("#mission").textContent = stage().name+"　/　最高 "+stars(records[id()] || 0);
   const resume = $("#continue"), previous = attempts().get(id());
   resume.hidden = !previous;
@@ -271,15 +275,16 @@ function play(notes, volumeLevel = .105, duration = .23, wave = "sine") {
 let musicTimer;
 function updateMusic() {
   clearInterval(musicTimer);
-  if (!round || round.lv < 3 || round.lv === 5 || guide.open || document.hidden ||
+  if (!round || round.lv < 3 || finish.open || guide.open || document.hidden ||
       sound.getAttribute("aria-pressed") !== "true") return;
   const melody = world ? [330,494,587,659,784,587,494,370] : [392,494,587,784,740,587,440,494];
   let beat = 0;
   musicTimer = setInterval(() => {
     play([melody[beat%8]], .032, .44, "triangle");
-    if (round.lv === 4 && beat%2 === 0) play([melody[beat%8]/4], .05, .53);
+    if (round.lv >= 4 && beat%2 === 0) play([melody[beat%8]/4], .05, .53);
+    if (round.lv === 5 && beat%2 === 1) play([melody[beat%8]*1.5,melody[beat%8]*2],.018,.22);
     beat++;
-  }, 310);
+  }, round.lv === 5 ? 230 : 310);
 }
 function jump(el) {
   el.classList.remove("hit");
@@ -287,20 +292,28 @@ function jump(el) {
   el.classList.add("hit");
 }
 
+function lengthOf(s) {
+  if (s === lab) return 20;
+  return s.keys.length < 8 ? 24 : s.keys.length === 8 ? 32 : 30;
+}
 function questions(s) {
-  if (s === lab) return [...s.keys];
+  // 最初は規則的に。2周目以降も各キーの出題数をそろえ、同じキーは2回まで。
+  if (s === lab) return [...s.keys, ...Array.from(s.keys).reverse()];
   if (s.keys.length === 2) {
-    const routes = ["0101100101", "1001101010", "0110010110", "1001001101"];
-    const order = won(selected) ? routes[Math.floor(Math.random()*routes.length)] : routes[0];
-    return [...order].map(n => s.keys[n]);
+    const patterns = ["010110010101","100110100101","011001011010","100100110101"];
+    const first = won(selected) ? Math.floor(Math.random()*patterns.length) : 0;
+    return [...(patterns[first]+patterns[(first+1)%patterns.length])].map(i => s.keys[i]);
   }
-  if (s.keys === "RUTY") return [..."RURUTYTYRU"];
-  const shuffled = [...s.keys];
-  for (let i = shuffled.length-1; i>0; i--) {
-    const j = Math.floor(Math.random()*(i+1));
-    [shuffled[i],shuffled[j]] = [shuffled[j],shuffled[i]];
+  const sequence = s.keys === "RUTY" ? [..."RURUTYTY"] : [...s.keys];
+  while (sequence.length < lengthOf(s)) {
+    const shuffled = [...s.keys];
+    for (let i = shuffled.length-1; i>0; i--) {
+      const j = Math.floor(Math.random()*(i+1));
+      [shuffled[i],shuffled[j]] = [shuffled[j],shuffled[i]];
+    }
+    sequence.push(...shuffled);
   }
-  return [...s.keys,...shuffled];
+  return sequence;
 }
 
 let hintTimer;
@@ -341,6 +354,7 @@ function startStage(trial = false, mode = "always", resume = false) {
   $("#location").textContent = s.name;
   $("#progress").setAttribute("aria-valuemax",round.sequence.length);
   $("#max").textContent = "/ "+round.sequence.length;
+  round.lv = null;
   updateMeter();
   resumeClock();
   play([330,494,659]);
@@ -377,6 +391,13 @@ function drawHint() {
     round.count === 0 ? "左の人さし指は F、右は J。ほかの指も横に並べよう" :
     round.missed ? $("#finger").textContent+"で "+key+" を押そう" :
     round.count === round.sequence.length-1 ? "ラスト 1 文字！" : "指は元の位置に置いたまま打とう";
+  const again = round.sequence[round.count-1] === key;
+  const cue = $("#repeatCue");
+  cue.hidden = !again || !visible;
+  if (again) {
+    $("#message").textContent = (round.missed ? "" : "正解！ ")+"続けてもう1回 "+key+" を打とう";
+    if (visible) placeOnKey(cue,keys.get(key));
+  }
   renderMotion(visible ? style : "A",from,key);
 }
 function changeStyle(value) {
@@ -395,13 +416,27 @@ function updateMeter() {
   const { count,sequence } = round;
   $("#count").textContent = count;
   $("#progress").setAttribute("aria-valuenow",count);
-  const charge = 4 * count / sequence.length;
-  const level = Math.floor(charge)+1;
+  // 最後の正解よりも早く上限に到達し、Lv.5 のまま打てる時間を確保する。
+  const thresholds = [0,3,7,12,17];
+  const level = thresholds.filter(n => count >= n).length;
+  const full = level === thresholds.length;
+  const max = full ? 1 : thresholds[level]-thresholds[level-1];
+  const value = full ? 1 : count-thresholds[level-1];
   document.body.dataset.lv = level;
-  $("#lv").textContent = "Lv."+level;
-  $("#energy rect").style.strokeDasharray = (level === 5 ? 100 : (charge%1)*100)+" 100";
-  if (level === 4 && round.lv !== level) jump($("#flight"));
-  round.lv = level;
+  $("#lv").textContent = "Lv."+level + (full ? " MAX" : "");
+  $("#gauge").setAttribute("aria-valuemax",max);
+  $("#gauge").setAttribute("aria-valuenow",value);
+  $("#gauge i").style.width = (value/max*100)+"%";
+  if (level !== round.lv) {
+    if (level === 4) jump($("#flight"));
+    if (round.lv) {
+      jump($("#drive"));
+      if (!full && !reduced.matches) $("#gauge i").animate(
+        [{width:"100%"},{width:"100%",offset:.65},{width:"0%"}],{duration:180});
+    }
+    round.lv = level;
+    setSky(level);
+  }
 }
 
 function burst(amount) {
@@ -464,8 +499,8 @@ function complete() {
     b.onclick = () => {
       finish.close();
       if (nextWorld) { world = 1; save(); }
-      showMap(i,nextWorld ? [0] : opened);
-      pickMode();
+      const unlocks = nextWorld ? (fresh && selected === 4 ? [0] : []) : opened;
+      travelTo(i,unlocks,nextWorld);
     };
     routes.append(b);
   }
@@ -489,23 +524,31 @@ function answer(letter) {
   }
   pauseClock(true);
   if (!round.shown && !round.missed && (round.hint === "none" || round.time-round.questionStart < 2000)) round.unaided++;
-  jump(keys.get(key));
+  strikeKey(keys.get(key),round.lv);
   round.count++;
   round.missed = round.shown = false;
   round.questionStart = round.time;
   const previous = round.lv;
   updateMeter();
-  if (round.count === round.sequence.length) return complete();
+  if (round.count === round.sequence.length) {
+    $("#repeatCue").hidden = true;
+    return complete();
+  }
   if (round.lv !== previous) updateMusic();
   resumeClock(true);
   jump($("#target"));
-  burst(round.lv*4);
+  if (round.lv >= 3) burst(round.lv*3);
   const note = [392,440,494,523,587,659,784,880][home.indexOf(origin[key] || key)];
   play(round.lv > previous ? [note,784,988,1175] : round.lv >= 3 ? [note,880] : [note]);
 }
 
 window.addEventListener("keydown", event => {
   if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+  if (!$("#skipTrip").hidden) {
+    event.preventDefault();
+    if (!event.repeat && ["Escape","Enter"," "].includes(event.key)) $("#skipTrip").click();
+    return;
+  }
   if ($("dialog[open]") || event.target === hint) return;
   if (event.repeat) {
     if (["Space","Enter"].includes(event.code)) event.preventDefault();

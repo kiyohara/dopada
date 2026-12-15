@@ -34,7 +34,7 @@ function animateGlass(from,to,center,unit) {
     '<circle r=".205" fill="#56ffe0" stroke="#052b45" stroke-width=".035"/>'+
     '<text text-anchor="middle" y=".105" font-family="Arial" font-weight="bold" font-size=".3" fill="#08182d">'+from+'</text></g>';
   overlay.innerHTML = '<g transform="scale('+unit+')">'+marker+
-    '<circle id="contact" cx="'+tx+'" cy="'+(ty+.235)+'" fill="none" stroke="#fff7a3" stroke-width=".036"/></g>';
+    '<circle id="contact" cx="'+tx+'" cy="'+(ty+.32)+'" fill="none" stroke="#fff7a3" stroke-width=".036"/></g>';
   const contact = $("#contact");
   const start = performance.now();
   let last = -Infinity;

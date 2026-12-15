@@ -16,6 +16,7 @@ FILES = {
     "keyboard.js": "text/javascript; charset=utf-8",
     "glass.js": "text/javascript; charset=utf-8",
     "game.js": "text/javascript; charset=utf-8",
+    "effects.js": "text/javascript; charset=utf-8",
     "motion.js": "text/javascript; charset=utf-8",
     "ruins.png": "image/png",
     "islands.png": "image/png",

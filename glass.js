@@ -113,49 +113,75 @@ function createGlass(canvas) {
     }
   }
 
-  // 末節から付け根へ。上段までの距離に応じて第2関節の高さを変えて伸ばす。
-  function digit(tip,root,r,active) {
+  // 指先と付け根から、末節・中節・基節の長さを保てる曲げ角を求める。
+  // 第1関節は第2関節の約2/3だけ曲げ、指先ほど丸く細くする。
+  function digit(tip,root,r,length,active) {
     const [x,y,z] = tip, dx = root[0]-x, dy = root[1]-y, dz = root[2]-z;
-    const distance = Math.hypot(dx,dy,dz);
-    const bend = Math.sqrt(Math.max(.04, 2.87**2-distance**2))*.36;
-    const path = (t,w) => [x+dx*t, y+dy*t - bend*.34*Math.sin(Math.PI*t),
-      z+dz*t + bend*Math.sin(Math.PI*t), w*r];
-    const rings = [path(0,.025),path(.018,.49),path(.044,.75),path(.09,.9),path(.17,.93),
-      path(.236,.88),path(.27,.97),path(.31,.98),path(.43,.93),path(.51,.96),
-      path(.56,1.06),path(.61,1.07),path(.67,1),path(.82,1.06),path(.95,1.16),path(1,1.12),path(1.07,.92),path(1.11,.57),path(1.13,.12)];
-    tube(rings,active ? 1 : 0);
+    const h = Math.hypot(dx,dy), d = Math.hypot(h,dz);
+    const span = Math.max(length,d);
+    const distal = .24*span, middle = .31*span, base = .45*span;
+    let lo = 0, hi = 1.65;
+    for (let i=0;i<10;i++) {
+      const bend = (lo+hi)*.5;
+      const u = distal*Math.cos(.66*bend)+middle+base*Math.cos(bend);
+      const v = distal*Math.sin(.66*bend)-base*Math.sin(bend);
+      if (Math.hypot(u,v) > d) lo = bend;
+      else hi = bend;
+    }
+    const pitch = Math.atan2(dz,h)-Math.atan2(distal*Math.sin(.66*lo)-base*Math.sin(lo),
+      distal*Math.cos(.66*lo)+middle+base*Math.cos(lo));
+    function advance(p,angle,dist) {
+      // 指先の断面が反転しないよう、垂直に近いときもわずかに傾ける。
+      const theta = Math.min(1.45,angle), forward = Math.cos(theta)*dist;
+      return [p[0]+dx/h*forward,p[1]+dy/h*forward,p[2]+Math.sin(theta)*dist];
+    }
+    const joint1 = advance(tip,pitch+.66*lo,distal);
+    const joint2 = advance(root,pitch-lo,-base);
+    const ring = (p,q,t,w,b=w) => [
+      p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t,r*w,r*b
+    ];
+    const end = (t,w) => ring(tip,joint1,t,w,.92*w);
+    const mid = (t,w) => ring(joint1,joint2,t,w);
+    const knuckle = (t,w) => ring(joint2,root,t,w);
+    tube([end(0,.04),end(.032,.35),end(.09,.59),end(.18,.76),end(.31,.85),end(.52,.88),
+      end(.78,.84),end(.91,.9),mid(.03,.935),mid(.15,.92),mid(.45,.916),mid(.79,.95),
+      mid(.91,1.02),knuckle(.015,1.065),knuckle(.095,1.04),knuckle(.24,1),
+      knuckle(.55,1.04),knuckle(.76,1.105),knuckle(.93,1.22),knuckle(1.06,1.16),
+      knuckle(1.16,.84),knuckle(1.24,.2)],active ? 1 : 0);
     if (active) {
-      for (const t of [.25,.55]) tube([path(t,1.074),path(t+.025,1.082)],4);
+      tube([mid(.14,.95),mid(.2,.95)],4);
+      tube([knuckle(.13,1.05),knuckle(.17,1.05)],4);
     }
   }
   function hand(anchors,mirror,from,delta,reach,lift,press) {
     const sign = mirror ? -1 : 1;
     const names = mirror ? ";LKJ" : "ASDF";
     const active = names.indexOf(from);
-    const shift = active < 0 ? 0 : delta[0]*reach*.23;
+    const shift = active < 0 ? 0 : delta[0]*reach*.32;
     const x0 = anchors[names[0]][0]+shift;
-    const y0 = anchors[names[0]][1] + (active < 0 ? 0 : delta[1]*reach*.19);
+    const y0 = anchors[names[0]][1] + (active < 0 ? 0 : delta[1]*reach*(active === 0 ? .48 : .29));
     const section = (x,y,z,w,h) => [x0+sign*x,y0+y,z,w,h];
     tube([
-      section(1.68,1.47,1.02,.09,.12), section(1.66,1.63,1.03,1.22,.31),
-      section(1.59,1.9,1.04,1.49,.46),section(1.58,2.24,1.01,1.57,.49),
+      section(1.68,1.39,1.02,.09,.12), section(1.66,1.59,1.03,1.18,.33),
+      section(1.59,1.9,1.04,1.49,.46),section(1.58,2.24,1.01,1.61,.54),
       section(1.57,2.66,.94,1.54,.58),section(1.53,3.02,.88,1.46,.63),
       section(1.45,3.47,.78,1.26,.61),section(1.32,3.85,.76,1.06,.54),
       section(1.2,4.19,.74,.99,.55),section(.99,4.84,.7,1.02,.61),
       section(.74,5.6,.68,1.12,.68),section(.25,7.1,.65,1.34,.78)
     ],0);
     // 親指はスペースの両側で待機する。
-    tube([section(4.04,1.96,.23,.025,.03),section(4,1.99,.28,.17,.17),
-      section(3.88,2.08,.34,.28,.24),section(3.58,2.27,.45,.30,.28),
-      section(3.36,2.39,.48,.34,.32),section(3.05,2.58,.59,.41,.36),
-      section(2.7,2.86,.62,.53,.44),section(2.21,3.09,.73,.59,.49),section(1.7,3.33,.76,.28,.25)],0);
+    tube([section(3.99,1.84,.28,.025,.03),section(3.94,1.88,.32,.2,.18),
+      section(3.82,2.01,.35,.3,.265),section(3.58,2.18,.44,.31,.29),
+      section(3.36,2.39,.48,.34,.32),section(3.1,2.55,.57,.43,.4),
+      section(2.72,2.84,.63,.57,.5),section(2.21,3.09,.73,.59,.49),section(1.7,3.33,.76,.28,.25)],0);
     for (let i=0;i<4;i++) {
       const [x,y] = anchors[names[i]];
       const lit = active === i;
-      const tip = [x+(lit ? delta[0]*reach : 0), y+.25+(lit ? delta[1]*reach : 0),
-        lit ? .39+.52*lift-.31*press : .31];
-      const root = section([.36,1.12,1.92,2.73][i],[2.12,1.89,1.79,1.88][i],[.97,1.12,1.2,1.14][i]);
-      digit(tip,root,[.252,.29,.31,.302][i],lit);
+      const tip = [x+(lit ? delta[0]*reach : 0),
+        y+[.48,.44,.405,.44][i]+(lit ? 1.16*delta[1]*reach : 0),
+        lit ? .39+.42*lift-.26*press : .32];
+      const root = section([.315,1.1,1.89,2.72][i],[2.02,1.84,1.73,1.88][i],[1.01,1.08,1.13,1.09][i]);
+      digit(tip,root,[.271,.313,.336,.327][i],[2.20,2.38,2.42,2.39][i],lit);
     }
     // 手の甲の光脈と、現在の手を示す腕輪。
     for (const side of [-1,1]) {

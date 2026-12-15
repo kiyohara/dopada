@@ -168,12 +168,22 @@ header > * { pointer-events: auto }
 .key.active b { font-size:2.6rem; transform:none }
 .key.active small,.key.active sup {display:none}
 #energy { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible }
-#energy rect { stroke:var(--mint); fill:none; stroke-width:.4rem; stroke-linecap:round;
-  transition:stroke-dasharray .25s; filter:drop-shadow(0 0 .38rem #52fff4) }
-[data-lv="3"] #energy rect,[data-lv="4"] #energy rect,[data-lv="5"] #energy rect { stroke:#ffde5a; filter:drop-shadow(0 0 .5rem orange) }
-#drive { position:absolute; top:100%; transform:translateY(-50%); right:1.2%; z-index:4; color:#e1f4ff;
-  font-size:1.14rem; background:#06162e; border:.12rem solid #8cbdcf; border-radius:3rem; padding:.32rem 1rem }
-#drive b { color:var(--sun); font:italic 900 1.45rem Arial; margin-left:.32rem }
+#energy rect { stroke:var(--ray); fill:none; stroke-width:.32rem; stroke-linecap:round;
+  filter:drop-shadow(0 0 .38rem var(--ray)); opacity:.9 }
+[data-lv="1"] #energy rect { opacity:.35;stroke-width:.15rem }
+[data-lv="1"] { --ray:#6cffe1 }
+[data-lv="2"] { --ray:#5dffed }
+[data-lv="3"] { --ray:#69deff }
+[data-lv="4"] { --ray:#f3a0ff }
+[data-lv="5"] { --ray:#ffdf5a }
+#drive { position:absolute; top:calc(100% - 1.5rem); right:.65%; z-index:5; width:20.8rem;
+  font-size:1.24rem; background:#06162efc; border:.14rem solid var(--ray);
+  border-radius:.6rem; padding:.38rem .88rem .58rem; box-shadow:0 .22rem .8rem #021021 }
+#drive b { color:var(--ray); float:right; font:italic 900 1.46rem Arial }
+#gauge { height:.93rem; margin-top:.34rem; background:#2e4561; border-radius:.18rem; transform:skew(-15deg) }
+#gauge i { display:block; height:100%; background:linear-gradient(90deg,var(--ray),white);
+  box-shadow:0 0 .7rem var(--ray); transition:width .15s ease-out }
+.hologram #drive {top:calc(100% + .85rem);right:0}
 #message { font-size:1.68rem; text-align:center; text-shadow:0 .15rem .35rem #061730; margin:.45rem 0 }
 .hit { animation:pop .2s ease-out !important }
 dialog {
@@ -426,4 +436,88 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   .status h2 {font-size:2.36rem}
   .status {top:12rem}
   .hologram #run {padding-bottom:15rem}
+}
+
+/* 正解の印は指のお手本よりも手前に置く。 */
+#strikes { position:absolute; inset:0; z-index:5; pointer-events:none }
+.strike,.shatter { position:absolute; color:var(--ray); pointer-events:none }
+.strike span { position:absolute; width:2rem; height:2rem; left:1rem; top:-2.5rem;
+  background:var(--mint); border-radius:50%; color:#032945; padding:.3rem;
+  animation:tickUp .48s both; box-shadow:0 .16rem .4rem #062643 }
+.strike::before,.shatter::before {
+  content:""; position:absolute; border-radius:50%; width:5rem; height:5rem; left:-2.5rem; top:-2.5rem;
+  border:.35rem solid currentColor; box-shadow:0 0 .75rem currentColor,inset 0 0 .75rem currentColor;
+  animation:circleOut .38s ease-out forwards;
+}
+.strike.blast::before { border-radius:25%; animation-name:detonate }
+.strike i,.shatter i { position:absolute; left:-.25rem; top:-.45rem; width:.5rem; height:.9rem;
+  clip-path:polygon(40% 0,100% 50%,55% 100%,0 54%); background:currentColor;
+  animation:shard .49s cubic-bezier(.1,.6,.28,1) both }
+.strike.blast i,.shatter i {width:.8rem;height:1.66rem}
+.strike i:nth-child(3n),.shatter i:nth-child(3n) {color:white}
+.strike i:nth-child(3n+1),.shatter i:nth-child(3n+1) {color:#ffba35}
+#repeatCue {
+  position:absolute; z-index:6; transform:translate(-50%,calc(-100% - 2.85rem)); pointer-events:none;
+  background:#09213a; color:white; border:.17rem solid var(--mint); padding:.37rem 1rem;
+  box-shadow:0 .3rem .6rem #06162e; border-radius:.66rem; font-size:1.5rem; white-space:nowrap
+}
+#repeatCue::after {content:"";position:absolute;left:calc(50% - .6rem);top:100%;border:.6rem solid transparent;border-top-color:var(--mint)}
+@keyframes tickUp { from { transform:scale(.5) } 30% {transform:scale(1.2)} 74% {opacity:1} to {transform:translateY(-1.1rem);opacity:0} }
+@keyframes circleOut { from { transform:scale(.6) } to {transform:scale(1.65);opacity:0} }
+@keyframes detonate { from { transform:scale(.87) } to {transform:scale(2.5) rotate(38deg); opacity:0} }
+@keyframes shard {
+  from {transform:rotate(var(--spin)) scale(.15);opacity:0}
+  10%,55% {opacity:1}
+  to {transform:translate(var(--x),var(--y)) rotate(calc(var(--spin) + 160deg)) scale(.55);opacity:0}
+}
+
+/* 星空とオーバードライブ */
+#starscape { pointer-events:none; position:fixed; inset:0; width:100%;height:100% }
+[data-lv="3"] #scenery::after {background:radial-gradient(ellipse,#041126f2 25%,#06205cd9 60%,#057b8edd)}
+[data-lv="4"] #scenery::after {background:radial-gradient(ellipse,#100f30f7 22%,#2c0c53de 68%,#7241b5bf)}
+[data-lv="5"] #scenery::after { background:radial-gradient(ellipse,#071739f2 30%,#221050f7 61%,#692973dd 78%,#ed713ac9) }
+[data-lv="5"] #aura { box-shadow:inset 0 0 7rem #ff9b2988,inset 0 0 1.5rem #ffdd79 }
+[data-lv="5"] #keyboard { background:linear-gradient(120deg,#371957,#0f2349 50%,#571951);
+  box-shadow:0 0 2rem #ffca4aaa,inset 0 0 1.2rem #ff9778 }
+[data-lv="5"] .key:not(.special,.active,.base) { background:linear-gradient(#4e487d,#312e5d); border-color:#baa4f8 }
+[data-lv="5"] #gauge i { animation:surge 1.4s ease-in-out infinite alternate }
+[data-lv="5"] #energy rect { stroke-width:.46rem; stroke-dasharray:12 1 3 1; animation:race 3s infinite linear }
+[data-lv="4"] #flight svg {fill:#200d36; filter:drop-shadow(0 0 .52rem #ffd970)}
+@keyframes race { to {stroke-dashoffset:-102} }
+@keyframes surge { to {box-shadow:0 0 1.3rem #ffa63f;filter:brightness(1.5)} }
+
+/* 島の解放と地図の移動 */
+.shatter { left:50%;top:-48%; z-index:3; color:var(--sun); animation:unlockFlash .66s var(--delay) both }
+.shatter b {position:absolute; display:grid;place-items:center;left:-3.3rem;top:-3.3rem;width:6.6rem;height:6.6rem;
+  border-radius:1.4rem; background:#101935; border:.3rem solid #ffe257;
+  clip-path:polygon(0 0,61% 0,43% 39%,59% 52%,41% 100%,0 100%);
+  animation:splitLock .57s var(--delay) ease-in both;--side:-1}
+.shatter b+b {clip-path:polygon(61% 0,100% 0,100% 100%,41% 100%,59% 52%,43% 39%);--side:1}
+.shatter svg {width:4.2rem;height:4.2rem}
+.shatter::before,.shatter i {animation-delay:var(--delay);animation-fill-mode:both}
+.shatter::before {animation-name:lockRing;animation-fill-mode:forwards;opacity:0}
+@keyframes lockRing {from {transform:scale(.9);opacity:1} to {transform:scale(2.5);opacity:0}}
+@keyframes splitLock {
+  0% {transform:translate(0) rotate(0)}
+  100% {transform:translate(calc(var(--side) * 6rem),4rem) rotate(calc(var(--side) * 65deg));opacity:0}
+}
+@keyframes unlockFlash {0% {filter:brightness(1)} 18% {filter:brightness(2)} to {filter:none}}
+.travel {overflow:clip}
+.travel header,.travel #brief {opacity:0}
+.travel #roads {opacity:1}
+#trail { stroke:#ffeb7a; stroke-dasharray:1;stroke-width:7;animation:chart .6s var(--wait) ease-out both }
+@keyframes chart { from {stroke-dashoffset:1} to {stroke-dashoffset:0} }
+.travel .island[aria-pressed=true] { z-index:2 }
+.travel .island[aria-pressed=false] {animation:recede .5s calc(var(--wait) + .24s) ease-in both}
+@keyframes recede {to {opacity:.28}}
+#skipTrip {position:fixed;bottom:4%;right:4%;z-index:10;color:white;background:#07182ee8;
+  border:.12rem solid #c4ecff80;border-radius:.8rem;font-size:1.65rem;padding:1rem 1.6rem}
+@media (max-aspect-ratio:6/5) {
+  #drive {font-size:1.54rem;width:24.5rem}
+  #drive b {font-size:1.7rem}
+  #repeatCue {font-size:1.8rem;transform:translate(-50%,calc(-100% - 3.2rem))}
+}
+@media (prefers-reduced-motion:reduce) {
+  .strike::before,.shatter,.opened .beacon,.wing,#flight.hit svg {display:none}
+  #energy rect,#gauge i,.travel .island,.strike span,#trail {animation:none !important}
 }

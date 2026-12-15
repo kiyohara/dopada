@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1f38">
-  <title>DOPADA ｜ 光をまとう両手</title>
+  <title>DOPADA ｜ 星空のオーバードライブ</title>
   <link rel="stylesheet" href="game.css">
   <script defer src="keyboard.js"></script>
   <script defer src="glass.js"></script>
   <script defer src="game.js"></script>
   <script defer src="motion.js"></script>
+  <script defer src="effects.js"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -27,6 +28,7 @@
   </defs></svg>
   <div id="scenery" aria-hidden="true"></div>
   <div id="aura" aria-hidden="true"></div>
+  <canvas id="starscape" aria-hidden="true" hidden></canvas>
   <div id="flight" aria-hidden="true">
     <svg viewBox="0 0 400 200" fill="#060f21">
       <path d="M20 143Q66 97 160 129L216 105Q272 124 314 86L304 75L333 81L323 63L352 82L380 87L359 95L340 94Q299 137 243 132L256 146L236 158L240 144L215 134L194 137L162 153L153 144Q59 116 20 143"/>
@@ -77,6 +79,7 @@
       <button class="primary" id="start"></button>
     </section>
   </main>
+  <button id="skipTrip" hidden>スキップ ≫</button>
   <main id="run" hidden>
     <div class="status">
       <div><div class="eyebrow" id="level"></div><h2 id="location"></h2></div>
@@ -96,7 +99,12 @@
     <div id="board">
       <div id="keyboard" aria-hidden="true"></div>
       <svg id="energy" aria-hidden="true"><rect x="0" y="0" width="100%" height="100%" rx="16" pathLength="100"/></svg>
-      <div id="drive">オーバードライブ <b id="lv"></b></div>
+      <div id="drive">
+        <div>オーバードライブ <b id="lv"></b></div>
+        <div id="gauge" role="meter" aria-label="オーバードライブ" aria-valuemin="0"><i></i></div>
+      </div>
+      <div id="strikes" aria-hidden="true"></div>
+      <div id="repeatCue" hidden>もう1回</div>
       <canvas id="glass" hidden aria-hidden="true"></canvas>
     </div>
     <span id="compat" hidden>3D が使えないため C で案内中</span>
@@ -132,11 +140,11 @@
   </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <div class="eyebrow">FIELD GUIDE</div>
-    <h2 id="guideTitle">光をまとう両手</h2>
+    <h2 id="guideTitle">星空のオーバードライブ</h2>
     <p>左の人さし指を <b>F</b>、右を <b>J</b> に置こう。上の段のキーを打ったら指を元の位置に戻す。</p>
     <p>指ガイドは数字キー <b>1〜4</b> で切り替え。<b>4</b> のホログラムは、光る指がキーを押して戻るよ。</p>
     <p>光る島を選んで挑戦。★ 1つで次へ進める。もっと星を集めるならハードやマスターを選ぼう。</p>
-    <p>正解するとキーボードのふちが光る。オーバードライブのレベルが上がると、空にも変化が！</p>
+    <p>正解するとキーから光が飛ぶ。<b>もう1回</b> が出たら、同じキーをもう一度！ 右下のメーターがたまるとレベルアップ。Lv.5 の空を見てみよう。</p>
     <form method="dialog"><button class="primary">とじる</button></form>
   </dialog>
   <dialog id="finish" aria-labelledby="resultTitle">
