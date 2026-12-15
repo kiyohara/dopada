@@ -17,6 +17,8 @@
   <script defer src="vendor/three.min.js"></script>
   <script defer src="js/dragon.js"></script>
   <script defer src="js/lights.js"></script>
+  <script defer src="js/whale.js"></script>
+  <script defer src="js/whale-motion.js"></script>
   <script defer src="js/sky3d.js"></script>
 </head>
 <body>
@@ -96,6 +98,7 @@
   </main>
   <button id="skipTrip" hidden>スキップ ≫</button>
   <main id="run" hidden>
+    <div id="whaleSky" aria-hidden="true"></div>
     <div class="status">
       <div><div class="eyebrow" id="level"></div><h2 id="location"></h2></div>
       <div id="progress" role="progressbar" aria-label="正解数" aria-valuemin="0">
@@ -141,6 +144,12 @@
       <button class="slate" id="theater">3Dショーを見る</button>
       <button class="primary" id="challenge"></button>
     </div>
+  </dialog>
+  <dialog id="whaleStill" aria-labelledby="whaleTitle">
+    <button class="square close" aria-label="クジラの鑑賞を閉じる">×</button>
+    <div class="eyebrow">★ 15　/　OVERDRIVE Lv.5</div>
+    <h2 id="whaleTitle">天空のクジラ</h2>
+    <img src="assets/whale.svg" alt="星空を泳ぐクジラ">
   </dialog>
   <dialog id="cinema" aria-label="3Dショー">
     <div class="cinemaBar"><span id="showLabel"></span>

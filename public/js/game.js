@@ -38,6 +38,7 @@ const prizes = [
   { stars:2, level:2, name:"虹色キーボード", effect:"rainbow" },
   { stars:5, level:4, name:"ミラーボール", effect:"disco" },
   { stars:12, level:5, name:"星空の大花火", effect:"fireworks" },
+  { stars:15, level:5, name:"天空のクジラ", effect:"whale" },
 ];
 const starCount = (scores = records) => Object.values(scores).reduce((a,b)=>a+b,0);
 const modes = {
@@ -158,6 +159,17 @@ function openCollection() {
     card.innerHTML = '<canvas width="420" height="254" aria-hidden="true"></canvas>'+
       '<strong>★ '+prize.stars+'</strong><b>'+prize.name+'</b><span>'+
       (got ? 'Lv.'+prize.level+' から発動' : icon("lock")+' あと★'+(prize.stars-total))+'</span>';
+    if (got && prize.effect === "whale") {
+      const watch = document.createElement("button");
+      watch.id = "whaleWatch";
+      watch.setAttribute("aria-haspopup","dialog");
+      watch.setAttribute("aria-label",prize.name+"を見る");
+      watch.textContent = "▶ 見る";
+      watch.onclick = () => {
+        if (!skyShow.watchWhale?.()) $("#whaleStill").showModal();
+      };
+      card.querySelector("span").replaceChildren("Lv."+prize.level,watch);
+    }
     cards.append(card);
   }
   const button = $("#challenge"), replay = replayIsland();
@@ -177,6 +189,9 @@ function openCollection() {
   previewPrizes(total);
 }
 $("#prizes").onclick = $("#prizeResult").onclick = openCollection;
+$("#whaleStill").onclose = () => {
+  if ($("#collection").open) previewPrizes(starCount());
+};
 function choose(i) {
   selected = i;
   const s = stage();
@@ -497,6 +512,7 @@ function updateMeter() {
     for (const prize of prizes) {
       document.body.classList.toggle(prize.effect,round.stars >= prize.stars && level >= prize.level);
     }
+    if (document.body.classList.contains("whale")) $("#flight").classList.remove("hit");
     round.lv = level;
     const use3d = skyShow.start(level);
     if (level === 4 && !use3d) jump($("#flight"));
@@ -522,6 +538,7 @@ function rating(r) {
 }
 let opened = [];
 function complete() {
+  document.body.classList.remove("whale");
   skyShow.stop();
   clearInterval(musicTimer);
   const { trial,sequence,unaided,mistakes,time,hint:mode } = round;
