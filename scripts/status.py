@@ -1,6 +1,7 @@
 """DOPADA の作業状況を集約する。既定ではローカルの読み取りだけを行う。"""
 import argparse
 import json
+import sqlite3
 from pathlib import Path
 import subprocess
 import sys
@@ -8,6 +9,9 @@ import sys
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.preview import ROOT, ROLES, git, preview_status, worktrees
+from scripts.coordination import store
+from scripts.coord import DEFAULT_HOME
+from scripts.coordination.backup import DB
 
 
 def distance(root, ref):
@@ -63,6 +67,13 @@ def main():
     parser.add_argument("--github", action="store_true", help="gh で main 宛ての未マージ PR と CI を照会")
     args = parser.parse_args()
     roots = worktrees()
+    if (DEFAULT_HOME / DB).is_file():
+        try:
+            with store.database(DEFAULT_HOME / DB) as db:
+                counts = [f"{r} {len(list(store.inbox(db, r)))}" for r in store.ROLES]
+                print("未処理  " + " / ".join(counts))
+        except (sqlite3.Error, ValueError, OSError):
+            print("共有DB未確認。python3 scripts/coord.py doctor で確認してください")
     for role in ROLES:
         print(summary(role, roots[role], args.github) if role in roots else f"{role}  worktree未登録")
     if args.sessions:

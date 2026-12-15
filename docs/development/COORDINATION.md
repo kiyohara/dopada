@@ -1,0 +1,72 @@
+# チーフ間の共有と Mac の引っ越し
+
+[役割と委譲](ORCHESTRATION.md) ／ [今後の検討事項](BACKLOG.md)
+
+代表が動いていない間の直接相談も、次の作業開始時に引き継げるようにする。全 worktree が同じ Mac の `~/.local/share/dopada/coordination.sqlite3` に接続する。必要なのは Python 3.9 以降（macOS / Linux）。ゲーム本体と GitHub Pages からは参照しない。
+
+## 代表とチーフが毎回行うこと
+
+1. 自分の役割を確認し、`briefing` と自分の `inbox` を読む。代表は `audit` も確認する。急ぎの情報と担当への影響を優先する。
+2. 他担当が知らずに作業すると手戻りになりそうな決定は確定時に、それ以外の重要な成果・発見・保留事項は終了時に短く残す。一時担当の結論はチーフが検証・要約する。個人情報、認証情報、会話の全文、実機URL、マシン固有のパスやIDは記録しない。
+3. 代表は全体像が変わったら `summary` を更新し、未完の作業は `task` に残す。各担当が確認・反映したイベントだけを番号指定で `ack` する。自分の記録は自分の受信箱には入らない。処理済みでも `history` で参照できる。既読と作業完了は別に管理する。
+4. 通常は次回の開始時に共有する。緊急時は `urgent` とし、必要なら許可の範囲で別途通知する。DB の記録は自動送信も権限付与も行わない。アクセスに失敗したら、未共有の内容を会話に残し、DB復旧時に重複を確認して登録する。
+
+以下は操作例。役割とイベント番号は実際のものに置き換える。
+
+```sh
+python3 scripts/coord.py briefing
+python3 scripts/coord.py inbox --role game-design
+python3 scripts/coord.py history --role performance --limit 10
+python3 scripts/coord.py decisions
+python3 scripts/coord.py record --role game-design --type feedback --actor user --title "指の案内を見分けにくい" --body "観察した状況と次の確認点"
+python3 scripts/coord.py record --role main --type decision --actor user --priority important --title "合意した内容" --ref "関連コミットや資料"
+python3 scripts/coord.py task --role main EXAMPLE-1 --state deferred --title "後で検討すること"
+python3 scripts/coord.py task --role main EXAMPLE-1 --state running --owner performance
+python3 scripts/coord.py record --role orchestrator --actor orchestrator --type summary --title "現在の目標" --body "成果、依存関係、次に判断すること"
+python3 scripts/coord.py ack --role orchestrator 1 3
+```
+
+- 担当は `orchestrator`、`main`、`game-design`、`performance`。記録者の役割を `--role` に、情報の由来を `--actor` に指定する。ユーザーの合意は `user`、チーフの報告は `chief`、代表の判断は `orchestrator`、補足推定は `inferred`。直接の発言と推定を混同しない。
+- `decision` は決定済みの内容だけ。変更時は `--replaces 旧ID` を加える。撤回だけなら `--type superseded --replaces 旧ID`。履歴は消えず、現行の決定一覧から旧版が外れる。提案は `proposal`、要望は `requirement`、反応は `feedback`、発見は `discovery`、完了は `completed`、障害は `blocked`。優先度は `normal`、`important`、`urgent`。
+- タスクは `deferred`（保留）、`open`、`running`、`review`（確認待ち）、`done`。新規の担当と期日は省略すると未定。更新時に省略した値は維持する。担当や時期を勝手に割り当てない。
+
+### 代表による共有漏れの確認
+
+`python3 scripts/status.py --sessions` で登録先を照合し、Codex の `read_thread` で各チーフの最新の完了ターンIDを取得する。次の例では `$TURN` にそのIDを入れる。
+
+```sh
+python3 scripts/coord.py audit --role game-design --turn "$TURN"
+# 必要なら前回からの最終回答とコミットを照合し、共有漏れを補う
+python3 scripts/coord.py audit --role game-design --turn "$TURN" --mark
+```
+
+前回からターンまたは HEAD が進み、報告が増えていない場合は「共有漏れ候補」。報告が増えた場合も重要な決定が抜けていないか照合する。初回や登録変更時は引継ぎから確認する。中断中、未確認、作業中のターンでは確認位置を進めない。会話の自動巡回は行わない。チェックポイントは端末内にだけ保存する。
+
+## 初回の準備
+
+既存のDBを移す場合は `init` を省略して次節の `restore` を使う。設定は同じ Mac で共有する `~/.local/share/dopada/config.json` の `backup_dir`。Git 管理外の専用ディレクトリを選ぶ。指定しなければデータディレクトリ内の `backups/`。変更しても旧世代は移動しない。
+
+```sh
+python3 scripts/coord.py config --backup-dir "$HOME/projects/dopada-ai-devel-backup"
+python3 scripts/coord.py init
+python3 scripts/coord.py doctor
+```
+
+変更ごとに SQLite のオンラインバックアップから JSON と Markdown を作り、DB整合性、外部キー、件数、SHA-256、JSONからの再構築を検証後に世代を公開する。保存先の README.md に復元手順、metadata.json に最新の検証済み世代、各世代の manifest.json にメタデータを記録する。更新のあった UTC 日の直近14日、週の直近8週、月の直近12か月から各期間の最後の自動保存を保持する。定時起動は不要。手動・移行・スキーマ変更前の世代は自動整理しない。保存に失敗して「DB 反映済み」と出た場合は、保存先を確認し `backup` だけ再実行する。
+
+## 引っ越し
+
+1. 旧 Mac で全担当の書き込みを止める。`doctor` と `python3 scripts/status.py --sessions` で未同期コミット、未コミット変更、登録状況を点検する。必要な Git 履歴と未コミットファイルは別途保全する。スキーマ変更前には旧版のコマンドで `backup --reason schema` を実行する。
+2. `python3 scripts/coord.py backup --reason migration` を実行する。出力した世代と保存先の README.md・metadata.json を新 Mac に転送する。同一 Mac 内の保存だけでは故障に備えられない。暗号化していないためバックアップは非公開で保管し、信頼できるデータだけを復元する。
+3. 新 Mac に対応するリポジトリを用意する。`$GENERATION` に転送した世代の絶対パスを指定する。既存DBには上書きしない。検証だけなら `python3 scripts/coord.py --home "$EMPTY_HOME" restore "$GENERATION"` として隔離できる。
+
+```sh
+python3 scripts/coord.py verify "$GENERATION"
+python3 scripts/coord.py restore "$GENERATION"
+python3 scripts/coord.py config --backup-dir "$HOME/projects/dopada-ai-devel-backup"
+python3 scripts/coord.py backup
+python3 scripts/coord.py doctor
+python3 scripts/coord.py briefing
+```
+
+4. SQLite 破損時は `verify` と `restore` に `--from-json` を追加し、マニフェストと JSON のみを検証して復元する。移行時は進行中の作業を確認待ちに切り替える。受信箱は役割単位で継承する。会話ID、worktree、配信設定、確認位置、保存先は引き継がない。[担当の再登録](ORCHESTRATION.md)と[プレビュー設定](../DEPLOYMENT.md)を確認し、作業を再開する。
