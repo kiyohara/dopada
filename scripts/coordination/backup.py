@@ -35,6 +35,7 @@ Codex の会話本文、端末の設定は含みません。このフォルダ�
 python3 scripts/coord.py verify "$GENERATION"
 python3 scripts/coord.py restore "$GENERATION"
 python3 scripts/coord.py config --backup-dir "$HOME/projects/dopada-ai-devel-backup"
+python3 scripts/coord.py backup
 python3 scripts/coord.py doctor
 python3 scripts/coord.py briefing
 ```
@@ -87,17 +88,20 @@ def digest(path):
 
 def verify(folder, from_json=False):
     manifest = read_json(folder / "manifest.json")
-    if manifest["format"] != FORMAT or manifest["schema"] != store.VERSION:
+    if manifest["format"] != FORMAT or manifest["schema"] not in store.SUPPORTED:
         raise ValueError("形式またはスキーマが異なります")
     for name in ("export.json",) if from_json else FILES:
         path = folder / name
         if path.is_symlink() or digest(path) != manifest["sha256"][name]:
             raise ValueError(f"SHA-256 不一致 {name}")
     data = read_json(folder / "export.json")
+    if data["schema"] != manifest["schema"]:
+        raise ValueError("スキーマの不一致")
     if not from_json:
-        with store.database(folder / DB) as db:
+        with store.database(folder / DB, versions=store.SUPPORTED) as db:
             store.check(db)
-            if store.export(db) != data or store.briefing(db) != (folder / "briefing.md").read_text(encoding="utf-8"):
+            # The roster in briefing.md is historical. Verify its checksum above.
+            if store.export(db) != data:
                 raise ValueError("SQLite とエクスポートの不一致")
     if (data["tables"]["project"] != [{"id": manifest["project"]}]
             or manifest["counts"] != {t: len(data["tables"][t]) for t in store.TABLES}):
@@ -109,11 +113,12 @@ def rebuild(path, data, migrate):
     # Always use the local schema, including when the source was SQLite.
     with store.database(path, "rwc") as db:
         store.load(db, data)
-        if store.export(db) != data:
-            raise ValueError("復元後の内容が一致しません")
         if migrate:
-            for row in db.execute("SELECT code FROM tasks WHERE state='running'").fetchall():
-                store.task(db, "main", row["code"], "review", ref="移行後に状況確認")
+            for row in db.execute("SELECT * FROM tasks WHERE state!='done'").fetchall():
+                retired = row["owner"] and row["owner"] not in store.ROLES
+                if retired or row["state"] == "running":
+                    store.task(db, "main", row["code"], "review", owner="main" if retired else None,
+                               ref="移行後に状況確認")
     with store.database(path) as db:
         store.check(db)
 
@@ -175,9 +180,9 @@ def snapshot(source, folder, reason):
     name = f"{reason}-{stamp:%Y%m%dT%H%M%S%f}Z-{uuid4().hex[:8]}"
     with TemporaryDirectory(dir=folder, prefix=".building-") as tmp:
         stage = Path(tmp)
-        with store.database(source) as db, store.database(stage / DB, "rwc") as copy:
+        with store.database(source, versions=store.SUPPORTED) as db, store.database(stage / DB, "rwc") as copy:
             db.backup(copy)
-        with store.database(stage / DB) as copy:
+        with store.database(stage / DB, versions=store.SUPPORTED) as copy:
             store.check(copy)
             data = store.export(copy)
             latest = folder / "metadata.json"
@@ -185,7 +190,7 @@ def snapshot(source, folder, reason):
                 raise ValueError("異なる DB の保存先です。別の保存先を設定してください")
             write_json(stage / "export.json", data)
             (stage / "briefing.md").write_text(store.briefing(copy), encoding="utf-8")
-        manifest = dict(format=FORMAT, schema=store.VERSION, generation=name, reason=reason,
+        manifest = dict(format=FORMAT, schema=data["schema"], generation=name, reason=reason,
                         project=data["tables"]["project"][0]["id"], created=stamp.isoformat(),
                         counts={t: len(rows) for t, rows in data["tables"].items()},
                         sha256={f: digest(stage / f) for f in FILES})

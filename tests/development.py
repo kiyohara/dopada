@@ -13,6 +13,15 @@ from scripts import preview, review, status
 
 
 class Dashboard(unittest.TestCase):
+    def test_chief_registry(self):
+        ports = [port for _, port in preview.ROLES.values()]
+        self.assertEqual(len(ports), len(set(ports)))
+        self.assertEqual(status.store.ROLES, ("orchestrator", *preview.ROLES))
+        self.assertNotIn("orchestrator", preview.ROLES)
+        for role, (label, port) in preview.ROLES.items():
+            self.assertRegex(role, r"^[a-z][a-z0-9-]*$")
+            self.assertTrue(label and 1024 <= port <= 65535)
+
     def test_default_stays_local(self):
         with patch.object(status, "pull_requests") as github, \
              patch.object(status, "preview_status", return_value=("配信中", {"url": "SECRET"})):

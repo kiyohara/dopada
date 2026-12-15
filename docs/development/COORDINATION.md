@@ -4,6 +4,12 @@
 
 代表が動いていない間の直接相談も、次の作業開始時に引き継げるようにする。全 worktree が同じ Mac の `~/.local/share/dopada/coordination.sqlite3` に接続する。必要なのは Python 3.9 以降（macOS / Linux）。ゲーム本体と GitHub Pages からは参照しない。
 
+## 旧版の共有DBを更新する場合
+
+schema 1 では担当名を SQLite の制約に列挙していた。全員の書き込みを止め、旧版で `python3 scripts/coord.py backup --reason schema` を実行する。全 worktree のツールを揃えた後、開発基盤が `python3 scripts/coord.py migrate` を一度実行し、`python3 scripts/coord.py doctor` で確認する。移行直前にも保存し、全テーブルの内容が一致した場合だけ変更を確定する。移行後の自動保存だけ失敗した場合は `backup` を再実行する。
+
+schema 2 以降は担当の増減だけで DB の更新作業は必要ない。旧世代も `verify` と `restore` で扱える。復元時に未完了の仕事の担当が不在なら `main` の `review` とし、引継ぎ先を確認する。履歴・処理済み記録はそのまま残る。
+
 ## 代表とチーフが毎回行うこと
 
 1. 自分の役割を確認し、`briefing` と自分の `inbox` を読む。代表は `audit` も確認する。急ぎの情報と担当への影響を優先する。
@@ -26,7 +32,7 @@ python3 scripts/coord.py record --role orchestrator --actor orchestrator --type 
 python3 scripts/coord.py ack --role orchestrator 1 3
 ```
 
-- 担当は `orchestrator`、`main`、`game-design`、`performance`。記録者の役割を `--role` に、情報の由来を `--actor` に指定する。ユーザーの合意は `user`、チーフの報告は `chief`、代表の判断は `orchestrator`、補足推定は `inferred`。直接の発言と推定を混同しない。
+- 担当は `orchestrator` と [登録中のチーフ](../../scripts/roles.py)。追加・削除の際は[引継ぎ手順](CHIEFS.md)を使う。記録者の役割を `--role` に、情報の由来を `--actor` に指定する。ユーザーの合意は `user`、チーフの報告は `chief`、代表の判断は `orchestrator`、補足推定は `inferred`。直接の発言と推定を混同しない。
 - `decision` は決定済みの内容だけ。変更時は `--replaces 旧ID` を加える。撤回だけなら `--type superseded --replaces 旧ID`。履歴は消えず、現行の決定一覧から旧版が外れる。提案は `proposal`、要望は `requirement`、反応は `feedback`、発見は `discovery`、完了は `completed`、障害は `blocked`。優先度は `normal`、`important`、`urgent`。
 - タスクは `deferred`（保留）、`open`、`running`、`review`（確認待ち）、`done`。新規の担当と期日は省略すると未定。更新時に省略した値は維持する。担当や時期を勝手に割り当てない。
 

@@ -9,6 +9,9 @@ from urllib.parse import quote, urlsplit
 from urllib.request import build_opener, ProxyHandler
 
 root = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(root))
+from scripts.roles import CHIEFS
+
 public = root / "public"
 opener = build_opener(ProxyHandler({}))
 
@@ -67,7 +70,7 @@ roots = {role: Path(sys.argv[1]) / role for role in ROLES}
 serve(roots, "127.0.0.1", local=True, open_menu=False)
 """
 with TemporaryDirectory() as tmp:
-    roles = ["main", "game-design", "performance"]
+    roles = list(CHIEFS)
     for role in roles:
         folder = Path(tmp) / role / "public"
         folder.mkdir(parents=True)
@@ -84,14 +87,15 @@ with TemporaryDirectory() as tmp:
             for other in urls:
                 if urlsplit(other).port != urlsplit(url).port:
                     missing(origin + urlsplit(other).path)
-        folder = Path(tmp) / "game-design" / "public"
+        folder = Path(tmp) / roles[-1] / "public"
         (folder / "new.js").write_bytes(b"new")
         (folder / ".hidden").write_bytes(b"hidden")
-        read(games[1])
-        assert read(games[1] + "new.js") == b"new"
-        missing(games[1] + ".hidden")
-        missing(games[0] + "new.js")
+        read(games[-1])
+        assert read(games[-1] + "new.js") == b"new"
+        missing(games[-1] + ".hidden")
+        for url in games[:-1]:
+            missing(url + "new.js")
         (folder / "new.js").unlink()
         (folder / "new.js").symlink_to(root / "README.md")
-        missing(games[1] + "new.js")
-        print("Three independent previews OK")
+        missing(games[-1] + "new.js")
+        print(len(games), "independent previews OK")

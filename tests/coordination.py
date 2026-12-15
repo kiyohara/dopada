@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -101,6 +102,51 @@ class Coordination(unittest.TestCase):
         self.assertIn("DB 反映済み", error)
         self.assertIn("保存済", self.cli("history"))
         self.assertEqual((self.destination / "README.md").read_text(), "別の用途")
+
+    def test_migrate_preserves_history_and_receipts(self):
+        self.record("初期決定")
+        self.record("更新", "--replaces", "1")
+        self.cli("ack", "--role", "game-design", "1", "2")
+        self.cli("task", "--role", "main", "T1", "--state", "running", "--title", "続行")
+        with store.database(self.home / backup.DB, "rw") as db:
+            db.execute("PRAGMA user_version=1")
+            before = store.export(db)
+        self.cli("migrate")
+        self.cli("migrate")
+        saved, = self.destination.glob("schema-*")
+        self.assertEqual(backup.verify(saved), before)
+        with store.database(self.home / backup.DB) as db:
+            self.assertEqual(store.export(db), dict(before, schema=store.VERSION))
+        self.cli("restore", saved, home=self.root / "old")
+        self.cli("doctor")
+
+    def test_failed_migration_rolls_back(self):
+        self.record("保持")
+        path = self.home / backup.DB
+        with store.database(path, "rw") as db:
+            db.execute("PRAGMA user_version=1")
+            data = store.export(db)
+        del data["tables"]["events"][0]["title"]
+        with self.assertRaises(ValueError), store.database(path, "rw", versions=(1,)) as db:
+            store.load(db, data, upgrade=True)
+        with store.database(path, versions=(1,)) as db:
+            self.assertIn("保持", store.briefing(db))
+
+    def test_retired_chief(self):
+        role = "old-chief"
+        with patch.object(store, "ROLES", (*store.ROLES, role)):
+            with store.database(self.home / backup.DB, "rw") as db:
+                store.task(db, role, "OLD", "running", "引継ぎ対象", owner=role)
+            folder = backup.snapshot(self.home / backup.DB, self.destination, "manual")
+        self.cli("doctor")
+        self.assertIn("引継ぎ対象", self.cli("history", "--role", role))
+        self.cli("ack", "--role", role, "1", fail=True)
+        self.cli("task", "--role", "main", "OLD", "--state", "open", "--owner", role, fail=True)
+        new = self.root / "new"
+        self.cli("restore", folder, home=new)
+        self.assertIn("OLD [review] 引継ぎ対象 担当 main", self.cli("briefing", home=new))
+        self.cli("task", "--role", "main", "OLD", "--state", "open", "--owner", "main")
+        self.cli("doctor")
 
     def test_schema(self):
         with store.database(self.home / backup.DB, "rw") as db:

@@ -19,7 +19,7 @@ def options():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--home", type=Path, default=DEFAULT_HOME, help="隔離した検証・復元先")
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("init", "briefing", "decisions", "doctor"):
+    for name in ("init", "briefing", "decisions", "doctor", "migrate"):
         sub.add_parser(name)
     sub.add_parser("config").add_argument("--backup-dir", type=Path)
     sub.add_parser("backup").add_argument("--reason", choices=("manual", "migration", "schema"),
@@ -29,7 +29,7 @@ def options():
         p.add_argument("folder", type=Path)
         p.add_argument("--from-json", action="store_true")
     p = sub.add_parser("history")
-    p.add_argument("--role", choices=store.ROLES)
+    p.add_argument("--role", help="廃止した担当の記録も照会可能")
     p.add_argument("--limit", type=int, default=20)
     for name in ("record", "inbox", "ack", "task"):
         p = sub.add_parser(name)
@@ -161,7 +161,7 @@ def run(args):
     if not home.is_dir():
         raise ValueError("共有DBが未設定です。移行時は restore、新規作成時は init を使ってください")
     # Serialize writers through verification and rotation. No lock or writes on normal reads.
-    writing = cmd in ("init", "restore", "backup", "record", "ack", "task") or (
+    writing = cmd in ("init", "restore", "backup", "record", "ack", "task", "migrate") or (
         cmd == "config" and args.backup_dir) or (cmd == "audit" and args.mark)
     if writing:
         with (home / "write.lock").open("a") as lock:
@@ -197,9 +197,19 @@ def execute(args, home, path, config):
         raise ValueError("DB がありません。移行時は restore、新規作成時は init を使ってください")
     if cmd == "backup":
         print(backup.snapshot(path, folder, args.reason))
-    elif cmd in ("init", "record", "ack", "task"):
-        with store.database(path, "rwc" if cmd == "init" else "rw") as db:
-            message = change(db, args)
+    elif cmd in ("init", "record", "ack", "task", "migrate"):
+        if cmd == "migrate":
+            with store.database(path, "rw", versions=store.SUPPORTED) as db:
+                if store.version(db) == store.VERSION:
+                    print("移行済み")
+                    return
+                saved = backup.snapshot(path, folder, "schema")
+                print("移行前の保存先", saved, flush=True)
+                store.load(db, backup.verify(saved), upgrade=True)
+                message = f"schema {store.VERSION} に移行済み"
+        else:
+            with store.database(path, "rwc" if cmd == "init" else "rw") as db:
+                message = change(db, args)
         print(message, flush=True)
         try:
             backup.snapshot(path, folder, "auto")

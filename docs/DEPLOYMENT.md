@@ -30,6 +30,7 @@ GitHub の [Pages 設定](https://github.com/kiyohara/dopada/settings/pages) の
 | 統合版 | 8791 | 元の作業フォルダ。設定不要 |
 | ゲームデザイン | 8792 | `git config --worktree dopada.preview game-design` |
 | パフォーマンス | 8793 | `git config --worktree dopada.preview performance` |
+| グラフィックデザイン | 8794 | `git config --worktree dopada.preview graphic-design` |
 
 担当は初回だけ各専用 worktree で設定する。`git config --get extensions.worktreeConfig` が有効なリポジトリで使う。ブランチ名を変えてもポートは変わらない。worktree を作り直す場合は旧担当の設定を `git config --worktree --unset dopada.preview` で外すか、旧 worktree を整理してから新しい場所で設定する。未登録の追加 worktree は一括配信に含まれない。
 

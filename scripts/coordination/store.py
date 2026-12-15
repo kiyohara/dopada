@@ -4,8 +4,10 @@ from datetime import datetime, timezone
 import sqlite3
 from uuid import uuid4
 
-VERSION = 1
-ROLES = ("orchestrator", "main", "game-design", "performance")
+from ..roles import ROLES
+
+VERSION = 2
+SUPPORTED = (1, VERSION)
 KINDS = ("decision", "requirement", "feedback", "discovery", "completed", "blocked",
          "proposal", "superseded", "summary", "task")
 STATES = ("deferred", "open", "running", "review", "done")
@@ -15,19 +17,19 @@ TABLES = ("project", "events", "receipts", "tasks")
 SCHEMA = f"""
 CREATE TABLE project(id TEXT PRIMARY KEY NOT NULL);
 CREATE TABLE events(
- id INTEGER PRIMARY KEY, created TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN {ROLES}),
+ id INTEGER PRIMARY KEY, created TEXT NOT NULL, role TEXT NOT NULL CHECK(length(role)>0),
  kind TEXT NOT NULL CHECK(kind IN {KINDS}), title TEXT NOT NULL, body TEXT NOT NULL,
  priority TEXT NOT NULL CHECK(priority IN {PRIORITIES}), actor TEXT NOT NULL CHECK(actor IN {ACTORS}),
  ref TEXT NOT NULL, replaces INTEGER UNIQUE REFERENCES events(id),
  CHECK(replaces IS NULL OR (replaces < id AND kind IN ('decision','superseded')))
 );
 CREATE TABLE receipts(
- event INTEGER REFERENCES events(id) NOT NULL, role TEXT NOT NULL CHECK(role IN {ROLES}),
+ event INTEGER REFERENCES events(id) NOT NULL, role TEXT NOT NULL CHECK(length(role)>0),
  processed TEXT NOT NULL, PRIMARY KEY(event,role)
 );
 CREATE TABLE tasks(
  code TEXT PRIMARY KEY NOT NULL, event INTEGER NOT NULL REFERENCES events(id),
- state TEXT NOT NULL CHECK(state IN {STATES}), owner TEXT CHECK(owner IN {ROLES}), due TEXT
+ state TEXT NOT NULL CHECK(state IN {STATES}), owner TEXT CHECK(length(owner)>0), due TEXT
 );
 PRAGMA user_version={VERSION};
 """
@@ -40,18 +42,22 @@ def now():
 
 
 @contextmanager
-def database(path, mode="ro"):
+def database(path, mode="ro", versions=(VERSION,)):
     db = sqlite3.connect(path.resolve().as_uri() + "?mode=" + mode, uri=True, timeout=15)
     try:
         db.row_factory = sqlite3.Row
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("PRAGMA trusted_schema=OFF")
-        if mode != "rwc" and db.execute("PRAGMA user_version").fetchone()[0] != VERSION:
-            raise ValueError("未対応のスキーマです。元の DB を保持してください")
+        if mode != "rwc" and version(db) not in versions:
+            raise ValueError("未対応のスキーマです。旧版の DB は coord.py migrate で移行してください")
         with db:
             yield db
     finally:
         db.close()
+
+
+def version(db):
+    return db.execute("PRAGMA user_version").fetchone()[0]
 
 
 def check(db):
@@ -63,6 +69,8 @@ def check(db):
 
 
 def record(db, role, kind, title, body="", priority="normal", actor="chief", ref="", replaces=None):
+    if role not in ROLES:
+        raise ValueError("未登録の役割です")
     if not title.strip():
         raise ValueError("件名が必要です")
     if replaces is not None and not db.execute(ACTIVE + " AND id=?", (replaces,)).fetchone():
@@ -86,6 +94,8 @@ def task(db, role, code, state, title=None, owner=None, due=None, actor="chief",
         due = due or old["due"]
     if not code.strip() or not title:
         raise ValueError("新しいタスクには ID と --title が必要です")
+    if owner and owner not in ROLES:
+        raise ValueError("現在の担当に引き継いでください")
     body = f"{code} {state} 担当 {owner or '未定'} 期日 {due or '未定'}"
     event = record(db, role, "task", title, body, actor=actor, ref=ref)
     db.execute("""INSERT INTO tasks VALUES(?,?,?,?,?) ON CONFLICT(code) DO UPDATE SET
@@ -107,6 +117,8 @@ def inbox(db, role):
 
 
 def acknowledge(db, role, ids):
+    if role not in ROLES:
+        raise ValueError("未登録の役割です")
     for event in ids:
         if not db.execute("SELECT 1 FROM events WHERE id=? AND role<>?", (event, role)).fetchone():
             raise ValueError(f"対象外のイベント {event}")
@@ -140,15 +152,19 @@ def briefing(db):
 
 
 def export(db):
-    return {"schema": VERSION, "tables": {
+    return {"schema": version(db), "tables": {
         table: [dict(row) for row in db.execute(f"SELECT * FROM {table} ORDER BY rowid")]
         for table in TABLES}}
 
 
-def load(db, data):
-    if data["schema"] != VERSION or set(data["tables"]) != set(TABLES):
+def load(db, data, *, upgrade=False):
+    if data["schema"] not in SUPPORTED or set(data["tables"]) != set(TABLES):
         raise ValueError("未対応のエクスポート形式です")
-    db.executescript(SCHEMA)
+    # The schema and all rows change in one transaction. Keep retired roles in history.
+    if upgrade and (version(db) != 1 or data["schema"] != 1):
+        raise ValueError("移行元は schema 1 に限ります")
+    reset = "".join(f"DROP TABLE {t};" for t in reversed(TABLES)) if upgrade else ""
+    db.executescript("BEGIN IMMEDIATE;" + reset + SCHEMA)
     for table in TABLES:
         columns = [col[1] for col in db.execute(f"PRAGMA table_info({table})")]
         sql = f"INSERT INTO {table} VALUES(" + ",".join("?" for _ in columns) + ")"
@@ -157,3 +173,5 @@ def load(db, data):
                 raise ValueError(f"{table} の項目不一致")
             db.execute(sql, [row[col] for col in columns])
     check(db)
+    if export(db) != dict(data, schema=VERSION):
+        raise ValueError("移行・復元後の内容が一致しません")

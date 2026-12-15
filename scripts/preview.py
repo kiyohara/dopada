@@ -17,13 +17,9 @@ from threading import Thread
 from urllib.parse import unquote, urlsplit
 
 from .pages import site_files
+from .roles import CHIEFS as ROLES
 
 ROOT = Path(__file__).resolve().parents[1]
-ROLES = {
-    "main": ("統合版", 8791),
-    "game-design": ("ゲームデザイン", 8792),
-    "performance": ("パフォーマンス", 8793),
-}
 
 
 def git(root, *args):
