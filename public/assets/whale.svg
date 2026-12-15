@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="360" viewBox="0 0 1000 360">
+  <title>天空のクジラ</title>
+  <defs>
+    <linearGradient id="back" x2=".08" y2="1">
+      <stop stop-color="#0c193c"/>
+      <stop offset=".20" stop-color="#1d3d69"/>
+      <stop offset=".44" stop-color="#32648c"/>
+      <stop offset=".57" stop-color="#243e6b"/>
+      <stop offset=".66" stop-color="#51709a"/>
+      <stop offset=".8" stop-color="#a2bfd7"/>
+      <stop offset="1" stop-color="#dcecef"/>
+    </linearGradient>
+    <linearGradient id="fin" x1=".68" y1=".06" x2=".46" y2=".93">
+      <stop stop-color="#203e69"/>
+      <stop offset=".38" stop-color="#5082a2"/>
+      <stop offset=".75" stop-color="#96c1d3"/>
+      <stop offset="1" stop-color="#e4f6fa"/>
+    </linearGradient>
+    <linearGradient id="tail" x1=".55" y1=".2" x2=".4" y2="1">
+      <stop stop-color="#102344"/>
+      <stop offset=".65" stop-color="#296186"/>
+      <stop offset="1" stop-color="#80c6e3"/>
+    </linearGradient>
+    <linearGradient id="jaw" x1=".7" y1="0" x2=".76" y2="1">
+      <stop stop-color="#4c6e93"/>
+      <stop offset=".4" stop-color="#acc7da"/>
+      <stop offset="1" stop-color="#deeef1"/>
+    </linearGradient>
+    <linearGradient id="line">
+      <stop stop-color="#d5dcdb" stop-opacity=".25"/>
+      <stop offset=".45" stop-color="#ffefca"/>
+      <stop offset="1" stop-color="#fff4dc" stop-opacity=".72"/>
+    </linearGradient>
+  </defs>
+  <!-- 遠い側の胸びれ、背びれ、水平に広がる尾 -->
+  <path fill="#608eae" d="M669 178Q631 279 484 295Q503 306 552 298Q651 286 723 190Z"/>
+  <path fill="url(#tail)" d="M263 113Q292 91 252 66Q276 65 300 78L357 94Z"/>
+  <path fill="url(#tail)" d="M158 139C123 96 82 45 12 20Q37 45 40 62Q47 62 44 72Q53 75 50 83Q57 86 55 95L71 121L96 139L68 144Q61 147 60 155Q51 154 50 161Q39 161 37 168Q23 173 6 171Q64 204 159 155Z"/>
+  <path fill="none" stroke="#91daef" stroke-width="2.4" d="M14 21Q84 46 147 130M8 172Q63 201 152 156"/>
+  <!-- 背の稜線と銀灰の腹 -->
+  <path fill="url(#back)" d="M79 133C182 142 316 54 545 55C698 56 761 91 839 96C910 101 978 106 991 124C996 140 953 170 915 191C810 252 683 269 547 253C378 231 243 166 98 156Q72 152 79 133Z"/>
+  <path fill="none" stroke="#68b8d8" stroke-width="2" opacity=".74" d="M101 134C211 135 325 53 545 56Q690 56 791 91"/>
+  <path fill="url(#jaw)" d="M990 126C970 170 765 209 650 203L560 254Q804 283 961 157Q989 137 990 126Z"/>
+  <g fill="none" stroke="#496987" stroke-linecap="round" stroke-width="2.4" opacity=".59">
+    <path d="M973 144Q827 212 675 214"/>
+    <path d="M962 155Q825 222 659 224"/>
+    <path d="M945 168Q818 233 636 235"/>
+    <path d="M917 185Q805 244 614 246"/>
+    <path d="M868 210Q776 251 600 252"/>
+  </g>
+  <path fill="none" stroke="#0b1837" stroke-width="4" stroke-linecap="round" d="M991 125C971 149 822 174 778 171"/>
+  <path fill="none" stroke="#a8d7e8" stroke-width="1.7" d="M989 130Q945 158 810 171"/>
+  <!-- 鼻先のこぶと眼 -->
+  <g fill="#48779b">
+    <ellipse cx="818" cy="116" rx="5" ry="3"/>
+    <ellipse cx="852" cy="115" rx="5" ry="3"/>
+    <ellipse cx="886" cy="115" rx="5" ry="3"/>
+    <ellipse cx="916" cy="116" rx="4" ry="3"/>
+    <ellipse cx="942" cy="118" rx="4" ry="2.6"/>
+    <ellipse cx="966" cy="121" rx="3" ry="2"/>
+  </g>
+  <path fill="#112442" d="M739 160Q755 144 776 151Q769 166 751 163Z"/>
+  <ellipse cx="761" cy="156" rx="7.2" ry="5.4" fill="#b5905f"/>
+  <ellipse cx="762" cy="156" rx="5.5" ry="4.5" fill="#07142c"/>
+  <circle cx="764" cy="154" r="1.7" fill="#fcf6df"/>
+  <!-- 手前の胸びれ -->
+  <path fill="url(#fin)" d="M696 186C612 171 551 322 358 325Q398 345 480 328Q527 320 553 307Q570 306 579 296Q605 292 615 276Q641 270 646 253Q667 247 669 231Q690 226 690 211Q711 201 696 186Z"/>
+  <path fill="none" stroke="#d1ecf0" stroke-width="3" d="M366 327Q401 343 480 328Q527 320 553 307Q570 306 579 296Q605 292 615 276Q641 270 646 253Q667 247 669 231Q690 226 690 211"/>
+  <path fill="none" stroke="url(#line)" stroke-width="2.7" d="M143 141C352 164 417 55 688 129"/>
+  <g fill="#fff0ce">
+    <circle cx="278" cy="135" r="2.5"/>
+    <circle cx="440" cy="109" r="2.6"/>
+    <circle cx="576" cy="106" r="2.5"/>
+    <path d="M604 110L614 108L621 113L612 114Z"/>
+    <circle cx="650" cy="120" r="2.4"/>
+  </g>
+</svg>
