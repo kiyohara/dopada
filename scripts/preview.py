@@ -160,24 +160,32 @@ def marker(root):
     return Path(directory) / "dopada-preview.json" if directory else None
 
 
+def preview_status(root):
+    path = marker(root)
+    if not path:
+        return "稼働未確認", None
+    try:
+        info = json.loads(path.read_text())
+        if not info["url"] or not info["menu"] or info["pid"] <= 0:
+            return "稼働未確認", None
+        try:
+            os.kill(info["pid"], 0)
+        except PermissionError:
+            return "稼働未確認", info
+    except (FileNotFoundError, ProcessLookupError):
+        return "停止中", None
+    except (OSError, ValueError, KeyError, TypeError, OverflowError):
+        return "稼働未確認", None
+    return "配信中", info
+
+
 def list_running(roots):
     for role, root in roots.items():
-        path = marker(root)
-        if not path:
+        state, info = preview_status(root)
+        if not info:
+            print(f"{role}　{state}")
             continue
-        try:
-            info = json.loads(path.read_text())
-            url, menu = info["url"], info["menu"]
-            try:
-                os.kill(info["pid"], 0)
-                state = "配信中"
-            except PermissionError:
-                # サンドボックスからは Terminal のプロセスを照会できない場合がある。
-                state = "稼働未確認"
-        except (OSError, ValueError, KeyError, TypeError):
-            print(f"{role}　停止中")
-            continue
-        print(f"{role}　{state}　{revision(root)}　{url}\n  一覧　{menu}")
+        print(f'{role}　{state}　{revision(root)}　{info["url"]}\n  一覧　{info["menu"]}')
 
 
 def serve(roots, address, local, open_menu):

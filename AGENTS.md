@@ -1,5 +1,10 @@
 # DOPADA の開発
 
+## 代表とチーフ
+
+- [役割・依頼と報告](docs/development/ORCHESTRATION.md) に従う。代表は読み取りと調整に専念し、実装と検証は担当チーフが行う。`python3 scripts/status.py` で状況を確認できる。会話ID・端末内のパス・試用URLは公開しない。
+- 一時担当に委譲する場合は[生成から終了までの手順](docs/development/REVIEW.md)を使う。チーフが `python3 scripts/review.py` で範囲を固定し、履歴を渡さず読み取り専用で依頼する。一時担当はチーフだけに報告し、利用者への連絡・再委譲・編集を行わない。
+
 ## 作業場所と統合
 
 - 統合・デプロイ整備は元の作業フォルダの `main`、ゲームデザインとパフォーマンスは各会話に割り当てた専用 worktree で進める。過去の会話の絶対パスは移行前のものがある。編集、テスト、配信プレビューは現在の worktree を起点にする。
@@ -14,4 +19,4 @@
 
 - ゲーム本体は `public/` に置く。物理キーボードを接続した iPad の Safari を主対象とし、サブパスでの配信と `public/index.html` の直接起動を保つ。テスト・資料・ツールは公開ディレクトリの外に置く。
 - ガラスの手を変更するときは [Rust と JavaScript の一致テスト](hands/README.md) を参照する。`public/wasm/glass.wasm.js` は `hands/build.sh`、`public/vendor/three.min.js` は [vendor/pack.cjs](vendor/README.md) で生成する。
-- 自動テストは `python3 scripts/pages.py`、`python3 tests/preview.py`、`node tests/hands.cjs`。WebGL の照合は `tests/hands.html` をブラウザで開く。
+- 自動テストは `python3 scripts/pages.py`、`python3 tests/preview.py`、`python3 tests/development.py`、`node tests/hands.cjs`。WebGL の照合は `tests/hands.html` をブラウザで開く。

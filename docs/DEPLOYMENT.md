@@ -45,6 +45,7 @@ GitHub の [Pages 設定](https://github.com/kiyohara/dopada/settings/pages) の
 ```sh
 python3 scripts/pages.py
 python3 tests/preview.py
+python3 tests/development.py
 node tests/hands.cjs
 ```
 
