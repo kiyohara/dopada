@@ -9,6 +9,8 @@
   <script defer src="keyboard.js"></script>
   <script defer src="glass.js"></script>
   <script defer src="game.js"></script>
+  <script defer src="hands/glass.wasm.js"></script>
+  <script defer src="performance.js"></script>
   <script defer src="motion.js"></script>
   <script defer src="effects.js"></script>
   <script defer src="vendor/three.min.js"></script>
@@ -34,7 +36,12 @@
   <div id="aura" aria-hidden="true"></div>
   <canvas id="starscape" aria-hidden="true" hidden></canvas>
   <canvas id="show3d" hidden aria-hidden="true"></canvas>
-  <output id="stats" hidden aria-live="off"></output>
+  <aside id="stats" hidden aria-label="パフォーマンス計測">
+    <div><button id="swapEngine" title="手の計算を切り替える"></button>
+      <button id="swapRate" title="FPS上限を切り替える"></button>
+      <span id="handStats"></span></div>
+    <div id="skyStats" hidden></div>
+  </aside>
   <div id="flight" aria-hidden="true">
     <svg viewBox="0 0 400 200" fill="#060f21">
       <path d="M20 143Q66 97 160 129L216 105Q272 124 314 86L304 75L333 81L323 63L352 82L380 87L359 95L340 94Q299 137 243 132L256 146L236 158L240 144L215 134L194 137L162 153L153 144Q59 116 20 143"/>
@@ -183,7 +190,43 @@
       </select></label>
       <label><input id="monitor" type="checkbox"> FPSを表示</label>
     </div>
-    <form method="dialog"><button class="primary">とじる</button></form>
+    <form method="dialog">
+      <button type="button" class="slate" id="openLab" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 13H6L10 3L14 21L18 11H23" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
+        計測ラボ
+      </button>
+      <button class="primary">とじる</button>
+    </form>
+  </dialog>
+  <dialog id="perf" aria-labelledby="perfTitle">
+    <button class="square close" aria-label="計測ラボを閉じる">×</button>
+    <div class="eyebrow">PERFORMANCE LAB</div>
+    <h2 id="perfTitle">ガラスの手の計測ラボ</h2>
+    <div class="labRow">手の計算
+      <div class="labSwitch" role="group" aria-label="手の計算">
+        <button data-engine="js" aria-pressed="true">JavaScript</button>
+        <button data-engine="wasm" aria-pressed="false" disabled>Rust + Wasm</button>
+      </div>
+    </div>
+    <div class="labRow">FPS上限
+      <div class="labSwitch" role="group" aria-label="手と3D背景のフレームレート上限">
+        <button data-rate="30" aria-pressed="true">30</button>
+        <button data-rate="60" aria-pressed="false">60</button>
+        <button data-rate="0" aria-pressed="false">無制限</button>
+      </div>
+    </div>
+    <label class="labRow" id="liveOption"><input type="checkbox" id="labMonitor">プレイ中に計測値と切り替えボタンを表示</label>
+    <section id="comparison">
+      <h3>両手の計算時間 <small>短いほど高速</small></h3>
+      <p>18キーの同じ動きを交互に計算。描画を除いた1回あたりの時間を比べます。</p>
+      <div class="benchRow">JavaScript <div><i id="jsBar"></i></div><b id="jsTime">—</b></div>
+      <div class="benchRow">Rust + Wasm <div><i id="wasmBar"></i></div><b id="wasmTime">—</b></div>
+      <div class="benchFooter">
+        <span id="benchResult" role="status">Wasm を準備中…</span>
+        <button class="primary" id="compareHands" disabled>比較する</button>
+      </div>
+    </section>
+    <p>「指ガイド体験」で <b>4</b> を押すと、練習中の手の動きも比べられます。</p>
   </dialog>
   <dialog id="finish" aria-labelledby="resultTitle">
     <div id="trophy"></div>

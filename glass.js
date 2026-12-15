@@ -81,7 +81,42 @@ function createGlass(canvas) {
   }
   const size = gl.getUniformLocation(program,"size"), clock = gl.getUniformLocation(program,"clock");
   const level = gl.getUniformLocation(program,"level");
-  const points = new Float32Array(8192*7), faces = new Uint16Array(8192*6);
+  // 到達後の静止区間は頂点を再送せず、光の時間だけ更新する。
+  let lastAnchors,lastReach,lastPress,lastFinger,lastEngine;
+  let index;
+  return function draw(anchors,from,to,phase,time,lv,width,height) {
+    const smooth = x => .5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x)));
+    const reach = smooth(phase/.29)-smooth((phase-.66)/.28);
+    const lift = Math.sin(Math.PI*reach);
+    const press = smooth((phase-.30)/.12)-smooth((phase-.56)/.1);
+    if (anchors!==lastAnchors || reach!==lastReach || press!==lastPress || lastEngine!==perfLab.engine) {
+      const mesh = perfLab.build(anchors,from,to,reach,lift,press);
+      index = mesh.faces.length;
+      gl.bufferData(gl.ARRAY_BUFFER,mesh.points,gl.DYNAMIC_DRAW);
+      // 金色の輪は使う指だけに付くので、指が変わると頂点の接続順も変わる。
+      if (from!==lastFinger || mesh!==lastEngine) {
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.faces,gl.DYNAMIC_DRAW);
+        lastFinger=from;
+      }
+      lastEngine=mesh;
+      lastAnchors=anchors;
+      lastReach=reach;
+      lastPress=press;
+    }
+    gl.uniform2f(size,width,height);
+    gl.uniform1f(clock,time);
+    gl.uniform1f(level,(lv-1)/4);
+    gl.viewport(0,0,canvas.width,canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.drawElements(gl.TRIANGLES,index,gl.UNSIGNED_SHORT,0);
+    return press;
+  };
+}
+
+
+// 同じ入力で両手を一度に作り、位置・法線・材質と三角形の頂点番号を返す。
+function createJsHands() {
+  const points = new Float32Array(6432*7), faces = new Uint16Array(34560);
   let vertex, index;
   const sides = 24;
   const circle = Array.from({length:sides},(_,j) => [Math.cos(j*Math.PI*2/sides),Math.sin(j*Math.PI*2/sides)]);
@@ -199,34 +234,34 @@ function createGlass(canvas) {
     crystal(.46,1.5,2);
     crystal(.32,1.69,accent);
   }
-  // 到達後の静止区間は頂点を再送せず、光の時間だけ更新する。
-  let lastAnchors,lastReach,lastPress,lastFinger;
-  return function draw(anchors,from,to,phase,time,lv,width,height) {
+  function build(anchors,from,to,reach,lift,press) {
     const delta = anchors[to].map((v,i) => v-anchors[from][i]);
-    const smooth = x => .5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x)));
-    const reach = smooth(phase/.29)-smooth((phase-.66)/.28);
-    const lift = Math.sin(Math.PI*reach);
-    const press = smooth((phase-.30)/.12)-smooth((phase-.56)/.1);
-    if (anchors!==lastAnchors || reach!==lastReach || press!==lastPress) {
-      vertex = index = 0;
-      hand(anchors,false,from,delta,reach,lift,press);
-      hand(anchors,true,from,delta,reach,lift,press);
-      gl.bufferData(gl.ARRAY_BUFFER,points.subarray(0,vertex*7),gl.DYNAMIC_DRAW);
-      // 金色の輪は使う指だけに付くので、指が変わると頂点の接続順も変わる。
-      if (from!==lastFinger) {
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,faces.subarray(0,index),gl.DYNAMIC_DRAW);
-        lastFinger=from;
-      }
-      lastAnchors=anchors;
-      lastReach=reach;
-      lastPress=press;
+    vertex = index = 0;
+    hand(anchors,false,from,delta,reach,lift,press);
+    hand(anchors,true,from,delta,reach,lift,press);
+    if (vertex*7!==points.length || index!==faces.length) throw Error("Unexpected hand mesh size");
+  }
+  return {points,faces,build};
+}
+
+async function createWasmHands() {
+  const bytes = Uint8Array.from(atob(glassBinary),c=>c.charCodeAt(0));
+  const {instance} = await WebAssembly.instantiate(bytes);
+  const wasm = instance.exports;
+  const buffer = wasm.memory.buffer;
+  const xy = new Float64Array(buffer,wasm.anchors(),16);
+  // WebGL に渡す配列は Wasm のメモリを直接参照し、毎回のコピーを省く。
+  const points = new Float32Array(buffer,wasm.points(),6432*7);
+  const faces = new Uint16Array(buffer,wasm.faces(),34560);
+  function build(anchors,from,to,reach,lift,press) {
+    const names = "ASDFJKL;";
+    for (let i=0;i<names.length;i++) {
+      const p = anchors[names[i]];
+      xy[2*i] = p[0];
+      xy[2*i+1] = p[1];
     }
-    gl.uniform2f(size,width,height);
-    gl.uniform1f(clock,time);
-    gl.uniform1f(level,(lv-1)/4);
-    gl.viewport(0,0,canvas.width,canvas.height);
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.drawElements(gl.TRIANGLES,index,gl.UNSIGNED_SHORT,0);
-    return press;
-  };
+    wasm.build(names.indexOf(from),anchors[to][0]-anchors[from][0],
+      anchors[to][1]-anchors[from][1],reach,lift,press);
+  }
+  return {points,faces,build};
 }

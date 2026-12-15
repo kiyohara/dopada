@@ -626,3 +626,55 @@ body[data-lv="5"] #energy rect {filter:none}
   #renderSettings,#theater,.cinemaBar .slate {font-size:2.1rem}
   #theater {height:6.6rem}
 }
+
+/* 計測ラボ */
+#openLab {height:4.8rem;color:var(--mint);font-size:1.67rem}
+#perf {
+  width:58rem;padding:2.6rem 3rem 1.6rem;text-align:left;
+  background:radial-gradient(ellipse at 96% 0,#304a78aa,transparent 50%),linear-gradient(155deg,#10334c,#071830 70%);
+  border:1px solid #81e6dc;
+}
+#perf .eyebrow {letter-spacing:.17em;color:var(--mint);font-size:1.22rem}
+#perf h2 {font-size:2.6rem;margin:.45rem 0 1.8rem}
+.labRow,.benchFooter,#comparison h3 {display:flex;justify-content:space-between;align-items:center}
+.labRow {margin-top:.75rem;font-size:1.6rem}
+.labSwitch {display:flex;border:1px solid #7495ae88;background:#03142a;padding:.34rem;border-radius:.9rem;width:37rem}
+.labSwitch button {
+  flex:1;min-height:3.6rem;color:#c9daea;border-radius:.6rem;font:700 1.55rem system-ui,sans-serif
+}
+.labSwitch button[aria-pressed=true] {background:var(--mint);color:#062339}
+.labSwitch [data-engine=wasm][aria-pressed=true] {background:#b8adff;color:#170f46}
+#perf button:disabled {opacity:.55;cursor:default}
+#liveOption {justify-content:start;gap:.8rem;font-size:1.49rem;margin:1.5rem 0;color:#e1f1ff}
+#liveOption input {width:1.75rem;height:1.75rem;margin:0;accent-color:var(--mint)}
+#comparison {background:#031327cb;border:1px solid #547396;border-radius:1rem;padding:1.6rem 1.85rem}
+#comparison h3 {font-size:1.78rem;margin:0}
+#comparison small {color:#9bb7d5;font-size:1.2rem}
+#perf p {font-size:1.35rem;font-weight:500;color:#c3d7ec;line-height:1.65;margin:1.2rem 0 .3rem}
+#comparison p {margin:.5rem 0 1.4rem}
+.benchRow {
+  display:grid;grid-template-columns:10.8rem 1fr 9.4rem;align-items:center;gap:.8rem;
+  font:700 1.45rem system-ui,sans-serif;margin:.9rem 0;color:var(--mint)
+}
+.benchRow+.benchRow {color:#b8adff}
+.benchRow b {color:white;text-align:right;font:700 1.44rem monospace}
+.benchRow div {background:#193551;border-radius:.4rem;overflow:hidden}
+.benchRow i {display:block;height:.95rem;width:0;background:currentColor;border-radius:.4rem;transition:width .35s ease-out}
+.benchFooter {margin-top:1.5rem;border-top:1px solid #ffffff24;padding-top:1.2rem;gap:.8rem}
+#benchResult {color:var(--sun);font-size:1.54rem}
+#compareHands {font-size:1.63rem;height:4.3rem;min-width:13rem;flex-shrink:0;padding:0 1.6rem}
+#stats {max-width:98vw;border:1px solid #487783}
+#stats button {pointer-events:auto;padding:.45em .72em;border-radius:.3em;background:#173552;color:white}
+#stats button:not(:disabled):active {background:#166f75}
+#skyStats {margin-top:.3em;color:#c6d8fc}
+@media (max-aspect-ratio:6/5) {
+  #perf {width:78rem;padding:3rem 4rem}
+  #perf h2 {font-size:3.2rem}
+  #perf .labRow,#perf .labSwitch button,#perf h3,#perf #compareHands {font-size:2.15rem}
+  .labSwitch {width:50rem}
+  .labSwitch button,#openLab,#compareHands {min-height:5.5rem}
+  #perf p,#perf small,#perf #liveOption,#benchResult,#openLab {font-size:1.95rem}
+  #liveOption input {width:2.5rem;height:2.5rem}
+  .benchRow {grid-template-columns:15rem 1fr 14rem}
+  .benchRow,.benchRow b {font-size:2rem}
+}

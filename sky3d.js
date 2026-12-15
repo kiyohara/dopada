@@ -11,7 +11,7 @@ const skyShow = (() => {
   let renderer,scene,camera,dragon,disco,sparks,failed=false,lost=false;
   let frame,active=false,elapsed=0,last=0,angle=0,kick=0,flight=0;
   let previousLevel=0,quality=1,windowStart=0,frames=0,slow=0,fast=0;
-  let scale,hasBalls,hasFireworks;
+  let scale,hasBalls,hasFireworks,sampledRate;
   function stop() {
     cancelAnimationFrame(frame);
     canvas.hidden = true;
@@ -20,7 +20,7 @@ const skyShow = (() => {
     active=false;
     previousLevel=0;
     last=0;
-    stats.hidden=true;
+    perfLab.sky(false);
   }
   function fallback(error) {
     if (error) console.warn("3D 演出を休止",error);
@@ -118,7 +118,11 @@ const skyShow = (() => {
     const flying=flight<6.4;
     dragon.root.visible=dragon.wake.mesh.visible=flying;
     canvas.classList.toggle("near",flight>2.25 && flight<4.45 && !demo && !reduced.matches);
-    if (flying) poseDragon(flight,demo);
+    if (flying) {
+      const before = perfLab.measuring ? performance.now() : 0;
+      poseDragon(flight,demo);
+      if (perfLab.measuring) perfLab.dragon(performance.now()-before);
+    }
     kick*=Math.exp(-dt*4.4);
     angle+=dt*(1.24+kick*3);
     disco.spin(t,kick,angle);
@@ -138,27 +142,27 @@ const skyShow = (() => {
     sparks.root.visible=hasFireworks;
     if(hasFireworks) sparks.update(t,aspect,scale,levels[quality].count,kick);
     renderer.render(scene,camera);
-    sample(now);
+    if (reduced.matches) perfLab.sky(true);
+    else sample(now);
     if (!demo && !flying && !hasBalls && !hasFireworks) {
       canvas.hidden = true;
       document.body.classList.remove("lightFX");
       active=false;
-      stats.hidden=true;
+      perfLab.sky(false);
     }
   }
   function sample(now) {
     frames++;
     if (now-windowStart<1250) return;
     const fps=1000*frames/(now-windowStart);
-    const info=renderer.info.render;
-    const text=levels[quality].name+"　"+fps.toFixed(1)+" fps　"+canvas.width+"×"+canvas.height+
-      "　"+info.calls+" calls　"+info.triangles+" △　"+(hasFireworks?levels[quality].count:0)+" 粒";
-    stats.textContent=text;
+    perfLab.skyFrame(fps,renderer.info.render,levels[quality].name,canvas.width,canvas.height,
+      hasFireworks?levels[quality].count:0);
     frames=0; windowStart=now;
     // 一時的な処理落ちでは切り替えず、回復にはさらに長い安定期間を設ける。
     if ($("#quality").value!=="auto" || reduced.matches) return;
-    slow=fps<23 ? slow+1 : 0;
-    fast=fps>28 ? fast+1 : 0;
+    const target=sampledRate || 60;
+    slow=fps<target*.76 ? slow+1 : 0;
+    fast=fps>target*.93 ? fast+1 : 0;
     if ((slow>=2 && quality>0) || (fast>=6 && quality<2)) {
       quality+=slow>=2 ? -1 : 1;
       slow=fast=0;
@@ -167,7 +171,12 @@ const skyShow = (() => {
   }
   function loop(now) {
     if (!active || document.hidden || guide.open || (finish.open && !cinema.open)) return;
-    if (!last || now-last>=1000/30-1) {
+    if (sampledRate!==perfLab.rate) {
+      sampledRate=perfLab.rate;
+      frames=slow=fast=0;
+      windowStart=now;
+    }
+    if (reduced.matches || !last || now-last>=perfLab.interval) {
       const dt=last?Math.min(.15,(now-last)/1000):0;
       last=now;
       elapsed+=dt;
@@ -184,8 +193,7 @@ const skyShow = (() => {
     if (!active) return;
     last=frames=slow=fast=0;
     windowStart=performance.now();
-    stats.hidden=!$("#monitor").checked;
-    stats.textContent=reduced.matches?"3D 静止画":"3D 計測中…";
+    perfLab.sky(true);
     updateSize();
     loop(windowStart);
   }
@@ -235,10 +243,6 @@ const skyShow = (() => {
       return false;
     }
   }
-  function toggleStats() {
-    stats.hidden=!active || !$("#monitor").checked;
-  }
-  $("#monitor").onchange=toggleStats;
   $("#quality").onchange=event=>{
     quality=event.target.value==="auto"?1:Number(event.target.value);
     resume();

@@ -40,12 +40,14 @@ function animateGlass(from,to,center,unit) {
   let last = -Infinity;
   pressed = keys.get(to);
   const frame = now => {
+    if (document.hidden || guide.open) return;
     if (!reduced.matches) motionFrame = requestAnimationFrame(frame);
-    if (now-last < 1000/30-1) return;
+    if (!reduced.matches && now-last < perfLab.interval) return;
     last = now;
     const time = (now-start)/1000;
     const phase = reduced.matches ? .48 : (time%2.18)/2.18;
     const pressure = drawGlass(anchors,from,to,phase,time,round.lv,width/unit,height/unit);
+    perfLab.handFrame();
     pressed.classList.toggle("down",pressure > .5);
     const ripple = (phase-.395)/.22;
     contact.setAttribute("r",.14+Math.max(0,ripple)*.46);
@@ -69,6 +71,7 @@ function renderMotion(mode, from, to) {
     mode = "C";
     $("#compat").hidden = false;
   }
+  perfLab.hand(mode === "D");
   overlay.classList.toggle("above",mode === "D");
   overlay.style.display = mode === "A" ? "none" : "block";
   if (mode === "A") return;
