@@ -225,3 +225,109 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   *,*::before { animation:none !important;transition:none !important }
   #particles { display:none }
 }
+
+/* 世界地図とステージの記録 */
+#worlds { margin-left:1rem }
+#worlds svg { color:var(--mint) }
+#lab { color:#c5fff4 }
+.mapName { display:flex; align-items:center; gap:1.2rem }
+#best, #earned, .mapStars { color:#ffe157; letter-spacing:.08em }
+#best { font-size:1.8rem }
+.mapStars {
+  position:absolute; left:55%; top:89%; transform:translateX(-50%);
+  background:#0d1e37; border-radius:2rem; font-size:1.35rem; padding:0 .7rem .14rem;
+}
+#atlas {
+  width:min(94vw,94rem); height:auto; padding:4rem 3rem;
+  background:radial-gradient(ellipse at 52% 28%,#274573 0%,#102842e6 38%,#06152afa 70%), url(ruins.png) center/cover;
+}
+#atlas h2 { font-size:3.4rem; letter-spacing:.1em }
+#closeAtlas { position:absolute; top:1.6rem; right:1.6rem }
+#regions { display:flex; gap:4%; justify-content:center; margin:2.6rem 0; align-items:center }
+#regions button {
+  position:relative; width:45%; height:26rem; flex-direction:column; gap:.25rem;
+  align-items:flex-start; justify-content:flex-end; padding:1.65rem 2.1rem;
+  border-radius:1.35rem; border:.22rem solid var(--mint);
+  background:linear-gradient(transparent 26%,#081c36ef),url(islands.png) center/cover;
+  text-shadow:0 .25rem .45rem #06152a; transition:transform .24s;
+}
+#regions button:last-child {
+  border-color:#fdc864;
+  background:linear-gradient(transparent 26%,#190b39ef),url(ruins.png) center/cover;
+}
+#regions button:disabled { filter:grayscale(.8) brightness(.72); cursor:default }
+#regions button:hover:not(:disabled) { transform:translateY(-.5rem) }
+#regions small { color:#dcfff8; font:bold 1.36rem Arial; letter-spacing:.15em }
+#regions strong { font-size:2.95rem }
+#regions span { color:var(--sun); font-size:1.65rem }
+#atlas[open] #regions { animation:discover .45s ease-out }
+@keyframes discover { from { opacity:0; transform:scale(.87) } }
+
+/* 打鍵中でも選べる案内。ヒントのタイミングは3種類に共通する。 */
+.playing #worlds,.playing #lab,.playing #relics { display:none }
+#controlBar { display:none }
+.playing #controlBar { display:flex; gap:1.5rem; margin:0 auto }
+.segments,#timing {
+  display:flex; background:#06172df2; border-radius:1rem;
+  padding:.31rem; box-shadow:0 0 0 .1rem #97c5e387; font-size:1.41rem;
+}
+.segments button { padding:0 1.25rem; gap:.45rem; border-radius:.7rem; height:3.43rem; color:#dcf1ff }
+.segments b { font:bold 1.55rem Arial; color:var(--mint) }
+.segments [aria-pressed=true] { background:var(--mint); color:var(--night) }
+.segments [aria-pressed=true] b { color:inherit }
+#timing { align-items:center; gap:.6rem; padding-left:1.3rem; font-size:1.33rem; color:#d2e6f8 }
+#hint { color:white; font:inherit; background:#20425f; height:100%; border:none; border-radius:.65rem; padding:0 .7rem }
+#keyboard { position:relative }
+#motion { position:absolute; top:0; left:0; z-index:2; width:100%; height:100%; overflow:visible; pointer-events:none }
+.key.base { color:var(--sun); border-color:var(--sun); background:#2e3d4b }
+#meter { width:24rem; }
+#wacha { min-width:21rem; font-size:1.25rem; color:#e6f6ff }
+#wacha b { float:right; color:var(--sun); font:italic 900 1.53rem Arial }
+.bar { margin-top:.3rem; overflow:hidden; height:.65rem; background:#112542; border-radius:.5rem; box-shadow:0 0 0 .1rem #85a8c6 }
+.bar i { display:block; height:100%; background:linear-gradient(90deg,#ffa64a,#ffeb5a) }
+#earned { font-size:3rem; line-height:1; text-shadow:0 0 1rem #ffc2304d }
+#record { color:#c5e5ff; font-size:1.34rem; margin-bottom:0 }
+#finish { width:54rem; padding:3.8rem 2.4rem 3rem }
+#trophy { width:6rem;height:6rem;margin-bottom:1.7rem }
+#finish h2 {font-size:2.9rem}
+#guide { width:56rem }
+#guide p {font-size:1.55rem}
+#aura, #flight { position:fixed; pointer-events:none; inset:0; overflow:hidden }
+#aura { transition:box-shadow .32s }
+[data-lv="2"] #keyboard { border-color:#72ecd9; box-shadow:0 0 1.1rem #68ffdf6b }
+[data-lv="3"] #keyboard, [data-lv="4"] #keyboard { border-color:#ffe785; box-shadow:0 0 1.5rem #ffb74280 }
+[data-lv="3"] #aura { box-shadow:inset 0 0 6rem #32ecc875 }
+[data-lv="4"] #aura, [data-lv="5"] #aura { box-shadow:inset 0 0 8rem #c45dffb3,inset 0 0 2.5rem #ffdc5fc2 }
+#flight { display:none }
+#flight svg { width:36rem; position:absolute; top:14%; left:-37rem; filter:drop-shadow(0 0 .32rem #ffda6c) }
+.playing #flight.hit { display:block; animation:none !important }
+#flight.hit svg { animation:soar 3.6s linear both }
+.wing { transform-origin:215px 115px; animation:flap .82s ease-in-out infinite }
+@keyframes soar {
+  0% { transform:translate(0,16rem) rotate(-10deg) }
+  58% { transform:translate(82vw,-1rem) rotate(2deg) }
+  100% { transform:translate(calc(100vw + 40rem),-10rem) }
+}
+@keyframes flap { 50% { transform:scaleY(.18) rotate(9deg) } }
+@media(max-aspect-ratio:6/5) {
+  .segments button { height:5.15rem; font-size:1.75rem }
+  .segments b { font-size:1.94rem }
+  #timing { font-size:1.7rem }
+  #meter { width:26rem }
+  #wacha { font-size:1.8rem; width:25rem }
+  #wacha b { font-size:2rem }
+  #finish,#guide {width:74rem}
+  #guide p,#record {font-size:2rem}
+  .mapStars {font-size:1.65rem}
+  #best {font-size:2.3rem}
+  .status .eyebrow {font-size:1.42rem}
+}
+@media(max-aspect-ratio:9/10) {
+  #regions { flex-direction:column; gap:3rem }
+  #regions button { width:88%; height:34rem; padding:2.5rem }
+  #regions strong { font-size:4rem }
+  #regions small, #regions span {font-size:2.3rem}
+  #atlas {padding:5rem 3rem}
+  #atlas h2 {font-size:4.5rem}
+  .mapStars {font-size:1.85rem;top:96%}
+}

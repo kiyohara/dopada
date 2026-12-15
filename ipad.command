@@ -14,6 +14,8 @@ FILES = {
     "index.html": "text/html; charset=utf-8",
     "game.css": "text/css; charset=utf-8",
     "game.js": "text/javascript; charset=utf-8",
+    "motion.js": "text/javascript; charset=utf-8",
+    "ruins.png": "image/png",
     "islands.png": "image/png",
 }
 
