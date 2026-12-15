@@ -1,0 +1,768 @@
+:root {
+  --mint: #64ffe2;
+  --sun: #ffe257;
+  --night: #08182d;
+  font: 700 min(1vw,1.6vh) "Hiragino Sans","Yu Gothic",sans-serif;
+  font-size: min(1vw,1.6dvh);
+  background: #0c2843;
+  color: white;
+  -webkit-user-select: none;
+  user-select: none;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, p { margin: 0 }
+body { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: none }
+.symbols { position: absolute; width: 0; height: 0 }
+button {
+  appearance: none; touch-action:manipulation; cursor: pointer; display: inline-flex; justify-content: center;
+  align-items: center; font: inherit; color: inherit; border: none; padding: 0; background: transparent;
+}
+button:focus-visible { outline: .28rem solid white; outline-offset: .45rem }
+button:active:not(:disabled) { scale: .97 }
+button svg, #relics svg { width: 2.1rem; height: 2.1rem }
+#scenery, #world, #map, #roads, #particles { position: absolute; inset: 0; width:100%; height:100% }
+#scenery {
+  background: url(islands.png) center / 100% 100% no-repeat;
+}
+#world {
+  background: linear-gradient(180deg, #041737bb, #09244300 18%, transparent 67%, #04152e40 76%, #041327ed 94%, #041323);
+}
+#map { isolation: isolate }
+#roads { fill: none; stroke: white; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 5 12;
+  filter: drop-shadow(0 1px 2px #001939); opacity:.86 }
+#roads .lit { stroke: var(--mint); stroke-width: 5 }
+header {
+  display: flex; position: absolute; left: 3.8%; top: 2.3rem; width: 92.4%; z-index: 2; gap: .8rem;
+  align-items: center; pointer-events:none;
+}
+header > * { pointer-events: auto }
+#brand {
+  display: flex; gap: .32rem; align-items:center; letter-spacing: -.055em;
+  font: italic 1000 3.1rem/.95 "Arial Black",Arial,sans-serif;
+  -webkit-text-stroke: .1rem; filter:drop-shadow(0 .18rem .18rem #06183188);
+}
+#brand svg { width: 4rem; height: 3.5rem; transform: skew(-7deg) }
+#relics,.square,.slate {
+  gap: .65rem; background: #07182ee8; box-shadow: inset 0 0 0 .12rem #c4ecff60;
+  border-radius: .75rem; padding: 0 1.4rem; height: 4rem; font-size: 1.44rem;
+}
+#relics { margin-left: auto; display:flex; align-items: center }
+#relics svg { color: var(--mint); width: 1.7rem }
+#relics b { font: bold 2rem Arial; margin-left: .45rem }
+#relics span { color: #c6d8ed; font-family: Arial,sans-serif }
+#badges { display:flex; gap:.55rem }
+#badges:empty, #relics.collected > svg { display:none }
+#badges svg { display:block; fill:none; stroke:currentColor; stroke-width:2 }
+.square { width:4rem; padding:0; font: bold 2.2rem Arial }
+#back span { font: 3rem/1 Arial; margin-top: -.22rem }
+.island {
+  position:absolute; transform: translate(-50%,-50%);
+  filter:drop-shadow(0 .35rem .32rem #061b3699); transition: filter .2s;
+  min-height: 4.8rem; padding-left: .8rem;
+}
+.island::after {
+  content:""; position:absolute; left:50%; transform:translateX(-50%);
+  width:24vw; height:18vh; bottom:0;
+}
+.label {
+  white-space: nowrap; background: #091d37f5; border: .15rem solid #abcce8;
+  border-left: none; padding: .68rem 1.55rem .68rem 2.25rem; margin-left: -1rem;
+  border-radius: 0 .65rem .65rem 0; font-size: 1.65rem; letter-spacing:.06em;
+}
+.seal {
+  width: 3.8rem; height: 3.8rem; border: .21rem solid currentColor; color:var(--mark);
+  display:grid; place-items:center; transform: rotate(45deg);
+  border-radius: .46rem; background:#102844; box-shadow: inset 0 0 0 .27rem #102844,inset 0 0 0 .36rem #ffffff60;
+}
+.seal svg { transform: rotate(-45deg); width: 2.3rem; height: 2.3rem; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin: round }
+.locked .seal { color: #d6e3ee }
+.locked .seal svg { stroke:none; width:1.94rem }
+.locked .label { color: #e1edfc; background:#192d49ed }
+.cleared .label { color: var(--mint) }
+.island[aria-pressed=true] .label { color: var(--night); background: var(--sun); border-color: var(--sun) }
+.island[aria-pressed=true] .seal { color:var(--sun); border-color:var(--sun) }
+.island[aria-pressed=true]::before {
+  content:""; position:absolute; top:-2.2rem; left:1.38rem; width:2.7rem; height:1.7rem;
+  background:var(--sun); clip-path: polygon(0 0,50% 42%,100% 0,50% 100%);
+  animation: hover 1.25s infinite ease-in-out;
+}
+.island:hover:not(:disabled) { filter: brightness(1.13) drop-shadow(0 .25rem .5rem #05152c) }
+#brief {
+  position:absolute; bottom: 3.7%; left:4.6%; right:4.6%; display:flex;
+  align-items:center; justify-content:space-between; gap:2rem; pointer-events:none;
+}
+.details { text-shadow: 0 .15rem .4rem #05162c }
+.eyebrow { color: var(--mint); font: 900 1.25rem/1.3 Arial,sans-serif; letter-spacing:.18em }
+.details h2 { font-size: 3.35rem; letter-spacing:.04em; line-height: 1.4; font-weight: 900 }
+.details p { font-size: 1.47rem; line-height: 1.65 }
+.primary {
+  pointer-events:auto; font-size:2.12rem; font-weight:900; letter-spacing:.05em;
+  color:#0b1a31; background:linear-gradient(120deg,#fff375,#ffd133);
+  padding: 0 2.45rem; height:5.8rem; gap:1.4rem; min-width:19rem;
+  border-radius:.65rem; border:.18rem solid #ffef99;
+  box-shadow:0 .42rem #ba7622,0 .7rem 2rem #04112388; transform:skew(-6deg);
+}
+.primary:hover { filter: brightness(1.09) }
+.primary:disabled { font-size:1.55rem; color:#d3e4fa; background:#132842; border-color:#527593; box-shadow:none; cursor:default }
+.primary:disabled svg { width:1.7rem }
+#particles { overflow: hidden; pointer-events: none }
+#particles i { position:absolute; width:.58rem; height:1.1rem; animation: burst 1s both ease-out }
+.playing #scenery { background-size: 200% auto; background-color:#10324f }
+.playing #scenery::after {
+  content: ""; position:absolute; inset:0;
+  background:radial-gradient(ellipse at 50% 38%, #051531f9 3%, #041831ad 65%, #04152be0);
+  backdrop-filter: blur(.34rem); -webkit-backdrop-filter: blur(.34rem);
+}
+#run {
+  width: 80rem; height:min(100%,73rem); position:absolute; inset:0; margin:auto;
+  display:flex; flex-direction:column; align-items:center; justify-content:space-evenly; padding-top:6.4rem;
+}
+.status { position:absolute; top:9rem; pointer-events:none; display:flex; width:96%; justify-content:space-between; align-items:center }
+.status h2 { font-size:1.92rem; letter-spacing:.07em }
+.status .eyebrow { font-size:1rem }
+#progress { display:flex; align-items:center; font: 800 1.65rem Arial; color:#c3d7eb; gap:.65rem }
+#count { color:white; font-size:2.4rem; margin-left:.7rem }
+.lesson { display:flex; align-items:center; justify-content:center; gap:1rem; height:16rem }
+.hand { width:14rem }
+.hand svg { display:block; width:100%; overflow:visible; stroke:#a7c9e6; stroke-width:2; stroke-linejoin:round }
+.palm,.digit rect { fill:#183454 }
+.plate,.cuff { fill:#295173 }
+.seam { stroke:#779cb6; stroke-width:2.4 }
+.digit text { fill:#c3d9ee; font:800 18px Arial; text-anchor:middle; stroke:none }
+.digit.active rect { fill:var(--mint); stroke:white; stroke-width:3; filter: drop-shadow(0 0 6px #27ffd9aa) }
+.digit.active text { fill:var(--night); font-weight:1000 }
+.digit.active .seam { stroke:#159e96 }
+.arrow { display:none; fill:var(--mint); stroke: #071829; stroke-width:1.5 }
+.active .arrow { display:block; animation:hover 1s infinite ease-in-out }
+#prompt { width:17rem; display:grid; place-items:center; gap:1.35rem }
+#target {
+  width:11rem; height:10rem; display:grid; place-items:center; border-radius:1.6rem;
+  background:linear-gradient(#bcfff2,#53ffdc); color:#071830; border:.32rem solid white;
+  box-shadow: 0 .6rem #1ba39c, 0 0 3rem #55ffe04f; font: 1000 7rem/1 "Arial Black",Arial,sans-serif;
+}
+#finger { font-size:2.13rem; letter-spacing:.04em; text-shadow:0 .15rem .35rem #04112d }
+#board { width:100%; aspect-ratio:1500/610; position:relative; flex:none; margin-bottom:2.8rem }
+#keyboard {
+  position:relative; width:100%; height:100%; background:linear-gradient(115deg,#102840,#082038 60%,#122746);
+  border-radius:1.65rem; box-shadow:0 0 0 .16rem #89bdd494,0 .5rem 1.2rem #03142866;
+}
+.key {
+  position:absolute; display:grid; place-items:center; border-radius:.55rem; border:.115rem solid #6383a0;
+  font:700 1.9rem/1 Arial,sans-serif; color:#edf8ff;
+  background:linear-gradient(#416285,#263e5c); box-shadow:0 .2rem #021323;
+}
+.key b { transform:translate(-.42rem,-.27rem); font-weight:800 }
+.key small,.key sup { position:absolute; font-size:.92rem; bottom:.36rem; right:.31rem; color:#c1d1e3 }
+.key sup { right:.44rem;top:.3rem;bottom:auto; font-size:1.1rem }
+.key.special { text-align:center; white-space:pre-line; font-size:1.02rem; line-height:1.18;
+  background:linear-gradient(#2c465f,#1b344e); color:#bdd3e6 }
+.key.special b {transform:none}
+.key.enter { clip-path:polygon(0 0,100% 0,100% 100%,16% 100%,16% 46%,0 46%) }
+.key.enter b { font-size:1.4rem; padding-left:.8rem }
+.key.home::after { content:""; position:absolute; bottom:.32rem; height:.21rem; left:.53rem; width:1.4rem; background:currentColor }
+.key.active {
+  transform:scale(1.07); background:var(--mint); border:.22rem solid white; z-index:1;
+  box-shadow:0 0 1.3rem #4cffd999; color:var(--night); transition:transform .09s;
+}
+.key.active b { font-size:2.6rem; transform:none }
+.key.active small,.key.active sup {display:none}
+#energy { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible }
+#energy rect { stroke:var(--ray); fill:none; stroke-width:.32rem; stroke-linecap:round;
+  filter:drop-shadow(0 0 .38rem var(--ray)); opacity:.9 }
+[data-lv="1"] #energy rect { opacity:.35;stroke-width:.15rem }
+[data-lv="1"] { --ray:#6cffe1 }
+[data-lv="2"] { --ray:#5dffed }
+[data-lv="3"] { --ray:#69deff }
+[data-lv="4"] { --ray:#f3a0ff }
+[data-lv="5"] { --ray:#ffdf5a }
+#drive { position:absolute; top:calc(100% - 1.5rem); right:.65%; z-index:5; width:20.8rem;
+  font-size:1.24rem; background:#06162efc; border:.14rem solid var(--ray);
+  border-radius:.6rem; padding:.38rem .88rem .58rem; box-shadow:0 .22rem .8rem #021021 }
+#drive b { color:var(--ray); float:right; font:italic 900 1.46rem Arial }
+#gauge { height:.93rem; margin-top:.34rem; background:#2e4561; border-radius:.18rem; transform:skew(-15deg) }
+#gauge i { display:block; height:100%; background:linear-gradient(90deg,var(--ray),white);
+  box-shadow:0 0 .7rem var(--ray); transition:width .15s ease-out }
+.hologram #drive {top:calc(100% + .85rem);right:0}
+#message { font-size:1.68rem; text-align:center; text-shadow:0 .15rem .35rem #061730; margin:.45rem 0 }
+.hit { animation:pop .2s ease-out !important }
+dialog {
+  padding:3.3rem 4rem; width:49rem; text-align:center; color:white; margin:auto;
+  background:linear-gradient(155deg,#183e5c,#06172d); border:.2rem solid #8cddd6; border-radius:1.6rem;
+  box-shadow:0 1rem 6rem #00132f;
+}
+dialog::backdrop { background:#031328aa }
+dialog h2 { font-size:3rem; margin-block:.65rem 1.5rem }
+dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
+#guide p { text-align:left }
+#guide b { color:var(--mint) }
+.options,form { display:flex; margin-top:2.5rem; justify-content:center; gap:2rem; align-items:center }
+.options .slate { font-size:1.75rem; height:5.5rem; padding:0 2.5rem }
+#trophy { display:grid; place-items:center; margin:0 auto 2.3rem; width:7rem; height:7rem; border:.3rem solid; transform:rotate(45deg);
+  background:#0b233d; box-shadow:inset 0 0 2rem #56ffec44,0 0 2.4rem #91f5ff42 }
+#trophy svg { width:5rem; height:5rem; transform:rotate(-45deg); fill:none; stroke:currentColor; stroke-width:1.6 }
+#finish { padding-top:4.8rem }
+@keyframes hover { 50% { transform:translateY(-.42rem) } }
+@keyframes pop { 50% { transform:scale(1.09) } }
+@keyframes burst { from { transform:translateY(5rem) rotate(0);opacity:0 } 15% { opacity:1 } to { transform:translateY(-22rem) rotate(270deg);opacity:0 } }
+@media(max-aspect-ratio: 6/5) {
+  #map, body:not(.playing) #scenery { height:87%; top:2% }
+  body:not(.playing) #scenery { mask-image:linear-gradient(transparent,#000 12%,#000 91%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 91%,transparent) }
+  #world { background:linear-gradient(#07183199,transparent 19%,transparent 62%,#06142afc 93%) }
+  .label { font-size:2rem }
+  .primary { font-size:2.6rem; min-width:23rem; height:7.3rem }
+  .details h2 {font-size:4.1rem}
+  .details p {font-size:1.86rem}
+  header {top:2.6rem}
+  .square,#relics,.slate { height:5.8rem; font-size:2rem }
+  .square { width:5.8rem; font-size:3.1rem }
+  #brand {font-size:4rem}
+  #run { width:94rem; height:min(100%,108rem); padding-top:9rem }
+  .hand { width:23rem }
+  .lesson { height:28rem }
+  #target {width:16rem;height:15rem;font-size:11rem}
+  #finger {font-size:2.5rem}
+  #message,.status h2 {font-size:2.3rem}
+  dialog {width:69rem}
+  dialog p {font-size:2.3rem}
+}
+@media(max-aspect-ratio: 9/10) {
+  #map, body:not(.playing) #scenery {height:76%; top:7%}
+  .playing #scenery {background-size:auto 155%}
+  .island {flex-direction:column;gap:.75rem}
+  .island::after { height:13vh }
+  .label { margin:0; padding:.6rem 1.65rem; border:.18rem solid #abcce8; border-radius:.55rem; font-size:2.28rem }
+  .seal {width:5rem;height:5rem}
+  .island[aria-pressed=true]::before {left:calc(50% - 1rem)}
+  #brief {bottom:6%}
+  .eyebrow {font-size:1.75rem}
+  .status h2 {font-size:3rem}
+  .details p {max-width:56rem;font-size:2.1rem}
+  .primary {height:8.5rem;font-size:3rem}
+  .primary:disabled {font-size:2rem}
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before { animation:none !important;transition:none !important }
+  #particles { display:none }
+}
+
+/* 世界地図とステージの記録 */
+#worlds { margin-left:1rem }
+#worlds svg { color:var(--mint) }
+#lab { color:#c5fff4 }
+.mapName { display:flex; align-items:center; gap:1.2rem }
+#best, #earned, .mapStars { color:#ffe157; letter-spacing:.08em }
+#best { font-size:1.8rem }
+.mapStars {
+  position:absolute; left:55%; top:89%; transform:translateX(-50%);
+  background:#0d1e37; border-radius:2rem; font-size:1.35rem; padding:0 .7rem .14rem;
+}
+#atlas {
+  width:min(94vw,94rem); height:auto; padding:4rem 3rem;
+  background:radial-gradient(ellipse at 52% 28%,#274573 0%,#102842e6 38%,#06152afa 70%), url(ruins.png) center/cover;
+}
+#atlas h2 { font-size:3.4rem; letter-spacing:.1em }
+#closeAtlas { position:absolute; top:1.6rem; right:1.6rem }
+#regions { display:flex; gap:4%; justify-content:center; margin:2.6rem 0; align-items:center }
+#regions button {
+  position:relative; width:45%; height:26rem; flex-direction:column; gap:.25rem;
+  align-items:flex-start; justify-content:flex-end; padding:1.65rem 2.1rem;
+  border-radius:1.35rem; border:.22rem solid var(--mint);
+  background:linear-gradient(transparent 26%,#081c36ef),url(islands.png) center/cover;
+  text-shadow:0 .25rem .45rem #06152a; transition:transform .24s;
+}
+#regions button:last-child {
+  border-color:#fdc864;
+  background:linear-gradient(transparent 26%,#190b39ef),url(ruins.png) center/cover;
+}
+#regions button:disabled { filter:grayscale(.8) brightness(.72); cursor:default }
+#regions button:hover:not(:disabled) { transform:translateY(-.5rem) }
+#regions small { color:#dcfff8; font:bold 1.36rem Arial; letter-spacing:.15em }
+#regions strong { font-size:2.95rem }
+#regions span { color:var(--sun); font-size:1.65rem }
+#atlas[open] #regions { animation:discover .45s ease-out }
+@keyframes discover { from { opacity:0; transform:scale(.87) } }
+
+/* 打鍵中でも切り替えられる指ガイド */
+.playing #worlds,.playing #lab,.playing #relics { display:none }
+#controlBar { display:none }
+.playing #controlBar { display:flex; gap:1.5rem; margin:0 auto }
+.segments,#timing {
+  display:flex; background:#06172df2; border-radius:1rem;
+  padding:.31rem; box-shadow:0 0 0 .1rem #97c5e387; font-size:1.41rem;
+}
+.segments button { padding:0 1.25rem; gap:.45rem; border-radius:.7rem; height:3.43rem; color:#dcf1ff }
+.segments b { font:bold 1.55rem Arial; color:var(--mint) }
+.segments [aria-pressed=true] { background:var(--mint); color:var(--night) }
+.segments [aria-pressed=true] b { color:inherit }
+#timing { align-items:center; gap:.6rem; padding-left:1.3rem; font-size:1.33rem; color:#d2e6f8 }
+#hint { color:white; font:inherit; background:#20425f; height:100%; border:none; border-radius:.65rem; padding:0 .7rem }
+#motion { position:absolute; top:0; left:0; z-index:2; width:100%; height:100%; overflow:visible; pointer-events:none }
+.key.base { color:var(--sun); border-color:var(--sun); background:#2e3d4b }
+#earned { font-size:3rem; line-height:1; text-shadow:0 0 1rem #ffc2304d }
+#record { color:#c5e5ff; font-size:1.34rem; margin-bottom:0 }
+#finish { width:54rem; padding:3.8rem 2.4rem 3rem }
+#trophy { width:6rem;height:6rem;margin-bottom:1.7rem }
+#finish h2 {font-size:2.9rem}
+#guide { width:56rem }
+#guide p {font-size:1.55rem}
+#aura, #flight { position:fixed; pointer-events:none; inset:0; overflow:hidden }
+#aura { transition:box-shadow .32s }
+[data-lv="2"] #keyboard { border-color:#72ecd9; box-shadow:0 0 1.1rem #68ffdf6b }
+[data-lv="3"] #keyboard, [data-lv="4"] #keyboard { border-color:#ffe785; box-shadow:0 0 1.5rem #ffb74280 }
+[data-lv="3"] #aura { box-shadow:inset 0 0 6rem #32ecc875 }
+[data-lv="4"] #aura, [data-lv="5"] #aura { box-shadow:inset 0 0 8rem #c45dffb3,inset 0 0 2.5rem #ffdc5fc2 }
+#flight { display:none }
+#flight svg { width:36rem; position:absolute; top:14%; left:-37rem; filter:drop-shadow(0 0 .32rem #ffda6c) }
+.playing #flight.hit { display:block; animation:none !important }
+#flight.hit svg { animation:soar 3.6s linear both }
+.wing { transform-origin:215px 115px; animation:flap .82s ease-in-out infinite }
+@keyframes soar {
+  0% { transform:translate(0,16rem) rotate(-10deg) }
+  58% { transform:translate(82vw,-1rem) rotate(2deg) }
+  100% { transform:translate(calc(100vw + 40rem),-10rem) }
+}
+@keyframes flap { 50% { transform:scaleY(.18) rotate(9deg) } }
+@media(max-aspect-ratio:6/5) {
+  .segments button { height:5.15rem; font-size:1.75rem }
+  .segments b { font-size:1.94rem }
+  #timing { font-size:1.7rem }
+  #finish,#guide {width:74rem}
+  #guide p,#record {font-size:2rem}
+  .mapStars {font-size:1.65rem}
+  #best {font-size:2.3rem}
+  .status .eyebrow {font-size:1.42rem}
+}
+@media(max-aspect-ratio:9/10) {
+  #regions { flex-direction:column; gap:3rem }
+  #regions button { width:88%; height:34rem; padding:2.5rem }
+  #regions strong { font-size:4rem }
+  #regions small, #regions span {font-size:2.3rem}
+  #atlas {padding:5rem 3rem}
+  #atlas h2 {font-size:4.5rem}
+  .mapStars {font-size:1.85rem;top:96%}
+}
+
+/* 遊べる島と未開放の島 */
+#fog i {
+  position:absolute; transform:translate(-50%,-50%); width:36%; height:32%;
+  background:radial-gradient(ellipse,#03132eed 5%,#06162cb8 45%,transparent 72%);
+  backdrop-filter:grayscale(1); -webkit-backdrop-filter:grayscale(1);
+  mask-image:radial-gradient(ellipse,black 46%,transparent 72%);
+  -webkit-mask-image:radial-gradient(ellipse,black 46%,transparent 72%);
+}
+.locked { filter:grayscale(.9); opacity:.78; cursor:default; scale:.88; transform-origin:0 0 }
+.locked .label { border-color:#7c90a5 }
+.beacon { position:absolute; pointer-events:none; z-index:-1; left:50%; bottom:50%; width:5rem; height:13vh;
+  transform:translateX(-50%); background:linear-gradient(90deg,transparent,#58ffe352,white,#58ffe352,transparent);
+  mask-image:linear-gradient(transparent,#000); -webkit-mask-image:linear-gradient(transparent,#000) }
+.beacon::before { content:""; position:absolute; top:32%; left:50%; transform:translateX(-50%); width:12rem;
+  height:3rem; border-radius:50%; border:.25rem solid white; box-shadow:0 0 1.4rem cyan,inset 0 0 1rem cyan }
+.ready { position:absolute; left:52%; top:91%; transform:translateX(-50%); white-space:nowrap;
+  color:#071e2c; background:var(--mint); font-size:1.24rem; border-radius:2rem; padding:.2rem 1.1rem }
+.island[aria-pressed=true] .ready { background:var(--sun) }
+.opened .beacon { animation:unlock 1s ease-out }
+@keyframes unlock { from { height:0; opacity:.5 } 50% { height:24vh; filter:brightness(2) } }
+.playing #player {display:none}
+#nickname { max-width:12rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.close { position:absolute; top:1.6rem; right:1.6rem }
+#difficulty,#players { width:62rem }
+#difficulty p,#players p { font-size:1.52rem;color:#cfe7ff;margin-bottom:0 }
+#modes,#profiles { display:grid; gap:1rem }
+#modes button,#profiles button {
+  text-align:left; gap:1.5rem; padding:1.4rem 1.6rem; background:#0a1f39; border:.15rem solid #6694bb;
+  border-radius:1rem; font-size:1.5rem; height:auto;
+}
+#modes strong,#profiles strong { color:var(--sun); font-size:1.95rem }
+#modes span {flex:1}
+#modes b { display:block; font-size:2rem; margin-bottom:.28rem }
+#modes svg {color:var(--mint)}
+#modes .recommended,#modes button:hover,#profiles button:hover { background:#104256; border-color:var(--mint) }
+#continue { margin:0 auto 1.5rem; color:var(--mint); font-size:1.7rem }
+#profiles { max-height:25rem; overflow:auto }
+#profiles button { justify-content:space-between }
+#newName { width:24rem; height:5rem; font:inherit; font-size:1.7rem; padding:1rem; border:none; border-radius:.55rem; user-select:text }
+#routes { display:flex; justify-content:center; gap:1.15rem }
+#routes .primary,#addPlayer .primary { min-width:0; font-size:1.68rem; gap:.6rem; height:5rem; padding:0 1.35rem; white-space:nowrap }
+#routes svg { width:1.45rem }
+#goal { color:var(--sun); font-size:1.55rem }
+#finish {width:60rem}
+#finish .options { margin-top:2rem }
+#finish .slate {height:4.4rem}
+#mode { font-size:1.52rem; color:var(--sun); align-self:center }
+#message { font-size:1.55rem; margin:0 0 .6rem }
+#glass { mask-image:linear-gradient(black 88%,transparent); -webkit-mask-image:linear-gradient(black 88%,transparent); position:absolute; left:0;top:0;width:100%;height:149%;z-index:3;pointer-events:none }
+.hologram #board { margin-bottom:0 }
+.hologram .hand {display:none}
+.hologram .lesson { height:8.6rem }
+.hologram #prompt { display:flex; align-items:center; width:auto; gap:2.2rem }
+.hologram #target { width:8.6rem; height:7.9rem; font-size:5.8rem; border-radius:1.25rem }
+.hologram #finger {font-size:2.2rem}
+.hologram #run {padding-bottom:10.6rem}
+.hologram .key.active { background:#ffdb51; box-shadow:0 0 1.3rem #ffac35 }
+.hologram .key.active b {transform:translateY(-.63rem);font-size:2.16rem}
+.hologram .key.down { transform:scale(.96) translateY(.13rem); background:#fff1a0 }
+#motion.above {z-index:4}
+.hologram:has(#motion.above) .key.base > * {visibility:hidden}
+.hologram .key.base { color:var(--mint); border-color:var(--mint); background:#0f3448 }
+#compat {position:absolute;bottom:1rem;font-size:1.4rem}
+@media(max-aspect-ratio:6/5) {
+  .status { top:11rem }
+  .status h2 {font-size:2.36rem}
+  #prompt {width:20rem}
+  #run { height:min(100%,90rem) }
+  .lesson { height:21rem }
+  .hand { width:16rem }
+  #target {width:13rem;height:12rem;font-size:9rem}
+  .hologram .lesson {height:11rem}
+  .hologram #run { padding-bottom:11.8rem }
+  .hologram #target {width:11rem;height:10rem;font-size:7rem}
+  .hologram #finger {font-size:2.6rem}
+  #message {font-size:1.94rem}
+  .key {font-size:2.25rem}
+  .key.special {font-size:1.16rem}
+  .key small {font-size:1.13rem}
+  #difficulty,#players,#finish { width:74rem }
+  #difficulty p,#goal,#players p,#modes button,#profiles button,#mode {font-size:2rem}
+  #modes b,#modes strong {font-size:2.55rem}
+  #routes .primary,#addPlayer .primary {font-size:2rem;height:6rem}
+  #brand {font-size:2.9rem}
+  #nickname {max-width:10rem}
+  header .slate,.segments button {padding:0 1rem; font-size:1.7rem}
+  .ready {font-size:1.68rem}
+}
+@media(max-aspect-ratio:9/10) {
+  .ready {top:98%;font-size:1.85rem}
+  .status h2 {font-size:2.36rem}
+  .status {top:12rem}
+  .hologram #run {padding-bottom:15rem}
+}
+
+/* 正解の印は指のお手本よりも手前に置く。 */
+#strikes { position:absolute; inset:0; z-index:5; pointer-events:none }
+.strike,.shatter { position:absolute; color:var(--ray); pointer-events:none }
+.strike span { position:absolute; width:2rem; height:2rem; left:1rem; top:-2.5rem;
+  background:var(--mint); border-radius:50%; color:#032945; padding:.3rem;
+  animation:tickUp .48s both; box-shadow:0 .16rem .4rem #062643 }
+.strike::before,.shatter::before {
+  content:""; position:absolute; border-radius:50%; width:5rem; height:5rem; left:-2.5rem; top:-2.5rem;
+  border:.35rem solid currentColor; box-shadow:0 0 .75rem currentColor,inset 0 0 .75rem currentColor;
+  animation:circleOut .38s ease-out forwards;
+}
+.strike.blast::before { border-radius:25%; animation-name:detonate }
+.strike i,.shatter i { position:absolute; left:-.25rem; top:-.45rem; width:.5rem; height:.9rem;
+  clip-path:polygon(40% 0,100% 50%,55% 100%,0 54%); background:currentColor;
+  animation:shard .49s cubic-bezier(.1,.6,.28,1) both }
+.strike.blast i,.shatter i {width:.8rem;height:1.66rem}
+.strike i:nth-child(3n),.shatter i:nth-child(3n) {color:white}
+.strike i:nth-child(3n+1),.shatter i:nth-child(3n+1) {color:#ffba35}
+#repeatCue {
+  position:absolute; z-index:6; transform:translate(-50%,calc(-100% - 2.85rem)); pointer-events:none;
+  background:#09213a; color:white; border:.17rem solid var(--mint); padding:.37rem 1rem;
+  box-shadow:0 .3rem .6rem #06162e; border-radius:.66rem; font-size:1.5rem; white-space:nowrap
+}
+#repeatCue::after {content:"";position:absolute;left:calc(50% - .6rem);top:100%;border:.6rem solid transparent;border-top-color:var(--mint)}
+@keyframes tickUp { from { transform:scale(.5) } 30% {transform:scale(1.2)} 74% {opacity:1} to {transform:translateY(-1.1rem);opacity:0} }
+@keyframes circleOut { from { transform:scale(.6) } to {transform:scale(1.65);opacity:0} }
+@keyframes detonate { from { transform:scale(.87) } to {transform:scale(2.5) rotate(38deg); opacity:0} }
+@keyframes shard {
+  from {transform:rotate(var(--spin)) scale(.15);opacity:0}
+  10%,55% {opacity:1}
+  to {transform:translate(var(--x),var(--y)) rotate(calc(var(--spin) + 160deg)) scale(.55);opacity:0}
+}
+
+/* 星空とオーバードライブ */
+#starscape { pointer-events:none; position:fixed; inset:0; width:100%;height:100% }
+[data-lv="3"] #scenery::after {background:radial-gradient(ellipse,#041126f2 25%,#06205cd9 60%,#057b8edd)}
+[data-lv="4"] #scenery::after {background:radial-gradient(ellipse,#100f30f7 22%,#2c0c53de 68%,#7241b5bf)}
+[data-lv="5"] #scenery::after { background:radial-gradient(ellipse,#071739f2 30%,#221050f7 61%,#692973dd 78%,#ed713ac9) }
+[data-lv="5"] #aura { box-shadow:inset 0 0 7rem #ff9b2988,inset 0 0 1.5rem #ffdd79 }
+[data-lv="5"] #keyboard { background:linear-gradient(120deg,#371957,#0f2349 50%,#571951);
+  box-shadow:0 0 2rem #ffca4aaa,inset 0 0 1.2rem #ff9778 }
+[data-lv="5"] .key:not(.special,.active,.base) { background:linear-gradient(#4e487d,#312e5d); border-color:#baa4f8 }
+[data-lv="5"] #gauge i { animation:surge 1.4s ease-in-out infinite alternate }
+[data-lv="5"] #energy rect { stroke-width:.46rem; stroke-dasharray:12 1 3 1; animation:race 3s infinite linear }
+[data-lv="4"] #flight svg {fill:#200d36; filter:drop-shadow(0 0 .52rem #ffd970)}
+@keyframes race { to {stroke-dashoffset:-102} }
+@keyframes surge { to {box-shadow:0 0 1.3rem #ffa63f;filter:brightness(1.5)} }
+
+/* 島の解放と地図の移動 */
+.shatter { left:50%;top:-48%; z-index:3; color:var(--sun); animation:unlockFlash .66s var(--delay) both }
+.shatter b {position:absolute; display:grid;place-items:center;left:-3.3rem;top:-3.3rem;width:6.6rem;height:6.6rem;
+  border-radius:1.4rem; background:#101935; border:.3rem solid #ffe257;
+  clip-path:polygon(0 0,61% 0,43% 39%,59% 52%,41% 100%,0 100%);
+  animation:splitLock .57s var(--delay) ease-in both;--side:-1}
+.shatter b+b {clip-path:polygon(61% 0,100% 0,100% 100%,41% 100%,59% 52%,43% 39%);--side:1}
+.shatter svg {width:4.2rem;height:4.2rem}
+.shatter::before,.shatter i {animation-delay:var(--delay);animation-fill-mode:both}
+.shatter::before {animation-name:lockRing;animation-fill-mode:forwards;opacity:0}
+@keyframes lockRing {from {transform:scale(.9);opacity:1} to {transform:scale(2.5);opacity:0}}
+@keyframes splitLock {
+  0% {transform:translate(0) rotate(0)}
+  100% {transform:translate(calc(var(--side) * 6rem),4rem) rotate(calc(var(--side) * 65deg));opacity:0}
+}
+@keyframes unlockFlash {0% {filter:brightness(1)} 18% {filter:brightness(2)} to {filter:none}}
+.travel {overflow:clip}
+.travel header,.travel #brief {opacity:0}
+.travel #roads {opacity:1}
+#trail { stroke:#ffeb7a; stroke-dasharray:1;stroke-width:7;animation:chart .6s var(--wait) ease-out both }
+@keyframes chart { from {stroke-dashoffset:1} to {stroke-dashoffset:0} }
+.travel .island[aria-pressed=true] { z-index:2 }
+.travel .island[aria-pressed=false] {animation:recede .5s calc(var(--wait) + .24s) ease-in both}
+@keyframes recede {to {opacity:.28}}
+#skipTrip {position:fixed;bottom:4%;right:4%;z-index:10;color:white;background:#07182ee8;
+  border:.12rem solid #c4ecff80;border-radius:.8rem;font-size:1.65rem;padding:1rem 1.6rem}
+@media (max-aspect-ratio:6/5) {
+  #drive {font-size:1.54rem;width:24.5rem}
+  #drive b {font-size:1.7rem}
+  #repeatCue {font-size:1.8rem;transform:translate(-50%,calc(-100% - 3.2rem))}
+}
+@media (prefers-reduced-motion:reduce) {
+  .strike::before,.shatter,.opened .beacon,.wing,#flight.hit svg {display:none}
+  #energy rect,#gauge i,.travel .island,.strike span,#trail {animation:none !important}
+}
+
+/* 島の最高記録を集めて手に入る演出 */
+#prizes { margin-left:auto; white-space:nowrap; box-shadow:inset 0 0 0 .12rem #ffdd73ad }
+#starTotal {color:var(--sun);font:bold 1.8rem Arial}
+#relics {margin-left:0}
+.playing #prizes {display:none}
+body:not(.playing) header {gap:.56rem;left:2%;width:96%}
+header .slate,#relics {white-space:nowrap;padding-inline:1rem}
+header .square {flex-shrink:0}
+#nickname {max-width:9rem}
+#brand {font-size:2.86rem}
+#worlds {margin-left:.45rem}
+#collection {
+  width:78rem;padding:3.2rem;
+  background:radial-gradient(ellipse at 32% 0,#254d74,transparent 55%),linear-gradient(155deg,#0d2341,#0b1530 70%,#24164f)
+}
+#collectionTitle {margin:.45rem 0}
+#starGoal {margin:.6rem auto 2rem;color:var(--sun);font-size:1.96rem}
+#showcase {display:grid;grid-template-columns:repeat(3,1fr);gap:1.4rem}
+#showcase > div {
+  position:relative;overflow:hidden;display:grid;justify-items:center;gap:.7rem;padding-bottom:1.45rem;
+  background:#0a1b38;border:.14rem solid #8496b5;border-radius:1.2rem;
+}
+#showcase canvas {width:100%;display:block;background:radial-gradient(#4d3589,#161736)}
+#showcase strong {position:absolute;top:.7rem;left:.7rem;padding:.35rem .72rem;
+  border-radius:.5rem;color:var(--sun);font:bold 1.52rem Arial;background:#09162ee8}
+#showcase b {font-size:1.88rem}
+#showcase span {display:flex;align-items:center;gap:.32rem;color:#b4c9e2;font-size:1.45rem}
+#showcase .sealed canvas {filter:saturate(.22) brightness(.64)}
+#showcase .sealed svg {width:1.4rem;height:1.4rem}
+#showcase .available {border-color:var(--mint);box-shadow:0 0 1.5rem #60ffe842}
+#showcase .available span {color:var(--mint)}
+#starRule {font-size:1.52rem;margin:1.7rem 0 .6rem;color:#dceaff}
+#challenge {margin:1rem auto .4rem;font-size:1.85rem;height:5rem}
+#prizeResult {width:96%;justify-content:space-between;gap:.6rem;
+  background:#0c1839;border:.14rem solid #617ca9;border-radius:.78rem;
+  padding:1rem 1.4rem;font-size:1.58rem}
+#prizeResult b {color:var(--sun)}
+#prizeResult span {color:var(--mint)}
+#prizeResult.discovered {background:linear-gradient(110deg,#362468,#0f446a,#453076);
+  border-color:var(--sun);box-shadow:0 0 1.3rem #ffdf5963}
+#prizeResult.discovered span {color:white;font-size:1.8rem}
+#finish {padding-top:2.9rem;padding-bottom:2.6rem}
+#finish p {margin-block:.85rem}
+#finish #trophy {width:5rem;height:5rem}
+#finish #trophy svg {width:4rem;height:4rem}
+.rainbow #energy rect {stroke:url(#spectrum);opacity:1;stroke-width:.5rem;filter:drop-shadow(0 0 .4rem #b7eaff)}
+/* 動く破線にフィルターを掛けると毎フレーム枠全体を再描画する。光彩はキーボード側で描く。 */
+body[data-lv="5"] #energy rect {filter:none}
+.lightFX[data-lv="5"] #energy rect,.lightFX[data-lv="5"] #gauge i {animation:none}
+.rainbow #gauge i {background:linear-gradient(90deg,#ff65a6,#ffc857,#9eff60,#46faff,#8bbaff,#ff89f0)}
+.rainbow #keyboard .key:not(.active,.base) {
+  border-color:hsl(var(--hue) 100% 73%);
+  box-shadow:0 .19rem hsl(var(--hue) 88% 54%),inset 0 -.5rem 1rem hsl(var(--hue) 100% 60% / .24)
+}
+.rainbow .strike i:nth-child(4n+1) {color:#ff6ed8}
+.rainbow .strike i:nth-child(4n+2) {color:#58fff4}
+.fireworks #scenery::after {background:radial-gradient(ellipse,#09132ff2 30%,#180e40f7 62%,#541767eb 87%,#3338adcf)}
+.fireworks #aura {box-shadow:inset 0 0 7rem #8447ff88,inset 0 0 2.3rem #46cbffa3}
+@media(max-aspect-ratio:6/5){
+  #relics {font-size:1.6rem;padding:0 .85rem}
+  #prizes,#player,#worlds,#lab {font-size:1.55rem;padding:0 .86rem}
+  #worlds {margin-left:0}
+  #nickname {max-width:9.7rem}
+  #collection {width:93rem}
+  #showcase b {font-size:2.1rem}
+  #showcase span,#showcase strong,#prizeResult,#starRule {font-size:1.9rem}
+  #challenge {font-size:2.3rem;height:6.6rem}
+}
+
+/* 空の3Dレイヤーは入力を受け取らない。接近時もお題と指先を最前面に保つ。 */
+#show3d {position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#show3d.near {z-index:1}
+.playing .lesson,.playing #message {position:relative;pointer-events:none}
+.playing .status,.playing .lesson,.playing #message {z-index:2}
+.playing .status,.playing #finger,.playing #message {text-shadow:0 .14rem .45rem #030b1b,0 0 .8rem #030b1b}
+.key.active,.key.base {z-index:2}
+#stats {
+  position:fixed;bottom:.5rem;left:.7rem;z-index:12;background:#020d1cee;
+  font:700 max(1.18rem,12px) monospace;line-height:1.45;letter-spacing:.01em;padding:.55rem .9rem;color:#87ffdf;
+  border-radius:.45rem;pointer-events:none
+}
+#renderSettings,.showOptions,.cinemaBar {display:flex;align-items:center;justify-content:center;gap:1.65rem}
+#renderSettings {padding:1rem;border-radius:.7rem;background:#061928;font-size:1.55rem}
+#renderSettings select {font:inherit;color:white;background:#20425f;border:none;border-radius:.6rem;padding:.42rem 1rem}
+#renderSettings input {width:1.6rem;height:1.6rem;vertical-align:middle;accent-color:var(--mint)}
+#guide {padding-block:2.3rem}
+#guide form {margin-top:1.4rem}
+#collection {padding-block:2.55rem}
+.showOptions {margin-top:1rem}
+#theater {height:5rem;font-size:1.7rem;color:var(--mint);border:1px solid #68ffe590}
+#theater:disabled {color:#b4c9e2;opacity:.8;cursor:default}
+#cinema {
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  background:radial-gradient(ellipse at 65% 31%,#54329870,transparent 63%),
+    linear-gradient(180deg,#070c23e8,#100d3d99 72%,#06112cdd),url(ruins.png) center / cover;
+  border:none;border-radius:0;padding:0;overflow:hidden
+}
+.cinemaBar {position:absolute;top:2rem;left:3rem;right:3rem;z-index:2}
+.cinemaBar .close {position:static}
+#showLabel {margin-right:auto;font-size:1.72rem;text-shadow:0 0 .7rem #091831}
+@media(max-aspect-ratio:6/5) {
+  #renderSettings,#theater,.cinemaBar .slate {font-size:2.1rem}
+  #theater {height:6.6rem}
+}
+
+/* 計測ラボ */
+#openLab {height:4.8rem;color:var(--mint);font-size:1.67rem}
+#perf {
+  width:64rem;padding:1.75rem 3rem 1rem;text-align:left;
+  background:radial-gradient(ellipse at 96% 0,#304a78aa,transparent 50%),linear-gradient(155deg,#10334c,#071830 70%);
+  border:1px solid #81e6dc;
+}
+#perf .eyebrow {letter-spacing:.17em;color:var(--mint);font-size:1.22rem}
+#perf h2 {font-size:2.6rem;margin:.45rem 0 1rem}
+.labRow,.benchFooter,#comparison h3 {display:flex;justify-content:space-between;align-items:center}
+.labRow {margin-top:.75rem;font-size:1.6rem}
+.labSwitch {display:flex;border:1px solid #7495ae88;background:#03142a;padding:.34rem;border-radius:.9rem;width:37rem}
+.labSwitch button {
+  flex:1;min-height:3.6rem;color:#c9daea;border-radius:.6rem;font:700 1.55rem system-ui,sans-serif
+}
+.labSwitch button[aria-pressed=true] {background:var(--mint);color:#062339}
+.labSwitch [data-engine=wasm][aria-pressed=true] {background:#b8adff;color:#170f46}
+#perf button:disabled {opacity:.55;cursor:default}
+#liveOption {justify-content:start;gap:.8rem;font-size:1.49rem;margin:1.5rem 0;color:#e1f1ff}
+#liveOption input {width:1.75rem;height:1.75rem;margin:0;accent-color:var(--mint)}
+#comparison {background:#031327cb;border:1px solid #547396;border-radius:1rem;padding:1.6rem 1.85rem}
+#comparison h3 {font-size:1.78rem;margin:0}
+#comparison small {color:#9bb7d5;font-size:1.2rem}
+#perf p {font-size:1.35rem;font-weight:500;color:#c3d7ec;line-height:1.65;margin:1.2rem 0 .3rem}
+#comparison p {margin:.5rem 0 1.4rem}
+.benchRow {
+  display:grid;grid-template-columns:10.8rem 1fr 9.4rem;align-items:center;gap:.8rem;
+  font:700 1.45rem system-ui,sans-serif;margin:.9rem 0;color:var(--mint)
+}
+.benchRow+.benchRow {color:#b8adff}
+.benchRow b {color:white;text-align:right;font:700 1.44rem monospace}
+.benchRow div {background:#193551;border-radius:.4rem;overflow:hidden}
+.benchRow i {display:block;height:.95rem;width:0;background:currentColor;border-radius:.4rem;transition:width .35s ease-out}
+.benchFooter {margin-top:1.5rem;border-top:1px solid #ffffff24;padding-top:1.2rem;gap:.8rem}
+#benchResult {color:var(--sun);font-size:1.54rem}
+#compareHands {font-size:1.63rem;height:4.3rem;min-width:13rem;flex-shrink:0;padding:0 1.6rem}
+#stats {max-width:98vw;border:1px solid #487783}
+#stats button {pointer-events:auto;padding:.45em .72em;border-radius:.3em;background:#173552;color:white}
+#stats button:not(:disabled):active {background:#166f75}
+#skyStats {margin-top:.3em;color:#c6d8fc}
+@media (max-aspect-ratio:6/5) {
+  #perf {width:89rem;padding:3rem 4rem}
+  #perf h2 {font-size:3.2rem}
+  #perf .labRow,#perf .labSwitch button,#perf h3,#perf #compareHands {font-size:2.15rem}
+  .labSwitch {width:50rem}
+  .labSwitch button,#openLab,#compareHands {min-height:5.5rem}
+  #perf p,#perf small,#perf #liveOption,#benchResult,#openLab {font-size:1.95rem}
+  #liveOption input {width:2.5rem;height:2.5rem}
+  .benchRow {grid-template-columns:15rem 1fr 14rem}
+  .benchRow,.benchRow b {font-size:2rem}
+}
+
+/* 6方式を試す独立した描画画面 */
+#perf .engineSwitch {width:47rem}
+.engineSwitch button {font-size:1.33rem;flex:auto;padding-inline:.6rem}
+.engineSwitch [data-engine^=wasm][aria-pressed=true] {background:#c3b3ff;color:#24164f}
+#openStress {
+  width:100%;padding:1.05rem 1.35rem;justify-content:space-between;
+  background:linear-gradient(110deg,#11475f,#242c67);border:1px solid #66deeb99;border-radius:.7rem;
+  color:var(--mint);font-size:1.62rem;margin-bottom:.4rem
+}
+#openStress small {color:#dceaff;font-size:1.35rem}
+#openStress:disabled {opacity:.55}
+#stress {
+  width:min(92vw,132dvh);max-height:96dvh;padding:1.35em 2em 1em;text-align:left;
+  background:radial-gradient(ellipse at 100% 0,#273867,transparent 55%),linear-gradient(135deg,#0c2b44,#07142b 70%);
+  border:1px solid #79ebdf;font-size:min(1.14vw,1.6dvh);font-variant-numeric:tabular-nums;
+}
+#stress h2 {font-size:1.8em;margin:.16em 0 .52em}
+#stress .eyebrow {color:#77ffe1;font-size:.94em;letter-spacing:.15em}
+#stress .close {font-size:1.7em;width:2.1em;height:2.1em}
+#exportTest {position:absolute;right:6em;top:1.45em;color:var(--mint);height:3em;font-size:1.06em}
+.testDeck {display:grid;grid-template-columns:1fr 1.1fr;gap:1.5em}
+.testScene {
+  display:grid;grid-template-rows:1fr auto;place-items:center;border:1px solid #426285;border-radius:.9em;overflow:hidden;
+  background:linear-gradient(#4679a422 1px,transparent 1px),linear-gradient(90deg,#4679a422 1px,transparent 1px),
+    radial-gradient(ellipse,#153b60,#040d24);
+  background-size:2em 2em,2em 2em,cover;
+}
+#handGrid {width:92%;display:block}
+.testScene div {
+  width:100%;display:flex;justify-content:space-between;padding:.58em .9em;
+  background:#08192be8;color:#b7d2f7;font-size:1.03em
+}
+#testMode {color:var(--mint)}
+.testControls {display:flex;flex-direction:column;justify-content:space-between;gap:.6em}
+.testControls label,.testControls .labRow,.testChart div,.testActions {
+  display:flex;align-items:center;justify-content:space-between;font-size:1.1em;margin:0
+}
+.testControls select,.testControls .labSwitch {width:69%;height:2.65em;font:inherit;color:white;background:#04152e;
+  border:1px solid #58789a;border-radius:.55em;padding:.26em}
+.testControls select {padding-left:.66em}
+.testPlan {display:grid;grid-template-columns:2.1fr 1fr;gap:1em}
+.testPlan label {gap:.6em;white-space:nowrap}
+.testPlan select {width:100%;min-width:0}
+.testPlan label:first-child {min-width:0}
+.testControls .labSwitch button {min-height:0;font-size:1em}
+.testChart {background:#040f24b3;padding:.7em 1em;border-radius:.65em}
+.testChart div {color:#d9eaff;font-size:1em}
+#testInterval {color:var(--mint)}
+#frameChart {display:block;width:100%;height:4em;margin:.4em 0 0}
+.testActions {gap:.6em}
+.testActions button {width:100%;font-size:1em;min-width:0;height:2.95em;padding:0 .3em}
+#stopTest {color:#ffd980;border:1px solid #e3b355}
+#stress button:disabled {opacity:.65;cursor:default}
+#testProgress {background:#213c5a;height:.28em;margin-top:1em}
+#testProgress i {display:block;height:100%;width:0;background:var(--mint)}
+.testStatus {display:flex;align-items:center;justify-content:space-between;margin:.63em 0;color:#cbdff7;font-size:1.05em}
+#showHistory {white-space:nowrap;color:var(--mint)}
+#stress table {width:100%;border-collapse:collapse;text-align:right;font-size:1.07em}
+#stress th {font-size:.91em;color:#a2bed9}
+#stress th,#stress td {padding:.30em .52em;border-bottom:1px solid #6888b03d;white-space:nowrap}
+#stress th:first-child,#stress td:first-child {text-align:left;width:20%}
+#testTable button {gap:.7em;justify-content:flex-start;width:100%}
+#testTable button b {border:1px solid;border-radius:.4em;width:1.9em;height:1.9em;line-height:1.8em;color:#84e9ff}
+#testTable tr:nth-child(even) b {color:#c4adff}
+#testTable tr:nth-child(n+5) b {color:var(--sun)}
+#testHistory h3 {color:var(--mint);margin:1em 0 .45em;font-size:1.18em}
+#testHistory small {color:#a5bfd9;margin-left:.8em;font-weight:500}
+#testHistory button {min-height:2.25em;color:var(--mint);text-decoration:underline;text-underline-offset:.2em}
+#stress tr:has([aria-pressed=true]) {background:#29657566;color:#72ffe8}
+#stress p {color:#a5bfd9;font-weight:500;font-size:.96em;margin:1em 0 0}
+@media(max-aspect-ratio:6/5) {
+  #perf .engineSwitch {width:65rem}
+  #perf .engineSwitch button {font-size:1.89rem}
+  #openStress {font-size:2.3rem;padding:1.6rem}
+  #openStress small {font-size:1.9rem}
+  #stress {width:96vw;padding:2em 1.45em;font-size:1.52vw}
+  .testDeck {grid-template-columns:1fr;gap:1.4em}
+  #handGrid {width:77%}
+  .testControls {display:grid;grid-template-columns:1fr 1fr;gap:1.15em}
+  .testControls label,.testControls .labRow {flex-direction:column;align-items:flex-start;gap:.55em}
+  #testSides,.testControls .labSwitch {width:100%}
+  .testControls .testPlan {grid-column:1/-1;grid-row:2}
+  .testPlan label {width:100%}
+  .testPlan select {width:100%}
+  .testActions button {font-size:.89em;height:4em}
+  #stress th,#stress td {padding:.52em .26em}
+}

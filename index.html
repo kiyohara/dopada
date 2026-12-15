@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1f38">
+  <title>DOPADA ｜ 飛龍と光の大空</title>
+  <link rel="stylesheet" href="game.css">
+  <script defer src="keyboard.js"></script>
+  <script defer src="glass.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="hands/glass.wasm.js"></script>
+  <script defer src="performance.js"></script>
+  <script defer src="stress.js"></script>
+  <script defer src="motion.js"></script>
+  <script defer src="effects.js"></script>
+  <script defer src="vendor/three.min.js"></script>
+  <script defer src="dragon.js"></script>
+  <script defer src="lights.js"></script>
+  <script defer src="sky3d.js"></script>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <g id="gem"><path d="M12 1L21 9L12 23L3 9Z" fill="currentColor"/><path d="M12 1L8 9H16Z" fill="white" opacity=".85"/><path d="M8 9H16L12 23Z" fill="white" opacity=".4"/><path d="M16 9H21L12 23Z" fill="#0c2250" opacity=".4"/></g>
+    <g id="lock"><path d="M6 10V8A6 6 0 0 1 18 8V11" fill="none" stroke="currentColor" stroke-width="3"/><rect x="3" y="9" width="18" height="13" rx="2" fill="currentColor"/><path d="M12 13V18" stroke="#1a2941" stroke-width="3"/></g>
+    <path id="tick" d="M3 12L9 18L21 5" fill="none" stroke="currentColor" stroke-width="4"/>
+    <path id="go" d="M3 3L12 12L3 21M12 3L21 12L12 21" fill="none" stroke="currentColor" stroke-width="3"/>
+    <path id="wind" d="M2 8H14C21 8 19 1 15 3 M1 12H19C24 12 23 6 21 6 M5 16H14C21 16 17 24 13 21"/>
+    <path id="flame" d="M13 1Q14 6 8 10L7 6Q-2 19 11 23Q7 19 13 13Q13 17 16 18L15 22C23 18 23 12 19 8L17 11Q18 5 13 1Z" fill="currentColor" stroke="none"/>
+    <path id="ice" d="M12 1V23M8 4L12 7L16 4M8 20L12 17L16 20M2 6L22 18M2 18L22 6M2 11L7 9V4 M17 20V15L22 13 M2 13L7 15V20 M17 4V9L22 11"/>
+    <path id="summit" d="M1 19L9 5L13 12L16 7L23 19Z M8 19L13 12"/>
+    <path id="crown" d="M4 17L2 6L8 11L12 3L16 11L22 6L20 17Z M4 21H20"/>
+    <g id="soundIcon" fill="currentColor"><path d="M2 8H6L12 3V21L6 16H2Z"/><path d="M15 8Q20 12 15 16 M18 4Q26 12 18 20" stroke="currentColor" fill="none" stroke-width="2"/></g>
+    <g id="muteIcon" fill="currentColor"><path d="M2 8H6L12 3V21L6 16H2Z"/><path d="M15 9L22 16 M15 16L22 9" stroke="currentColor" stroke-width="2"/></g>
+  </defs></svg>
+  <div id="scenery" aria-hidden="true"></div>
+  <div id="aura" aria-hidden="true"></div>
+  <canvas id="starscape" aria-hidden="true" hidden></canvas>
+  <canvas id="show3d" hidden aria-hidden="true"></canvas>
+  <aside id="stats" hidden aria-label="パフォーマンス計測">
+    <div><button id="swapEngine" title="手の計算を切り替える"></button>
+      <button id="swapRate" title="FPS上限を切り替える"></button>
+      <span id="handStats"></span></div>
+    <div id="skyStats" hidden></div>
+  </aside>
+  <div id="flight" aria-hidden="true">
+    <svg viewBox="0 0 400 200" fill="#060f21">
+      <path d="M20 143Q66 97 160 129L216 105Q272 124 314 86L304 75L333 81L323 63L352 82L380 87L359 95L340 94Q299 137 243 132L256 146L236 158L240 144L215 134L194 137L162 153L153 144Q59 116 20 143"/>
+      <path class="wing" d="M224 125Q186 82 160 43L44 13L90 44L55 57Q128 68 100 85Q179 80 175 115L144 98L160 130Z"/>
+      <path d="M251 111L219 60L111 30L145 86L170 117Z" opacity=".86"/>
+      <path d="M353 85L361 86L353 88Z" fill="#ffe257"/>
+    </svg>
+  </div>
+  <div id="particles" aria-hidden="true"></div>
+  <header>
+    <h1 id="brand"><svg viewBox="0 0 52 40" aria-hidden="true"><path fill="#52ffe3" d="M0 35L21 1H30L9 35Z"/><path fill="white" d="M15 35L33 6L48 35H38L33 24L26 35Z"/><path d="M33 29L37 35L33 40L29 35Z" fill="#ffe255"/></svg>DOPADA</h1>
+    <button id="back" class="slate" hidden><span>‹</span> マップ</button>
+    <button id="worlds" class="slate" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12H22"/></svg>世界地図</button>
+    <button id="lab" class="slate">指ガイド体験</button>
+    <button id="player" class="slate" aria-haspopup="dialog"><span id="nickname"></span> ▾</button>
+    <div id="controlBar">
+      <div class="segments" id="styles" role="group" aria-label="指ガイドの切り替え">
+        <button data-style="A"><b>A</b> グローブ</button>
+        <button data-style="B"><b>B</b> 矢印</button>
+        <button data-style="C"><b>C</b> 動く手</button>
+        <button data-style="D"><b>D</b> ホログラム</button>
+      </div>
+      <div id="mode"></div>
+      <label id="timing">ヒント
+        <select id="hint"><option value="always">いつも</option><option value="delay">2秒後</option><option value="none">なし</option></select>
+      </label>
+    </div>
+    <button id="prizes" class="slate" aria-haspopup="dialog"><b id="starTotal"></b> ごほうび</button>
+    <div id="relics" aria-label="集めた紋章"><svg viewBox="0 0 24 24"><use href="#gem"/></svg><div id="badges"></div>紋章 <b id="total">0</b><span>/ 3</span></div>
+    <button id="sound" class="square" aria-label="音" aria-pressed="true"><svg viewBox="0 0 24 24"><use href="#soundIcon"/></svg></button>
+    <button id="help" class="square" aria-label="遊び方" aria-haspopup="dialog">?</button>
+  </header>
+  <main id="world" aria-label="ステージ選択">
+    <div id="map">
+      <svg id="roads" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M500 800 Q285 805 170 505 T500 205"/>
+        <path d="M500 800 V505 V205"/>
+        <path d="M500 800 Q715 805 830 505 Q770 190 500 205"/>
+      </svg>
+      <div id="fog"></div>
+      <div id="islands"></div>
+    </div>
+    <section id="brief" aria-live="polite">
+      <div class="details">
+        <div class="eyebrow" id="stageNo"></div>
+        <div class="mapName"><h2 id="name"></h2><span id="best"></span></div>
+        <p id="desc"></p>
+      </div>
+      <button class="primary" id="start"></button>
+    </section>
+  </main>
+  <button id="skipTrip" hidden>スキップ ≫</button>
+  <main id="run" hidden>
+    <div class="status">
+      <div><div class="eyebrow" id="level"></div><h2 id="location"></h2></div>
+      <div id="progress" role="progressbar" aria-label="正解数" aria-valuemin="0">
+        正解 <strong id="count"></strong><span id="max"></span>
+      </div>
+    </div>
+    <div class="lesson">
+      <div id="left" class="hand" aria-hidden="true"></div>
+      <div id="prompt" aria-live="polite" aria-atomic="true">
+        <div id="target"></div>
+        <div id="finger"></div>
+      </div>
+      <div id="right" class="hand" aria-hidden="true"></div>
+    </div>
+    <div id="message"></div>
+    <div id="board">
+      <div id="keyboard" aria-hidden="true"></div>
+      <svg id="energy" aria-hidden="true">
+        <defs><linearGradient id="spectrum" x1="0%" y1="0%" x2="100%" y2="30%">
+          <stop stop-color="#ff59ac"/><stop offset=".18" stop-color="#ffb149"/><stop offset=".34" stop-color="#fff373"/>
+          <stop offset=".5" stop-color="#51ffaf"/><stop offset=".68" stop-color="#3ef4ff"/>
+          <stop offset=".85" stop-color="#9286ff"/><stop offset="1" stop-color="#ff60da"/>
+        </linearGradient></defs>
+        <rect x="0" y="0" width="100%" height="100%" rx="16" pathLength="100"/></svg>
+      <div id="drive">
+        <div>オーバードライブ <b id="lv"></b></div>
+        <div id="gauge" role="meter" aria-label="オーバードライブ" aria-valuemin="0"><i></i></div>
+      </div>
+      <div id="strikes" aria-hidden="true"></div>
+      <div id="repeatCue" hidden>もう1回</div>
+      <canvas id="glass" hidden aria-hidden="true"></canvas>
+    </div>
+    <span id="compat" hidden>3D が使えないため C で案内中</span>
+  </main>
+  <dialog id="collection" aria-labelledby="collectionTitle">
+    <button class="square close" aria-label="閉じる">×</button>
+    <div class="eyebrow">OVERDRIVE　/　STAR COLLECTION</div>
+    <h2 id="collectionTitle">星のごほうび</h2>
+    <p id="starGoal"></p>
+    <div id="showcase"></div>
+    <p id="starRule">島ごとの最高の★を合計するよ。★1 から ★2 に上げると、合計が1つ増える！</p>
+    <div class="showOptions">
+      <button class="slate" id="theater">3Dショーを見る</button>
+      <button class="primary" id="challenge"></button>
+    </div>
+  </dialog>
+  <dialog id="cinema" aria-label="3Dショー">
+    <div class="cinemaBar"><span id="showLabel"></span>
+      <button class="slate" id="flyAgain">もう一度飛ぶ</button>
+      <button class="square close" aria-label="ショーを閉じる">×</button>
+    </div>
+  </dialog>
+  <dialog id="players" aria-labelledby="playerTitle">
+    <button class="square close" aria-label="閉じる">×</button>
+    <div class="eyebrow">PLAYERS</div>
+    <h2 id="playerTitle">プレイヤーを選ぶ</h2>
+    <div id="profiles"></div>
+    <p>別の名前で始めると、今の記録を残して最初から遊べるよ。</p>
+    <form id="addPlayer">
+      <input id="newName" aria-label="新しいプレイヤーの名前" required maxlength="10" placeholder="ニックネーム" autocomplete="off">
+      <button class="primary">追加して遊ぶ</button>
+    </form>
+  </dialog>
+  <dialog id="difficulty" aria-labelledby="difficultyTitle">
+    <button class="square close" aria-label="閉じる">×</button>
+    <div class="eyebrow" id="mission"></div>
+    <h2 id="difficultyTitle">どの星をねらう？</h2>
+    <button id="continue" class="slate"></button>
+    <div id="modes"></div>
+    <p>★ 1つで次へ進めるよ。最高の星は残るよ。</p>
+  </dialog>
+  <dialog id="atlas" aria-labelledby="atlasTitle">
+    <button id="closeAtlas" class="square" aria-label="地図を閉じる">×</button>
+    <div class="eyebrow">DOPADA　 /　 WORLD MAP</div>
+    <h2 id="atlasTitle">世界地図</h2>
+    <div id="regions">
+      <button data-region="0"><small>WORLD 01</small><strong>天空の試練</strong><span></span></button>
+      <button data-region="1"><small>WORLD 02</small><strong>浮遊遺跡</strong><span></span></button>
+    </div>
+    <p id="destination"></p>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <div class="eyebrow">FIELD GUIDE</div>
+    <h2 id="guideTitle">飛龍と光の大空</h2>
+    <p>左の人さし指を <b>F</b>、右を <b>J</b> に置こう。上の段のキーを打ったら指を元の位置に戻す。</p>
+    <p>指ガイドは数字キー <b>1〜4</b> で切り替え。<b>4</b> のホログラムは、光る指がキーを押して戻るよ。</p>
+    <p>光る島を選んで挑戦。★ 1つで次へ進める。もっと星を集めるならハードやマスターを選ぼう。</p>
+    <p>正解するとキーから光が飛ぶ。<b>もう1回</b> が出たら、同じキーをもう一度！ 右下のメーターがたまるとレベルアップ。Lv.5 の空を見てみよう。</p>
+    <p>地図の「★ ごほうび」から、解放した演出と飛龍を3Dショーで見られるよ。</p>
+    <div id="renderSettings">
+      <label>3D画質 <select id="quality">
+        <option value="auto">自動</option><option value="0">軽量</option><option value="1">標準</option><option value="2">高</option>
+      </select></label>
+      <label><input id="monitor" type="checkbox"> FPSを表示</label>
+    </div>
+    <form method="dialog">
+      <button type="button" class="slate" id="openLab" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 13H6L10 3L14 21L18 11H23" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
+        計測ラボ
+      </button>
+      <button class="primary">とじる</button>
+    </form>
+  </dialog>
+  <dialog id="perf" aria-labelledby="perfTitle">
+    <button class="square close" aria-label="計測ラボを閉じる">×</button>
+    <div class="eyebrow">PERFORMANCE LAB</div>
+    <h2 id="perfTitle">ガラスの手の計測ラボ</h2>
+    <button id="openStress" aria-haspopup="dialog"><span>6方式で負荷テスト</span><small>連続計測・中央値・CSV　›</small></button>
+    <div class="labRow">手の計算
+      <div class="labSwitch engineSwitch" role="group" aria-label="手の計算">
+        <button data-engine="js" aria-pressed="true">JavaScript</button>
+        <button data-engine="wasm" aria-pressed="false" disabled>Rust + Wasm</button>
+        <button data-engine="jsGPU" aria-pressed="false" disabled>JS + GPU</button>
+        <button data-engine="wasmGPU" aria-pressed="false" disabled>Wasm + GPU</button>
+      </div>
+    </div>
+    <div class="labRow">FPS上限
+      <div class="labSwitch" role="group" aria-label="手と3D背景のフレームレート上限">
+        <button data-rate="30" aria-pressed="true">30</button>
+        <button data-rate="60" aria-pressed="false">60</button>
+        <button data-rate="0" aria-pressed="false">無制限</button>
+      </div>
+    </div>
+    <label class="labRow" id="liveOption"><input type="checkbox" id="labMonitor">プレイ中に計測値と切り替えボタンを表示</label>
+    <section id="comparison">
+      <h3>CPUで両手を生成 <small>短いほど高速</small></h3>
+      <p>18キーの同じ動きを交互に計算。描画を除いた1回あたりの時間を比べます。</p>
+      <div class="benchRow">JavaScript <div><i id="jsBar"></i></div><b id="jsTime">—</b></div>
+      <div class="benchRow">Rust + Wasm <div><i id="wasmBar"></i></div><b id="wasmTime">—</b></div>
+      <div class="benchFooter">
+        <span id="benchResult" role="status">Wasm を準備中…</span>
+        <button class="primary" id="compareHands" disabled>比較する</button>
+      </div>
+    </section>
+    <p>指ガイド体験の <b>4</b> で切り替え。GPU版には WebGL 2 が必要です。</p>
+  </dialog>
+  <dialog id="stress" aria-labelledby="stressTitle">
+    <button class="square close" aria-label="負荷テストを閉じる">×</button>
+    <button class="slate" id="exportTest" disabled>CSV を保存</button>
+    <div class="eyebrow">PERFORMANCE LAB　 /　 WEBGL</div>
+    <h2 id="stressTitle">ガラスの手の負荷テスト</h2>
+    <div class="testDeck">
+      <div class="testScene">
+        <canvas id="handGrid" width="768" height="480" aria-label="両手の3Dプレビュー"></canvas>
+        <div><span id="testMode"></span><b id="testCount"></b></div>
+      </div>
+      <div class="testControls">
+        <label>断面の精細度
+          <select id="testSides">
+            <option value="12">LOW　12 分割</option>
+            <option value="24" selected>NORMAL　24 分割</option>
+            <option value="48">HIGH　48 分割</option>
+            <option value="96">ULTRA　96 分割</option>
+            <option value="192">EXTREME　192 分割</option>
+          </select>
+        </label>
+        <div class="labRow">両手の組数
+          <div class="labSwitch" role="group" aria-label="両手の組数">
+            <button data-pairs="1" aria-pressed="true">1</button>
+            <button data-pairs="4" aria-pressed="false">4</button>
+            <button data-pairs="16" aria-pressed="false">16</button>
+            <button data-pairs="64" aria-pressed="false">64</button>
+          </div>
+        </div>
+        <div class="testPlan">
+          <label>条件
+            <select id="testPlan">
+              <option value="current">現在の設定</option>
+              <option value="fixed">同じ頂点数で3条件</option>
+              <option value="four">同じ頂点数の3条件＋24分割×64組</option>
+              <option value="pairs">組数を変えて4条件</option>
+              <option value="sides">精細度を変えて5条件</option>
+              <option value="full">全20条件（高負荷）</option>
+            </select>
+          </label>
+          <label>各条件
+            <select id="testRuns">
+              <option value="1">1回</option>
+              <option value="3">3回</option>
+              <option value="5">5回</option>
+            </select>
+          </label>
+        </div>
+        <div class="testChart">
+          <div>フレーム間隔 <span id="testInterval"></span></div>
+          <canvas id="frameChart" width="600" height="92" aria-label="フレーム間隔の推移"></canvas>
+        </div>
+        <div class="testActions">
+          <button class="slate" id="testSingle">選択のみ</button>
+          <button class="slate" id="testBatch">D〜F を比較</button>
+          <button class="primary" id="testAll">6方式を比較</button>
+          <button class="slate" id="stopTest" hidden>計測を中止</button>
+        </div>
+      </div>
+    </div>
+    <div id="testProgress"><i></i></div>
+    <div class="testStatus">
+      <span id="testMessage" role="status"></span>
+      <button id="showHistory" hidden>条件別の FPS ↓</button>
+    </div>
+    <table id="testTable">
+      <thead><tr><th>計算方式</th><th>回数</th><th>FPS</th><th>CPU</th><th>転送量</th><th>転送 / 描画 (回)</th><th>WebGL</th><th>GPU区間</th><th>25 ms 超</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p>各30フレームの平均を比較。複数回なら各列の中央値を表示。方式名を押すと直近のグラフに切り替わります。</p>
+    <section id="testHistory" hidden>
+      <h3>条件別の FPS <small>条件を選ぶと上の表に詳細を表示</small></h3>
+      <table><thead><tr><th>分割 × 組数</th><th>頂点数</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </dialog>
+  <dialog id="finish" aria-labelledby="resultTitle">
+    <div id="trophy"></div>
+    <div id="rank" class="eyebrow"></div>
+    <h2 id="resultTitle"></h2>
+    <div id="earned"></div>
+    <p id="record"></p>
+    <p id="goal"></p>
+    <button id="prizeResult" aria-haspopup="dialog"></button>
+    <p id="summary"></p>
+    <div id="routes"></div>
+    <div class="options">
+      <button id="return" class="slate">マップへ</button>
+      <button id="again" class="slate">もう1回</button>
+    </div>
+  </dialog>
+</body>
+</html>
