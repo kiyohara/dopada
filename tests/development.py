@@ -1,6 +1,7 @@
 """Local checks for the coordinator dashboard and one-shot review briefs."""
 import json
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 import unittest
@@ -8,7 +9,7 @@ from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts import preview, status
+from scripts import preview, review, status
 
 
 class Dashboard(unittest.TestCase):
@@ -56,9 +57,22 @@ class Brief(unittest.TestCase):
 
     def test_invalid_scope(self):
         for args in (("--base", "HEAD", "README.md"), ("../README.md",),
+                     ("--base", "", "README.md"), ("--head", " ", "README.md"),
                      ("public",), ("untracked.file",), ("--head", "not_a_ref_00", "README.md")):
             with self.subTest(args=args):
                 self.assertEqual(self.generate(*args).returncode, 2)
+
+    def test_ambiguous_ref(self):
+        result = Mock(returncode=0, stdout="abcd", stderr="warning: refname 'main' is ambiguous.")
+        with patch.object(subprocess, "run", return_value=result), self.assertRaises(ValueError):
+            review.commit("main")
+
+    def test_literal_scope(self):
+        path = "demo/a [1].js"
+        brief = review.brief("test_02", "確認", "after", [path], "before")
+        command = next(line for line in brief.splitlines() if line.startswith("git "))
+        self.assertEqual(shlex.split(command), ["git", "--literal-pathspecs", "diff",
+                                              "--no-renames", "before", "after", "--", path])
 
 
 if __name__ == "__main__":
