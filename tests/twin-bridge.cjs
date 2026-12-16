@@ -6,34 +6,51 @@ const {checkInChrome}=require("./results.cjs");
 const bridge="extra-twin-bridge";
 const previous=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5)
   .concat("extra-lower","extra-lower-all","extra-pair","extra-lower-pair");
-const pairs="gf hj hj gf fg jh fg jh gh hg hg gh".split(" ");
+const pairs="gf hj fg jh gh hg ru ik so ne vm za".split(" ");
 
 // WebGL が使えない場合も、出発点と押すキーが見え、ヒントなしでは両方消える。
 function typePairs(ui,pairs,start,end,guide) {
   const el=s=>document.querySelector(s);
   const sequence=pairs.join("");
+  const origin={g:"f",h:"j",r:"f",u:"j",i:"k",o:"l",n:"j",e:"d",v:"f",m:"j",z:"a"};
+  const fingers={f:"左手の人さし指",j:"右手の人さし指",k:"右手の中指",l:"右手の薬指",
+    s:"左手の薬指",d:"左手の中指",a:"左手の小指"};
   for(let i=start;i<end;i++) {
-    const pair=pairs[Math.floor(i/2)], k=pair[i%2], base="fg".includes(k)?"f":"j";
+    const pair=pairs[Math.floor(i/2)], k=pair[i%2], base=origin[k]||k;
     const check=(ok,reason)=>{if(!ok) throw Error((i+1)+"打目 "+reason);};
     check(+ui.text("#count")===i && ui.text("#target.pair")===pair &&
       ui.text("#target .current")===k && ui.text(i%2?"#target .done":"#target .upcoming")===pair[1-i%2],"2文字の進行");
     check(document.body.classList.contains("hologram") && el("#timing").hidden,"通常の指ガイド");
     if(guide) {
-      check(ui.text("#finger")===(base==="f"?"左":"右")+"手の人さし指" &&
-        ui.text("#keyboard .active b")===k,"人さし指とキー");
+      check(ui.text("#finger")===fingers[base] &&
+        ui.text("#keyboard .active b")===k,"指とキー");
       check((k===base ? !el("#keyboard .base") : ui.text("#keyboard .base b")===base) &&
-        ui.text("#motion")===(k===base?"":base),"元の位置");
+        ui.text("#motion")===(k===base?"":base+("nvmz".includes(k)?k:"")),"元の位置");
       check(!el("#compat").hidden && el("#motion #movingFinger").checkVisibility() && el("#glass").hidden,"平面の手");
       check(el("#repeatCue").hidden===(i===0 || sequence[i-1]!==k),"組をまたぐ連打");
     } else {
       check(ui.text("#finger")==="ヒントなし" && !el("#keyboard .active,#keyboard .base") &&
         !el("#motion").checkVisibility() && el("#glass").hidden && el("#repeatCue").hidden &&
-        !/もう1回|人さし指|[fghj]/i.test(ui.text("#message")),"ヒントの漏れ");
+        !/もう1回|指|[a-z]/i.test(ui.text("#message")),"ヒントの漏れ");
     }
     ui.press(k);
     check(+ui.text("#count")===i+1 && el("#target.hit").dataset.strike===String(i%2) &&
       el("#finish").open===(i===23),"押下と確定");
   }
+}
+
+async function bridgeArt(ui,summary) {
+  const node=document.querySelector(summary?"#summary":'.isleArt[data-isle="extra-twin-bridge"]');
+  const style=getComputedStyle(node,summary?"::before":null);
+  const url=new URL("assets/twin-bridge.svg",location.href).href;
+  if(!node.checkVisibility({opacityProperty:true,visibilityProperty:true}) ||
+    style.backgroundImage!=='url("'+url+'")' || style.display==="none" ||
+    !(parseFloat(style.width)>0 && parseFloat(style.height)>0) ||
+    (summary && ["none","normal"].includes(style.content))) throw Error("橋の絵の表示");
+  const image=new Image();
+  image.src=url;
+  await image.decode();
+  if(!image.naturalWidth || !image.naturalHeight) throw Error("橋の絵の読み込み");
 }
 
 async function exercise({send,run,load,key,tap,delay,seeds}) {
@@ -57,6 +74,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     if(ui.text("#name")!=="双子星の橋" || !ui.text("#desc").includes("gfhj") ||
       document.querySelector("#styles,[data-style]")) throw Error("最終島とガイド設定");
   },bridge);
+  await run(bridgeArt,false);
   await tap("#start");
   await tap("#modes button:first-child");
   await run(typePairs,pairs,0,1,true);
@@ -90,6 +108,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
         !/全15島クリア.*英字26キー達成/.test(ui.text("#summary")) || ui.text("#routes"))
         throw Error("解放後に全島達成を表示");
     });
+    await run(bridgeArt,true);
     assert.deepEqual(await run(ui=>ui.data()),saved);
     await key("Escape");
     await run((ui,id,total)=>{
@@ -98,6 +117,17 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     },bridge,Object.values(saved.profiles[index].records).reduce((a,b)=>a+b,0));
   }
   await celebrate(0,"whale",1);
+  // 初回の★1を★3に更新したときも純増は2。全島達成をもう一度祝わない。
+  await run((ui,id)=>{
+    ui.play("#start",id,3);
+    ui.result("#again");
+    if(document.querySelector("#finish.twinComplete") || /全15島|英字26/.test(ui.text("#summary")))
+      throw Error("記録更新時の誤祝い");
+    ui.click("#return"); ui.map(17,id);
+  },bridge);
+  await load();
+  await run(ui=>ui.map(17,"extra-twin-bridge"));
+  assert.deepEqual((await run(ui=>ui.data())).profiles[0].records,{...seeds[0].records,[bridge]:3});
   await run(ui=>{ui.player(1);ui.click("#start");ui.click("#modes button:nth-child(3)");});
   await run(typePairs,pairs,0,24,false);
   await celebrate(1,"crown",3);

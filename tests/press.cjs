@@ -32,22 +32,28 @@ function exercise(reduce) {
 
   check(matchMedia("(prefers-reduced-motion: reduce)").matches===reduce,"視差設定");
   if (el("#sound").getAttribute("aria-pressed")==="true") el("#sound").click();
-  for (const pair of [false,true]) {
-    const b=el(pair ? '[data-stage="extra-pair"]' : '[data-stage="extra-lower"]');
+  for (const [id,pairedHits] of [["0-0",0],["extra-lower",16],["extra-pair",24]]) {
+    const pair=id==="extra-pair";
+    const b=el('[data-stage="'+id+'"]');
     if(b.getAttribute("aria-pressed")!=="true") b.click();
     el("#start").click();
     el(pair ? "#modes button:last-child" : "#modes button:first-child").click();
-    step = pair ? "2文字・ヒントなし" : "単打";
+    step = id;
     check(!effects().length && count()===0,"開始時の残留");
     miss();
     // フレームを待たずに24打。キーボード側の既存の粒子は集計対象外。
     const nodes = prompt.querySelectorAll("*").length;
     const sizes = new Map(), waves = new Map();
     for (let i=0;i<24;i++) {
-      step = (pair ? "2文字" : "単打")+" "+(i+1)+"打目";
+      step = id+" "+(i+1)+"打目";
       press(el("#target .current").textContent);
       const power = Number(document.body.dataset.lv);
-      const side = pair ? i%2 : 0;
+      const side=i<pairedHits ? i%2 : 0;
+      const boundary=i===15 && pairedHits===16;
+      check(target.dataset.strike===String(side) &&
+        target.classList.contains("pair")===(i+1<pairedHits || pair),"押下と次のお題");
+      if(boundary) check(target.children[1]?.matches(".strikeSlot") &&
+        target.textContent.length===1 && target.firstElementChild.matches(".glyph.current"),"往復から単打");
       check(count()===i+1,"連打中の入力取りこぼし");
       const active = effects();
       peak = Math.max(peak,active.length);
@@ -61,7 +67,7 @@ function exercise(reduce) {
         check(active.some(a=>a.animationName===name)===expected,"Lv."+power+" "+name);
       }
       check(active.some(a=>a.animationName==="keySparks")===(!reduce && power===5),"MAXの光片");
-      if (!reduce && (i===0 || i===7 || i===16)) {
+      if (!reduce && (i===0 || i===7 || boundary || i===16)) {
         // 時計を進めず、実際に打った側の面が沈み、元の高さに戻ることを照合。
         const face=target.children[side], down=active.find(a=>a.animationName==="keyPress");
         const top=()=>face.getBoundingClientRect().top;
@@ -101,7 +107,7 @@ function exercise(reduce) {
     check(el("#finish").open && !el("#resultPanel").hidden,"通常結果への遷移");
     el("#return").click();
   }
-  return "48打 最大同時演出 "+peak+" 入力処理合計（誤打含む） "+total.toFixed(1)+" ms";
+  return "72打 最大同時演出 "+peak+" 入力処理合計（誤打含む） "+total.toFixed(1)+" ms";
 }
 
 // 打鍵と結果画面の検査で同じ起動条件を使う。保存領域は実行ごとに分離する。
@@ -136,7 +142,7 @@ function runModes(root,chrome,exercise,setup) {
   }
 }
 if (require.main===module) {
-  const seed={current:0,profiles:[{name:"Test",style:"A",records:{"extra-lower":3,"extra-pair":1}}]};
+  const seed={current:0,profiles:[{name:"Test",style:"A",records:{"0-0":1,"extra-lower":2,"extra-pair":1}}]};
   runChrome(exercise,'localStorage.setItem("dopada.profiles.v4",'+JSON.stringify(JSON.stringify(seed))+');');
 }
 module.exports = {runChrome};
