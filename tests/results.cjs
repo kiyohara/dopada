@@ -311,8 +311,8 @@ async function thresholds() {
   await run(ui=>ui.map(5,"0-0"));
   console.log("再起動・個人別記録・純増・再挑戦のEnter OK");
 }
-async function finalIsland() {
-  // 最終島だけ未クリアの記録から全15ステージをそろえ、再挑戦・再起動を確認。
+async function bridgeMilestone() {
+  // 旧14島の記録から英字26キーを達成し、再挑戦・再起動を確認。
   const records={"extra-lower":3,"extra-lower-all":3,"extra-pair":3,"extra-lower-pair":3};
   for(let w=0;w<2;w++) for(let i=0;i<5;i++) records[w+"-"+i]=3;
   const index=seeds.length;
@@ -320,17 +320,17 @@ async function finalIsland() {
   await load(true);
   await run((ui,index)=>{
     ui.player(index); ui.map(42,"extra-twin-bridge");
-    ui.play("#start","extra-twin-bridge",3); ui.result("#return");
-    if(!document.querySelector("#finish.twinComplete") || !/全15島クリア.*英字26キー達成/.test(ui.text("#summary")) ||
-      ui.text("#routes")) throw Error("最終島の初回");
+    ui.play("#start","extra-twin-bridge",3); ui.result("#routes button");
+    if(!document.querySelector("#finish.twinComplete") || !ui.text("#summary").includes("英字26キー達成") ||
+      /全\d+島クリア/.test(ui.text("#summary")) || ui.text("#routes")!=="ひらがな") throw Error("橋の初回");
     ui.play("#again","extra-twin-bridge",3); ui.result();
-    if(document.querySelector("#finish.twinComplete") || !document.querySelector("#summary").hidden || ui.text("#routes")) throw Error("最終島の再挑戦");
+    if(document.querySelector("#finish.twinComplete") || !document.querySelector("#summary").hidden || ui.text("#routes")!=="ひらがな") throw Error("橋の再挑戦");
     ui.click("#return"); ui.map(45,"extra-twin-bridge");
   },index);
   await load();
-  await run(ui=>ui.map(45,"extra-twin-bridge"));
+  await run(ui=>ui.map(45,"romaji-kana"));
   assert.deepEqual((await run(ui=>ui.data())).profiles[index].records,{...records,"extra-twin-bridge":3});
-  console.log("最後の島・再挑戦・15ステージ再起動 OK");
+  console.log("橋・再挑戦・15島後の再起動とひらがなへの案内 OK");
 }
 async function shortScreen() {
   await send("Emulation.setDeviceMetricsOverride",{width:500,height:320,deviceScaleFactor:1,mobile:true});
@@ -365,7 +365,7 @@ async function main() {
   await load(true);
   await run(ui=>ui.play("#start","0-0",3));
   await reveal("Enter","#routes button");
-  await finalIsland();
+  await bridgeMilestone();
   await shortScreen();
 }
 // 地図と結果の検査で同じ実ブラウザ操作を使う。読み込みだけでは起動しない。

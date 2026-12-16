@@ -1,4 +1,4 @@
-// node tests/curriculum.cjs [Chrome実行ファイル]　ゲームの出題配列を読まずに全島の表示と入力を検査。
+// node tests/curriculum.cjs [Chrome実行ファイル]　ゲームの出題配列を読まずに最初の15島の表示と入力を検査。
 "use strict";
 const assert=require("node:assert/strict");
 const {checkInChrome}=require("./results.cjs");
@@ -42,6 +42,19 @@ function inspect(ui,[id,groups,keys,n]) {
         (two || (k.length===1 && keys.includes(k))),"お題 "+group);
       if(two) check(ui.text(side?"#target .done":"#target .upcoming")===group[1-side],"組の順序");
       if(mixed) {
+        const glyphs=[...target.querySelectorAll(".glyph")];
+        check(glyphs.length===(two?2:1),"表示文字数");
+        const bounds=glyphs.map(b=>b.getBoundingClientRect());
+        check(glyphs.every((b,n)=>b.checkVisibility({opacityProperty:true,visibilityProperty:true}) &&
+          getComputedStyle(b).opacity==="1" && bounds[n].width>0 && bounds[n].height>0 &&
+          bounds[n].left>=0 && bounds[n].right<=innerWidth && bounds[n].top>=0 && bounds[n].bottom<=innerHeight) &&
+          (!two || bounds[0].right<=bounds[1].left),"文字の可視性と左右の間隔");
+        if(!two) {
+          const message=ui.text("#message");
+          if(i===pairs.length) check(message.includes("1文字だけ"),"単打への切替案内");
+          else if(k!==base && k!==seen.at(-1))
+            check(message.includes(k+"を打ったら"+base+"に指を置くだけ"),"戻り先は押さない "+k);
+        }
         const guide=el("#returnGuide"), r=guide.getBoundingClientRect();
         check(target.dataset.phase===(two?"return":"single") &&
           ui.text("#returnGuide").includes(two?"戻って打つ":"戻すだけ") &&

@@ -1,4 +1,4 @@
-// node tests/twin-bridge.cjs [Chrome実行ファイル]  旧版の架空記録から最終島と指ガイドを検査する。
+// node tests/twin-bridge.cjs [Chrome実行ファイル]  旧版の架空記録から双子星の橋と指ガイドを検査する。
 "use strict";
 const assert=require("node:assert/strict");
 const {checkInChrome}=require("./results.cjs");
@@ -69,10 +69,10 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await run((ui,id)=>{
     ui.map(14,id);
     ui.click("#worlds");
-    if(ui.text('#atlas [data-region="2"] span')!=="★4/15") throw Error("星の航路の合計");
+    if(ui.text('#atlas [data-region="2"] span')!=="★4/21") throw Error("星の航路の合計");
     ui.click("#closeAtlas");
     if(ui.text("#name")!=="双子星の橋" || !ui.text("#desc").includes("gfhj") ||
-      document.querySelector("#styles,[data-style]")) throw Error("最終島とガイド設定");
+      document.querySelector("#styles,[data-style]")) throw Error("双子星の橋とガイド設定");
   },bridge);
   await run(bridgeArt,false);
   await tap("#start");
@@ -103,10 +103,11 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     await key("Enter");
     await delay(450);
     await run(ui=>{
-      ui.focus("#return");
+      ui.focus("#routes button");
       if(!document.querySelector("#finish.twinComplete[open] #summary")?.checkVisibility() ||
-        !/全15島クリア.*英字26キー達成/.test(ui.text("#summary")) || ui.text("#routes"))
-        throw Error("解放後に全島達成を表示");
+        !ui.text("#summary").includes("英字26キー達成") || /全\d+島クリア/.test(ui.text("#summary")) ||
+        ui.text("#routes")!=="ひらがな")
+        throw Error("解放後に英字達成と次の島を表示");
     });
     await run(bridgeArt,true);
     assert.deepEqual(await run(ui=>ui.data()),saved);
@@ -117,7 +118,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     },bridge,Object.values(saved.profiles[index].records).reduce((a,b)=>a+b,0));
   }
   await celebrate(0,"whale",1);
-  // 初回の★1を★3に更新したときも純増は2。全島達成をもう一度祝わない。
+  // 初回の★1を★3に更新したときも純増は2。英字達成をもう一度祝わない。
   await run((ui,id)=>{
     ui.play("#start",id,3);
     ui.result("#again");
@@ -126,14 +127,14 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     ui.click("#return"); ui.map(17,id);
   },bridge);
   await load();
-  await run(ui=>ui.map(17,"extra-twin-bridge"));
+  await run(ui=>ui.map(17,"romaji-kana"));
   assert.deepEqual((await run(ui=>ui.data())).profiles[0].records,{...seeds[0].records,[bridge]:3});
   await run(ui=>{ui.player(1);ui.click("#start");ui.click("#modes button:nth-child(3)");});
   await run(typePairs,pairs,0,24,false);
   await celebrate(1,"crown",3);
   await load();
   await run((ui,id)=>{
-    ui.map(24,id);
+    ui.map(24,"romaji-kana");
     ui.play("#start",id,2);
     ui.result();
     if(document.querySelector("#finish.twinComplete") || /全15島|英字26/.test(ui.text("#summary")))
@@ -168,7 +169,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     await run((ui,i,id)=>{
       ui.player(i+3);
       ui.map(39);
-      if(document.querySelector('[data-stage="extra-twin-bridge"],[data-isle="extra-twin-bridge"]') ||
+      if(document.querySelector('[data-stage="extra-twin-bridge"],[data-isle="extra-twin-bridge"],[data-stage^="romaji-"],[data-isle^="romaji-"]') ||
         document.querySelector("#world").innerText.includes("双子星の橋")) throw Error("未到達の表示 "+id);
     },i,id);
   }

@@ -54,14 +54,43 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
     await marks();
     assert.equal(await read('document.querySelector("#keyboard").classList.contains("shifted")'),false,"Shift残留");
   }
+  // WebGLの描画待ちで、次のブラウザ操作より先に消灯することがある。
+  // 本体のkeydown処理の直後に全キーの印を採取し、消灯時刻は別途実時間で検査する。
+  await run(()=>{
+    window.addEventListener("keydown",()=>{
+      const caps=[...document.querySelectorAll("#keyboard .key.mistyped")];
+      const mark=window.markSnapshot={keys:caps.map(b=>b.dataset.key)};
+      const cap=caps[0];
+      if(!cap) return;
+      const style=getComputedStyle(cap), badge=getComputedStyle(cap,"::before");
+      const coral=[...style.boxShadow.matchAll(/rgba?\((\d+), (\d+), (\d+)/g)]
+        .some(([,r,g,b])=>r>200 && g>45 && g<170 && b<160);
+      const legend=cap.querySelector("b");
+      mark.visible=coral && badge.content!=="none" && parseFloat(badge.width)>0 && parseFloat(badge.height)>0 &&
+        badge.backgroundImage.includes("gradient") && badge.opacity>0 && legend.checkVisibility();
+      mark.animations=cap.getAnimations({subtree:true}).length;
+      const above=[document.querySelector("#motion.above"),document.querySelector("#glass:not([hidden])")];
+      mark.aboveHand=cap.matches(".base") && legend.textContent==="f" && getComputedStyle(legend).visibility==="visible" &&
+        above.every(layer=>layer && layer.checkVisibility() && +style.zIndex>+getComputedStyle(layer).zIndex);
+      const cue=document.querySelector("#repeatCue");
+      const a=cue.getBoundingClientRect(), b=cap.getBoundingClientRect();
+      mark.separate=cue.checkVisibility() && (a.right<=b.left || a.left>=b.right || a.bottom<=b.top || a.top>=b.bottom);
+    });
+  });
   let mistakes=0;
   async function miss(code,k,label) {
-    const before=await count(), current=await prompt();
+    const [before,current]=await run(ui=>{
+      window.markSnapshot=null;
+      return [+ui.text("#count"),ui.text("#target .current")];
+    });
     await press(code,k);
-    await marks(label);
+    const mark=await read("window.markSnapshot");
+    assert.deepEqual(mark?.keys,label?[label]:[],"誤打の位置 "+code);
+    if(label) assert.ok(mark.visible,"誤打キーのコーラルの光・色以外の印・刻印 "+code);
     assert.equal(await count(),before,code+" で進んだ");
     assert.equal(await prompt(),current,code+" でお題が変わった");
     mistakes++;
+    return mark;
   }
 
   // Shiftを離してもID・位置・かな・記号が変わらないこと。表示文字のCSS変換だけでは通さない。
@@ -147,7 +176,7 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   for(const [key,location,label] of [["+",0,";"],["8",3,null]]) {
     await run((ui,key,location)=>document.body.dispatchEvent(
       new KeyboardEvent("keydown",{key,code:"",location,bubbles:true,cancelable:true})),key,location);
-    await marks(label);
+    assert.deepEqual(await read("window.markSnapshot.keys"),label?[label]:[],"codeなしの誤打");
     mistakes++;
   }
   const active=await prompt();
@@ -204,15 +233,11 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   await key("Escape");
   console.log("JIS配列・修飾/IME除外・再点灯・訂正・中断・最終打・採点 OK");
 
-  async function marker() {
-    assert.ok(await run(()=>{
-      const cap=document.querySelector("#keyboard .key.mistyped");
-      const style=getComputedStyle(cap),badge=getComputedStyle(cap,"::before");
-      const coral=[...style.boxShadow.matchAll(/rgba?\((\d+), (\d+), (\d+)/g)]
-        .some(([,r,g,b])=>r>200 && g>45 && g<170 && b<160);
-      return coral && badge.content!=="none" && parseFloat(badge.width)>0 && parseFloat(badge.height)>0 &&
-        badge.backgroundImage.includes("gradient") && badge.opacity>0 && cap.querySelector("b").checkVisibility();
-    }),"誤打キーのコーラルの光・色以外の印・刻印");
+  // 幅の変更に伴うresizeと描画を済ませてから次の打鍵を送る。
+  async function resize(width,height) {
+    await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+    await run(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    assert.deepEqual(await read("[innerWidth,innerHeight]"),[width,height]);
   }
   async function shape(selector,char) {
     assert.ok(await run((ui,s,c)=>{
@@ -243,7 +268,6 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   assert.equal(next,"i");
   assert.equal(await text("#finger"),"どの指かな？");
   await miss("KeyL","l","L");
-  await marker();
   await shape('#keyboard [data-key="L"] b',"l");
   assert.equal(await text("#keyboard .active b"),next);
   assert.equal(await text("#keyboard .base b"),"k");
@@ -255,7 +279,7 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   await clean();
   await key("Escape");
 
-  await send("Emulation.setDeviceMetricsOverride",{width:834,height:1194,deviceScaleFactor:1,mobile:true});
+  await resize(834,1194);
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
   await start("0-2");
   if(await prompt()==="s") await correct();
@@ -268,21 +292,11 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   assert.equal(await text("#keyboard .base b"),"f");
   assert.equal(await text("#keyboard .active b"),"v");
   assert.doesNotMatch(await text("#message")+await text("#motion"),/[A-Z]/);
-  await miss("KeyF","f","F");
-  await marker();
-  assert.equal(await read('document.querySelector(".mistyped").getAnimations({subtree:true}).length'),0,
-    "視差低減時は静止");
+  assert.equal((await miss("KeyF","f","F")).animations,0,"視差低減時は静止");
   assert.equal(await text("#keyboard .active b"),"v");
   // ガラスの手の下にある復帰位置を誤打しても刻印と印が隠れない。
-  await send("Emulation.setDeviceMetricsOverride",{width:500,height:844,deviceScaleFactor:1,mobile:true});
-  await miss("KeyF","f","F");
-  await marker();
-  assert.ok(await run(()=>{
-    const cap=document.querySelector("#keyboard .base.mistyped"),legend=cap?.querySelector("b");
-    const above=[document.querySelector("#motion.above"),document.querySelector("#glass:not([hidden])")];
-    return legend?.textContent==="f" && getComputedStyle(legend).visibility==="visible" &&
-      above.every(layer=>layer && layer.checkVisibility() && +getComputedStyle(cap).zIndex>+getComputedStyle(layer).zIndex);
-  }),"ガラスの手と重なる誤打の表示");
+  await resize(500,844);
+  assert.ok((await miss("KeyF","f","F")).aboveHand,"ガラスの手と重なる誤打の表示");
   await correct();
   await clean();
   await key("Escape");
@@ -291,12 +305,7 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   await start("extra-pair");
   for(let i=0;i<11;i++) await correct();
   assert.equal(await text("#target"),"ff");
-  await miss("KeyR","r","R");
-  assert.ok(await run(()=>{
-    const cue=document.querySelector("#repeatCue");
-    const a=cue.getBoundingClientRect(), b=document.querySelector(".mistyped").getBoundingClientRect();
-    return cue.checkVisibility() && (a.right<=b.left || a.left>=b.right || a.bottom<=b.top || a.top>=b.bottom);
-  }),"連打案内と上段の誤打キーが重ならない");
+  assert.ok((await miss("KeyR","r","R")).separate,"連打案内と上段の誤打キーが重ならない");
   await key("Escape");
 
   await start("extra-pair",3);
@@ -306,7 +315,6 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   assert.equal(await text("#target"),"fj");
   await correct();
   await miss("KeyF","f","F");
-  await marker();
   assert.equal(await text("#target .done"),"f");
   assert.equal(await prompt(),"j");
   assert.equal(await text("#finger"),"ヒントなし");
