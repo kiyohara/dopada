@@ -25,7 +25,8 @@ const worlds = [
   { name:"浮遊遺跡", stages:ruins, art:"assets/ruins.png", colors:["#75ffe9","#68cbff","#dc9cff","#ffac50","#ffde65"] },
 ];
 const home = "ASDFJKL;";
-const origin = { Q:"A", W:"S", E:"D", R:"F", T:"F", Y:"J", U:"J", I:"K", O:"L", P:";", V:"F", M:"J" };
+const lowerOrigin = { Z:"A", X:"S", C:"D", V:"F", B:"F", N:"J", M:"J" };
+const origin = { Q:"A", W:"S", E:"D", R:"F", T:"F", Y:"J", U:"J", I:"K", O:"L", P:";", ...lowerOrigin };
 const fingers = ["小指", "薬指", "中指", "人さし指"];
 const lab = { name:"指ガイド体験", keys:"RTYUEIWOQP", x:50, y:50 };
 // 追加ステージは両世界で共通。選択中の島と攻略順は変えない。
@@ -33,9 +34,16 @@ const extras = [
   { id:"extra-lower", button:$("#lowerStage"), name:"下段", symbol:"wind",
     tip:"左の人さし指で v から f、右で m から j に戻ろう。",
     steps:["VF","MJ","VF","MJ","VF","VF","MJ","MJ","VF","MJ","MJ","VF"] },
+  { id:"extra-lower-all", button:$("#lowerAllStage"), name:"下段7キー", symbol:"summit",
+    tip:"下の段を打ったら、同じ指で元のキーを打とう。7キーを2周するよ。",
+    // 1周目は左から順に。2周目は左右を切り替えながら場所を思い出す。
+    steps:[..."ZXCVBNM", ..."MCNXVZB"].map(key => key+lowerOrigin[key]) },
   { id:"extra-pair", button:$("#pairStage"), name:"2文字", symbol:"gem", pair:true,
     tip:"左から1文字ずつ打とう。2文字目でまちがえても、そこから続けてね。",
     steps:["FJ","JF","DK","FF","KD","JJ","SL","LS","A;",";A","DF","JK"] },
+  { id:"extra-lower-pair", button:$("#lowerPairStage"), name:"下段2文字", symbol:"flame", pair:true,
+    tip:"左から1文字ずつ打とう。同じ文字が並んだら、指をいったん離してもう1回！",
+    steps:["VM","NZ","CX","BF","MJ","ZA","VV","DN","XS","CD","JB","NM"] },
 ];
 const atlas = $("#atlas");
 const hint = $("#hint");
@@ -503,7 +511,8 @@ function drawHint() {
   });
   $$("#styles button").forEach(b => b.setAttribute("aria-pressed",style === b.dataset.style));
   $("#message").textContent = !visible ? "画面を見たまま、自分のペースで打とう" :
-    key !== from ? from+" から "+(key==="V" || key==="M" ? "下段の " : "")+key+" を打ち、"+from+" へ戻そう" :
+    key !== from ? from+" から "+(lowerOrigin[key] ? "下段の " : "")+key+" を打ち、"+from+" へ戻そう" :
+    lowerOrigin[round.sequence[round.count-1]] === key ? $("#finger").textContent+"を "+key+" に戻して打とう" :
     round.extra?.pair && !round.count ? "左から1文字ずつ打とう" :
     round.count === 0 ? "左の人さし指は F、右は J。ほかの指も横に並べよう" :
     round.missed ? $("#finger").textContent+"で "+key+" を押そう" :
