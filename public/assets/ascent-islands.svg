@@ -1,0 +1,331 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="480" viewBox="0 0 1800 480" preserveAspectRatio="none">
+  <title>天空の試練と浮遊遺跡</title>
+  <defs>
+    <linearGradient id="cliff" x2=".25" y2="1">
+      <stop stop-color="#7494ac"/><stop offset=".32" stop-color="#415177"/><stop offset=".73" stop-color="#1c2249"/><stop offset="1" stop-color="#142543"/>
+    </linearGradient>
+    <linearGradient id="lawn" x2=".2" y2="1">
+      <stop stop-color="#d8ff98"/><stop offset=".41" stop-color="#77d578"/><stop offset=".77" stop-color="#2d9376"/><stop offset="1" stop-color="#145374"/>
+    </linearGradient>
+    <linearGradient id="snow" x2=".1" y2="1">
+      <stop stop-color="white"/><stop offset=".49" stop-color="#cdfcff"/><stop offset="1" stop-color="#6288ee"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".95" y2=".35">
+      <stop stop-color="#b86428"/><stop offset=".26" stop-color="#fff0a6"/><stop offset=".48" stop-color="#ffffdc"/>
+      <stop offset=".63" stop-color="#ffcb58"/><stop offset="1" stop-color="#a44629"/>
+    </linearGradient>
+    <linearGradient id="wall">
+      <stop stop-color="#d7c6c7"/><stop offset=".24" stop-color="#fffce5"/><stop offset=".54" stop-color="#ffdfa2"/>
+      <stop offset=".55" stop-color="#ba8f91"/><stop offset="1" stop-color="#665588"/>
+    </linearGradient>
+    <linearGradient id="tile" x2=".88" y2=".25">
+      <stop stop-color="#87eaff"/><stop offset=".45" stop-color="#2d8bd3"/><stop offset=".55" stop-color="#20469c"/><stop offset="1" stop-color="#1b214f"/>
+    </linearGradient>
+    <linearGradient id="sea" x2=".22" y2="1">
+      <stop stop-color="#15346e"/><stop offset=".45" stop-color="#1abbee"/><stop offset=".78" stop-color="#74fff5"/><stop offset="1" stop-color="#409fc3"/>
+    </linearGradient>
+    <linearGradient id="fall" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".35" stop-color="#57fffe"/><stop offset=".78" stop-color="#1aabff" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#92faff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="fire" x2=".1" y2="1">
+      <stop stop-color="#fff7a4"/><stop offset=".32" stop-color="#ffaf27"/><stop offset=".7" stop-color="#ff4e27"/><stop offset="1" stop-color="#b11648"/>
+    </linearGradient>
+    <linearGradient id="gem" x2=".15" y2="1">
+      <stop stop-color="#fff"/><stop offset=".23" stop-color="#ffb1fe"/><stop offset=".48" stop-color="#d370ff"/>
+      <stop offset="1" stop-color="#5031bc"/>
+    </linearGradient>
+    <radialGradient id="aura">
+      <stop stop-color="#fff"/><stop offset=".18" stop-color="#8ffffe"/><stop offset=".54" stop-color="#30cfff" stop-opacity=".47"/>
+      <stop offset="1" stop-color="#4798ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="portal">
+      <stop stop-color="#fff"/><stop offset=".19" stop-color="#97faff"/><stop offset=".38" stop-color="#2688ef"/>
+      <stop offset=".71" stop-color="#291268"/><stop offset=".93" stop-color="#703af4"/><stop offset="1" stop-color="#80fff5"/>
+    </radialGradient>
+    <path id="gleam" fill="#ffffeb" d="M0-15Q1-1 11 0Q1 1 0 15Q-1 1-11 0Q-1-1 0-15"/>
+    <g id="rock">
+      <path fill="url(#cliff)" stroke="#9cc7da" stroke-width="2" d="M54 135 77 113 128 105 225 106 291 119 304 142 274 171 250 175 230 199 211 196 180 224 159 208 143 211 128 193 93 182 82 163 62 160Z"/>
+      <path fill="#111b3a" d="M56 138 102 157 138 162 184 148 246 152 296 135 275 170 253 174 232 198 209 194 180 223 188 175 157 179 145 201 126 189 134 168 111 178 93 171 94 157 72 158Z"/>
+      <path fill="#596688" d="M55 134 89 156 65 158ZM83 155 104 158 122 190 95 180ZM136 168 153 167 176 218 142 204ZM189 166 213 166 205 193 180 220ZM251 157 267 157 240 183ZM277 145 304 139 274 170Z"/>
+      <path fill="#91a6bf" d="M58 145 77 153 66 156ZM94 166 118 181 98 179ZM144 177 154 186 148 197ZM206 177 191 193 187 191ZM268 147 284 146 268 161Z"/>
+      <path fill="currentColor" d="M92 154 104 155 108 176ZM148 160 183 165 171 178ZM208 164 225 161 211 187ZM243 159 260 147 242 173Z"/>
+      <path fill="#122140" d="M108 197 119 200 116 211ZM231 206 242 200 235 215ZM275 180 284 176 280 185Z"/>
+      <path fill="#7fe9fa" d="M110 197 118 198 115 202ZM232 207 242 199 240 206Z"/>
+    </g>
+    <g id="meadow">
+      <use href="#rock" color="#119d85"/>
+      <path fill="url(#lawn)" stroke="#164f58" stroke-width="2" d="M45 135 73 114 121 105 188 99 264 107 315 131 298 147 266 153 249 161 213 158 187 172 119 164 72 152Z"/>
+      <path fill="#bbefa4" d="M53 132 94 115 165 107 141 124 82 125 115 139 69 139ZM171 149 224 135 216 147 260 145 207 158ZM266 116 303 132 259 140 281 131Z"/>
+      <path fill="#23526e" d="M60 146 118 154 133 164 158 158 188 171 159 175 131 170 129 188 110 167 94 169Z"/>
+      <path fill="#258166" d="M73 146 80 161 88 156 98 176 104 151 117 155 122 173 129 162 155 170 147 156ZM224 151 234 169 244 161 248 185 259 159 266 169 278 146Z"/>
+    </g>
+    <g id="ruin">
+      <use href="#rock" color="currentColor"/>
+      <path fill="#232358" stroke="url(#gold)" stroke-width="3" d="M47 127 122 106 236 106 311 128 306 148 227 166 136 166 53 146Z"/>
+      <path fill="currentColor" d="M57 141 136 155H229L303 138 302 144 229 162H136L56 145Z"/>
+      <path fill="url(#cliff)" stroke="url(#gold)" stroke-width="3" d="M47 127 113 103H242L311 128 234 151H130Z"/>
+      <ellipse cx="180" cy="126" rx="102" ry="18" fill="#0e2145" stroke="currentColor" stroke-width="3"/>
+      <path fill="url(#gold)" d="M152 143 180 148 211 141 180 189Z"/>
+      <path fill="currentColor" d="M159 152H201L180 180Z"/>
+      <path fill="white" d="M159 152H178L180 180Z" opacity=".65"/>
+    </g>
+    <g id="pine">
+      <path fill="#563c4c" d="M-3 0V-31H3V0Z"/>
+      <path fill="#124961" d="M0-57-11-32-6-33-16-17-10-18-20-5-4-6 1-3 18-7 11-16 14-18 7-30 10-32Z"/>
+      <path fill="url(#lawn)" d="M0-57-12-33-7-33-16-17-10-18-21-6-4-12 6-12-3-21 4-22-2-33 3-35Z"/>
+      <path fill="#d9fc9e" d="M-1-53-12-33-5-37ZM-10-24-16-17-5-21ZM-14-13-21-6-11-11Z"/>
+    </g>
+    <g id="wood">
+      <use href="#pine" transform="translate(-17 -1) scale(.68)"/><use href="#pine" x="0" y="-1"/>
+      <use href="#pine" transform="translate(19 3) scale(.76)"/>
+    </g>
+    <g id="water">
+      <path fill="url(#fall)" d="M-14 0Q0-5 15 0L24 74H-23Z"/>
+      <path fill="#fff" opacity=".72" d="M-12-1-7 0-10 47ZM-1-2 5 0 2 31ZM10-2 13 1 17 53Z"/>
+    </g>
+    <g id="shard">
+      <path fill="#255795" stroke="#255795" stroke-width="5" stroke-linejoin="round" d="M0-96 22-58 15-9 1 0-23-16-21-69Z"/>
+      <path fill="inherit" stroke="#ecfaff" stroke-width="2" d="M0-96 22-58 15-9 1 0-23-16-21-69Z"/>
+      <path fill="#fff" opacity=".8" d="M0-96-5-59-21-69ZM-5-59 10-8-2-16Z"/>
+      <path fill="#292491" opacity=".55" d="M0-96 22-58-5-59ZM22-58 15-9 1 0-5-59Z"/>
+      <path fill="#fffcfe" opacity=".59" d="M-5-59 22-58 13-52Z"/>
+    </g>
+    <g id="turret">
+      <path fill="url(#wall)" stroke="#453653" stroke-width="2" d="M-14 0V-46L-19-54H19L14-46V0Z"/>
+      <path fill="#243873" d="M-7-24V-39L-3-43 1-39V-24ZM7-27V-40L10-39V-29Z"/>
+      <path fill="url(#tile)" stroke="#273771" stroke-width="2" d="M-23-54Q-7-70 0-104Q10-69 23-54Z"/>
+      <path stroke="url(#gold)" stroke-width="4" d="M-20-54H20M-16-7H16M0-97V-114"/>
+      <path fill="#fff9cf" d="M0-101-12-57-15-57Z"/>
+    </g>
+    <g id="column">
+      <path fill="url(#wall)" d="M-9 0V-69H9V0Z"/>
+      <path fill="url(#gold)" d="M-14 0V-7H14V0ZM-14-69V-76H14V-69L9-63H-9Z"/>
+      <path stroke="#fff6dd" stroke-width="2.5" d="M-5-10V-61"/>
+    </g>
+    <g id="flame">
+      <path fill="url(#fire)" stroke="#ffbe41" stroke-width="2" d="M0 0Q-34-5-17-40L-12-28Q7-44-5-69Q19-54 14-30L22-40Q34-9 0 0"/>
+      <path fill="#fff799" d="M0-3Q-16-6-6-25L0-17 8-40Q21-13 0-3"/>
+    </g>
+    <g id="gear">
+      <circle r="35" fill="#452a4b" stroke="#e79b46" stroke-width="14" stroke-dasharray="10 8.33"/>
+      <circle r="30" fill="none" stroke="url(#gold)" stroke-width="8"/>
+      <path stroke="#eaad53" stroke-width="6" d="M0-29V29M-29 0H29M-21-21 21 21M-21 21 21-21"/>
+      <circle r="10" fill="url(#gold)"/>
+    </g>
+  </defs>
+
+  <!-- はじまりの島。双峰のふもとの小さな山荘 -->
+  <g>
+    <use href="#meadow"/>
+    <path fill="url(#tile)" stroke="#effbff" stroke-width="2" d="M76 125 145 30 172 67 207 17 268 124Z"/>
+    <path fill="url(#tile)" d="M144 30 166 117 113 127Z"/>
+    <path fill="url(#cliff)" d="M94 120 145 30 139 87 163 72 181 90 205 19 210 78 246 126Z"/>
+    <path fill="url(#snow)" d="M109 81 145 30 170 66 149 60 138 75 135 58ZM154 94 207 16 245 84 212 58 203 79 196 55 179 83 176 73Z"/>
+    <use href="#wood" x="91" y="134"/><use href="#wood" x="253" y="129"/>
+    <path fill="#ab663a" stroke="#4d3944" stroke-width="3" d="M124 145V109L158 76 194 110V143Z"/>
+    <path fill="#ffe4a6" d="M129 139V109L158 82 183 109V139Z"/>
+    <path fill="#482e4e" d="M152 139V116Q160 104 168 116V139Z"/>
+    <path fill="#734139" d="M131 112H146V128H131ZM170 111H182V125H170ZM128 107H133V137H128ZM180 104H185V137H180Z"/>
+    <path fill="#ffeb87" d="M134 114H144V125H134ZM172 113H180V123H172Z"/>
+    <path fill="#722d34" d="M177 97V60H188V97Z"/>
+    <path fill="#f5cda4" d="M174 55H191V64H174Z"/>
+    <path fill="#a23534" d="M109 114 153 71 192 69 221 109 187 115 155 86 119 116Z"/>
+    <path fill="#ff9b52" d="M153 71 192 69 221 109 184 107Z"/>
+    <path fill="none" stroke="#b34a35" stroke-width="2" d="M165 72 193 107M178 71 207 108M169 89H205M176 99H212"/>
+    <path fill="#ffe5a1" d="M109 114 153 71 190 110 153 83Z"/>
+    <path fill="#ffdd9a" d="M155 137 171 137Q190 144 161 159L123 154Q169 146 155 137"/>
+    <use href="#pine" transform="translate(215 142) scale(1.25)"/>
+    <use href="#water" transform="translate(201 161) scale(.76 .88)"/>
+    <use href="#gleam" x="206" y="21"/>
+  </g>
+
+  <!-- 風の森。風を受けて傾く枝と帆 -->
+  <g transform="translate(360)">
+    <use href="#meadow"/>
+    <use href="#wood" x="83" y="139"/><use href="#wood" x="240" y="122"/>
+    <path fill="#4d3551" stroke="#9b6850" stroke-width="3" d="M82 143Q148 117 115 53L137 69 167 36 147 84 199 63 162 95Q137 121 188 141L136 134 115 149 118 132Z"/>
+    <path fill="#ce9955" d="M103 138Q141 115 126 80L149 94 138 95 130 124Z"/>
+    <path fill="#176b69" stroke="#194d6a" stroke-width="3" d="M40 94Q52 69 83 63C32 39 113 35 131 28Q162-1 221 25L278 21 226 43 260 54 195 67 219 74Q174 102 124 89L93 103 98 88Z"/>
+    <path fill="url(#lawn)" d="M43 87Q74 49 127 65L159 52 137 72 192 72 163 86 113 79ZM67 52Q85 33 132 30Q169 2 220 25L273 23 206 41 235 52 159 59 134 52 76 60Z"/>
+    <path fill="#dcff9b" d="M85 45Q130 32 154 24L197 20 167 33 211 30 163 43 130 41ZM55 78Q78 57 119 66L90 69 92 73Z"/>
+    <path fill="#beff78" d="M234 16Q257 3 268 14L244 22ZM281 31 304 21 296 33 280 38ZM259 73 274 62 290 62 274 71Z"/>
+    <path fill="url(#wall)" stroke="#544054" stroke-width="2" d="M203 143 215 84H240L253 143Z"/>
+    <path fill="#216278" d="M220 143V126Q228 116 234 126V143Z"/>
+    <path fill="#25435a" d="M197 92 227 61 254 92Z"/>
+    <g transform="translate(227 90) rotate(27)" fill="#fff6cd" stroke="#986445" stroke-width="2">
+      <path d="M0 0V-61H17L7-8ZM0 0H61V17L8 7ZM0 0V61H-17L-7 8ZM0 0H-61V-17L-8-7Z"/>
+      <circle r="8" fill="url(#gold)"/>
+    </g>
+    <g stroke="#e5fff1" stroke-width="3" fill="none" stroke-linecap="round">
+      <path d="M34 104Q88 128 175 86M52 121Q95 141 145 114M256 63Q291 51 315 56"/>
+    </g>
+    <use href="#pine" transform="translate(272 141) scale(.75)"/>
+  </g>
+
+  <!-- 紅蓮の塔。黒い溶岩の裂け目と炎の灯台 -->
+  <g transform="translate(720)">
+    <use href="#rock" color="#ff6946"/>
+    <path fill="#5a244a" stroke="#ff8243" stroke-width="3" d="M42 136 82 92 119 118 157 93 252 103 296 86 316 137 260 153 211 167 118 161Z"/>
+    <path fill="#9a3d47" d="M50 136 82 92 68 134 137 120 153 150ZM262 126 296 86 281 135 309 133 262 144Z"/>
+    <path fill="url(#fire)" d="M72 134 168 120 277 130 233 141 202 159 192 203 182 161 119 150Z"/>
+    <use href="#flame" transform="translate(106 130) scale(.72)"/><use href="#flame" transform="translate(259 132) scale(.8)"/>
+    <path fill="#56203e" stroke="#37153a" stroke-width="3" d="M123 149 146 68H212L239 149Z"/>
+    <path fill="#d35437" d="M139 145 153 72H180V144Z"/>
+    <path fill="#ffb931" d="M153 138 160 104 166 137ZM192 136V101L205 137Z"/>
+    <path fill="url(#gold)" d="M117 148V140H244V148ZM130 112V105H231V112ZM137 79V72H222V79Z"/>
+    <path fill="#321c45" stroke="#ff713d" stroke-width="3" d="M112 88Q153 85 157 63H202Q219 87 246 88L222 101H133ZM115 118 156 104H203L244 118 224 126H134Z"/>
+    <path fill="#a63b45" d="M119 88 159 69 180 70 180 89ZM121 118 156 107 180 106 180 118Z"/>
+    <path fill="#ffb148" d="M121 89H239L216 93H145ZM123 118H237L208 121H149ZM179 70 187 87 180 96 172 87Z"/>
+    <path fill="#fff3a6" d="M174 88 180 78 186 88 180 93Z"/>
+    <use href="#flame" transform="translate(180 77) scale(1.36 .95)"/>
+    <path fill="url(#gold)" d="M132 39 157 66 202 66 228 39 212 78 147 78Z"/>
+    <path fill="#ffbe6c" d="M121 31 129 42 126 54 117 43ZM233 13 241 21 238 32 230 25ZM268 48 272 55 266 65 262 56Z"/>
+  </g>
+
+  <!-- 氷晶の峰。青氷の稜線と逆さの氷柱 -->
+  <g transform="translate(1080)">
+    <use href="#rock" color="#9afaff"/>
+    <path fill="url(#sea)" d="M55 132 168 103 306 132 278 155 243 152 221 175 167 167 152 191 118 159 89 170Z"/>
+    <path fill="url(#snow)" d="M40 133 110 105 216 99 317 132 254 151 217 155 137 150 106 156Z"/>
+    <g fill="url(#snow)">
+      <use href="#shard" transform="translate(127 138) rotate(-32) scale(1.22 .83)"/>
+      <use href="#shard" transform="translate(220 136) rotate(30) scale(1.39 1.15)"/>
+      <use href="#shard" transform="translate(170 141) rotate(-5) scale(1.95 1.34)"/>
+      <use href="#shard" transform="translate(217 144) scale(.88 .68)"/>
+      <use href="#shard" transform="translate(266 144) rotate(12) scale(.55 .69)"/>
+      <use href="#shard" transform="translate(102 151) rotate(180) scale(.46 .49)"/>
+      <use href="#shard" transform="translate(228 154) rotate(180) scale(.52 .68)"/>
+    </g>
+    <path fill="#fff" d="M93 141 143 115 164 135 198 116 233 141 191 137 157 150Z"/>
+    <use href="#gleam" x="161" y="22"/><use href="#gleam" x="272" y="55"/>
+  </g>
+
+  <!-- 天空城。金の門と五つの尖塔 -->
+  <g transform="translate(1440)">
+    <use href="#meadow"/>
+    <use href="#turret" transform="translate(110 126) scale(.89 .93)"/>
+    <use href="#turret" transform="translate(248 126) scale(.89 .93)"/>
+    <use href="#turret" transform="translate(180 144) scale(1.69 1.19)"/>
+    <path fill="url(#wall)" stroke="#3d4474" stroke-width="3" d="M92 142V88H120V99H143V86H163V99H202V86H224V99H244V88H267V142Z"/>
+    <path fill="#233873" d="M93 113H267V121H93Z"/>
+    <path fill="url(#gold)" d="M154 147V102L181 77 209 102V147Z"/>
+    <path fill="#181e54" d="M165 145V112L180 94 197 112V145Z"/>
+    <path fill="#2962a2" d="M169 143V114L180 101V143Z"/>
+    <path stroke="#efc75c" stroke-width="2" d="M165 122H197M165 134H197M175 108V142M188 108V142"/>
+    <path fill="url(#snow)" d="M164 143H196L214 165H148Z"/>
+    <path stroke="#4574b3" stroke-width="3" d="M160 149H201M156 155H205M151 162H211"/>
+    <use href="#turret" transform="translate(131 148) scale(1.13 .83)"/>
+    <use href="#turret" transform="translate(230 148) scale(1.13 .83)"/>
+    <path fill="#ff6958" d="M179 7 225 11 209 17 219 24 179 20ZM110 25 140 31 110 37ZM248 25 278 31 248 37Z"/>
+    <use href="#water" transform="translate(104 154) scale(.39 .83)"/>
+    <use href="#water" transform="translate(249 155) scale(.54 .94)"/>
+    <use href="#gleam" x="180" y="82"/>
+  </g>
+
+  <!-- 時空の門。ずれた三重の環と渦巻く光 -->
+  <g transform="translate(0 240)">
+    <use href="#ruin" color="#40fff1"/>
+    <circle cx="180" cy="78" r="65" fill="#111549" stroke="url(#gold)" stroke-width="6"/>
+    <circle cx="180" cy="78" r="57" fill="url(#portal)" stroke="#9dfffc" stroke-width="4"/>
+    <circle cx="180" cy="78" r="62" fill="none" stroke="#d2ffff" stroke-width="6" stroke-dasharray="2 14.23"/>
+    <path fill="#7cf7ff" d="M135 77Q144 23 197 44 154 42 159 85L149 70 146 94ZM205 40Q251 84 192 117 231 85 201 71L218 73ZM140 102Q175 128 199 89L189 98 184 86Q167 112 140 102Z"/>
+    <ellipse cx="180" cy="80" rx="103" ry="29" transform="rotate(-27 180 80)" fill="none" stroke="#8dfff9" stroke-width="2.5"/>
+    <path fill="url(#gold)" d="M65 133 77 63 115 38 97 121 135 139ZM298 133 282 64 248 38 264 121 225 139ZM155 23 180 8 206 23 180 17Z"/>
+    <path fill="#186eb0" d="M78 122 83 71 105 52 86 120ZM283 122 271 63 256 50 271 122Z"/>
+    <path fill="url(#snow)" d="M147 144 165 118H195L217 144Z"/>
+    <path stroke="#463985" stroke-width="3" d="M155 132H206M151 139H212M160 125H199"/>
+    <use href="#gleam" transform="translate(180 78) scale(1.68)"/>
+  </g>
+
+  <!-- 水の庭園。段々の泉と水路 -->
+  <g transform="translate(360 240)">
+    <use href="#meadow"/>
+    <path fill="#13295b" stroke="url(#gold)" stroke-width="4" d="M66 133 120 101H241L297 133 238 152H133Z"/>
+    <ellipse cx="180" cy="132" rx="99" ry="19" fill="url(#sea)"/>
+    <use href="#wood" transform="translate(83 126) scale(.93 1.52)"/>
+    <use href="#wood" transform="translate(269 129) scale(.91 1.44)"/>
+    <use href="#column" x="122" y="119"/><use href="#column" x="238" y="119"/>
+    <path fill="url(#lawn)" d="M97 49Q106 16 144 33L152 48 122 41 118 66 112 50ZM212 44Q244 10 266 44L257 70 248 48 239 62 231 42Z"/>
+    <path fill="url(#wall)" d="M131 96Q180 105 230 96L197 117 219 135H143L164 116ZM151 61 211 61 188 79 195 100H166L172 80Z"/>
+    <path fill="url(#gold)" d="M128 95H232V104H128ZM149 60H211V69H149Z"/>
+    <ellipse cx="180" cy="95" rx="53" ry="8" fill="url(#sea)"/>
+    <ellipse cx="180" cy="60" rx="32" ry="6" fill="url(#sea)"/>
+    <path fill="none" stroke="#a3fffe" stroke-width="5" d="M180 60Q133-9 124 89M180 60Q226-9 239 89M153 60Q144 60 142 94M206 60Q215 60 217 94M145 96Q108 78 104 132M218 96Q251 83 258 132"/>
+    <path fill="url(#fall)" stroke="#c3ffff" stroke-width="2" d="M180 10Q145 46 180 47Q213 46 180 10ZM165 99 148 139H205L195 99Z"/>
+    <use href="#water" transform="translate(129 145) scale(.72 1.12)"/>
+    <use href="#water" transform="translate(224 145) scale(1.08 1.16)"/>
+    <use href="#gleam" x="180" y="30"/>
+  </g>
+
+  <!-- 紫水晶の神殿。水晶の柱と光を受ける祭壇 -->
+  <g transform="translate(720 240)">
+    <use href="#ruin" color="#d378ff"/>
+    <circle cx="180" cy="81" r="67" fill="url(#portal)" opacity=".58"/>
+    <g fill="url(#gem)">
+      <use href="#shard" transform="translate(106 123) rotate(-28) scale(1.08 .92)"/>
+      <use href="#shard" transform="translate(255 123) rotate(28) scale(1.1 1.01)"/>
+      <use href="#shard" transform="translate(180 108) scale(1.55 1.02)"/>
+    </g>
+    <path fill="#fff" d="M101 107Q149 76 180 59Q222 75 257 113L181 73Z"/>
+    <use href="#column" transform="translate(102 132) scale(1 .65)"/>
+    <use href="#column" transform="translate(134 134) scale(1 1.12)"/>
+    <use href="#column" transform="translate(226 134) scale(1 1.12)"/>
+    <use href="#column" transform="translate(258 132) scale(1 .65)"/>
+    <path fill="#502678" stroke="url(#gold)" stroke-width="4" d="M82 86 134 37 164 48 149 60 128 58ZM279 86 226 37 196 48 211 60 232 58ZM137 138 155 105H206L224 138Z"/>
+    <path fill="url(#gem)" d="M156 108H205L180 142Z"/>
+    <path stroke="#ffd2ff" stroke-width="2" d="M67 80H293M180 43V109"/>
+    <circle cx="180" cy="80" r="33" fill="url(#aura)"/>
+    <use href="#gleam" transform="translate(180 80) scale(2.1)"/>
+  </g>
+
+  <!-- 時計の塔。文字盤を囲む真鍮の歯車 -->
+  <g transform="translate(1080 240)">
+    <use href="#ruin" color="#ff9b3f"/>
+    <use href="#gear" x="94" y="101"/>
+    <use href="#gear" transform="translate(258 98) scale(1.19)"/>
+    <use href="#gear" transform="translate(114 48) scale(.47)"/>
+    <path fill="url(#gold)" d="M128 104V173L137 187 146 173V104ZM216 104V184L225 200 234 184V104Z"/>
+    <path fill="#452d4f" d="M133 120H141V174H133ZM221 111H229V184H221Z"/>
+    <path fill="#ffe89f" d="M133 136H141V157H133ZM221 146H229V170H221Z"/>
+    <path fill="#442347" stroke="url(#gold)" stroke-width="4" d="M116 136 139 117 131 55 106 52 180 12 252 52 229 56 221 117 246 136Z"/>
+    <path fill="#f59136" d="M135 47 180 9 171 47ZM188 27 226 46H192Z"/>
+    <path fill="url(#wall)" d="M132 65H147V121H132ZM213 65H228V121H213Z"/>
+    <path fill="url(#gold)" d="M154 124H207V138H154ZM180 8 191 22 180 34 169 22Z"/>
+    <circle cx="180" cy="81" r="51" fill="url(#gold)" stroke="#481939" stroke-width="3"/>
+    <circle cx="180" cy="81" r="43" fill="#281a44"/>
+    <circle cx="180" cy="81" r="28" fill="none" stroke="#a66948" stroke-width="2"/>
+    <path fill="none" stroke="#ef8151" stroke-width="3" d="M166 104 187 69"/>
+    <circle cx="180" cy="81" r="36.3" fill="none" stroke="#fff6b5" stroke-width="9" stroke-dasharray="3 16" transform="rotate(-2 180 81)"/>
+    <path d="M160 65 180 81 199 57" fill="none" stroke="#ffdf80" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="180" cy="81" r="6" fill="#fffbe4"/>
+    <use href="#gleam" x="216" y="44"/>
+  </g>
+
+  <!-- 星の観測所。天球儀の中から空を指す望遠鏡 -->
+  <g transform="translate(1440 240)">
+    <use href="#ruin" color="#8acaff"/>
+    <circle cx="178" cy="90" r="76" fill="url(#aura)" opacity=".6"/>
+    <g fill="none" stroke="url(#gold)">
+      <circle cx="178" cy="90" r="75" stroke-width="5"/>
+      <ellipse cx="178" cy="90" rx="117" ry="37" transform="rotate(18 178 90)" stroke-width="4"/>
+      <ellipse cx="178" cy="90" rx="45" ry="74" transform="rotate(-26 178 90)" stroke-width="3"/>
+    </g>
+    <path fill="url(#tile)" stroke="#aeffff" stroke-width="3" d="M96 122Q98 51 177 49Q252 51 263 122Z"/>
+    <path fill="none" stroke="url(#gold)" stroke-width="5" d="M133 123Q141 56 177 49Q210 63 223 119M179 49V119"/>
+    <path fill="#131742" stroke="url(#gold)" stroke-width="5" d="M89 116Q177 134 267 116V135Q181 154 89 135Z"/>
+    <path fill="none" stroke="#9ffcff" stroke-width="6" stroke-dasharray="6 11" d="M101 127Q182 143 265 125"/>
+    <g transform="translate(179 83) rotate(-23) scale(.96)">
+      <path fill="url(#wall)" stroke="#36376e" stroke-width="3" d="M-43-9H4V9H-43ZM0-15 126-26V26L0 15Z"/>
+      <path fill="url(#tile)" d="M31-17 97-23V23L31 17Z"/>
+      <path fill="#9bdfff" d="M36-14 93-20V-15L36-9ZM104-21H118V-16H104Z"/>
+      <path fill="#360f52" opacity=".44" d="M36 8 91 13V22L36 17Z"/>
+      <path fill="url(#gold)" d="M-50-14H-38V14H-50ZM-4-20H9V20H-4ZM24-20H36V20H24ZM90-26H103V26H90ZM119-30H135V30H119Z"/>
+      <ellipse cx="134" cy="0" rx="10" ry="28" fill="url(#sea)" stroke="#fff9cb" stroke-width="3"/>
+    </g>
+    <circle cx="178" cy="86" r="18" fill="url(#gold)"/>
+    <circle cx="178" cy="86" r="11" fill="url(#portal)"/>
+    <path fill="#fffaaa" d="M99 8 107 30 131 37 108 45 99 67 92 45 71 37 92 30Z"/>
+    <use href="#gleam" x="252" y="104"/><use href="#gleam" x="176" y="22"/>
+  </g>
+</svg>
