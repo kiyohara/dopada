@@ -30,6 +30,21 @@ function density() {
         (last && (rods>last.rods ? swing<=last.swing : swing!==last.swing))) throw Error("上限 ★"+stars);
     last={rods,swing};
   }
+  // 棒と紙片を数えた後、前景の波紋・光線と花火の残光だけを独立に照合。
+  function traces(fireworks,compact) {
+    const back=document.createElement("canvas").getContext("2d");
+    const front=document.createElement("canvas").getContext("2d");
+    let arcs=0,sparks=0,rays=0;
+    front.ellipse=()=>arcs++;
+    front.fillRect=()=>sparks++;
+    front.quadraticCurveTo=()=>rays++;
+    window.drawFestival(back,300,150,.3,22,24,compact,0,0,front,false,
+      {width:240,x:125,y:64,power:5,color:"#fff",fireworks});
+    return [arcs,sparks,rays].join("/");
+  }
+  for (const n of [0,1,2,3]) {
+    if (traces(n,false)!=="1/"+(n*8)+"/2" || traces(n,true)!=="1/0/0") throw Error("前景の余韻 "+n);
+  }
   for (const total of [20,24,28,30,32]) {
     const start=measure(1,total), first=measure(2,total), middle=measure(12,total);
     const before=measure(total-5,total), peak=measure(total-4,total), lite=measure(total-1,total,true);
@@ -59,13 +74,13 @@ async function play(ui,stage,reduce,confetti=5) {
   }
   const draw=window.drawFestival, counts=[];
   window.drawFestival=(...args)=>{
-    counts.push([args[4],args[5],args[7],args[8]]);
+    counts.push([args[4],args[5],args[7],args[8],args[11].fireworks]);
     return draw(...args);
   };
   try {
     await reachPeak();
   } finally { window.drawFestival=draw; }
-  check(reduce ? counts.length===0 : counts.some(([n,total,p,b])=>n===20 && total===24 && p===confetti && b===5),"終盤の光と打数の接続");
+  check(reduce ? counts.length===0 : counts.some(([n,total,p,b,f])=>n===20 && total===24 && p===confetti && b===5 && f===2),"終盤の光と打数の接続");
 
   async function reachPeak() {
     let width=0;

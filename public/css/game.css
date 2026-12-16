@@ -687,7 +687,43 @@ body[data-lv="5"] #energy rect {filter:none}
 .skyStill h2 {font-size:max(22px,3rem)}
 .skyStill img {display:block;width:100%;height:min(42vw,56dvh);object-fit:contain}
 #crownStill {border-color:#ffda8e;background:radial-gradient(ellipse at 50% 60%,#784377,#261d4b 60%,#100f30)}
-#show3d.near {z-index:1}
+/* 横長では島名をマップボタンの隣に固定し、飛龍の目が通る左側を空ける。 */
+@media(min-width:760px) and (min-height:500px) and (min-aspect-ratio:6/5) {
+  .playing .status > :first-child { position:fixed; top:2.35rem; left:15vw }
+  .playing #progress { grid-column:2 }
+}
+/* 接近時だけ背後の光を通す。天板とキーキャップを別々に着色し、刻印は独立して保護する。 */
+.playing.swoop #keyboard {
+  background:linear-gradient(115deg,#05214042,#07193114 38%,#0a0d3026 74%,#13558342);
+}
+.playing.swoop #keyboard .key:not(.active,.base,.down,.mistyped) {
+  background:linear-gradient(158deg,#a0e8ff38,#18345940 23%,#04163163 55%,#09254373);
+  color:white; text-shadow:0 1px 1px #00122c,0 0 .15em #001327,0 0 .28em #001327;
+}
+.playing.swoop #keyboard .key:not(.mistyped) :is(small,sup) { color:#e1f3ff }
+.playing.swoop #keyboard .key.special:not(.mistyped) {
+  background:linear-gradient(145deg,#14386480,#06152b8f);
+}
+.playing.swoop #keyboard .key:not(.active,.base,.down,.mistyped) b {
+  -webkit-text-stroke:max(.4px,.047em) #020f28; paint-order:stroke fill;
+}
+.playing.swoop .status > *, .playing.swoop :is(#message,#finger,#romajiReading,#romajiReward span) {
+  border-radius:.5rem; background:#031327ad;
+  box-shadow:0 0 .6rem .4rem #031327ad;
+}
+.playing.swoop .status > :first-child,.playing.swoop #romajiReading {
+  background:#04132c66; box-shadow:0 0 .85rem .45rem #04132c66;
+  text-shadow:0 1px 2px #03132c,0 0 .18em #03132c,0 0 .3em #03132c;
+}
+.playing.swoop #romajiReading .done {
+  text-shadow:0 1px 2px #03132c,0 0 .16em #03132c,0 0 .3em #19ffed66;
+}
+.playing.swoop #prompt {
+  background:radial-gradient(ellipse,#020c27bc 10%,transparent 72%);
+}
+.playing.swoop #recallHint {
+  box-shadow:inset 0 .1em .5em #83ddff55,0 .15em #062342,0 0 .8rem .22rem #031327;
+}
 .playing .lesson,.playing #message {position:relative;pointer-events:none}
 .playing .status,.playing .lesson,.playing #message {z-index:2}
 .playing .status,.playing #finger,.playing #message {text-shadow:0 .14rem .45rem #030b1b,0 0 .8rem #030b1b}
