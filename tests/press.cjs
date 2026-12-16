@@ -94,22 +94,33 @@ function exercise(reduce) {
     }
     check(sizes.has("1-0") && sizes.has("3-0") && sizes.has("5-0"),"強化段階の未通過");
     if (!reduce) check(waves.get(3)!==waves.get(5),"MAXの波紋がLv.3と同じ");
+    // 2周目は合計★1から★4へ進む。解放画面を通ってから地図へ戻る。
+    if (pair) el("#unlockCutin").click();
+    check(el("#finish").open && !el("#resultPanel").hidden,"通常結果への遷移");
     el("#return").click();
   }
   return "48打 最大同時演出 "+peak+" 入力処理合計（誤打含む） "+total.toFixed(1)+" ms";
 }
 
-const chrome = process.argv[2] || process.env.CHROME_BIN ||
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const root = fs.mkdtempSync(path.join(os.tmpdir(),"dopada-press-"));
-try {
+// 打鍵と結果画面の検査で同じ起動条件を使う。保存領域は実行ごとに分離する。
+function runChrome(exercise,setup="") {
+  const chrome = process.argv[2] || process.env.CHROME_BIN ||
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+  const root = fs.mkdtempSync(path.join(os.tmpdir(),"dopada-press-"));
+  try {
+    runModes(root,chrome,exercise,setup);
+  } finally {
+    fs.rmSync(root,{recursive:true,force:true,maxRetries:3});
+  }
+}
+function runModes(root,chrome,exercise,setup) {
   const site = path.join(root,"public");
   fs.cpSync(path.resolve(__dirname,"../public"),site,{recursive:true});
   const index = path.join(site,"index.html");
   const html = fs.readFileSync(index,"utf8");
   for (const reduce of [false,true]) {
     const mode = reduce ? "視差低減" : "通常";
-    const script = '<script>window.addEventListener("load",()=>{try{'+
+    const script = '<script>'+setup+'window.addEventListener("load",()=>{try{'+
       'document.title="PASS "+('+exercise.toString()+')('+reduce+')'+
       '}catch(e){document.title="FAIL "+e.message}})</script>';
     fs.writeFileSync(index,html.replace("</body>",()=>script+"</body>"));
@@ -121,6 +132,6 @@ try {
     if (!result?.startsWith("PASS ")) throw Error(mode+" "+(result||"検査結果なし"));
     console.log(mode,result);
   }
-} finally {
-  fs.rmSync(root,{recursive:true,force:true,maxRetries:3});
 }
+if (require.main===module) runChrome(exercise);
+module.exports = {runChrome};
