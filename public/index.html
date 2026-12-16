@@ -61,12 +61,6 @@
     <button id="lab" class="slate">指ガイド体験</button>
     <button id="player" class="slate" aria-haspopup="dialog"><span id="nickname"></span> ▾</button>
     <div id="controlBar">
-      <div class="segments" id="styles" role="group" aria-label="指ガイドの切り替え">
-        <button data-style="A"><b>A</b> グローブ</button>
-        <button data-style="B"><b>B</b> 矢印</button>
-        <button data-style="C"><b>C</b> 動く手</button>
-        <button data-style="D"><b>D</b> ホログラム</button>
-      </div>
       <div id="mode"></div>
       <label id="timing">ヒント
         <select id="hint"><option value="always">いつも</option><option value="delay">2秒後</option><option value="none">なし</option></select>
@@ -108,12 +102,10 @@
       </div>
     </div>
     <div class="lesson">
-      <div id="left" class="hand" aria-hidden="true"></div>
       <div id="prompt" aria-live="polite" aria-atomic="true">
         <div id="target" data-power="0"></div>
         <div id="finger"></div>
       </div>
-      <div id="right" class="hand" aria-hidden="true"></div>
     </div>
     <div id="message"></div>
     <div id="board">
@@ -133,7 +125,7 @@
       <div id="repeatCue" hidden>もう1回</div>
       <canvas id="glass" hidden aria-hidden="true"></canvas>
     </div>
-    <span id="compat" hidden>3D が使えないため C で案内中</span>
+    <span id="compat" hidden>平面の手で案内中</span>
   </main>
   <dialog id="shareDialog" aria-labelledby="shareTitle">
     <button class="square close" aria-label="QRコードを閉じる">×</button>
@@ -147,7 +139,7 @@
     <h2 id="collectionTitle">星のごほうび</h2>
     <p id="starGoal"></p>
     <div id="showcase"></div>
-    <p id="starRule">14の島で集めた最高の★を合計するよ。★1 から ★2 で1つ増えるよ。全部で★42！</p>
+    <p id="starRule">15の島で集めた最高の★を合計するよ。★1 から ★2 で1つ増えるよ。全部で★45！</p>
     <div class="showOptions">
       <button class="slate" id="theater" hidden>3Dショーを見る</button>
       <button class="primary" id="challenge"></button>
@@ -210,9 +202,9 @@
   <dialog id="guide" aria-labelledby="guideTitle">
     <div class="eyebrow">FIELD GUIDE</div>
     <h2 id="guideTitle">飛龍と光の大空</h2>
-    <p>左の人さし指を <b>f</b>、右を <b>j</b> に置こう。上の段や下の段を打ったら指を元の位置に戻そう。</p>
+    <p>左の人さし指を <b>f</b>、右を <b>j</b> に置こう。指を伸ばして打ったら、元の位置に戻そう。</p>
     <p>小文字は Shift を押さずに打とう。「2文字」は左から1文字ずつ。押したキーに × がついたら、お題の文字をもう一度打とう。</p>
-    <p>指ガイドは数字キー <b>1〜4</b> で切り替え。<b>4</b> のホログラムは、光る指がキーを押して戻るよ。</p>
+    <p>光る指が、使う指とキーの場所を教えてくれるよ。「指ガイド体験」ではヒントの出るタイミングを選べるよ。</p>
     <p>地図を上下に動かして、島を選ぼう。選んだ島をもう一度押すと挑戦。★ 1つでクリア！ 同じ高さの3島はどの順でもOK。高いところでは、下段や2文字にも挑戦できるよ。</p>
     <p>正解するとキーから光が飛ぶ。<b>もう1回</b> が出たら、同じキーをもう一度！ 右下のメーターがたまるとレベルアップ。Lv.5 の空を見てみよう。</p>
     <p><b>★8</b> で Lv.4 に天空の飛龍が登場。Lv.5 では <b>★15</b> でクジラ、<b>★24</b> で天冠の飛龍も合流するよ。地図の「★ ごほうび」から仲間を選んで見てみよう。</p>
@@ -261,7 +253,7 @@
         <button class="primary" id="compareHands" disabled>比較する</button>
       </div>
     </section>
-    <p>指ガイド体験の <b>4</b> で切り替え。GPU版には WebGL 2 が必要です。</p>
+    <p>指ガイドのホログラムに使う計算方式を選べます。GPU版には WebGL 2 が必要です。</p>
   </dialog>
   <dialog id="stress" aria-labelledby="stressTitle">
     <button class="square close" aria-label="負荷テストを閉じる">×</button>

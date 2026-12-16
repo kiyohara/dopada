@@ -23,10 +23,12 @@ const ruins = [
 
 const home = "ASDFJKL;";
 const lowerOrigin = { Z:"A", X:"S", C:"D", V:"F", B:"F", N:"J", M:"J" };
-const origin = { Q:"A", W:"S", E:"D", R:"F", T:"F", Y:"J", U:"J", I:"K", O:"L", P:";", ...lowerOrigin };
+const centerOrigin = { G:"F", H:"J" };
+const origin = { ...centerOrigin, Q:"A", W:"S", E:"D", R:"F", T:"F", Y:"J", U:"J", I:"K", O:"L", P:";", ...lowerOrigin };
 const fingers = ["小指", "薬指", "中指", "人さし指"];
 const lab = { name:"指ガイド体験", keys:"RTYUEIWOQP" };
 // 星の航路へ移した島も、以前の記録と同じIDを使う。
+const bridgeId = "extra-twin-bridge";
 const orbit = [
   { id:"extra-lower", example:"v f　m j", name:"下段", symbol:"wind",
     tip:"左の人さし指で v から f、右で m から j に戻ろう。",
@@ -41,11 +43,14 @@ const orbit = [
   { id:"extra-lower-pair", example:"vm　nz", name:"下段2文字", symbol:"flame", pair:true,
     tip:"左から1文字ずつ打とう。同じ文字が並んだら、指をいったん離してもう1回！",
     steps:["VM","NZ","CX","BF","MJ","ZA","VV","DN","XS","CD","JB","NM"] },
+  { id:bridgeId, example:"gf　hj　gh", name:"双子星の橋", symbol:"crown", pair:true,
+    tip:"左の人さし指は f から g へ、右は j から h へ。打ったら元の位置に戻そう。",
+    steps:["GF","HJ","HJ","GF","FG","JH","FG","JH","GH","HG","HG","GH"] },
 ];
 const worlds = [
   { name:"天空の試練", stages:sky, colors:["#75ffe9","#62ffc9","#ff9169","#87daff","#ffde65"] },
   { name:"浮遊遺跡", stages:ruins, colors:["#75ffe9","#68cbff","#dc9cff","#ffac50","#ffde65"] },
-  { name:"星の航路", stages:orbit, linear:true, colors:["#75ffe9","#ffca54","#9dccff","#ff9169"] },
+  { name:"星の航路", stages:orbit, linear:true, colors:["#75ffe9","#ffca54","#9dccff","#ff9169","#ffde65"] },
 ];
 const atlas = $("#atlas");
 const hint = $("#hint");
@@ -70,6 +75,9 @@ const modes = {
 };
 let audio, round = null, selected = 0;
 function id(i = selected, w = world) { return worlds[w].stages[i].id ?? w+"-"+i; }
+// 最後の島は、飛び地の記録や★の合計だけでは開かない。
+const bridgeKeys = worlds.flatMap(({stages},w) => stages.map((_,i) => id(i,w))).filter(key => key !== bridgeId);
+const bridgeReady = scores => bridgeKeys.every(key => scores[key]);
 function stars(n) { return "★".repeat(n) + "☆".repeat(3-n); }
 function read(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
@@ -86,15 +94,15 @@ function makePlayer(name, data, old) {
   }
   // 旧版で観測所まで進んだプレイヤーも、次の未クリア島から始められる。
   const region = !records["0-4"] || data?.world === 0 ? 0 : records["1-4"] ? 2 : 1;
-  return { name, records, world: region,
-    style:["A","B","C","D"].includes(data?.style) ? data.style : "D" };
+  const firstBridge = bridgeReady(records) && !records[bridgeId];
+  return { name, records, world:firstBridge ? 2 : region, style:"D" };
 }
 const saved = read(saveKey);
 const profiles = Array.isArray(saved?.profiles) ? saved.profiles
   .filter(p => typeof p?.name === "string").map(p => makePlayer(p.name,p)) : [];
 if (!profiles.length) profiles.push(makePlayer("プレイヤー1",read("dopada.worlds.v3"),read("dopada.sky.v1")));
 let current = Number.isInteger(saved?.current) && profiles[saved.current] ? saved.current : 0;
-let { records, style, world } = profiles[current];
+let { records, world } = profiles[current];
 const sessions = new Map();
 function attempts() {
   if (!sessions.has(current)) sessions.set(current,new Map());
@@ -102,14 +110,13 @@ function attempts() {
 }
 function save() {
   // まだ本線が届かない島の再挑戦では、再開する世界を変えない。
-  profiles[current].style = style;
   if (onRoute(0)) profiles[current].world = world;
   try { localStorage.setItem(saveKey,JSON.stringify({ profiles,current })); }
   catch { /* 保存できない環境ではこのページ内でのみ記録する */ }
 }
 function switchPlayer(index) {
   current = index;
-  ({ records,style,world } = profiles[index]);
+  ({ records,world } = profiles[index]);
   $("#showcase").replaceChildren();
   $("#routes").replaceChildren();
   players.close();
@@ -156,6 +163,7 @@ const marks = i => worlds[world].colors[i];
 const branches = [1,2,3];
 // 本線の解放と、以前にクリアした島への再挑戦は分けて判定する。
 function onRoute(i,w = world) {
+  if (id(i,w) === bridgeId) return bridgeReady(records);
   const previous = worlds[w-1];
   if (previous && !records[id(previous.stages.length-1,w-1)]) return false;
   const {linear,stages} = worlds[w];
@@ -164,12 +172,16 @@ function onRoute(i,w = world) {
   return !!records[id(0,w)] && (i !== stages.length-1 || branches.every(n => records[id(n,w)]));
 }
 function unlocked(i,w = world) {
-  return onRoute(i,w) || !!(worlds[w].linear && records[id(i,w)]);
+  const key = id(i,w);
+  return onRoute(i,w) || !!(worlds[w].linear && key !== bridgeId && records[key]);
 }
 function nextStage() {
   const stages = worlds[world].stages;
   const next = stages.findIndex((_,i) => onRoute(i) && !won(i));
-  return next < 0 ? stages.length-1 : next;
+  if (next >= 0) return next;
+  // 過去の記録に抜けがあり、航路の最後の島だけ開いていない場合もある。
+  for (let i=stages.length-1; i>=0; i--) if (unlocked(i)) return i;
+  return 0;
 }
 function nextPrize(total, allUnlocked = "すべての演出を解放！") {
   const prize = prizes.find(p => total < p.stars);
@@ -377,24 +389,6 @@ $("#start").onclick = () => pickMode();
 $("#lab").onclick = () => startStage(true);
 $("#back").onclick = () => showMap(selected);
 
-// 手の甲を上から見る。右手では図形だけを反転し、キーの文字は正立させる。
-function drawHand(side) {
-  const mirror = side === "right";
-  const tips = [[22,66],[53,42],[84,30],[115,43]];
-  const group = mirror ? "translate(192 0) scale(-1 1)" : "";
-  const glove = '<g transform="' + group + '"><path class="palm" d="M10 104L126 91L130 131L153 108Q162 100 171 107Q180 115 172 126L140 171L116 190H45L17 155Z"/><path class="plate" d="M30 126L110 116L115 148L91 168H55L32 149Z"/><path class="cuff" d="M40 177H120L117 200H42Z"/><path class="seam" d="M52 188H105M146 118L159 129"/></g>';
-  const digits = tips.map(([x,y],idx)=>{
-    const key = home[mirror ? 7-idx : idx];
-    if (mirror) x = 192-x;
-    return '<g class="digit" data-key="'+key+'" transform="translate('+x+' '+y+')">' +
-      '<rect x="-13" y="0" width="26" height="'+(117-y)+'" rx="11"/>' +
-      '<path class="seam" d="M-11 31H11"/><text y="22">'+key.toLowerCase()+'</text>' +
-      '<path class="arrow" d="M-15 -23L0 -8L15 -23L8 -29L0 -21L-8 -29Z"/></g>';
-  }).join("");
-  $("#"+side).innerHTML = '<svg viewBox="0 -8 192 216">'+glove+digits+'</svg>';
-}
-drawHand("left");
-drawHand("right");
 const keyboard = $("#keyboard");
 const keys = buildSanwa(keyboard);
 const feedback = keyboardFeedback(keyboard,keys);
@@ -510,7 +504,7 @@ function startStage(trial = false, mode = "always", resume = false) {
   hint.value = round.hint;
   $("#world").hidden = $("#brand").hidden = shareGame.hidden = true;
   $("#run").hidden = $("#back").hidden = false;
-  document.body.classList.add("playing");
+  document.body.classList.add("playing","hologram");
   $("#level").textContent = trial ? "TRAINING" : !onRoute(selected) ? "再挑戦" :
     "WORLD 0"+(world+1)+" / 0"+(selected+1);
   $("#location").textContent = s.name;
@@ -552,43 +546,31 @@ function drawHint() {
     hintTimer = setTimeout(drawHint, Math.ceil(2000-age));
   }
   round.shown ||= visible;
-  document.body.classList.toggle("hologram",style === "D");
   $("#finger").textContent = visible ? (n<4 ? "左手の" : "右手の")+fingers[n<4 ? n : 7-n] :
     hint.value === "delay" ? "どの指かな？" : "ヒントなし";
   for (const [name,el] of keys) {
     el.classList.toggle("active", visible && name === key);
-    el.classList.toggle("base", visible && style !== "A" && name === from && from !== key);
+    el.classList.toggle("base", visible && name === from && from !== key);
   }
-  $$(".digit").forEach(el => {
-    const active = visible && el.dataset.key === from;
-    el.classList.toggle("active",active);
-    el.querySelector("text").textContent = (active ? key : el.dataset.key).toLowerCase();
-  });
-  $$("#styles button").forEach(b => b.setAttribute("aria-pressed",style === b.dataset.style));
   const letter = key.toLowerCase(), base = from.toLowerCase();
+  const previous = round.sequence[round.count-1];
   $("#message").textContent = !visible ? "画面を見たまま、自分のペースで打とう" :
+    centerOrigin[key] ? base+" の"+(key === "G" ? "右" : "左")+"となりの "+letter+" を打ち、"+base+" へ戻そう" :
     key !== from ? base+" から "+(lowerOrigin[key] ? "下段の " : "")+letter+" を打ち、"+base+" へ戻そう" :
-    lowerOrigin[round.sequence[round.count-1]] === key ? $("#finger").textContent+"を "+letter+" に戻して打とう" :
+    (lowerOrigin[previous] || centerOrigin[previous]) === key ? $("#finger").textContent+"を "+letter+" に戻して打とう" :
     round.pair && !round.count ? "左から1文字ずつ打とう" :
     round.count === 0 ? "左の人さし指は f、右は j。ほかの指も横に並べよう" :
     round.missed ? $("#finger").textContent+"で "+letter+" を押そう" :
     round.count === round.sequence.length-1 ? "ラスト 1 文字！" : "指は元の位置に置いたまま打とう";
-  const again = round.sequence[round.count-1] === key;
+  const again = visible && previous === key;
   const cue = $("#repeatCue");
-  cue.hidden = !again || !visible;
+  cue.hidden = !again;
   if (again) {
     $("#message").textContent = (round.missed ? "" : "正解！ ")+"続けてもう1回 "+letter+" を打とう";
-    if (visible) placeOnKey(cue,keys.get(key));
+    placeOnKey(cue,keys.get(key));
   }
-  renderMotion(visible ? style : "A",from,key);
+  renderMotion(visible ? "D" : "A",from,key);
 }
-function changeStyle(value) {
-  feedback.clearMiss();
-  style = value;
-  save();
-  drawHint();
-}
-$$("[data-style]").forEach(btn => btn.onclick = () => changeStyle(btn.dataset.style));
 hint.onchange = () => {
   feedback.clearMiss();
   round.hint = hint.value;
@@ -725,8 +707,8 @@ function complete() {
   prizeButton.innerHTML = trial ? "" : '<b>合計 ★'+total+'（+'+gain+'）</b><span>'+notice+'</span>'+icon("go");
   opened = locked.filter(({i,w}) => unlocked(i,w)).map(s => s.key);
   const best = records[key];
-  $("#rank").textContent = trial ? "ガイド体験" : "今回の成績";
-  $("#resultTitle").textContent = trial ? "指ガイドの比較" : s.name;
+  $("#rank").textContent = trial ? "トレーニング" : "今回の成績";
+  $("#resultTitle").textContent = s.name;
   $("#earned").hidden = $("#resultBest").hidden = trial;
   $("#earned").textContent = trial ? "" : stars(score);
   $("#earned").setAttribute("aria-label",trial ? "" : "今回の星 "+score+"個");
@@ -740,8 +722,10 @@ function complete() {
   const changes = [];
   if (previous && gain) changes.push("自己ベスト更新");
   if (round.advance && s.reward) changes.push(s.reward+"の紋章を獲得");
-  if (round.advance && worlds.every(({stages},w) => stages.every((_,i) => records[id(i,w)]))) {
-    changes.push("全14島クリア！");
+  const twinComplete = round.advance && key === bridgeId && bridgeReady(records);
+  finish.classList.toggle("twinComplete",twinComplete);
+  if (twinComplete) {
+    changes.push("全15島クリア！ 英字26キー達成！");
   } else if (round.advance && selected === worlds[world].stages.length-1 && worlds[world+1]) {
     changes.push("新しい世界「"+worlds[world+1].name+"」を解放");
   } else if (opened.length) {
@@ -749,7 +733,7 @@ function complete() {
   }
   $("#summary").textContent = changes.join("　");
   $("#summary").hidden = !changes.length;
-  $("#goal").textContent = trial ? "数字キー 1〜4 でガイドを切り替え" :
+  $("#goal").textContent = trial ? "ヒントの出るタイミングを変えて試そう" :
     best === 1 ? "★2 ハード　"+modes.delay.goal(n) :
     best === 2 ? "★3 マスター　"+modes.none.goal(n) :
     choices.length ? "次のステージへ進むか、もう一度練習" : "もう一度練習するか、マップへ";
@@ -762,7 +746,7 @@ function complete() {
       if (!finish.open || !unlocked(i,w)) return;
       guardArrival(event);
       const from = id();
-      finish.close();
+      closeResult();
       if (w !== world) { world = w; save(); }
       showMap(i,opened,from);
     };
@@ -785,8 +769,6 @@ function answer(letter,event) {
     round.missed = true;
     feedback.miss(event);
     drawHint();
-    const arrow = $(".digit.active .arrow");
-    if (arrow) jump(arrow);
     return;
   }
   feedback.clearMiss();
@@ -864,7 +846,6 @@ window.addEventListener("keydown", event => {
   if (event.key === " " && event.target.matches("button:focus-visible")) return;
   if (["Tab","Enter","CapsLock","Control","Alt","Meta"].includes(event.key)) return;
   event.preventDefault();
-  if (/^[1234]$/.test(key)) return changeStyle("ABCD"[Number(key)-1]);
   if (key?.length === 1) answer(key,event);
 });
 sound.onclick = () => {
@@ -876,8 +857,13 @@ sound.onclick = () => {
 };
 $("#help").onclick = () => { pauseClock("guide"); guide.showModal(); };
 guide.onclose = resumeClock;
-function returnToMap() {
+function closeResult() {
   finish.close();
+  finish.classList.remove("twinComplete");
+  $("#summary").textContent = "";
+}
+function returnToMap() {
+  closeResult();
   showMap(selected,opened);
 }
 $("#return").onclick = returnToMap;
@@ -888,7 +874,7 @@ finish.oncancel = event => {
 };
 $("#again").onclick = () => {
   const {trial} = round;
-  finish.close();
+  closeResult();
   if (trial) startStage(true);
   else { showMap(selected); pickMode(); }
 };
