@@ -170,7 +170,7 @@ async function exercise(source) {
   }
   const combos = [1,4,5,14,20].map(combo =>
     sample("hit",{count:21,drive:21,combo,bestCombo:20,level:5}));
-  const words = [17,18,19].map(romaji =>
+  const words = [17,18,19,20].map(romaji =>
     sample("hit",{count:12,drive:12,level:4,kana:true,word:true,romaji}));
   const oldFinish = sample("finish",{count:24,total:24});
   const maxima = [24,28,30,32].map(total =>
@@ -212,6 +212,8 @@ async function exercise(source) {
     }
     return Math.sqrt(sum/(2*(to-from)*rate));
   }
+  const zenith = words.pop();
+  check(difference(words[2],zenith,0,.15)<.0001,"想起2島の語完成音を共通にする");
   for (const group of [combos,words]) {
     for (const a of group) for (const b of group) if (b>a) {
       check(difference(a,b,0,.15)>.002,"コンボ・語の音が同一 "+a+" "+b);

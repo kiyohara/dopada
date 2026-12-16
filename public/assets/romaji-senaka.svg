@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" stroke-linejoin="round" stroke-linecap="round">
+<title>せなか</title>
+<defs>
+<linearGradient id="armor" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#f3ffff"/><stop offset="0.25" stop-color="#c2dcfa"/><stop offset="0.5" stop-color="#6893c4"/><stop offset="0.75" stop-color="#314f87"/><stop offset="1" stop-color="#192849"/></linearGradient>
+<linearGradient id="carbon" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#6284ae"/><stop offset="0.33" stop-color="#213554"/><stop offset="0.67" stop-color="#0b142e"/><stop offset="1" stop-color="#03091b"/></linearGradient>
+<linearGradient id="ice" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.25" stop-color="#c4faff"/><stop offset="0.5" stop-color="#24f3ff"/><stop offset="0.75" stop-color="#0787e6"/><stop offset="1" stop-color="#142260"/></linearGradient>
+<linearGradient id="amber" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#ffffdf"/><stop offset="0.33" stop-color="#ffd763"/><stop offset="0.67" stop-color="#ff8d13"/><stop offset="1" stop-color="#b32b22"/></linearGradient>
+<radialGradient id="mist" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1cfdec"/><stop offset="0.5" stop-color="#0b73fa"/><stop offset="1" stop-color="#2049ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="rim" x2="1" y2=".3"><stop offset="0" stop-color="#1073be"/><stop offset="0.25" stop-color="#d9fcff"/><stop offset="0.5" stop-color="#9de9ff"/><stop offset="0.75" stop-color="#5485bc"/><stop offset="1" stop-color="#0b4488"/></linearGradient>
+<radialGradient id="engine" cx=".42" cy=".36" r=".65"><stop offset="0" stop-color="#ffffff"/><stop offset="0.25" stop-color="#d6ffff"/><stop offset="0.5" stop-color="#38fff8"/><stop offset="0.75" stop-color="#006ced"/><stop offset="1" stop-color="#070d38"/></radialGradient>
+<radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffffc"/><stop offset="0.33" stop-color="#ffffcc"/><stop offset="0.67" stop-color="#ffc43e"/><stop offset="1" stop-color="#ff6615" stop-opacity="0"/></radialGradient>
+<linearGradient id="violet" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#fff9da"/><stop offset="0.33" stop-color="#d3abff"/><stop offset="0.67" stop-color="#804ddf"/><stop offset="1" stop-color="#36166d"/></linearGradient>
+<linearGradient id="obsidian" x1="0" y1="0" x2=".15" y2="1"><stop stop-color="#291357"/><stop offset=".28" stop-color="#7254bc"/><stop offset=".46" stop-color="#181335"/><stop offset=".82" stop-color="#0c0825"/><stop offset=".98" stop-color="#3a2494"/></linearGradient>
+<linearGradient id="opal" x1=".1" y1=".6" x2="1" y2=".3"><stop stop-color="#04c4ce"/><stop offset=".27" stop-color="#c9fffd"/><stop offset=".45" stop-color="#1fe8dc"/><stop offset=".8" stop-color="#7769ff"/><stop offset="1" stop-color="#fdd0ff"/></linearGradient>
+</defs>
+<ellipse cx="180" cy="126" rx="159" ry="111" fill="url(#mist)" opacity=".54"/>
+<path fill="url(#carbon)" stroke="url(#rim)" stroke-width="3" d="M138 75Q110 10 180 6Q250 10 222 75L207 93H153Z"/>
+<path fill="url(#armor)" d="M135 44Q138 9 180 8Q222 9 225 44L210 56 202 43H158L150 56Z"/>
+<path fill="url(#carbon)" stroke="#7cfbfc" stroke-width="2" d="M158 46H202L209 73H151Z"/>
+<path stroke="#7bfaf1" stroke-width="3" d="M166 54H194M168 61H192"/>
+<path fill="url(#armor)" stroke="url(#rim)" stroke-width="2" d="M87 90 130 71H230L273 90 250 162 234 216 205 228H155L126 216 110 162Z"/>
+<path fill="url(#carbon)" d="M103 110 180 127 257 110 228 209 180 219 132 209Z"/>
+<g id="pack">
+<path fill="url(#carbon)" stroke="url(#rim)" stroke-width="3" d="m129 98 -44 -7 -28 85 14 41 23 -9 -6 -30 31 -39Z"/>
+<path fill="url(#amber)" d="M59 183 91 166 86 182 64 194Z"/>
+<path fill="url(#armor)" stroke="#beffff" stroke-width="1.5" d="M124 85Q69 57 62 119L96 132 111 120Z"/>
+<path fill="url(#carbon)" d="M76 113 96 99 114 89 108 112 95 122Z"/>
+<path fill="url(#violet)" stroke="#d4aeff" stroke-width="2" d="M125 106 72 84 41 33 91 70 128 80Z"/>
+<path fill="url(#opal)" d="M104 92 73 82 45 39 79 74Z"/>
+<path fill="url(#carbon)" stroke="url(#rim)" stroke-width="3" d="M125 88 143 84 171 122 163 157 140 144 112 120Z"/>
+<path fill="url(#armor)" d="M140 77 157 96 180 104V139L153 120 143 125 132 108Z"/>
+<path fill="url(#violet)" stroke="url(#rim)" stroke-width="2" d="M127 133 172 153 166 180 136 165Z"/>
+<path fill="url(#opal)" d="M138 151 163 165 164 158 136 142Z"/>
+<path fill="url(#armor)" d="M137 174 169 184 162 203 145 196Z"/>
+<g transform="rotate(12 117 130)">
+<path fill="url(#obsidian)" stroke="url(#rim)" stroke-width="3" d="M92 166V97L102 73H132L142 97V166Z"/>
+<path fill="url(#amber)" d="m95 107 11 -29 11 13 11 -13 11 29 -8 27H103Z"/>
+<path fill="url(#carbon)" d="m101 108 16 -15 16 15 -7 22H108Z"/>
+<path fill="url(#opal)" d="m117 99 8 9 -8 17 -8 -17Z"/>
+<path fill="url(#armor)" stroke="#b6faff" d="M96 139H138L148 166H86Z"/>
+<ellipse cx="117" cy="166" rx="31" ry="11" fill="url(#carbon)" stroke="#8feaff" stroke-width="2"/>
+<path fill="url(#ice)" d="M94 166Q117 153 140 166L128 206 125 192 117 237 109 199 105 209Z"/>
+<path fill="#eff" d="M101 166Q117 160 133 166L117 210Z"/>
+</g>
+</g>
+<use href="#pack" transform="translate(360 0) scale(-1 1)"/>
+<path fill="url(#obsidian)" stroke="url(#amber)" stroke-width="3" d="M148 81H212L194 110 190 202 180 214 170 202 166 110Z"/>
+<path fill="url(#engine)" d="m180 84 13 7 -13 19 -13 -19Z"/>
+<path fill="url(#ice)" d="m171 114 9 4 9 -4 -2 9 -7 3 -7 -3Z"/>
+<path fill="url(#ice)" d="m171 127 9 4 9 -4 -2 9 -7 3 -7 -3Z"/>
+<path fill="url(#ice)" d="m171 140 9 4 9 -4 -2 9 -7 3 -7 -3Z"/>
+<path fill="url(#ice)" d="m171 153 9 4 9 -4 -2 9 -7 3 -7 -3Z"/>
+<path fill="url(#ice)" d="m171 166 9 4 9 -4 -2 9 -7 3 -7 -3Z"/>
+<path fill="url(#ice)" d="m171 179 9 4 9 -4 -2 9 -7 3 -7 -3Z"/>
+<path fill="url(#ice)" d="m171 192 9 4 9 -4 -2 9 -7 3 -7 -3Z"/>
+<g transform="translate(92 177) scale(3)"><circle r="3" fill="url(#sun)" opacity=".68"/><path fill="white" d="M0 -4 .43 -.45 3 0 .43 .45 0 4 -.43 .45 -3 0 -.43 -.45Z"/></g><g transform="translate(266 177) scale(3)"><circle r="3" fill="url(#sun)" opacity=".68"/><path fill="white" d="M0 -4 .43 -.45 3 0 .43 .45 0 4 -.43 .45 -3 0 -.43 -.45Z"/></g>
+</svg>

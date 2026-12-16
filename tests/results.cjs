@@ -10,7 +10,8 @@ const assert = require("node:assert/strict");
 const prizes = [
   [2,"rainbow","虹色キーボード",3], [5,"disco","ミラーボール",12],
   [8,"dragon","天空の飛龍",12], [12,"fireworks","星空の大花火",17],
-  [15,"whale","天空のクジラ",17], [24,"crown","天冠の飛龍",12]
+  [15,"whale","天空のクジラ",17], [24,"crown","天冠の飛龍",12],
+  [32,"manta","星環のマンタ",7]
 ];
 // 既存の初解放を優先し、同じ完走で通過した強化も区別する。
 const upgrades=[
@@ -25,14 +26,14 @@ const storage="dopada.profiles.v4";
 const startingStars=prizes.map(([stars])=>stars-1);
 const seeds=[0,...startingStars,...startingStars].map((total,i)=>{
   const records={};
-  // 残す未クリア島はすべて24打。第2世界では入口までの5島を必ずクリアする。
+  // 第2世界では入口までの5島を必ずクリアする。
   const count=total===11?5:Math.ceil(total/3);
   for(let n=0;n<count;n++) {
     const score=Math.min(3,total-(count-n-1));
-    records[Math.floor(n/5)+"-"+n%5]=score;
+    records[n===10?"extra-lower":Math.floor(n/5)+"-"+n%5]=score;
     total-=score;
   }
-  return {name:"Test"+i,world:Number(count>=5),style:"A",records};
+  return {name:"Test"+i,world:count>10?2:Number(count>=5),style:"A",records};
 });
 
 // ゲームの変数・関数には触れず、表示、フォーカス、保存データを照合する。
@@ -135,7 +136,7 @@ function harness(storage,prizes,mute) {
     check(text("#unlockName")===name && Number(text("#unlockLabel").match(/条件★(\d+)/)?.[1])===threshold &&
       (level ? text("#unlockLevel").includes("Lv."+level) : text("#unlockLevel").includes("Lv.2")) && text("#unlockHint"),"解放内容 "+effect);
     if(effect==="crown") check(text("#unlockLevel").includes("Lv.20") && text("#unlockLabel").includes("進化"),"天冠の再突進");
-    const file=({whale:"whale",dragon:"dragon",crown:"dragon-crown"})[effect] || "unlock-"+effect;
+    const file=({manta:"manta",whale:"whale",dragon:"dragon",crown:"dragon-crown"})[effect] || "unlock-"+effect;
     const inline=effect==="sticks" || effect==="confetti";
     const srcOK=inline ? art.currentSrc.startsWith("data:image/svg+xml,") :
       art.currentSrc===new URL("assets/"+file+".svg",location.href).href;
@@ -290,16 +291,20 @@ async function journey() {
   console.log("初回の分岐・世界遷移・体験 OK");
 }
 async function thresholds() {
-  const entries=["0-1","0-2","0-3","1-0","1-0","1-3"];
+  const entries=["0-1","0-2","0-3","1-0","1-0","1-3","extra-lower-all"];
   const expected=seeds.map(p=>({...p.records}));
   for(const score of [1,3]) {
     for(const [i,[threshold,effect]] of prizes.entries()) {
-      const id=entries[i], n=24, index=i+1+(score===1?0:prizes.length);
+      const id=entries[i], n=effect==="manta"?28:24, index=i+1+(score===1?0:prizes.length);
       await run((ui,index,before,id,score,n)=>{
         ui.player(index); ui.map(before); ui.play("#start",id,score,n);
       },index,threshold-1,id,score,n);
+      if(effect==="manta" && score===3) await run(ui=>{
+        if(!document.querySelector("#unlockMore").checkVisibility() || ui.text("#unlockMore")!=="★33紙吹雪Lv.4")
+          throw Error("マンタと紙吹雪の同時解放");
+      });
       await reveal(["tap","Enter","Escape"][i%3],"#routes button");
-      if(["dragon","whale","crown"].includes(effect)) await run((ui,effect)=>{
+      if(["dragon","whale","crown","manta"].includes(effect)) await run((ui,effect)=>{
         ui.click("#prizeResult"); ui.click("#"+effect+"Watch"); ui.click("#"+effect+"Still .close");
         ui.click("#collection .close"); ui.result("#prizeResult");
       },effect);
@@ -324,7 +329,7 @@ async function thresholds() {
     }
   }
   await load();
-  await run(ui=>ui.map(26));
+  await run(ui=>ui.map(34));
   const saved=await run(ui=>ui.data());
   for(let i=1;i<seeds.length;i++) {
     assert.deepEqual(saved.profiles[i].records,expected[i],"再起動後の個人別記録 "+i);

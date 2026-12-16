@@ -69,7 +69,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await run((ui,id)=>{
     ui.map(14,id);
     ui.click("#worlds");
-    if(ui.text('#atlas [data-region="2"] span')!=="★4/27") throw Error("星の航路の合計");
+    if(ui.text('#atlas [data-region="2"] span')!=="★4/30") throw Error("星の航路の合計");
     ui.click("#closeAtlas");
     if(ui.text("#name")!=="双子星の橋" || !ui.text("#desc").includes("gfhj") ||
       document.querySelector("#styles,[data-style]")) throw Error("双子星の橋とガイド設定");

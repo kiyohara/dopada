@@ -194,3 +194,30 @@ button.island:active:not(:disabled) { scale:1 }
   #brand { font-size:16px }
   #worlds svg,#relics { display:none }
 }
+
+/* 長い地図自体は描き直さず、地図窓に追従する小さな流星を島と道の間に流す。 */
+@supports (overflow:clip) {
+  #journey { overflow:clip }
+  @media(prefers-reduced-motion:no-preference) {
+    #islands::before,#islands::after {
+      content:""; display:block; position:sticky; top:12cqh; margin-left:63%;
+      width:clamp(65px,18cqw,240px); height:16px; pointer-events:none; z-index:-1;
+      background:
+        radial-gradient(circle at 8px 50%,white 1px,#efffff 2px,#65fff8b8 3px,transparent 8px),
+        linear-gradient(90deg,#fff,#86ffff 12%,#24bcff7a 51%,transparent) 8px center / 94% 2px no-repeat,
+        linear-gradient(90deg,transparent,#a2f9ff9e,transparent) center bottom 5px / 72% 1px no-repeat;
+      transform-origin:8px center; opacity:0;
+      animation:mapMeteor 5.8s -.54s linear infinite;
+    }
+    #islands::after {
+      margin-left:19%; top:56cqh; width:clamp(48px,11cqw,160px);
+      animation-duration:7.6s; animation-delay:-5.1s;
+    }
+    @keyframes mapMeteor {
+      0% {opacity:0; transform:translate(18cqw,-10cqh) rotate(-24deg) scaleX(.3)}
+      5% {opacity:1}
+      15% {opacity:.94; transform:translate(-9cqw,8cqh) rotate(-24deg)}
+      26%,100% {opacity:0; transform:translate(-35cqw,25cqh) rotate(-24deg) scaleX(.65)}
+    }
+  }
+}

@@ -4,7 +4,7 @@ const {checkInChrome} = require("./results.cjs");
 
 function density() {
   // 1本は外光・色・芯の3本と持ち手の矩形2つ。前後の合計と振れ幅を調べる。
-  function measure(count,total,compact=false,stars=57) {
+  function measure(count,total,compact=false,stars=60) {
     let lines=0, faces=0, swing=0;
     function layer() {
       const ctx=document.createElement("canvas").getContext("2d");
@@ -22,7 +22,7 @@ function density() {
     return {rods,flakes:faces-2*rods,swing};
   }
   let last;
-  for(let stars=0;stars<=57;stars++) {
+  for(let stars=0;stars<=60;stars++) {
     const {rods,flakes,swing}=measure(20,24,false,stars);
     const expected=(limits,values)=>values[limits.filter(n=>stars>=n).length];
     if (rods!==expected([13,27,39,51],[4,8,16,30,48]) ||
@@ -65,7 +65,7 @@ async function play(ui,stage,reduce,confetti=5) {
   ui.click("#start");
   ui.click("#modes button:first-child");
   const hint=el("#recallHint");
-  if (stage==="romaji-recall") {
+  if (stage!=="romaji-trio") {
     const r=hint.getBoundingClientRect();
     check(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===hint,"ヒントのタップ領域");
     check(el("#target .current.masked") && !el(".key.active"),"想起前のガイド");
@@ -125,9 +125,10 @@ async function play(ui,stage,reduce,confetti=5) {
   check(canvas.hidden && !el("#levelUp.hit") && ui.text("#lv")==="Lv.20" && ui.text("#combo")==="0COMBO","誤打直後");
   for (let n=21;n<=24;n++) ui.press(ui.nextKey());
   check(el("#finish").open && ui.text("#driveSummary").includes("Lv.24MAX"),"即時結果");
+  if(stage==="romaji-zenith" && confetti===5) ui.growth(54);
   check(innerWidth===widthAtStart && el("#again").getBoundingClientRect().right<=widthAtStart+1,"結果のタップ位置");
   const gallery=el("#romajiGallery");
-  check(gallery.children.length===(stage==="romaji-trio"?4:6),"完成絵の数");
+  check(gallery.children.length===(stage==="romaji-recall"?6:4),"完成絵の数");
   await Promise.all([...gallery.querySelectorAll("img")].map(img=>img.decode()));
   const dlg=el("#finish");
   check(dlg.scrollWidth<=dlg.clientWidth+1 && dlg.scrollHeight<=dlg.clientHeight+1,
@@ -153,7 +154,7 @@ checkInChrome(async ({send,run,load,seeds})=>{
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:reduce?"reduce":"no-preference"}]});
     await load(true);
-    for (const stage of ["romaji-trio","romaji-recall"]) await run(play,stage,reduce);
+    for (const stage of ["romaji-trio","romaji-recall","romaji-zenith"]) await run(play,stage,reduce);
     console.log(width+"×"+height,"紙吹雪・発光スティック・想起・完成絵・結果 OK");
   }
 });

@@ -9,7 +9,7 @@ function createRomaji() {
   const words = ["ねこ","はな","くも","かぎ","ごま","みせ"];
   const steps = list => list.flatMap(word => Array.from(word,c => spellings[c]));
   const trio = ["こねこ","はなみ","なかま","もなか"];
-  const pool = [...words,"かみ","こま","はこ","かご","はね","せみ"];
+  const recallTip = "かなを見て英字を打とう。2秒後・ミス・ヒントボタンで今の1打を表示。マスターはヒントなし。";
   const lastDraw = new WeakMap();
   const lessons = {
     16:{id:"romaji-kana", romaji:16, name:"星を描く島", practice:"ひらがな", example:"か ka　ね ne　ぎ gi",
@@ -19,21 +19,25 @@ function createRomaji() {
     18:{id:"romaji-trio", romaji:18, name:"星結びの庭", practice:"ひらがな3文字", example:"こねこ koneko　はなみ hanami",
       tip:"3文字のことばを4つ。下線のかなを1文字ずつ、英字で打とう。", readings:trio, steps:steps(trio)},
     19:{id:"romaji-recall", romaji:19, name:"記憶の星図", practice:"ローマ字を思い出そう", example:"12語から6問",
-      tip:"かなを見て英字を打とう。2秒後・ミス・ヒントボタンで今の1打を表示。マスターはヒントなし。"},
+      tip:recallTip, pool:[...words,"かみ","こま","はこ","かご","はね","せみ"], draw:6},
+    20:{id:"romaji-zenith", romaji:20, name:"星環の頂", practice:"3文字のことばを思い出そう", example:"6語から4問",
+      tip:recallTip, pool:[...trio,"なまこ","せなか"], draw:4},
   };
   // 抽選は新しい挑戦のときだけ。中断中の問題はプレイヤー別の練習に保持する。
-  function recall(player) {
-    const deck = [...pool];
-    for (let i=0; i<6; i++) {
+  function recall(player,lesson) {
+    const deck = [...lesson.pool];
+    for (let i=0; i<lesson.draw; i++) {
       const j = i + Math.floor(Math.random()*(deck.length-i));
       [deck[i],deck[j]] = [deck[j],deck[i]];
     }
-    const readings = deck.slice(0,6);
-    if (readings.every((word,i) => word === lastDraw.get(player)?.[i])) {
+    const readings = deck.slice(0,lesson.draw);
+    const history = lastDraw.get(player) || {};
+    if (readings.every((word,i) => word === history[lesson.id]?.[i])) {
       [readings[0],readings[1]] = [readings[1],readings[0]];
     }
-    lastDraw.set(player,readings);
-    return {...lessons[19],readings,steps:steps(readings)};
+    history[lesson.id] = readings;
+    lastDraw.set(player,history);
+    return {...lesson,readings,steps:steps(readings)};
   }
   const art = word => "assets/romaji-"+steps([word]).join("").toLowerCase()+".svg";
   const reading = $("#romajiReading"), reward = $("#romajiReward"), gallery = $("#romajiGallery");
@@ -42,7 +46,7 @@ function createRomaji() {
 
   // ことばの島に入ってから先読み。通信中に前の語の絵を残さない。
   function preload(lesson) {
-    const list = lesson === 19 ? pool : lessons[lesson].readings;
+    const list = lessons[lesson].pool || lessons[lesson].readings;
     for (const word of list) {
       if (pictures.has(word)) continue;
       const img = new Image();

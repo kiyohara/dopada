@@ -324,7 +324,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await run(ui=>{
     ui.map(51,"romaji-word");
     ui.click("#worlds");
-    if(ui.text('#atlas [data-region="2"] span')!=="★21/27") throw Error("星の航路の最高記録");
+    if(ui.text('#atlas [data-region="2"] span')!=="★21/30") throw Error("星の航路の最高記録");
     ui.click("#closeAtlas");
     ui.play("#start","romaji-word",1);
     if(!ui.text("#prizeResult").includes("合計★51（+0）") || !ui.text("#resultBest").includes("★3") ||

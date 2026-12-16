@@ -4,12 +4,12 @@ const assert = require("node:assert/strict");
 const {checkInChrome} = require("./results.cjs");
 
 const limits = {
-  rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24], crown:[24], whale:[15],
+  rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24], crown:[24], whale:[15], manta:[32],
   confetti:[0,10,21,33,45,57], sticks:[0,13,27,39,51], fireworks:[12,36,48],
 };
 const ids = Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5).concat(
   "extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
-  "romaji-kana","romaji-word","romaji-trio","romaji-recall");
+  "romaji-kana","romaji-word","romaji-trio","romaji-recall","romaji-zenith");
 
 function player(total,index) {
   const records = {};
@@ -29,16 +29,18 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     [11,"fireworks","星空の大花火","サイリウム","天空のクジラ"],
     [17,"disco","ミラーボール","","紙吹雪"],
     [23,"crown","天冠の飛龍","","サイリウム"],
+    [29,"manta","星環のマンタ","ミラーボール","紙吹雪"],
+    [30,"manta","星環のマンタ","紙吹雪","星空の大花火"],
     [35,"fireworks","星空の大花火","","サイリウム"],
     [51,"disco","ミラーボール","","紙吹雪"],
-    [54,"confetti","紙吹雪","","最高レベル"],
+    [54,"confetti","紙吹雪","","全島★3"],
   ];
   seeds.splice(0,seeds.length,...[0,...cases.map(c=>c[0])].map(player));
   const size = (width,height)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
   await size(1194,834);
   await load(true);
   await run((ui,limits)=>{
-    for (let n=0;n<=57;n++) {
+    for (let n=0;n<=60;n++) {
       for (const [effect,steps] of Object.entries(limits)) {
         if (itemLevel(effect,n)!==steps.filter(t=>n>=t).length) throw Error(effect+" ★"+n);
       }
@@ -82,6 +84,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     assert.equal(info[1],name);
     assert.ok(extra ? info[2].includes(extra) : !info[2]);
     assert.equal(info[4],1);
+    if (effect==="manta") assert.match(info[3],/Lv\.7/);
     if (effect==="crown") assert.match(info[3],/Lv.2.*Lv.12.*Lv.20/);
     if ([17,35,51].includes(before)) assert.match(info[3],/上限アップ/);
     if (before===54) assert.match(info[3],/Lv.6/);
@@ -100,14 +103,16 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
             !ui.text(row+" small").includes(steps[level] ? "★"+steps[level]+"でLv."+(level+1) : "MAX"))
           throw Error("成長と目標 "+effect);
       }
+      if (!!document.querySelector("#mantaWatch")!==(total>=32)) throw Error("マンタの鑑賞条件");
       if (total>=24 && !document.querySelector("#dragonWatch")) throw Error("進化前の鑑賞");
       ui.click("#collection .close");
       ui.click("#return");
       ui.map(total);
-      if (!ui.text("#nextReward").includes(total===57 ? "MAX" : next)) throw Error("地図の目標");
+      if (!ui.text("#nextReward").includes(next)) throw Error("地図の目標");
       ui.click("#start"); ui.click("#modes button");
       for (let j=0;j<24;j++) {
         ui.press(ui.nextKey());
+        if (document.body.matches(".manta")!==(total>=32 && j>=6 && j<11)) throw Error("マンタの交代 "+j);
         if (j===11 && document.body.matches(".dragon")!==(total<24)) throw Error("飛龍の交代");
         if (j===11 && document.body.matches(".crown")!==(total>=24)) throw Error("進化形の交代");
       }
@@ -127,5 +132,25 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
       throw Error("体験の解放");
     ui.click("#return"); ui.map(57);
   });
-  console.log("★0〜57・同時解放・飛龍進化・再挑戦・体験・再読込 OK");
+  // マンタと紙吹雪を別々の挑戦で順に解放する。マンタは強化時にも残る。
+  seeds.splice(0,seeds.length,player(30,0));
+  await load(true);
+  await run(ui=>{
+    ui.map(30,"extra-lower");
+    ui.click("#start");ui.click("#modes button:nth-child(2)");
+    for (let i=0;i<24;i++) ui.press(ui.nextKey());
+    if (ui.text("#unlockName")!=="星環のマンタ" || ui.text("#unlockMore")) throw Error("★32のみ");
+    ui.click("#unlockCutin");
+    if (!ui.text("#prizeResult").includes("あと★1")) throw Error("次の強化まで");
+    ui.click("#again");ui.click("#modes button:nth-child(3)");
+    for (let i=0;i<24;i++) ui.press(ui.nextKey());
+    if (ui.text("#unlockName")!=="紙吹雪" || ui.text("#unlockMore")) throw Error("★33のみ");
+    ui.click("#unlockCutin");ui.click("#prizeResult");
+    if (ui.text("#collectionTitle")!=="コレクション" || !ui.text("#starRule").includes("全20島で最大★60"))
+      throw Error("コレクションと上限");
+    ui.click("#mantaWatch");ui.click("#mantaStill .close");
+    ui.focus("#mantaWatch");
+    ui.click("#collection .close");ui.click("#return");ui.map(33,"extra-lower");
+  });
+  console.log("★0〜60・マンタの交代・同時解放・飛龍進化・再挑戦・体験・再読込 OK");
 });

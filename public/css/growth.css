@@ -13,6 +13,8 @@
   background:#070e38bb; font-size:clamp(15px,3dvh,28px)
 }
 #unlockCutin:has(#unlockMore:not([hidden])) #unlockArt { height:min(40dvh,60vw) }
+#unlockCutin[data-effect="manta"] { --light:#69ffe9; --rim:#7637b4 }
+#unlockCutin[data-effect="manta"] #unlockArt { filter:drop-shadow(0 0 1.4dvh #59e6ff99) }
 #unlockCutin[data-effect="sticks"] { --light:#ffcefb; --rim:#8e247e }
 #unlockCutin[data-effect="confetti"] { --light:#ffe493; --rim:#3043a9 }
 #unlockCutin:is([data-effect="sticks"],[data-effect="confetti"]) #unlockArt {
@@ -20,8 +22,25 @@
 }
 #collection { width:min(95vw,132dvh); font-size:clamp(14px,min(2.1vw,2.14dvh),24px) }
 #collection #starGoal { margin-bottom:1dvh }
-#collection #showcase { gap:1dvh }
-#collection #showcase canvas,#collection #showcase .sealed.companion::after { height:12.8dvh }
+/* タブレットは横で3+4枚、縦で3+2+2枚。狭幅は最後の1枚を横長にする。 */
+#collection #showcase { gap:1dvh; grid-template-columns:repeat(12,minmax(0,1fr)); --art-height:12.8dvh }
+#collection #showcase canvas,#collection #showcase .sealed.companion::after { height:var(--art-height) }
+#showcase > div { grid-column:span 3 }
+#showcase > div:nth-child(-n+3) { grid-column:span 4 }
+@media(max-aspect-ratio:1/1) {
+  #collection #showcase { --art-height:11dvh }
+  #showcase > div { grid-column:span 6 }
+}
+@media(max-width:735px) {
+  #prizes { flex-direction:column; gap:0; font-size:12px; line-height:1.2 }
+}
+@media(max-width:650px) {
+  #collection #showcase { grid-template-columns:repeat(2,minmax(0,1fr)); --art-height:max(50px,7dvh); gap:4px }
+  #collection #showcase > div { grid-column:auto; gap:.15em; padding-bottom:.18em }
+  #collection #showcase > div:last-child { grid-column:1/-1 }
+  #collection .eyebrow { display:none }
+  #collection #starRule { font-size:12px }
+}
 #growthList { display:grid; grid-template-columns:repeat(5,1fr); gap:.5em; margin-top:1.2dvh }
 #growthList div {
   padding:.55em .45em; border-radius:.6em; background:#081732; border:1px solid #609df655;
@@ -64,7 +83,6 @@
   #growthList { grid-template-columns:repeat(3,1fr); gap:4px }
   #growthList div { padding:.38em .2em }
   #growthList b,#growthList small { font-size:12px }
-  #collection #showcase canvas,#collection #showcase .sealed.companion::after { height:9dvh }
   #collection .companion button { padding:.28em .4em; margin:0; white-space:nowrap }
   #players { width:94vw; padding:18px }
   #players h2 { font-size:22px }

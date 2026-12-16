@@ -49,13 +49,15 @@ const orbit = [
   { id:bridgeId, example:"gf　hj　gh　ru　ne　za", name:"双子星の橋", symbol:"crown",
     tip:"左右の人さし指で g と h を打とう。後半は上・中・下の3段を使って総仕上げ！",
     steps:["GF","HJ","FG","JH","GH","HG","RU","IK","SO","NE","VM","ZA"] },
-  romaji.lessons[16], romaji.lessons[17], romaji.lessons[18], romaji.lessons[19],
+  romaji.lessons[16], romaji.lessons[17], romaji.lessons[18], romaji.lessons[19], romaji.lessons[20],
 ];
 const worlds = [
   { name:"天空の試練", stages:sky, colors:["#75ffe9","#62ffc9","#ff9169","#87daff","#ffde65"] },
   { name:"浮遊遺跡", stages:ruins, colors:["#75ffe9","#68cbff","#dc9cff","#ffac50","#ffde65"] },
-  { name:"星の航路", stages:orbit, linear:true, colors:["#75ffe9","#ffca54","#9dccff","#ff9169","#ffde65","#59efff","#d3a0ff","#9bffd0","#ffe097"] },
+  { name:"星の航路", stages:orbit, linear:true, colors:["#75ffe9","#ffca54","#9dccff","#ff9169","#ffde65","#59efff","#d3a0ff","#9bffd0","#ffe097","#9af5ff"] },
 ];
+const islandCount = worlds.reduce((n,w) => n+w.stages.length,0);
+const maxStars = islandCount*3;
 const atlas = $("#atlas");
 const hint = $("#hint");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -69,9 +71,10 @@ const prizes = [
   { level:5, name:"星空の大花火", effect:"fireworks", art:"assets/unlock-fireworks.svg" },
   { level:5, name:"天空のクジラ", effect:"whale", art:"assets/whale.svg", watch:"watchWhale" },
   { level:4, name:"天冠の飛龍", effect:"crown", art:"assets/dragon-crown.svg", watch:"watchCrown" },
+  { level:3, name:"星環のマンタ", effect:"manta", art:"assets/manta.svg", watch:"watchManta" },
 ].map(p => ({ ...p, stars:p.effect === "crown" ? itemSteps.dragon[1] : itemSteps[p.effect][0] }));
 const dragonPrize = prizes.find(p => p.effect === "dragon");
-// 鑑賞用カードは6枚のまま。成長表では進化前後の飛龍を1体として数える。
+// 鑑賞用カードと違い、成長表では進化前後の飛龍を1体として数える。
 const growingItems = [
   ...prizes.filter(p => itemSteps[p.effect]?.length > 1),
   {effect:"confetti",name:"紙吹雪"},
@@ -84,7 +87,7 @@ const milestones = [
 ].sort((a,b) => a.stars-b.stars);
 const starCount = (scores = records) => Object.values(scores).reduce((a,b)=>a+b,0);
 const modes = {
-  always: { title:"ノーマル", goal:(n,s) => s.romaji === 19 ? "迷ったらヒントを使って24打に挑戦" : "指ガイドを見ながら "+(s.romaji ? n+" 打に挑戦" : n+" 文字打とう") },
+  always: { title:"ノーマル", goal:(n,s) => s.pool ? "迷ったらヒントを使って24打に挑戦" : "指ガイドを見ながら "+(s.romaji ? n+" 打に挑戦" : n+" 文字打とう") },
   delay: { title:"ハード", goal:(n,s) => "2秒後のヒントが出る前に "+Math.ceil(.6*n)+(s.romaji ? " 打" : " 文字")+"以上を一発正解" },
   none: { title:"マスター", goal:() => "ヒントなしで正確さ90%以上・平均2秒以内" },
 };
@@ -294,7 +297,8 @@ function rewardTitle(p) {
 }
 function nextPrize(total) {
   const prize = milestones.find(p => total < p.stars);
-  return prize ? rewardTitle(prize)+" まで あと★"+(prize.stars-total) : "すべての演出が最高レベル！";
+  if (prize) return rewardTitle(prize)+" まで あと★"+(prize.stars-total);
+  return total < maxStars ? "全島★3まで あと★"+(maxStars-total) : "全島★3　挑戦完了！";
 }
 function updatePrizes() {
   const total = starCount();
@@ -302,9 +306,9 @@ function updatePrizes() {
   $("#starTotal").textContent = "★ "+total;
   $("#prizes").title = nextPrize(total);
   const next = milestones.find(p => total < p.stars);
-  $("#nextReward").innerHTML = next ?
-    "<b>あと ★"+(next.stars-total)+"</b><span>"+rewardTitle(next)+"</span>" :
-    "<b>★ "+total+"　MAX</b><span>ごほうびを見る</span>";
+  $("#nextReward").innerHTML = total < maxStars ?
+    "<b>あと ★"+((next?.stars ?? maxStars)-total)+"</b><span>"+(next ? rewardTitle(next) : "全島★3")+"</span>" :
+    "<b>★ "+total+"　MAX</b><span>挑戦完了！</span>";
 }
 function drawGrowth(total) {
   const list = $("#growthList");
@@ -336,6 +340,7 @@ function openCollection() {
   const total = starCount(), collection = $("#collection");
   if (collection.open) return;
   $("#starGoal").textContent = "合計 ★"+total+"　／　"+nextPrize(total);
+  $("#starRule").textContent = "各島の最高★を合計。★1から★2で合計が1つ増えるよ。全"+islandCount+"島で最大★"+maxStars+"！";
   drawGrowth(total);
   const cards = $("#showcase");
   cards.replaceChildren();
@@ -406,7 +411,7 @@ function choose(i,w = world,center = true) {
   $("#relics").classList.toggle("collected",badges.length > 0);
   const s = stage();
   $$(".island").forEach(button => button.setAttribute("aria-pressed", button.dataset.stage === id()));
-  $("#stageNo").textContent = onRoute(i) ? "WORLD 0"+(world+1)+"   /   STAGE 0"+(i+1) : "クリア済みの島　／　再挑戦";
+  $("#stageNo").textContent = onRoute(i) ? "WORLD 0"+(world+1)+"   /   STAGE "+String(i+1).padStart(2,"0") : "クリア済みの島　／　再挑戦";
   $("#name").textContent = s.name;
   $("#best").textContent = stars(records[id()] || 0);
   $("#desc").textContent = s.example ? (s.practice || "キー例")+"　"+s.example : s.intro;
@@ -547,7 +552,7 @@ function emitCue(type,details = {}) {
     stars:round?.stars ?? starCount(),
     key:correct ? round.sequence[count-1] : "", up:false,
     kana:correct && !!lesson && count%2 === 0,
-    word:correct && lesson >= 17 && count%(lesson === 18 ? 6 : 4) === 0,
+    word:correct && lesson >= 17 && count%(round.sequence.length/round.readings.length) === 0,
     romaji:lesson, active:round?.since != null && !document.hidden && !guide.open && !finish.open,
     ...details,
   };
@@ -564,7 +569,7 @@ function jump(el) {
 
 // steps は左から順に打つ2文字のお題。solo があれば、その後は1文字ずつ出す。
 function lengthOf(s) {
-  if (s.romaji === 19) return 24;
+  if (s.pool) return s.draw*s.pool[0].length*2;
   if (s.steps) return s.steps.length*2 + (s.solo?.length || 0);
   if (s === lab) return 20;
   return s.keys.length === 2 ? 24 : 30;
@@ -626,14 +631,14 @@ function startStage(trial = false, mode = "always", resume = false) {
   $("#flight").classList.remove("hit");
   const key = id(), previous = resume && attempts().get(key);
   let s = trial ? lab : stage();
-  if (s.romaji === 19 && !previous) s = romaji.recall(profiles[current]);
+  if (s.pool && !previous) s = romaji.recall(profiles[current],s);
   if (s.romaji >= 17) romaji.preload(s.romaji);
   $("#timing").hidden = !trial;
   $("#mode").hidden = trial;
   $("#mode").textContent = modes[mode].title;
   round = previous || {
     readings:s.readings, combo:0, bestCombo:0,
-    trial, romaji:s.romaji || 0, stars:starCount(), sequence:questions(s), count:0, unaided:0, mistakes:0, time:0,
+    trial, romaji:s.romaji || 0, recall:!!s.pool, stars:starCount(), sequence:questions(s), count:0, unaided:0, mistakes:0, time:0,
     pairUntil:(s.steps?.length || 0)*2,
     get phase() { return s.solo ? (this.pair ? "return" : "single") : null; },
     get pair() { return Math.min(this.count,this.sequence.length-1) < this.pairUntil; },
@@ -647,9 +652,9 @@ function startStage(trial = false, mode = "always", resume = false) {
   $("#run").hidden = $("#back").hidden = false;
   document.body.classList.add("playing","hologram");
   document.body.classList.toggle("romaji",!!round.romaji);
-  document.body.classList.toggle("recall",round.romaji === 19);
+  document.body.classList.toggle("recall",round.recall);
   if (round.romaji) document.body.dataset.lesson = round.romaji;
-  $("#romajiHelp").textContent = round.romaji === 19 ?
+  $("#romajiHelp").textContent = round.recall ?
     "下線のかなをローマ字で入力。"+(round.hint === "none" ? "マスターはヒントなし。" :
     "2秒後かミスしたときに、次の英字が見えます。ヒントボタンかスペースキーでも確認できます。") :
     "英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。";
@@ -686,7 +691,7 @@ function drawTarget(strike) {
     const glyph = document.createElement("span");
     glyph.className = "glyph "+(i<count ? "done" : i===count ? "current" : "upcoming");
     // 未入力の答えは文字にも data-glyph にも置かない。
-    const masked = round.romaji === 19 && i >= count;
+    const masked = round.recall && i >= count;
     glyph.classList.toggle("masked",masked);
     setGlyph(glyph,masked ? "?" : sequence[i].toLowerCase());
     if (i!==count) glyph.setAttribute("aria-hidden","true");
@@ -708,7 +713,7 @@ function drawHint() {
   const from = origin[key] || key;
   const n = home.indexOf(from);
   const age = round.time - round.questionStart + (round.since == null ? 0 : performance.now()-round.since);
-  const recall = round.romaji === 19;
+  const recall = round.recall;
   const timed = round.hint === "delay" || (recall && round.hint === "always");
   const visible = timed ? age >= 2000 || round.missed || (recall && round.shown) : round.hint === "always";
   if (!visible && timed && round.since != null) {
@@ -758,7 +763,7 @@ function drawHint() {
   else renderMotion("A");
 }
 function revealLetter() {
-  if (round?.romaji !== 19 || round.hint === "none" || round.since == null ||
+  if (!round?.recall || round.hint === "none" || round.since == null ||
       document.hidden || $("dialog[open]") || $("#recallHint").hidden) return;
   round.shown = true;
   drawHint();
@@ -778,7 +783,8 @@ function updateMeter() {
   if (level !== round.lv) {
     for (const prize of prizes) {
       const replaced = prize.effect === "dragon" && itemLevel("dragon",round.stars) === 2;
-      document.body.classList.toggle(prize.effect,!replaced && round.stars >= prize.stars && level >= prize.level);
+      const active = prize.effect === "manta" ? level === prize.level : level >= prize.level;
+      document.body.classList.toggle(prize.effect,!replaced && round.stars >= prize.stars && active);
     }
     round.lv = level;
     const use3d = skyShow.start(level);
@@ -867,7 +873,7 @@ function complete() {
   if (round.finished) return;
   round.finished = true;
   feedback.reset();
-  document.body.classList.remove("dragon","whale","crown");
+  document.body.classList.remove("dragon","whale","crown","manta");
   $("#flight").classList.remove("hit");
   skyShow.stop();
   const { trial,sequence,unaided,mistakes,time,hint:mode } = round;
@@ -912,13 +918,13 @@ function complete() {
   if (previous && gain) changes.push("自己ベスト更新");
   if (round.advance && s.reward) changes.push(s.reward+"の紋章を獲得");
   const twinComplete = round.advance && key === bridgeId && bridgeReady(records);
-  const allComplete = round.advance && s.romaji === 19;
+  const allComplete = round.advance && s === orbit.at(-1);
   finish.classList.toggle("twinComplete",twinComplete);
   finish.classList.toggle("allComplete",allComplete);
   if (twinComplete) {
     changes.push("英字26キー達成！ "+romaji.lessons[16].name+"への道が開いた");
   } else if (allComplete) {
-    changes.push("全19島クリア！");
+    changes.push("全"+islandCount+"島クリア！");
   } else if (round.advance && selected === worlds[world].stages.length-1 && worlds[world+1]) {
     changes.push("新しい世界「"+worlds[world+1].name+"」を解放");
   } else if (opened.length) {
@@ -1047,7 +1053,7 @@ window.addEventListener("keydown", event => {
   }
   if (event.key === "Escape") return showMap(selected);
   if (event.key === " " && event.target.matches("button:focus-visible")) return;
-  if (round.romaji === 19 && event.key === " " && round.hint !== "none") {
+  if (round.recall && event.key === " " && round.hint !== "none") {
     event.preventDefault();
     revealLetter();
     return;

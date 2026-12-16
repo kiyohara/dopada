@@ -34,6 +34,7 @@
   <script defer src="js/whale.js"></script>
   <script defer src="js/whale-motion.js"></script>
   <script defer src="js/encounter.js"></script>
+  <script defer src="js/manta.js"></script>
   <script defer src="js/sky3d.js"></script>
 </head>
 <body>
@@ -76,7 +77,7 @@
         <select id="hint"><option value="always">いつも</option><option value="delay">2秒後</option><option value="none">なし</option></select>
       </label>
     </div>
-    <button id="prizes" class="slate" aria-haspopup="dialog"><b id="starTotal"></b> ごほうび</button>
+    <button id="prizes" class="slate" aria-haspopup="dialog"><b id="starTotal"></b> コレクション</button>
     <div id="relics" aria-label="集めた紋章"><svg viewBox="0 0 24 24"><use href="#gem"/></svg><div id="badges"></div>紋章 <b id="total">0</b><span>/ 3</span></div>
     <button id="shareGame" class="square" aria-label="公開版のQRコード" aria-haspopup="dialog">QR</button>
     <button id="sound" class="square" aria-label="音" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#muteIcon"/></svg></button>
@@ -104,6 +105,7 @@
   </main>
   <button id="skipTrip" hidden>スキップ ≫</button>
   <main id="run" hidden>
+    <div id="mantaSky" aria-hidden="true"></div>
     <div id="whaleSky" aria-hidden="true"></div>
     <div id="crownSky" aria-hidden="true"></div>
     <div class="status">
@@ -155,11 +157,11 @@
   <dialog id="collection" aria-labelledby="collectionTitle">
     <button class="square close" aria-label="閉じる">×</button>
     <div class="eyebrow">OVERDRIVE　/　STAR COLLECTION</div>
-    <h2 id="collectionTitle">星のごほうび</h2>
+    <h2 id="collectionTitle">コレクション</h2>
     <p id="starGoal"></p>
     <div id="showcase"></div>
     <div id="growthList" role="list" aria-label="演出のレベルと次の目標"></div>
-    <p id="starRule">各島の最高★を合計。★1から★2で合計が1つ増えるよ。全19島で最大★57！</p>
+    <p id="starRule"></p>
     <div class="showOptions">
       <button class="slate" id="theater" hidden>3Dショーを見る</button>
       <button class="primary" id="challenge"></button>
@@ -176,6 +178,12 @@
     <div class="eyebrow">★ 15　/　OVERDRIVE Lv.17</div>
     <h2 id="whaleTitle">天空のクジラ</h2>
     <img src="assets/whale.svg" alt="星空を泳ぐクジラ">
+  </dialog>
+  <dialog id="mantaStill" class="skyStill" aria-labelledby="mantaTitle">
+    <button class="square close" aria-label="マンタの鑑賞を閉じる">×</button>
+    <div class="eyebrow">★ 32　/　OVERDRIVE Lv.7</div>
+    <h2 id="mantaTitle">星環のマンタ</h2>
+    <img src="assets/manta.svg" alt="金色の星環をくぐる青緑の翼のマンタ">
   </dialog>
   <dialog id="crownStill" class="skyStill" aria-labelledby="crownTitle">
     <button class="square close" aria-label="天冠の飛龍の鑑賞を閉じる">×</button>
@@ -204,7 +212,7 @@
   <dialog id="resetDialog" aria-labelledby="resetTitle" aria-describedby="resetWarning">
     <h2 id="resetTitle">最初からやり直す？</h2>
     <strong id="resetTarget"></strong>
-    <p id="resetWarning">このプレイヤーの★・ごほうび・島の進み具合と練習の続きがすべて消えます。名前は残ります。<b>消した記録は元に戻せません。</b></p>
+    <p id="resetWarning">このプレイヤーの★・コレクション・島の進み具合と練習の続きがすべて消えます。名前は残ります。<b>消した記録は元に戻せません。</b></p>
     <p id="resetError" role="alert" hidden></p>
     <div class="options">
       <button type="button" id="resetCancel" autofocus>取り消し</button>
@@ -240,7 +248,7 @@
     <p>光る指が、使う指とキーの場所を教えてくれるよ。「指ガイド体験」ではヒントの出るタイミングを選べるよ。</p>
     <p>地図を上下に動かして、島を選ぼう。選んだ島をもう一度押すと挑戦。★ 1つでクリア！ 同じ高さの3島はどの順でもOK。</p>
     <p>正解するとキーから光が飛ぶ。<b>もう1回</b> が出たら、同じキーをもう一度！ 1打正解でレベルが1つ上がるよ。連続正解でコンボ！ ミスしてもレベルはそのまま。</p>
-    <p>★が増えると演出が育つよ。12打で天空の飛龍（<b>★8</b>）、17打でクジラ（<b>★15</b>）が登場。<b>★24</b> で飛龍が天冠の飛龍に進化！ 12打に加え、3Dでは20打（指ガイド体験は19打）でもう一度迫るよ。</p>
+    <p>★が増えると演出が育つよ。7打で星環のマンタ（<b>★32</b>）、12打で天空の飛龍（<b>★8</b>）、17打でクジラ（<b>★15</b>）が登場。<b>★24</b> で飛龍が天冠の飛龍に進化！ 12打に加え、3Dでは20打（指ガイド体験は19打）でもう一度迫るよ。</p>
     <div id="renderSettings">
       <label>3D画質 <select id="quality">
         <option value="auto">自動</option><option value="0">軽量</option><option value="1">標準</option><option value="2">高</option>

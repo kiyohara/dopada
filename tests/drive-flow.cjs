@@ -1,11 +1,11 @@
-// node tests/drive-flow.cjs [Chrome実行ファイル]  旧記録から最後の2島を実際に打って進む。
+// node tests/drive-flow.cjs [Chrome実行ファイル]  旧記録から18・19島を実際に打って進む。
 "use strict";
 const assert=require("node:assert/strict");
 const {checkInChrome}=require("./results.cjs");
 
 const ids=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5)
   .concat("extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
-    "romaji-kana","romaji-word","romaji-trio","romaji-recall");
+    "romaji-kana","romaji-word","romaji-trio","romaji-recall","romaji-zenith");
 const records=n=>Object.fromEntries(ids.slice(0,n).map(id=>[id,3]));
 const trio={こねこ:"koneko",はなみ:"hanami",なかま:"nakama",もなか:"monaka"};
 const pool={ねこ:"neko",はな:"hana",くも:"kumo",かぎ:"kagi",ごま:"goma",みせ:"mise",
@@ -61,14 +61,14 @@ function install(ui,trio,pool) {
       const k=dict[word][offset];
       check(text("#romajiReading")===word && text("#romajiReading .current")===word[Math.floor(offset/2)] &&
         el("#romajiReading").querySelectorAll(".done").length===Math.floor(offset/2),"読みと順番 "+word);
-      if(size===4) recall(mode);
+      if(size===4 || document.body.dataset.lesson==="20") recall(mode);
       else check(text("#target")===dict[word].slice(offset-offset%2,offset-offset%2+2) &&
         text("#target .current")===k && !el("#recallHint").checkVisibility(),"3文字の綴り");
       if(n===missAt) {
         press("z");
         meter(n,0);
         check(el(".key.mistyped")?.dataset.key==="Z" && text("#romajiReading")===word,"誤打と読み");
-        if(size===4) recall(mode,mode!==3);
+        if(size===4 || document.body.dataset.lesson==="20") recall(mode,mode!==3);
       }
       press(k);
       meter(n+1,missAt>=0 && n>=missAt?n+1-missAt:n+1);
@@ -81,7 +81,7 @@ function install(ui,trio,pool) {
   async function gallery(words,first,best) {
     const dict=words.length===4?trio:pool;
     check(el("#finish.romajiResult:modal") && el("#finish").matches(".allComplete")===first &&
-      text("#summary").includes("全19島クリア")===first && !el("#romajiReward").checkVisibility() &&
+      (first?text("#summary").includes("全20島クリア"):!/全\d+島クリア/.test(text("#summary"))) && !el("#romajiReward").checkVisibility() &&
       !el("#recallHint").checkVisibility(),"初回達成とヒント終了");
     check(text("#driveSummary")==="Lv.24MAX最高"+best+"COMBO","結果の最高コンボ");
     const images=Array.from(document.querySelectorAll("#romajiGallery img"));
@@ -142,12 +142,12 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
     flow.recall(3);
     flow.play(words,3,7,24,19);
     ui.growth(57);
-    await flow.gallery(words,true,19);
-    if(ui.text("#routes") || ui.text("#earned")!=="★★★") throw Error("全島到達");
+    await flow.gallery(words,false,19);
+    if(ui.text("#routes")!=="星環の頂" || ui.text("#earned")!=="★★★") throw Error("20島目への進路");
     ui.click("#return");
     ui.map(57,"romaji-recall");
     ui.click("#worlds");
-    if(ui.text('#atlas [data-region="2"] span')!=="★27/27") throw Error("航路の最高記録");
+    if(ui.text('#atlas [data-region="2"] span')!=="★27/30") throw Error("航路の最高記録");
     ui.click("#closeAtlas");
     ui.player(1);
     flow.start("romaji-recall",0,0);
@@ -160,15 +160,15 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
     flow.recall(1,true);
     ui.press("e");
     flow.play(words,1,2,24,3);
-    await flow.gallery(words,true,21);
+    await flow.gallery(words,false,21);
     if(ui.text("#earned")!=="★☆☆") throw Error("ノーマルの成績");
     ui.click("#return");
     ui.player(0);
   },second);
   await load();
-  await run(ui=>ui.map(57,"romaji-recall"));
+  await run(ui=>ui.map(57,"romaji-zenith"));
   assert.deepEqual(await saved(),[records(19),{...records(18),"romaji-recall":1}]);
-  console.log("旧17島・全16語と絵・中断とプレイヤー分離・最高★57 OK");
+  console.log("旧17島・全16語と絵・中断とプレイヤー分離・19島で★57 OK");
 
   // 24打のうち15打だけを自力で打てば★2。14打なら★1。表示したヒントを再開で取り消せない。
   await send("Emulation.setDeviceMetricsOverride",{width:834,height:1194,deviceScaleFactor:1,mobile:true});
@@ -187,7 +187,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
         ui.press(ui.nextKey());
       }
       flow.play(words,2,guided);
-      await flow.gallery(words,true,24);
+      await flow.gallery(words,false,24);
       if(!ui.text("#record").includes((24-guided)+"/24")) throw Error("自力正解の数");
     },first,guided);
     const best=guided===9?2:1;
@@ -201,21 +201,21 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
   }
   console.log("ヒント前後の採点境界・再挑戦で再抽選・自己ベスト OK");
 
-  const prior=Object.fromEntries(ids.slice(0,18).map((id,i)=>[id,i<4?2:1]));
+  const prior=Object.fromEntries(ids.slice(0,19).map((id,i)=>[id,i<3?2:1]));
   await setup(prior);
-  await run(ui=>{ui.map(22,"romaji-recall"); ui.play("#start","romaji-recall",3);});
+  await run(ui=>{ui.map(22,"romaji-zenith"); ui.play("#start","romaji-zenith",3);});
   await delay(400);
   await run(ui=>ui.cutin());
   await key("Enter");
   await delay(400);
   await run(ui=>{
     ui.result("#return");
-    if(!document.querySelector("#finish.allComplete") || !ui.text("#summary").includes("全19島クリア") ||
-      document.querySelectorAll("#romajiGallery img").length!==6) throw Error("解放後の達成");
+    if(!document.querySelector("#finish.allComplete") || !ui.text("#summary").includes("全20島クリア") ||
+      document.querySelectorAll("#romajiGallery img").length!==4) throw Error("解放後の達成");
     ui.click("#return");
-    ui.map(25,"romaji-recall");
+    ui.map(25,"romaji-zenith");
   });
-  assert.deepEqual(await saved(),[{...prior,"romaji-recall":3}]);
+  assert.deepEqual(await saved(),[{...prior,"romaji-zenith":3}]);
   console.log("★24飛び越しと初回全島達成の両立 OK");
 
   await setup(records(19));
@@ -242,4 +242,5 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
   assert.deepEqual(await saved(),[records(19)]);
   console.log("指ガイド体験と全打数のLv・節目・コンボ・即時MAX OK");
 }
-checkInChrome(exercise);
+module.exports={install,records};
+if(require.main===module) checkInChrome(exercise);

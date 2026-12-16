@@ -42,11 +42,11 @@ async function exercise(gl,reduce,light) {
     check(hand.hidden && !motion.checkVisibility() && !motion.childElementCount &&
       $("#compat").hidden && !frames.has(motionFrame),"手の残留");
   }
-  const fallback=()=>$$("#flight,#whaleSky,#crownSky").filter(n=>n.checkVisibility());
+  const fallback=()=>$$("#flight,#whaleSky,#crownSky,#mantaSky").filter(n=>n.checkVisibility());
   function stopped() {
     quiet();
     check(reward.hidden && !sky.cast && !sky.pending && sceneCanvas.hidden && !fallback().length &&
-      !document.body.matches(".whale3d,.swoop"),"完成絵・編隊の残留");
+      !document.body.matches(".whale3d,.manta3d,.swoop"),"完成絵・編隊の残留");
   }
 
   // 入力間に描画を待たず、古い指の予約が毎回取り消されることも確認する。
@@ -79,6 +79,7 @@ async function exercise(gl,reduce,light) {
       now+=1000;
       draw(now);
     }
+    if (gl) check(hand.checkVisibility({opacityProperty:true,visibilityProperty:true}),"ガラスの手の視認性");
     if (touch && gl) check($(".key.down")===cap,"押下 "+letter);
     const point=$(gl?"#contact":"#tip");
     // 連打直後のキーは反動で縮むため、接触点と平面の指先を元のキー枠で判定する。

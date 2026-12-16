@@ -146,7 +146,7 @@
 }
 
 /* 三文字でも左右のガイド幅は一定。想起中は隠したキーと操作を別の形にする。 */
-[data-lesson="18"] #romajiReading { font-size:5.1rem }
+:is([data-lesson="18"],[data-lesson="20"]) #romajiReading { font-size:5.1rem }
 .recall #target .glyph.masked { color:#dfedff; background:linear-gradient(135deg,#365577,#152243); border:.17rem dashed #7db1de }
 .recall #target .current.masked { border:solid .26rem #ffdf76; color:white }
 #recallHint {
@@ -160,22 +160,22 @@
   #romajiGallery:has(figure:last-child:nth-child(4)) img { height:min(26dvh,14vw) }
 }
 @media(max-aspect-ratio:6/5) {
-  [data-lesson="18"] #romajiReading { font-size:5.85rem }
+  :is([data-lesson="18"],[data-lesson="20"]) #romajiReading { font-size:5.85rem }
 }
 @media(max-aspect-ratio:4/5) and (min-height:520px) {
-  [data-lesson="18"] #romajiReading { font-size:7.7rem }
+  :is([data-lesson="18"],[data-lesson="20"]) #romajiReading { font-size:7.7rem }
 }
 @media(max-width:560px) {
   #recallHint { padding:.28em .5em }
 }
-/* 高さが足りない横画面では、次の島へのボタンを4枚の下に置く。 */
+/* 高さが足りない横画面では、絵を2段にして、その下に次の島へのボタンを置く。 */
 @media(min-width:520px) and (max-height:420px) {
-  #finish.romajiResult #resultPanel:has(#romajiGallery figure:nth-child(4):last-child) {
+  #finish.romajiResult #resultPanel:has(#romajiGallery:not([hidden])) {
     grid-template-rows:auto auto;
   }
-  #romajiGallery:has(figure:nth-child(4):last-child) { grid-row:1 }
-  #romajiGallery:has(figure:nth-child(4):last-child) img { height:12dvh }
-  #finish.romajiResult #resultPanel:has(#romajiGallery figure:nth-child(4):last-child) #resultActions {
+  #romajiGallery { grid-row:1; grid-template-columns:repeat(3,minmax(0,1fr)) }
+  #romajiGallery img,#romajiGallery:has(figure:nth-child(4):last-child) img { height:12dvh }
+  #finish.romajiResult #resultPanel:has(#romajiGallery:not([hidden])) #resultActions {
     grid-area:2/2; padding:0; margin:0; border:none;
   }
   #finish.romajiResult #routes { margin-block:.18em .42em }
