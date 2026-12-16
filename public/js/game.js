@@ -626,7 +626,10 @@ function setUnlock(prize) {
 }
 function focusResult() {
   const action = round.advance ? $("#routes button") || $("#return") : $("#again");
-  (cutin.hidden ? action : cutin).focus({preventScroll:true});
+  const button = cutin.hidden ? action : cutin;
+  button.focus({preventScroll:true});
+  // 低い画面で Enter の対象が隠れた場合だけ、必要な分だけスクロールする。
+  if (cutin.hidden) button.scrollIntoView({block:"nearest",inline:"nearest"});
 }
 function revealResult() {
   if (!finish.open || cutin.hidden) return;

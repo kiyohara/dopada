@@ -56,14 +56,14 @@ function harness(storage,prizes) {
     check(data().current===i && text("#nickname")==="Test"+i,"プレイヤー変更");
   }
   let finished;
-  function play(button,id,score,n=24) {
+  function play(button,id,score,n=24,mode=score) {
     if(button) click(button);
-    if(score) click("#modes button:nth-child("+score+")");
+    if(mode) click("#modes button:nth-child("+mode+")");
     const before=sum(), best=records()[id]||0, gain=Math.max(0,score-best);
     const saved=localStorage.getItem(storage), start=writes;
     check(!el("#finish").open && !el("#run").hidden,"練習開始");
     for(let i=0;i<n;i++) {
-      if(i===1 && score===1) {
+      if((i===1 && score===1) || (mode===3 && score===2 && i<3)) {
         press("g"); // この検査の出題にはないキー
         check(+text("#count")===i,"誤打で進んだ");
       }
@@ -76,7 +76,7 @@ function harness(storage,prizes) {
     check(writes===start+(score?1:0) && sum()===before+gain,"保存回数・純増 "+id);
     if(score) check(records()[id]===Math.max(best,score),"自己ベスト保存 "+id);
     else check(localStorage.getItem(storage)===saved,"体験で記録が変化");
-    finished={score,best,gain,n,total:sum(),writes,saved:localStorage.getItem(storage),
+    finished={score,mode,best,gain,n,total:sum(),writes,saved:localStorage.getItem(storage),
       unlock:prizes.find(([threshold])=>before<threshold && threshold<=before+gain)};
     const show=!!finished.unlock;
     check(el("#finish").classList.contains("cutin")===show &&
@@ -105,7 +105,7 @@ function harness(storage,prizes) {
   }
   function result(initial="#again") {
     stable();
-    const {score,best,gain,n,total,unlock}=finished;
+    const {score,mode,best,gain,n,total,unlock}=finished;
     check(!el("#finish.cutin") && el("#unlockCutin").hidden && !el("#resultPanel").hidden &&
       !el("#unlockArt").hasAttribute("src") && !el("#unlockCutin").dataset.effect &&
       el("#finish").getAttribute("aria-labelledby")==="resultTitle","通常結果へ");
@@ -118,12 +118,12 @@ function harness(storage,prizes) {
     }
     const stars=n=>"★".repeat(n)+"☆".repeat(3-n);
     for(const s of ["#earned","#resultBest","#prizeResult"]) visible(s);
-    check(text("#earned").includes(stars(score)) && text("#record").includes(["","ノーマル","ハード","マスター"][score]),
+    check(text("#earned").includes(stars(score)) && text("#record").includes(["","ノーマル","ハード","マスター"][mode]),
       "今回の星と難易度 "+score);
     check(text("#resultBest").includes("★"+Math.max(best,score)),"今回と自己ベストの分離");
     if(score===1) check(/ミス1回/.test(text("#record")),"ミス数");
-    if(score===2) check(text("#record").includes(n+"/"+n),"ヒント前の正解数");
-    if(score===3) check(text("#record").includes("100%"),"正確さ");
+    if(mode===2) check(text("#record").includes(n+"/"+n),"ヒント前の正解数");
+    if(mode===3) check(text("#record").includes(score===3?"100%":"88%"),"正確さ");
     const info=text("#prizeResult");
     check(Number(info.match(/合計★(\d+)/)?.[1])===total && Number(info.match(/\+(\d+)/)?.[1])===gain,"合計と純増 "+total);
     const next=prizes.find(([threshold])=>threshold>total);
@@ -267,13 +267,22 @@ async function thresholds() {
         ui.click("#prizeResult"); ui.click("#whaleWatch"); ui.click("#whaleStill .close");
         ui.click("#collection .close"); ui.result("#prizeResult");
       });
-      await run((ui,id,score,n,total)=>{
-        ui.play("#again",id,score,n); ui.result(); // 同点
+      if(i===0) {
+        // 連打の抑止が終われば、実際のタップで再挑戦できる。
+        await delay(410);
+        await tap("#again");
+        assert.ok(await read('document.querySelector("#difficulty").open'));
+      }
+      await run((ui,id,score,n,total,tapped)=>{
+        ui.play(tapped?null:"#again",id,score,n); ui.result(); // 同点
         if(score===3) {
+          if(tapped) { // マスターで3問誤打。難易度と今回の★は一致しない。
+            ui.play("#again",id,2,n,3); ui.result();
+          }
           ui.play("#again",id,1,n); ui.result(); // 自己ベストより低い
         }
         ui.click("#return"); ui.map(total);
-      },id,score,n,threshold-1+score);
+      },id,score,n,threshold-1+score,i===0);
       console.log("★"+threshold+" 新規解放 +"+score+"・再挑戦 OK");
     }
   }
@@ -320,6 +329,19 @@ async function finalIsland() {
   assert.deepEqual((await run(ui=>ui.data())).profiles[9].records,{...records,"1-4":3});
   console.log("最後の島・再挑戦・14ステージ再起動 OK");
 }
+async function shortScreen() {
+  await send("Emulation.setDeviceMetricsOverride",{width:500,height:320,deviceScaleFactor:1,mobile:true});
+  await load(true);
+  await run(ui=>ui.play("#start","0-0",1));
+  await delay(320);
+  assert.ok(await read(`(() => {
+    const d=document.querySelector("#finish").getBoundingClientRect();
+    const b=document.querySelector("#routes button"), r=b.getBoundingClientRect();
+    return document.activeElement===b && r.top>=d.top && r.bottom<=d.bottom && d.bottom<=innerHeight;
+  })()`),"小さい画面のEnterの対象");
+  await key("Enter");
+  await run(ui=>{ui.click("#skipTrip");ui.click("#difficulty .close");ui.map(1,1)});
+}
 async function main() {
   const {targetInfos}=await send("Target.getTargets");
   const targetId=targetInfos.find(t=>t.type==="page").targetId;
@@ -335,6 +357,7 @@ async function main() {
   await send("Emulation.setDeviceMetricsOverride",{width:834,height:1194,deviceScaleFactor:1,mobile:true});
   await thresholds();
   await finalIsland();
+  await shortScreen();
 }
 const timeout=setTimeout(()=>{console.error("検査時間超過");process.exitCode=1;browser.kill();},90000);
 browser.on("error",()=>{console.error("Chrome起動失敗");process.exitCode=1;});
