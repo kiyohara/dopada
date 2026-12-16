@@ -24,6 +24,7 @@
   lane.append(promotion);
   board.append(front,lane);
   let overlay, confetti, sticks;
+  const impact = {x:0,y:0,width:0,color:"",power:0,fireworks:0};
   const positions = new Map();
   const trails = Array.from({length:96}, (_,i) => ({
     angle:i*2.39996, depth:i*0.618%1, size:1+(i%5)/4,
@@ -132,7 +133,7 @@
     }
     ctx.restore();
     if (overlay) overlay.clearRect(0,0,front.width,front.height);
-    window.drawFestival?.(ctx,w,h,t,count,total,compact,confetti,sticks,overlay,kind==="up");
+    window.drawFestival?.(ctx,w,h,t,count,total,compact,confetti,sticks,overlay,kind==="up",impact);
     // 中央のお題・指示と上の進捗は静かに。鍵盤からの光は最後に別描画する。
     ctx.globalCompositeOperation = "destination-out";
     ctx.globalAlpha = 1;
@@ -192,30 +193,39 @@
     const stars = data.stars ?? 0;
     confetti = itemLevel("confetti",stars);
     sticks = itemLevel("sticks",stars);
+    impact.color = accent;
+    impact.power = level;
+    impact.fireworks = Math.min(itemLevel("fireworks",stars),fireworkStep(count));
     phase = count*.167%1;
     // キーの相対位置は固定。打鍵の処理中にはレイアウトを読み直さない。
     if (!positions.size) {
       for (const cap of board.querySelectorAll(".key[data-key]")) {
-        positions.set(cap.dataset.key,(parseFloat(cap.style.left)+parseFloat(cap.style.width)/2)/100);
+        positions.set(cap.dataset.key,{
+          x:(parseFloat(cap.style.left)+parseFloat(cap.style.width)/2)/100,
+          y:(parseFloat(cap.style.top)+parseFloat(cap.style.height)/2)/100,
+        });
       }
     }
-    const pos = positions.get(data.key) ?? .5;
+    const pos = positions.get(data.key);
     started = performance.now();
     frame = requestAnimationFrame(() => {
       const rect = board.getBoundingClientRect();
+      origin = (rect.left+rect.width*(pos?.x ?? .5))*scale;
       if (count>=2) {
-        const width = Math.min(compact ? 420 : 780,Math.round(rect.width));
-        const height = Math.round(width*rect.height/rect.width);
+        const width = Math.min(compact ? 420 : 780,innerWidth);
+        const height = Math.round(width*rect.height/innerWidth);
         if (width && height) {
           if (front.width!==width || front.height!==height) {
             front.width = width;
             front.height = height;
           }
+          impact.x = origin/scale*width/innerWidth;
+          impact.y = height*(pos?.y ?? .5);
+          impact.width = rect.width*width/innerWidth;
           overlay ??= front.getContext("2d");
           front.hidden = !overlay;
         }
       }
-      origin = (rect.left+rect.width*pos)*scale;
       horizon = rect.top*scale;
       paint();
     });

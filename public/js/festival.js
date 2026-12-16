@@ -52,7 +52,69 @@ window.drawFestival = (() => {
     ctx.restore();
   }
 
-  return (ctx,w,h,t,count,total,compact,confetti,sticks,front,up) => {
+  // 直前の正解位置から、円弧とその接線を両端へ放つ。次の答えは参照しない。
+  function refract(ctx,t,hit,compact) {
+    const {x,y,color,power}=hit;
+    const {width:w,height:h}=ctx.canvas;
+    const travel=1-(1-t)**3;
+    const radius=h*(.075+travel*(.17+.055*power));
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(x,y,radius,radius*.68,0,0,Math.PI*2);
+    ctx.strokeStyle=color;
+    ctx.globalAlpha=(1-t)*.26;
+    ctx.lineWidth=h*.027;
+    ctx.stroke();
+    ctx.lineWidth=1.4;
+    ctx.globalAlpha=(1-t)*.88;
+    ctx.strokeStyle="#f1fffd";
+    ctx.stroke();
+    if (!compact && power>=3) {
+      for(const side of [-1,1]) {
+        const reach=(side===1 ? w-x : x)+.1*w;
+        const head=x+side*travel*reach;
+        const tail=x+side*travel*reach*.28;
+        const rise=h*travel*.14;
+        ctx.beginPath();
+        ctx.moveTo(tail,y-rise*.18);
+        ctx.quadraticCurveTo((head+tail)*.5,y,head,y-rise);
+        ctx.lineWidth=h*.018;
+        ctx.strokeStyle=color;
+        ctx.globalAlpha=.23*(1-t);
+        ctx.stroke();
+        ctx.lineWidth=1.15;
+        ctx.globalAlpha=.8*(1-t*t);
+        ctx.strokeStyle="#fffde6";
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // 花火が開いたときだけ、余韻の粒を外からガラス面に流す。左右で色温度を変える。
+  function embers(ctx,t,rank,count) {
+    const {width:w,height:h}=ctx.canvas;
+    ctx.save();
+    ctx.lineCap="round";
+    for (let i=0;i<rank*8;i++) {
+      const f=flecks[i];
+      const u=(t+f.y*.5)%1;
+      const x=w*(.5+f.side*(.51-u*(.17+f.x*.26)));
+      const y=h*(.13+((f.x+count*.31)%1)*.61+u*(u-.6)*.58);
+      ctx.beginPath();
+      ctx.moveTo(x+f.side*w*.025,y-h*.04*(u-.3));
+      ctx.lineTo(x,y);
+      ctx.globalAlpha=(1-t*t)*(.36+.39*f.y);
+      ctx.strokeStyle=f.side===1 ? "#ffd46d" : "#66efff";
+      ctx.lineWidth=1.35;
+      ctx.stroke();
+      ctx.fillStyle="#fffbe6";
+      ctx.fillRect(x-1.25,y-1.25,2.5,2.5);
+    }
+    ctx.restore();
+  }
+
+  return (ctx,w,h,t,count,total,compact,confetti,sticks,front,up,hit) => {
     if (count<2) return;
     const progress = Math.min(1,count/Math.max(1,total-4));
     const finale = total-count<=4;
@@ -62,6 +124,7 @@ window.drawFestival = (() => {
     const drift = Math.min(progress,confetti/6,compact ? .45 : 1);
     const size = Math.min(w,h);
     const fw = front?.canvas.width, fh = front?.canvas.height;
+    const boardWidth = hit?.width ?? fw;
     ctx.save();
     front?.save();
     for (let i=0;i<amount;i++) {
@@ -70,17 +133,18 @@ window.drawFestival = (() => {
       const turn = count*.29+f.spin+t*(2+4*drift);
       const u = (f.x+count*.047)%1;
       const v = (f.y+count*.051+t*z*(.12+.28*drift))%1;
-      // 手前の紙片はファンクション・数字の帯と両端に限定。正解位置は参照しない。
+      // 手前の紙片は面全体を滑らせ、英字の列では光量を落とす。
       const near = front && i%4===0;
       const pen = near ? front : ctx;
-      const x = near ? fw*(i%8===0 ? u : i%16===4 ? .04 : .96) :
+      const x = near ? fw*(.5+(u-.5)*(i%8===0 ? 1 : .78)) :
         w*(.5+f.side*(.26+.24*u))+size*.026*Math.sin(turn*.6);
-      const y = near ? fh*(i%8===0 ? .04+v*.19 : v) : h*v;
+      const y = near ? fh*(i%8===0 ? .04+v*.19 : .12+v*.76) : h*v;
       const r = (near ? fh*.017 : size*.006)*z;
       pen.save();
       pen.translate(x,y);
       pen.rotate(turn);
       pen.globalAlpha = (.48+.32*f.x)*(1-t*t);
+      if (near && y>.27*fh) pen.globalAlpha *= .65;
       pen.fillStyle = Math.cos(turn)>.73 ? "#fffce2" : f.color;
       pen.fillRect(-r,-r*.43,2*r,r*.86*Math.sin(turn));
       pen.restore();
@@ -96,7 +160,7 @@ window.drawFestival = (() => {
       const pen = near ? front : ctx;
       pen.globalAlpha = (.61+.14*row)*(1-t*t);
       for (const side of [-1,1]) {
-        const x = near ? fw*(.5+side*(.482-inset*.32)) : w*(.5+side*(.5-inset));
+        const x = near ? fw*.5+side*boardWidth*(.482-inset*.32) : w*(.5+side*(.5-inset));
         baton(pen,x,y,length,side*Math.sin(beat)*(.13+.44*sway),
           (near ? fh*.018 : size*.009)*z,palette[(i+row*2+side+1)%palette.length]);
       }
@@ -104,5 +168,9 @@ window.drawFestival = (() => {
     front?.restore();
     ctx.restore();
     if (front && up) shock(front,t);
+    if (front && hit) {
+      refract(front,t,hit,compact);
+      if (!compact && hit.fireworks) embers(front,t,hit.fireworks,count);
+    }
   };
 })();

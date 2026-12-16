@@ -129,7 +129,15 @@ async function exercise(gl,reduce,trace) {
     });
     check(boxes.length===expected.split(" ").length,"実描画数 "+JSON.stringify(boxes));
     const guides=$$("#prompt, #returnGuide, #keyboard, #progress, #combo, #level, #location, #finger, #message, #romajiReward, header").filter(n=>n.checkVisibility());
+    const moving=!reduce && !cinema.open;
+    check(document.body.classList.contains("swoop")===moving,"鍵盤透過の切替");
     for (const b of boxes) {
+      if (moving) {
+        const w=Math.min(1,b.right)-Math.max(0,b.left);
+        const h=Math.min(1,b.bottom)-Math.max(0,b.top);
+        check(w>.04 && h>.025,"画面外への離脱 "+JSON.stringify(b));
+        continue;
+      }
       check(b.left>0 && b.right<1 && b.top>0 && b.bottom<1 && b.width>(sweep ? .035 : .065),
         "大きさ・見切れ "+[innerWidth,innerHeight,sky.time]+" "+JSON.stringify(b));
       if (cinema.open) check(b.top*innerHeight>$(".cinemaBar").getBoundingClientRect().bottom,"鑑賞ラベル "+b.id);
@@ -178,7 +186,7 @@ async function exercise(gl,reduce,trace) {
           if (innerWidth===1194 && innerHeight===834) {
             // 同じ表示域での従来の最大幅は飛龍11%、クジラ13%、天冠12%。
             const old={dragon:.11,whale:.13,crown:.12}[id];
-            check(peak>old*1.45 && ratio>1.35 && travel>.025,"接近の大きさ "+result);
+            check(peak>.70 && ratio>1.35 && travel>.30,"接近の大きさ "+result);
             report.push("従来比 "+(peak/old).toFixed(2)+"倍");
           }
         }
@@ -251,7 +259,7 @@ async function exercise(gl,reduce,trace) {
   const loss=new Event("webglcontextlost",{cancelable:true});
   canvas.dispatchEvent(loss);
   check(loss.defaultPrevented && !sky.pending && canvas.hidden && !sky.cast &&
-    !document.body.classList.contains("whale3d") && !$("#flight").checkVisibility() && $("#crownSky").checkVisibility(),"描画喪失");
+    !document.body.matches(".whale3d,.swoop") && !$("#flight").checkVisibility() && $("#crownSky").checkVisibility(),"描画喪失");
   canvas.dispatchEvent(new Event("webglcontextrestored"));
   sample(100,"crown");
   check(document.body.classList.contains("whale3d") && !$("#flight").classList.contains("hit"),"描画復帰");

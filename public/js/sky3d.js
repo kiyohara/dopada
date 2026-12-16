@@ -24,7 +24,7 @@ const skyShow = (() => {
     hideTeam();
     if (sparks) sparks.root.visible=false;
     if (disco) for (const ball of disco.balls) ball.visible=false;
-    document.body.classList.remove("lightFX","whale3d");
+    document.body.classList.remove("lightFX","whale3d","swoop");
     team=[];
     lead=null;
     solo=null;
@@ -142,21 +142,22 @@ const skyShow = (() => {
   function routes() {
     return lanes ??= {left:encounterLane(-1),right:encounterLane(1)};
   }
+  const returning=()=>round.count>=Math.min(20,round.sequence.length-1);
   function subject() {
     // 20打で終わるガイド体験だけは、最終打で結果が出る前に天冠を見せる。
-    if (team.includes("crown") && round.count>=Math.min(20,round.sequence.length-1)) return "crown";
+    if (team.includes("crown") && returning()) return "crown";
     return team.includes("whale") ? "whale" : team[0];
   }
   function encounter(id,time) {
     const lane=id==="whale" ? routes().right : routes().left;
     const model=id==="whale" ? whale : id==="crown" ? crown : dragon;
     model.root.visible=true;
-    const power=approach(model,id,time,lane,camera.aspect,kick,reduced.matches);
+    const power=approach(model,id,time,lane,camera.aspect,kick,reduced.matches,quality===0,id==="crown" && returning());
     if (model.wake && !reduced.matches && quality>0) {
       model.wake.mesh.visible=true;
       model.wake.emit(time);
     }
-    if (power) breath.place(model,id,time,power,lane,scale,quality===0);
+    if (power) breath.place(model,id,time,power,null,scale,quality===0);
   }
   const stage={left:.025,right:.975,top:.2,bottom:.985};
   // 航路の中心だけを画面に固定し、飛龍の寸法は一定にする。
@@ -284,6 +285,7 @@ const skyShow = (() => {
       sparks.update(reduced.matches ? 1.8 : fireTime,aspect,scale,particles,joined ? 0 : kick);
     }
     renderer.render(scene,camera);
+    document.body.classList.toggle("swoop",!demo && !!team.length && !reduced.matches);
     document.body.classList.toggle("whale3d",!demo && (joined || lead==="crown"));
     if (reduced.matches) perfLab.sky(true);
     else sample(now,particles);

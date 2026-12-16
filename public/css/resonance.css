@@ -15,8 +15,22 @@
     to { box-shadow:inset 0 0 0 0 transparent,inset 0 0 0 transparent }
   }
 }
-/* 手前は独立した低解像度の面。英字とかな、誤打の縁、ガラスの指を覆わない。 */
+/* 1枚の低解像度の面を左右に延長。キーの面に光を通し、刻印・ガイドはその手前。 */
 #festivalFront {
-  position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none;
-  clip-path:polygon(0 0,100% 0,100% 100%,89% 100%,89% 75%,94% 75%,94% 27%,7% 27%,7% 75%,10% 75%,10% 100%,0 100%);
+  position:absolute; left:calc(50% - 50vw); top:0; width:100vw; height:100%;
+  z-index:0; pointer-events:none; clip-path:inset(0 round .4rem);
+}
+#keyboard .key :is(b,small,sup),#keyboard .key.home:not(.mistyped)::after { z-index:1 }
+@media(prefers-reduced-motion:no-preference) {
+  /* 次の文字と読みは動かさず、正解直後の短い光をお題の背面へ逃がす。 */
+  .playing:not(.lightFX) #target.hit:is([data-power="4"],[data-power="5"])::before {
+    content:""; position:absolute; inset:-.38rem; pointer-events:none; z-index:-1;
+    border-radius:1.68rem; border:.15rem solid var(--light);
+    box-shadow:0 0 .38rem var(--light),0 0 1.2rem var(--halo),inset 0 0 .55rem var(--light);
+    animation:answerHalo .32s ease-out both;
+  }
+  @keyframes answerHalo {
+    from { opacity:.88; transform:scale(.96) }
+    to { opacity:0; transform:scale(1.14,1.25) }
+  }
 }

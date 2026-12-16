@@ -28,7 +28,7 @@ function encounterLane(side) {
 
 // 翼・尾・角の動きも含む最接近距離。全頂点を画面に投影し直す代わりに、
 // 各メッシュのローカル座標で4平面の支持点を求め、必要な奥行きを一度に解く。
-function flyInLane(root,lane,aspect,far,turn) {
+function fitStill(root,lane,aspect) {
   const l=(lane.left-.5)*aspect/1.2,r=(lane.right-.5)*aspect/1.2;
   const b=(.5-lane.bottom)/1.2,t=(.5-lane.top)/1.2;
   let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity;
@@ -48,55 +48,107 @@ function flyInLane(root,lane,aspect,far,turn) {
       high=Math.max(high,y+t*z);
     }
   });
-  const d=Math.max((right-left)/(r-l),(high-low)/(t-b),4)*(1+.52*far+.25*Math.max(0,-turn));
-  const across=.5+.32*turn, lift=.39+.34*far-.15*turn;
+  const d=Math.max((right-left)/(r-l),(high-low)/(t-b),4);
+  const across=.5, lift=.39;
   root.position.set((l*d-left)*(1-across)+(r*d-right)*across,
     (b*d-low)*(1-lift)+(t*d-high)*lift,12-d);
 }
 
-// 同じ点群を炎と二股に弧を描く潮に使う。口元と噴気孔は姿勢に追従。
-// 背景の文字や操作部にはみ出す前に消す。打鍵ごとの粒子生成はしない。
+// 一枚の曲面と火の粉が同じ噴出口・流路を使う。噴出口の向きと奥行きは
+// 姿勢に追従し、先端ほどカメラ側へ曲げる。打鍵ごとの粒子生成はしない。
 function buildBreath(T) {
+  const uniforms={clock:{value:0},power:{value:0},kind:{value:0},density:{value:1},
+    reach:{value:1},ceiling:{value:0}};
+  const flow=`
+    uniform float clock,power,kind,density,reach,ceiling;
+    vec4 jet(float u,float v,float depth){
+      vec3 origin=modelViewMatrix[3].xyz;
+      vec3 axis=normalize(modelViewMatrix[2].xyz);
+      float size=-origin.z*reach*(.42+.58*power);
+      vec3 p;
+      if(kind==1.){
+        p=vec3(v*(.009+.4*u*u),u*(.255-.215*u)-.062*u*u*abs(v),.08*u);
+      }else{
+        vec2 dir=normalize(vec2(axis.x+.28,axis.y*.14-.062));
+        vec2 normal=vec2(-dir.y,dir.x);
+        float swell=.012+u*(.39-.22*u);
+        float wave=.015*u*sin(15.*u-9.*clock);
+        p=vec3(dir*.68*u+normal*(v*swell+wave+.038*u*u),.14*u);
+      }
+      p.z+=depth*.07*u;
+      vec4 clip=projectionMatrix*vec4(origin+p*size,1.);
+      if(ceiling<1. && clip.y>ceiling*clip.w) clip.y=ceiling*clip.w;
+      return clip;
+    }`;
+  const options={uniforms,transparent:true,blending:T.AdditiveBlending,depthWrite:false};
   const geometry=new T.BufferGeometry();
   geometry.setAttribute("position",new T.Float32BufferAttribute(new Float32Array(192*3),3));
-  const uniforms={clock:{value:0},power:{value:0},kind:{value:0},density:{value:1},
-    bounds:{value:new T.Vector4(0,0,1,1)}};
-  const material=new T.ShaderMaterial({
-    uniforms,transparent:true,blending:T.AdditiveBlending,depthWrite:false,
-    vertexShader:`
-      uniform float clock,power,kind,density;
-      uniform vec4 bounds;
+  const mesh=new T.Points(geometry,new T.ShaderMaterial({...options,
+    vertexShader:flow+`
       varying vec4 c;
       void main(){
-        float i=float(gl_VertexID),a=i*2.39996, k=fract(i*.75488);
-        float u=fract(i*.61803+clock*(kind==1.?1.18:2.2));
-        float s=sin(a), q=cos(a);
-        vec3 p;
-        if(kind==1.){
-          float arc=.42+.42*k;
-          p=vec3(.14*s*u,arc*u-.93*u*u, (.46*sign(q)+.12*s)*u);
-          c.rgb=mix(vec3(.04,.68,1.),vec3(.88,1.,1.),k);
-        }else{
-          float spread=(.05+u*.33)*k;
-          p=vec3(s*spread,q*spread-.35*u*u,3.55*u);
-          c.rgb=mix(vec3(1.,.58,.10),vec3(1.,.035,.002),sqrt(u));
-        }
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(p*(.38+.62*power),1.);
-        vec2 uv=gl_Position.xy/gl_Position.w*.5+.5;
-        vec2 margin=min(uv-bounds.xy,bounds.zw-uv);
-        c.a=power*(1.-u)*(kind==1.?1.:.22)*smoothstep(0.,.012,min(margin.x,margin.y));
-        gl_PointSize=clamp(density*(kind==1.?10.:16.)*(.5+k)*power*(1.-.52*u),1.,42.);
+        float i=float(gl_VertexID),a=i*2.39996,k=fract(i*.75488);
+        float u=fract(i*.61803+clock*(kind==1. ? .75 : 1.32));
+        gl_Position=jet(u,sin(a)*(.4+k),cos(a));
+        c.rgb=kind==1.?vec3(.4,.93,1.):kind==2.?vec3(.3,.65,1.):vec3(1.,.42,.04);
+        c.a=power*(1.-u*u);
+        gl_PointSize=clamp(density*(5.+9.*k)*power*(1.-.52*u),1.,32.);
       }`,
     fragmentShader:`
       varying vec4 c;
       void main(){
         float r=length(gl_PointCoord-.5)*2.;
-        gl_FragColor=vec4(c.rgb,c.a*pow(max(0.,1.-r),1.45));
+        gl_FragColor=vec4(c.rgb,c.a*max(0.,1.-r));
       }`
-  });
-  const mesh=new T.Points(geometry,material);
+  }));
   mesh.frustumCulled=false;
   mesh.matrixAutoUpdate=false;
+  const strip=new T.BufferGeometry(),vertices=[],indices=[];
+  for(let i=0;i<=24;i++) {
+    vertices.push(i/24,-1,0,i/24,0,0,i/24,1,0);
+    if(i===24) break;
+    for(let k=0;k<2;k++) {
+      const a=i*3+k;
+      indices.push(a,a+3,a+1,a+1,a+3,a+4);
+    }
+  }
+  strip.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
+  strip.setIndex(indices);
+  const plume=new T.Mesh(strip,new T.ShaderMaterial({...options,side:T.DoubleSide,
+    vertexShader:flow+`
+      varying vec2 stream;
+      void main(){
+        stream=position.xy;
+        gl_Position=jet(stream.x,stream.y,0.);
+      }`,
+    fragmentShader:`
+      uniform float clock,kind,power;
+      varying vec2 stream;
+      void main(){
+        float u=stream.x, v=stream.y, t=clock;
+        float a=sin(9.*u-8.*t+sin(6.*v+3.*t));
+        float b=sin(23.*u-16.*t+12.*v+2.*a);
+        float flicker=sin(38.*v+8.*b+19.*u-18.*t);
+        float d=abs(v+.14*a+.08*b+.054*flicker);
+        float tongue=.63+.17*a+.13*b+.07*sin(26.*v+8.*u-9.*t);
+        vec3 edge=kind==2.?vec3(.12,.17,1.):vec3(1.,.13,.008);
+        vec3 hot=kind==2.?vec3(.04,.64,1.):vec3(1.,.48,.03);
+        if(kind==1.){
+          d=abs(abs(v)-.48*u+.1*b);
+          tongue=.88+.08*a+.04*b;
+          edge=vec3(.05,.47,1.);
+          hot=vec3(.13,1.,.94);
+        }
+        float heat=1.-smoothstep(tongue-.28,tongue+.07,d+.53*u);
+        float core=1.-smoothstep(.04,.43,d+.56*u+.07*b);
+        float fade=(1.-smoothstep(.66,1.,u))*(1.-smoothstep(.6,1.,abs(v)));
+        gl_FragColor=vec4(.18*edge+heat*mix(edge,hot,heat)+vec3(core),power*fade);
+      }`
+  }));
+  plume.material.forceSinglePass=true;
+  plume.frustumCulled=false;
+  mesh.add(plume);
+  const spout=new T.Matrix4().makeTranslation(0,.096,.16);
   function place(model,id,time,power,lane,density,light) {
     const water=id==="whale";
     const source=water ? model.root : model.mouth;
@@ -107,31 +159,60 @@ function buildBreath(T) {
     geometry.setDrawRange(0,light ? 72 : 192);
     uniforms.clock.value=time;
     uniforms.power.value=power;
-    uniforms.kind.value=water ? 1 : 0;
+    uniforms.kind.value=water ? 1 : id==="crown" ? 2 : 0;
     uniforms.density.value=density;
-    uniforms.bounds.value.set(lane.left,1-lane.bottom,lane.right,1-lane.top);
+    uniforms.ceiling.value=lane ? 1-2*lane.top : 1;
+    uniforms.reach.value=lane ? .42 : light ? .67 : 1;
     mesh.visible=power>.02;
   }
-  const spout=new T.Matrix4().makeTranslation(0,.096,.16);
   return {mesh,place};
 }
 
-// 正解した瞬間から見える標準距離を起点に、最初の半秒でカメラへ迫る。
-function approach(model,id,time,lane,aspect,kick,still) {
-  const water=id==="whale", royal=id==="crown";
+// 顔を左右の余白に導き、翼や尾は鍵盤の背後まで通す。口または目の
+// 投影位置から胴体の位置を逆算するため、接近中もモデルの縮尺は一定。
+function approach(model,id,time,lane,aspect,kick,still,light,returning) {
+  const water=id==="whale", royal=id==="crown", root=model.root;
   const t=still ? .48 : time;
   const phase=(t-.48)*Math.PI*2/(water ? 3.6 : 2.8);
   const turn=Math.sin(phase), far=(1-Math.cos(phase))*.5;
   const power=still ? 0 : Math.min(1,(1-far)**3+.6*kick);
-  model.root.scale.setScalar(water ? 3.8 : .47);
-  const flat=(lane.right-lane.left)*aspect>3*(lane.bottom-lane.top);
-  if (water) model.bank(t,turn,still ? 0 : kick,flat);
-  else {
-    model.root.rotation.set((flat ? .05 : .13)+.09*turn,(royal ? .64 : .85)+.58*turn,
-      -.09+(flat ? .12 : .39)*turn,"YXZ");
-    model.pose(t*(royal ? .94 : 1)+.32,power,flat);
+  if (still) {
+    const flat=(lane.right-lane.left)*aspect>3*(lane.bottom-lane.top);
+    root.scale.setScalar(water ? 3.8 : .47);
+    if (water) model.bank(t,0,0,flat);
+    else {
+      root.rotation.set(flat ? .05 : .13,royal ? .64 : .85,-.09,"YXZ");
+      model.pose(t*(royal ? .94 : 1)+.32,0,flat);
+    }
+    fitStill(root,water ? {...lane,top:lane.top+(lane.bottom-lane.top)*(flat ? .02 : .23)} : lane,aspect);
+    return 0;
   }
-  // 横長の細い帯では潮の上端を切り、クジラ本体を見せる。
-  flyInLane(model.root,water ? {...lane,top:lane.top+(lane.bottom-lane.top)*(flat ? .02 : .23)} : lane,aspect,far,turn);
+  const size=Math.min(1.12,aspect/1.43)*(light ? .72 : 1);
+  const portrait=aspect<.95;
+  // 潜るクジラが尾をカメラに向けるときは、尾端がカメラを通り抜けない距離を保つ。
+  const dive=water ? Math.max(0,turn)**2 : 0;
+  const d=(water ? 7.4+4*size*dive : 4.6)+(light ? 9 : 15)*far;
+  const sweep=.5-.5*Math.cos(phase+(returning ? .29 : .38));
+  const x=.5+(water ? 1 : -1)*(portrait ? .24 : water ? .32 : .376)*(1-2*sweep);
+  const y=(portrait ? .21 : water ? .305 : .294)+.25*turn*turn+.055*turn;
+  root.position.set(0,0,0);
+  root.scale.setScalar(size*(water ? 11.5 : 1.32));
+  if (water) {
+    model.bank(t,turn,kick,false);
+    root.rotation.set(-.1+.53*turn-.22*dive,1.51+.84*turn+1.15*dive,.24-.86*turn,"YXZ");
+  } else {
+    root.rotation.set(.32+.21*turn,(returning ? .23 : royal ? .40 : .455)+.54*turn,
+      (returning ? -.51 : -.31)+.44*turn,"YXZ");
+    model.pose(t*(royal ? .94 : 1)+.32,power);
+  }
+  const anchor=water ? root : model.mouth;
+  anchor.updateWorldMatrix(true,false);
+  const m=anchor.matrixWorld.elements;
+  root.position.set((x-.5)*aspect*d/1.2-m[12],(.5-y)*d/1.2-m[13],12-d-m[14]);
+  if (water) {
+    // 胴体ローカルの左目 (-.100,-.010,.267) を回転・拡大した分だけ戻す。
+    for (let i=0;i<3;i++) root.position.setComponent(i,
+      root.position.getComponent(i)+.1*m[i]+.01*m[i+4]-.267*m[i+8]);
+  }
   return power;
 }

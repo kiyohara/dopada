@@ -159,6 +159,19 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
   });
   await load();
   await run(ui=>{ui.map(13);ui.player(0);ui.map(3);});
+  // 一時的な読み書きの失敗は競合にせず、次の通常保存で再試行する。
+  for (const method of ["getItem","setItem"]) {
+    await run((ui,method)=>{
+      const original=Storage.prototype[method];
+      Storage.prototype[method]=()=>{ throw new Error("一時的に利用不可"); };
+      try {
+        ui.click("#player"); ui.click("#profiles button:nth-child(2)");
+      } finally { Storage.prototype[method]=original; }
+      if (ui.data().current!==0 || ui.text("#nickname")!=="Test1" ||
+          document.querySelector("#brief [role=alert]")) throw Error("一時障害での切替 "+method);
+      ui.player(1); ui.map(13); ui.player(0); ui.map(3);
+    },method);
+  }
   await send("Page.addScriptToEvaluateOnNewDocument",{source:
     "Object.defineProperty(window,'localStorage',{get(){throw new Error('利用不可')}});"});
   assert.deepEqual(await reload(),["false","#muteIcon","★ 0"]);

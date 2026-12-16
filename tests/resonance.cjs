@@ -241,13 +241,20 @@ async function light(ui,reduce,compact) {
     check(front.width<=(compact?420:780) && front.height<=Math.ceil(front.width*610/1500) &&
       getComputedStyle(front).clipPath!=="none" &&
       +getComputedStyle(front).zIndex < +getComputedStyle(el(".key.active")).zIndex,"鍵盤の保護と描画面積");
+    const area=front.getBoundingClientRect();
+    check(Math.abs(area.left)<1 && Math.abs(area.right-innerWidth)<1 &&
+      Math.abs(area.top-el("#keyboard").getBoundingClientRect().top)<1 &&
+      +getComputedStyle(el(".key:not(.active,.base) b")).zIndex>+getComputedStyle(front).zIndex,
+      "全幅の光と刻印の前後関係");
     const near=front.getContext("2d").getImageData(0,0,front.width,front.height).data;
     check(near.some((x,i)=>i%4===3 && x>0),"手前の光の描画");
     const pixels=surface.getContext("2d").getImageData(0,0,w,h).data;
     check(pixels.some((x,i)=>i%4===3 && x>0),"光の描画");
   }
   miss();
-  check(front.hidden,"ミス後の手前の光");
+  check(front.hidden && !frames.size,"ミス後の手前の光");
+  if(!reduce) check(!front.getContext("2d").getImageData(0,0,front.width,front.height).data.some(Boolean),
+    "前景が次の入力に残る");
   hit(17);
   stop();
   check(front.hidden && document.querySelectorAll("#festivalFront").length===1,"手前の光の停止・重複");
