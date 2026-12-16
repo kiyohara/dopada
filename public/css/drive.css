@@ -1,0 +1,51 @@
+/* 視線を次の文字から大きく動かさず、キーや指にも重ならない上部の空きに昇格を出す。 */
+#levelUp {
+  position:fixed; z-index:4; pointer-events:none; opacity:0; top:1.35rem; right:calc(50% + max(8rem,75px));
+  padding:.13em .85em .12em; white-space:nowrap; transform:skew(-10deg);
+  background:linear-gradient(100deg,transparent 0%,#142340 18% 81%,transparent);
+  color:white; font:italic 1000 2.65rem/1.1 "Arial Black",Arial,sans-serif;
+  text-shadow:0 .09em #173259,0 0 .24em var(--ray); letter-spacing:-.025em;
+}
+#levelUp::before,#levelUp::after {
+  content:""; position:absolute; inset:0 0 auto; height:.068em;
+  background:linear-gradient(90deg,transparent,var(--ray) 55%,white 74%,var(--ray) 91%,transparent);
+  box-shadow:0 .18em 0 -.02em var(--ray);
+}
+#levelUp::after { inset:auto 0 0; transform:rotate(180deg) }
+[data-lv="3"] #levelUp { font-size:2.9rem }
+[data-lv="4"] #levelUp { font-size:3.15rem }
+[data-lv="5"] #levelUp { color:#fff3ad; font-size:3.48rem }
+#levelUp.hit { animation:levelRush .69s cubic-bezier(.18,.64,.28,1) both !important }
+@keyframes levelRush {
+  0% { opacity:0; transform:translateX(-60%) skew(-24deg) }
+  22%,68% { opacity:1; transform:translateX(0) skew(-10deg) }
+  100% { opacity:0; transform:translateX(5%) skew(-18deg) }
+}
+#drive {
+  width:max-content; max-width:100%; display:grid; grid-template-columns:auto auto;
+  gap:.18rem 1rem; align-items:center; font-size:max(10px,1.15rem); font-variant-numeric:tabular-nums;
+  background:linear-gradient(115deg,#152847,#030f25 70%); pointer-events:none; white-space:nowrap;
+}
+#drive b { font-size:max(13px,1.9rem); line-height:1.05; margin-left:.52em }
+#drive #combo { grid-area:1/2; color:white; margin:0; padding-left:.6em; border-left:1px solid #93ceff82; font-size:max(11px,1.44rem) }
+#gauge { grid-column:1/-1; margin-top:0; height:max(3px,.58rem) }
+#resultScore #driveSummary { grid-column:1/-1; font:italic 800 .95em/1.22 Arial,sans-serif; color:#81ffeb }
+@media(prefers-reduced-motion:reduce) {
+  #levelUp.hit { animation:none !important }
+  body:has(#resonance[data-pulse="up"]) #levelUp.hit { opacity:1 }
+  #gauge i { transition:none }
+}
+@media(max-width:700px), (max-height:450px) {
+  #drive>div:first-child { font-size:0 }
+  #drive b { margin:0 }
+  #drive #lv { font-size:max(12px,2rem) }
+  #levelUp { top:12px }
+  body[data-lv] #levelUp { max-width:calc(50vw - 146px); padding-inline:.35em }
+}
+@media(max-width:520px) and (orientation:portrait) {
+  body[data-lv] #levelUp { top:auto; bottom:3dvh; right:4vw; max-width:none; font-size:min(5vw,4dvh) }
+  #drive { padding:3px 5px }
+}
+@media(max-width:520px) and (orientation:landscape) {
+  body[data-lv] #levelUp { right:calc(50% + 65px); font-size:2.7vw; max-width:none }
+}

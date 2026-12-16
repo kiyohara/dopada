@@ -11,7 +11,7 @@
   sky.before(surface);
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const colors = ["#70ecff", "#60ffda", "#72b4ff", "#cb99ff", "#ffcf68"];
-  let ctx, frame, timer, started, duration, level, accent, compact, final, kind;
+  let count, total, ctx, frame, timer, started, duration, level, accent, compact, final, kind;
   let w, h, unit, origin, horizon, fade, guard, phase, still;
   const board = document.getElementById("board");
   const positions = new Map();
@@ -78,7 +78,7 @@
   function passage(t) {
     const boost = final || kind==="up" || kind==="word";
     const rings = final ? 4 : boost ? 3 : level>=4 ? 2 : 1;
-    const count = compact ? 14 : final ? 96 : level*level*3;
+    const streaks = compact ? 14 : final ? 96 : level*level*3;
     const a = w*.54, b = h*.55;
     ctx.save();
     ctx.translate(w*.5,h*.48);
@@ -98,7 +98,7 @@
         stroke("#fffcdf",3.5,.9);
       }
     }
-    for (let i=0;i<count;i++) {
+    for (let i=0;i<streaks;i++) {
       const {angle,depth,size} = trails[i];
       const z = (phase+depth+t*(.28+.09*level)+t*t*.36)%1;
       const r = .36+1.12*z*z;
@@ -120,6 +120,7 @@
       }
     }
     ctx.restore();
+    window.drawFestival?.(ctx,w,h,t,count,total,compact);
     // 中央のお題・指示と上の進捗は静かに。鍵盤からの光は最後に別描画する。
     ctx.globalCompositeOperation = "destination-out";
     ctx.globalAlpha = 1;
@@ -133,7 +134,7 @@
     if (t>=1 || document.hidden) return clear();
     ctx.clearRect(0,0,w,h);
     fade = 1-t*t;
-    if (level>1 || kind!=="hit") passage(t);
+    if (level>1 || kind!=="hit" || count>=2) passage(t);
     strike(Math.min(1,t*1.6+.1));
     frame = requestAnimationFrame(paint);
   }
@@ -171,7 +172,9 @@
       guard.addColorStop(0,"#000");
       guard.addColorStop(1,"#0000");
     }
-    phase = (data.count || 0)*.167%1;
+    count = data.drive ?? data.count ?? 0;
+    total = data.total || 24;
+    phase = count*.167%1;
     // キーの相対位置は固定。打鍵の処理中にはレイアウトを読み直さない。
     if (!positions.size) {
       for (const cap of board.querySelectorAll(".key[data-key]")) {
