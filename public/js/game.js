@@ -49,12 +49,12 @@ const orbit = [
   { id:bridgeId, example:"gf　hj　gh　ru　ne　za", name:"双子星の橋", symbol:"crown",
     tip:"左右の人さし指で g と h を打とう。後半は上・中・下の3段を使って総仕上げ！",
     steps:["GF","HJ","FG","JH","GH","HG","RU","IK","SO","NE","VM","ZA"] },
-  romaji.lessons[16], romaji.lessons[17],
+  romaji.lessons[16], romaji.lessons[17], romaji.lessons[18], romaji.lessons[19],
 ];
 const worlds = [
   { name:"天空の試練", stages:sky, colors:["#75ffe9","#62ffc9","#ff9169","#87daff","#ffde65"] },
   { name:"浮遊遺跡", stages:ruins, colors:["#75ffe9","#68cbff","#dc9cff","#ffac50","#ffde65"] },
-  { name:"星の航路", stages:orbit, linear:true, colors:["#75ffe9","#ffca54","#9dccff","#ff9169","#ffde65","#59efff","#d3a0ff"] },
+  { name:"星の航路", stages:orbit, linear:true, colors:["#75ffe9","#ffca54","#9dccff","#ff9169","#ffde65","#59efff","#d3a0ff","#9bffd0","#ffe097"] },
 ];
 const atlas = $("#atlas");
 const hint = $("#hint");
@@ -73,7 +73,7 @@ const prizes = [
 const dragonPrize = prizes.find(p => p.effect === "dragon");
 const starCount = (scores = records) => Object.values(scores).reduce((a,b)=>a+b,0);
 const modes = {
-  always: { title:"ノーマル", goal:(n,s) => "指ガイドを見ながら "+(s.romaji ? n+" 打に挑戦" : n+" 文字打とう") },
+  always: { title:"ノーマル", goal:(n,s) => s.romaji === 19 ? "迷ったらヒントを使って24打に挑戦" : "指ガイドを見ながら "+(s.romaji ? n+" 打に挑戦" : n+" 文字打とう") },
   delay: { title:"ハード", goal:(n,s) => "2秒後のヒントが出る前に "+Math.ceil(.6*n)+(s.romaji ? " 打" : " 文字")+"以上を一発正解" },
   none: { title:"マスター", goal:() => "ヒントなしで正確さ90%以上・平均2秒以内" },
 };
@@ -101,7 +101,7 @@ function makePlayer(name, data, old) {
   }
   // 旧版で観測所まで進んだプレイヤーも、次の未クリア島から始められる。
   const region = !records["0-4"] || data?.world === 0 ? 0 : records["1-4"] ? 2 : 1;
-  const firstVisit = bridgeReady(records) && (!records[bridgeId] || !records[romaji.lessons[16].id]);
+  const firstVisit = bridgeReady(records) && orbit.some(s => !records[s.id]);
   return { name, records, world:firstVisit ? 2 : region, style:"D" };
 }
 const saved = read(saveKey);
@@ -173,8 +173,7 @@ function onRoute(i,w = world) {
   const s = worlds[w].stages[i];
   if (s.id === bridgeId) return bridgeReady(records);
   if (s.romaji) {
-    return bridgeReady(records) && !!records[bridgeId] &&
-      (s.romaji === 16 || !!records[romaji.lessons[16].id]);
+    return bridgeReady(records) && orbit.slice(0,i).every(previous => records[previous.id]);
   }
   const previous = worlds[w-1];
   if (previous && !records[id(previous.stages.length-1,w-1)]) return false;
@@ -227,7 +226,7 @@ function openCollection() {
     card.className = got ? "available" : "sealed";
     card.innerHTML = '<canvas width="420" height="254" aria-hidden="true"></canvas>'+
       '<strong>★ '+prize.stars+'</strong><b>'+prize.name+'</b><span>'+
-      (got ? 'Lv.'+prize.level+' から発動' : icon("lock")+' あと★'+(prize.stars-total))+'</span>';
+      (got ? 'Lv.'+driveLevel(prize)+' から発動' : icon("lock")+' あと★'+(prize.stars-total))+'</span>';
     if (prize.watch) card.classList.add("companion");
     if (got && prize.watch) {
       const watch = document.createElement("button");
@@ -241,7 +240,7 @@ function openCollection() {
         watch.focus({preventScroll:true});
         if (!skyShow[prize.watch]?.()) $("#"+prize.effect+"Still").showModal();
       };
-      card.querySelector("span").replaceChildren("Lv."+prize.level,watch);
+      card.querySelector("span").replaceChildren("Lv."+driveLevel(prize),watch);
     }
     cards.append(card);
   }
@@ -309,6 +308,10 @@ function showMap(i, opened = [], from = null) {
   $("#strikes").replaceChildren();
   $("#repeatCue").hidden = true;
   delete document.body.dataset.lv;
+  delete document.body.dataset.lesson;
+  $("#recallHint").hidden = true;
+  $("#finger").hidden = false;
+  $("#driveSummary").textContent = "";
   round = null;
   clearTimeout(hintTimer);
   document.body.className = "";
@@ -381,7 +384,7 @@ function guardArrival({detail,pointerType,clientX,clientY}) {
 
 function pickMode() {
   const s = stage(), n = lengthOf(s);
-  if (s.romaji === 17) romaji.preload();
+  if (s.romaji >= 17) romaji.preload(s.romaji);
   const key = id(), goalIndex = records[key] || 0;
   $("#mission").textContent = s.name+"　/　最高 "+stars(goalIndex);
   $("#missionTip").textContent = s.solo ?
@@ -418,8 +421,11 @@ function emitCue(type,details = {}) {
   const correct = type === "hit" || type === "finish";
   const data = {
     level:round?.lv || 1, count, total:round?.sequence.length ?? 0,
+    drive:count, combo:round?.combo ?? 0, bestCombo:round?.bestCombo ?? 0,
+    stars:round?.stars ?? starCount(),
     key:correct ? round.sequence[count-1] : "", up:false,
-    kana:correct && !!lesson && count%2 === 0, word:correct && lesson === 17 && count%4 === 0,
+    kana:correct && !!lesson && count%2 === 0,
+    word:correct && lesson >= 17 && count%(lesson === 18 ? 6 : 4) === 0,
     romaji:lesson, active:round?.since != null && !document.hidden && !guide.open && !finish.open,
     ...details,
   };
@@ -436,6 +442,7 @@ function jump(el) {
 
 // steps は左から順に打つ2文字のお題。solo があれば、その後は1文字ずつ出す。
 function lengthOf(s) {
+  if (s.romaji === 19) return 24;
   if (s.steps) return s.steps.length*2 + (s.solo?.length || 0);
   if (s === lab) return 20;
   return s.keys.length === 2 ? 24 : 30;
@@ -471,6 +478,7 @@ function resetStrike() {
 function pauseClock(reason = "pause") {
   clearTimeout(hintTimer);
   if (reason !== "next") {
+    $("#levelUp").classList.remove("hit");
     if (round?.romaji) romaji.clearReward();
     resetStrike();
     if (reason === "guide") feedback.clearMiss();
@@ -494,12 +502,15 @@ document.addEventListener("visibilitychange", () => document.hidden ? pauseClock
 function startStage(trial = false, mode = "always", resume = false) {
   if (!trial && !unlocked(selected)) return;
   $("#flight").classList.remove("hit");
-  const s = trial ? lab : stage(), key = id();
-  if (s.romaji === 17) romaji.preload();
+  const key = id(), previous = resume && attempts().get(key);
+  let s = trial ? lab : stage();
+  if (s.romaji === 19 && !previous) s = romaji.recall(profiles[current]);
+  if (s.romaji >= 17) romaji.preload(s.romaji);
   $("#timing").hidden = !trial;
   $("#mode").hidden = trial;
   $("#mode").textContent = modes[mode].title;
-  round = (resume && attempts().get(key)) || {
+  round = previous || {
+    readings:s.readings, combo:0, bestCombo:0,
     trial, romaji:s.romaji || 0, stars:starCount(), sequence:questions(s), count:0, unaided:0, mistakes:0, time:0,
     pairUntil:(s.steps?.length || 0)*2,
     get phase() { return s.solo ? (this.pair ? "return" : "single") : null; },
@@ -514,6 +525,12 @@ function startStage(trial = false, mode = "always", resume = false) {
   $("#run").hidden = $("#back").hidden = false;
   document.body.classList.add("playing","hologram");
   document.body.classList.toggle("romaji",!!round.romaji);
+  document.body.classList.toggle("recall",round.romaji === 19);
+  if (round.romaji) document.body.dataset.lesson = round.romaji;
+  $("#romajiHelp").textContent = round.romaji === 19 ?
+    "下線のかなをローマ字で入力。"+(round.hint === "none" ? "マスターはヒントなし。" :
+    "2秒後かミスしたときに、次の英字が見えます。ヒントボタンかスペースキーでも確認できます。") :
+    "英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。";
   $("#level").textContent = round.romaji ? "第"+round.romaji+"島" : trial ? "TRAINING" : !onRoute(selected) ? "再挑戦" :
     "WORLD 0"+(world+1)+" / 0"+(selected+1);
   $("#location").textContent = s.name;
@@ -546,7 +563,10 @@ function drawTarget(strike) {
   for (let i=start; i<start+(pair ? 2 : 1); i++) {
     const glyph = document.createElement("span");
     glyph.className = "glyph "+(i<count ? "done" : i===count ? "current" : "upcoming");
-    setGlyph(glyph,sequence[i].toLowerCase());
+    // 未入力の答えは文字にも data-glyph にも置かない。
+    const masked = round.romaji === 19 && i >= count;
+    glyph.classList.toggle("masked",masked);
+    setGlyph(glyph,masked ? "?" : sequence[i].toLowerCase());
     if (i!==count) glyph.setAttribute("aria-hidden","true");
     target.append(glyph);
   }
@@ -566,13 +586,23 @@ function drawHint() {
   const from = origin[key] || key;
   const n = home.indexOf(from);
   const age = round.time - round.questionStart + (round.since == null ? 0 : performance.now()-round.since);
-  const visible = hint.value === "always" || (hint.value === "delay" && (age >= 2000 || round.missed));
-  if (!visible && hint.value === "delay" && round.since != null) {
+  const recall = round.romaji === 19;
+  const timed = round.hint === "delay" || (recall && round.hint === "always");
+  const visible = timed ? age >= 2000 || round.missed || (recall && round.shown) : round.hint === "always";
+  if (!visible && timed && round.since != null) {
     hintTimer = setTimeout(drawHint, Math.ceil(2000-age));
   }
   round.shown ||= visible;
+  const offer = recall && !visible && timed;
+  $("#recallHint").hidden = !offer;
+  $("#finger").hidden = offer;
+  if (recall && visible) {
+    const glyph = $("#target .current");
+    glyph.classList.remove("masked");
+    setGlyph(glyph,key.toLowerCase());
+  }
   $("#finger").textContent = visible ? (n<4 ? "左手の" : "右手の")+fingers[n<4 ? n : 7-n] :
-    hint.value === "delay" ? "どの指かな？" : "ヒントなし";
+    offer ? "" : round.hint === "delay" ? "どの指かな？" : "ヒントなし";
   for (const [name,el] of keys) {
     el.classList.toggle("active", visible && name === key);
     el.classList.toggle("base", visible && name === from && from !== key);
@@ -581,6 +611,7 @@ function drawHint() {
   const previous = round.sequence[round.count-1];
   const switchToSingle = round.phase === "single" && round.count === round.pairUntil;
   $("#message").textContent = switchToSingle ? "ここからは、お題の1文字だけを打とう" :
+    recall && !visible ? (offer ? "下線のかなを入力　スペースでヒント" : "下線のかなをローマ字で入力") :
     round.romaji && !visible ? "英字を左から順に入力" :
     round.romaji ? (key === from ? letter+" を打つ" : letter+" を打ったら、"+base+" に指を置くだけ") :
     !visible ? "画面を見たまま、自分のペースで打とう" :
@@ -601,9 +632,19 @@ function drawHint() {
     $("#message").textContent = (round.missed ? "" : "正解！ ")+"続けてもう1回 "+letter+" を打とう";
     placeOnKey(cue,keys.get(key));
   }
-  renderMotion(visible ? "D" : "A",from,key);
+  if (visible) renderMotion("D",from,key);
+  else renderMotion("A");
 }
+function revealLetter() {
+  if (round?.romaji !== 19 || round.hint === "none" || round.since == null ||
+      document.hidden || $("dialog[open]") || $("#recallHint").hidden) return;
+  round.shown = true;
+  drawHint();
+}
+$("#recallHint").onclick = revealLetter;
+
 hint.onchange = () => {
+  if (!round?.trial) return;
   feedback.clearMiss();
   round.hint = hint.value;
   hint.blur();
@@ -611,26 +652,8 @@ hint.onchange = () => {
 };
 
 function updateMeter() {
-  const { count,sequence } = round;
-  $("#count").textContent = count;
-  $("#progress").setAttribute("aria-valuenow",count);
-  // 最後の正解よりも早く上限に到達し、Lv.5 のまま打てる時間を確保する。
-  const thresholds = [0,3,7,12,17];
-  const level = thresholds.filter(n => count >= n).length;
-  const full = level === thresholds.length;
-  const max = full ? 1 : thresholds[level]-thresholds[level-1];
-  const value = full ? 1 : count-thresholds[level-1];
-  document.body.dataset.lv = level;
-  $("#lv").textContent = "Lv."+level + (full ? " MAX" : "");
-  $("#gauge").setAttribute("aria-valuemax",max);
-  $("#gauge").setAttribute("aria-valuenow",value);
-  $("#gauge i").style.width = (value/max*100)+"%";
+  const level = drawDrive(round);
   if (level !== round.lv) {
-    if (round.lv) {
-      jump($("#drive"));
-      if (!full && !reduced.matches) $("#gauge i").animate(
-        [{width:"100%"},{width:"100%",offset:.65},{width:"0%"}],{duration:180});
-    }
     for (const prize of prizes) {
       document.body.classList.toggle(prize.effect,round.stars >= prize.stars && level >= prize.level);
     }
@@ -673,7 +696,7 @@ function setUnlock(prize) {
     $("#unlockLabel").textContent = "新規解放　条件 ★"+prize.stars;
     $("#unlockName").textContent = prize.name;
     const action = !prize.watch ? "発動" : prize.effect === "dragon" ? "登場" : "合流";
-    $("#unlockLevel").textContent = "次の練習から Lv."+prize.level+" で"+action;
+    $("#unlockLevel").textContent = "次の練習から Lv."+driveLevel(prize)+" で"+action;
   } else {
     delete cutin.dataset.effect;
     $("#unlockArt").removeAttribute("src");
@@ -738,6 +761,7 @@ function complete() {
   prizeButton.innerHTML = trial ? "" : '<b>合計 ★'+total+'（+'+gain+'）</b><span>'+notice+'</span>'+icon("go");
   opened = locked.filter(({i,w}) => unlocked(i,w)).map(s => s.key);
   const best = records[key];
+  $("#driveSummary").textContent = "Lv."+n+" MAX　最高 "+round.bestCombo+" COMBO";
   $("#rank").textContent = trial ? "トレーニング" : "今回の成績";
   $("#resultTitle").textContent = s.name;
   $("#earned").hidden = $("#resultBest").hidden = trial;
@@ -755,13 +779,13 @@ function complete() {
   if (previous && gain) changes.push("自己ベスト更新");
   if (round.advance && s.reward) changes.push(s.reward+"の紋章を獲得");
   const twinComplete = round.advance && key === bridgeId && bridgeReady(records);
-  const allComplete = round.advance && s.romaji === 17;
+  const allComplete = round.advance && s.romaji === 19;
   finish.classList.toggle("twinComplete",twinComplete);
   finish.classList.toggle("allComplete",allComplete);
   if (twinComplete) {
     changes.push("英字26キー達成！ "+romaji.lessons[16].name+"への道が開いた");
   } else if (allComplete) {
-    changes.push("全17島クリア！");
+    changes.push("全19島クリア！");
   } else if (round.advance && selected === worlds[world].stages.length-1 && worlds[world+1]) {
     changes.push("新しい世界「"+worlds[world+1].name+"」を解放");
   } else if (opened.length) {
@@ -808,6 +832,8 @@ function answer(letter,event) {
   }
   const key = round.sequence[round.count];
   if (letter !== key) {
+    round.combo = 0;
+    drawCombo(round);
     round.mistakes++;
     round.missed = true;
     feedback.miss(event);
@@ -817,16 +843,18 @@ function answer(letter,event) {
   }
   feedback.clearMiss();
   pauseClock("next");
-  if (!round.shown && !round.missed && (round.hint === "none" || round.time-round.questionStart < 2000)) round.unaided++;
+  if (round.hint !== "always" && !round.shown && !round.missed && (round.hint === "none" || round.time-round.questionStart < 2000)) round.unaided++;
   strikeKey(keys.get(key),round.lv);
-  skyShow.pulse();
   // 次の組に進む前に、実際に打った側を記録する。
   const strike = round.pair ? round.count%2 : 0;
   round.count++;
+  round.combo++;
+  round.bestCombo = Math.max(round.bestCombo,round.combo);
   round.missed = round.shown = false;
   round.questionStart = round.time;
   const previous = round.lv;
   updateMeter();
+  skyShow.pulse();
   drawTarget(strike);
   const target = $("#target");
   target.dataset.strike = strike;
@@ -886,6 +914,11 @@ window.addEventListener("keydown", event => {
   }
   if (event.key === "Escape") return showMap(selected);
   if (event.key === " " && event.target.matches("button:focus-visible")) return;
+  if (round.romaji === 19 && event.key === " " && round.hint !== "none") {
+    event.preventDefault();
+    revealLetter();
+    return;
+  }
   if (["Tab","Enter","CapsLock","Control","Alt","Meta"].includes(event.key)) return;
   event.preventDefault();
   if (key?.length === 1) answer(key,event);

@@ -8,21 +8,43 @@ function createRomaji() {
   };
   const words = ["ねこ","はな","くも","かぎ","ごま","みせ"];
   const steps = list => list.flatMap(word => Array.from(word,c => spellings[c]));
+  const trio = ["こねこ","はなみ","なかま","もなか"];
+  const pool = [...words,"かみ","こま","はこ","かご","はね","せみ"];
+  const lastDraw = new WeakMap();
   const lessons = {
     16:{id:"romaji-kana", romaji:16, name:"星を描く島", practice:"ひらがな", example:"か ka　ね ne　ぎ gi",
       tip:"英字2つで、ひらがな1文字。左から順に入力し、指は元のキーに置くだけ。", readings:Object.keys(spellings), steps:Object.values(spellings)},
     17:{id:"romaji-word", romaji:17, name:"ことばの星都", practice:"ひらがな2文字", example:"ねこ neko　はな hana",
       tip:"かな2文字で1語。下線のかなを英字で打とう。スペースや Enter は不要。", readings:words, steps:steps(words)},
+    18:{id:"romaji-trio", romaji:18, name:"星結びの庭", practice:"ひらがな3文字", example:"こねこ koneko　はなみ hanami",
+      tip:"3文字のことばを4つ。下線のかなを1文字ずつ、英字で打とう。", readings:trio, steps:steps(trio)},
+    19:{id:"romaji-recall", romaji:19, name:"記憶の星図", practice:"ローマ字を思い出そう", example:"12語から6問",
+      tip:"かなを見て英字を打とう。2秒後・ミス・ヒントボタンで今の1打を表示。マスターはヒントなし。"},
   };
+  // 抽選は新しい挑戦のときだけ。中断中の問題はプレイヤー別の練習に保持する。
+  function recall(player) {
+    const deck = [...pool];
+    for (let i=0; i<6; i++) {
+      const j = i + Math.floor(Math.random()*(deck.length-i));
+      [deck[i],deck[j]] = [deck[j],deck[i]];
+    }
+    const readings = deck.slice(0,6);
+    if (readings.every((word,i) => word === lastDraw.get(player)?.[i])) {
+      [readings[0],readings[1]] = [readings[1],readings[0]];
+    }
+    lastDraw.set(player,readings);
+    return {...lessons[19],readings,steps:steps(readings)};
+  }
   const art = word => "assets/romaji-"+steps([word]).join("").toLowerCase()+".svg";
   const reading = $("#romajiReading"), reward = $("#romajiReward"), gallery = $("#romajiGallery");
   const pictures = new Map();
   let rewardTimer;
 
   // ことばの島に入ってから先読み。通信中に前の語の絵を残さない。
-  function preload() {
-    if (pictures.size) return;
-    for (const word of words) {
+  function preload(lesson) {
+    const list = lesson === 19 ? pool : lessons[lesson].readings;
+    for (const word of list) {
+      if (pictures.has(word)) continue;
       const img = new Image();
       img.alt = "";
       img.src = art(word);
@@ -40,12 +62,12 @@ function createRomaji() {
     gallery.replaceChildren();
     finish.classList.remove("romajiResult");
   }
-  function draw({romaji,count,sequence},hit) {
+  function draw({romaji,count,sequence,readings},hit) {
     // 子音だけを打った時点では、直前に完成したかなの光を再生し直さない。
     if (hit && count%2) return;
-    const size = romaji === 16 ? 2 : 4;
+    const size = sequence.length/readings.length;
     const index = Math.floor(Math.min(count,sequence.length-1)/size);
-    const word = lessons[romaji].readings[index];
+    const word = readings[index];
     reading.hidden = $("#romajiHelp").hidden = false;
     const currentKana = Math.floor((count-index*size)/2);
     reading.replaceChildren(...Array.from(word,(letter,i) => {
@@ -56,8 +78,8 @@ function createRomaji() {
       return span;
     }));
     // 直前の語は余白に残す。次の出題・入力・時計には待ち時間を設けない。
-    if (romaji === 17 && hit && count%size === 0 && count < sequence.length) {
-      const previous = words[index-1];
+    if (romaji >= 17 && hit && count%size === 0 && count < sequence.length) {
+      const previous = readings[index-1];
       clearReward();
       reward.querySelector("img").replaceWith(pictures.get(previous));
       reward.querySelector("span").textContent = previous;
@@ -68,9 +90,9 @@ function createRomaji() {
   function result(r) {
     clearReward();
     finish.classList.add("romajiResult");
-    if (r.romaji !== 17) return;
+    if (r.romaji < 17) return;
     gallery.hidden = false;
-    for (const word of words) {
+    for (const word of r.readings) {
       const figure = document.createElement("figure");
       const img = document.createElement("img"), caption = document.createElement("figcaption");
       img.alt = "";
@@ -80,5 +102,5 @@ function createRomaji() {
       gallery.append(figure);
     }
   }
-  return {lessons,preload,draw,clearReward,reset,result};
+  return {lessons,recall,preload,draw,clearReward,reset,result};
 }

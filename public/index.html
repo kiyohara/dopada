@@ -11,13 +11,16 @@
   <link rel="stylesheet" href="css/altitude.css">
   <link rel="stylesheet" href="css/romaji.css">
   <link rel="stylesheet" href="css/resonance.css">
+  <link rel="stylesheet" href="css/drive.css">
   <script defer src="js/keyboard.js"></script>
   <script defer src="js/glass.js"></script>
   <script defer src="js/ascent.js"></script>
   <script defer src="js/map.js"></script>
   <script defer src="js/sound.js"></script>
+  <script defer src="js/festival.js"></script>
   <script defer src="js/resonance.js"></script>
   <script defer src="js/romaji.js"></script>
+  <script defer src="js/drive.js"></script>
   <script defer src="js/game.js"></script>
   <script defer src="wasm/glass.wasm.js"></script>
   <script defer src="js/performance.js"></script>
@@ -29,6 +32,7 @@
   <script defer src="js/lights.js"></script>
   <script defer src="js/whale.js"></script>
   <script defer src="js/whale-motion.js"></script>
+  <script defer src="js/encounter.js"></script>
   <script defer src="js/sky3d.js"></script>
 </head>
 <body>
@@ -113,9 +117,11 @@
         <div class="fingerGuide">
           <div id="returnGuide" hidden></div>
           <div id="finger"></div>
+          <button type="button" id="recallHint" hidden>ヒント</button>
         </div>
       </div>
     </div>
+    <div id="levelUp" aria-hidden="true">LEVEL UP!</div>
     <div id="message"></div>
     <div id="romajiReward" hidden aria-hidden="true"><img alt=""><span></span></div>
     <div id="board">
@@ -130,6 +136,7 @@
       <div id="drive">
         <div>オーバードライブ <b id="lv"></b></div>
         <div id="gauge" role="meter" aria-label="オーバードライブ" aria-valuemin="0"><i></i></div>
+        <b id="combo"></b>
       </div>
       <div id="strikes" aria-hidden="true"></div>
       <div id="repeatCue" hidden>もう1回</div>
@@ -149,7 +156,7 @@
     <h2 id="collectionTitle">星のごほうび</h2>
     <p id="starGoal"></p>
     <div id="showcase"></div>
-    <p id="starRule">17の島で集めた最高の★を合計するよ。★1 から ★2 で1つ増えるよ。全部で★51！</p>
+    <p id="starRule">19の島で集めた最高の★を合計するよ。★1 から ★2 で1つ増えるよ。全部で★57！</p>
     <div class="showOptions">
       <button class="slate" id="theater" hidden>3Dショーを見る</button>
       <button class="primary" id="challenge"></button>
@@ -157,19 +164,19 @@
   </dialog>
   <dialog id="dragonStill" class="skyStill" aria-labelledby="dragonTitle">
     <button class="square close" aria-label="飛龍の鑑賞を閉じる">×</button>
-    <div class="eyebrow">★ 8　/　OVERDRIVE Lv.4</div>
+    <div class="eyebrow">★ 8　/　OVERDRIVE Lv.12</div>
     <h2 id="dragonTitle">天空の飛龍</h2>
     <img src="assets/dragon.svg" alt="白金の角と青白い翼を持つ濃紺の飛龍">
   </dialog>
   <dialog id="whaleStill" class="skyStill" aria-labelledby="whaleTitle">
     <button class="square close" aria-label="クジラの鑑賞を閉じる">×</button>
-    <div class="eyebrow">★ 15　/　OVERDRIVE Lv.5</div>
+    <div class="eyebrow">★ 15　/　OVERDRIVE Lv.17</div>
     <h2 id="whaleTitle">天空のクジラ</h2>
     <img src="assets/whale.svg" alt="星空を泳ぐクジラ">
   </dialog>
   <dialog id="crownStill" class="skyStill" aria-labelledby="crownTitle">
     <button class="square close" aria-label="天冠の飛龍の鑑賞を閉じる">×</button>
-    <div class="eyebrow">★ 24　/　OVERDRIVE Lv.5</div>
+    <div class="eyebrow">★ 24　/　OVERDRIVE Lv.17</div>
     <h2 id="crownTitle">天冠の飛龍</h2>
     <img src="assets/dragon-crown.svg" alt="光の冠をまとった飛龍">
   </dialog>
@@ -218,8 +225,8 @@
     <p>小文字は Shift を押さずに打とう。押したキーに × がついたら、お題の文字をもう一度打とう。</p>
     <p>光る指が、使う指とキーの場所を教えてくれるよ。「指ガイド体験」ではヒントの出るタイミングを選べるよ。</p>
     <p>地図を上下に動かして、島を選ぼう。選んだ島をもう一度押すと挑戦。★ 1つでクリア！ 同じ高さの3島はどの順でもOK。</p>
-    <p>正解するとキーから光が飛ぶ。<b>もう1回</b> が出たら、同じキーをもう一度！ 右下のメーターがたまるとレベルアップ。Lv.5 の空を見てみよう。</p>
-    <p><b>★8</b> で Lv.4 に天空の飛龍が登場。Lv.5 では <b>★15</b> でクジラ、<b>★24</b> で天冠の飛龍も合流するよ。地図の「★ ごほうび」から仲間を選んで見てみよう。</p>
+    <p>正解するとキーから光が飛ぶ。<b>もう1回</b> が出たら、同じキーをもう一度！ 1打正解でレベルが1つ上がるよ。連続正解でコンボ！ ミスしてもレベルはそのまま。</p>
+    <p><b>★8</b> で Lv.12 に天空の飛龍が登場。Lv.17 では <b>★15</b> でクジラ、<b>★24</b> で天冠の飛龍も合流するよ。地図の「★ ごほうび」から仲間を選んで見てみよう。</p>
     <div id="renderSettings">
       <label>3D画質 <select id="quality">
         <option value="auto">自動</option><option value="0">軽量</option><option value="1">標準</option><option value="2">高</option>
@@ -358,6 +365,7 @@
         <div id="earned" role="img"></div>
         <p id="record"></p>
         <p id="resultBest"></p>
+        <p id="driveSummary"></p>
       </section>
       <div id="romajiGallery" hidden></div>
       <section id="resultChange" aria-label="今回の変化">
