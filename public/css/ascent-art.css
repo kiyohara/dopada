@@ -9,7 +9,7 @@
   background-image: linear-gradient(#080f2d 1px, #080f2d00 2.3%), url(../assets/ascent-sky.svg);
 }
 .orbitSky {
-  /* 従来の4段は下揃えのまま。上の5段も地図の開放範囲で一緒に切り取る。 */
+  /* 従来の4段は下揃えのまま。上の6段も地図の開放範囲で一緒に切り取る。 */
   background-image:
     radial-gradient(circle at 20% 5%,#fff 1px,#91eaff 2px,transparent 6px),
     radial-gradient(circle at 43% 2%,#dffaff 1px,#93ceff 2px,transparent 5px),
@@ -18,15 +18,15 @@
     radial-gradient(ellipse 90% 7% at 53% 5%,#5c38a9,transparent),
     radial-gradient(ellipse 64% 6% at 20% 16%,#026364,transparent),
     radial-gradient(ellipse 69% 6% at 83% 17%,#8c2966,transparent),
-    linear-gradient(to top, #080f2d 1px, #080f2d00 3%, #060d2900 43%, #060d29 44.444%),
+    linear-gradient(to top, #080f2d 1px, #080f2d00 3%, #060d2900 38.7%, #060d29 40%),
     url(../assets/ascent-orbit.svg);
-  background-size:cover,cover,cover,cover,cover,cover,cover,cover,100% 44.444%;
+  background-size:cover,cover,cover,cover,cover,cover,cover,cover,100% 40%;
   background-position:bottom;
 }
 .orbitSky::before {
   -webkit-mask-image:linear-gradient(transparent,#000 13%,#000 87%,transparent);
   mask-image:linear-gradient(transparent,#000 13%,#000 87%,transparent);
-  content:""; position:absolute; inset:44.444% 0 44.444%; pointer-events:none;
+  content:""; position:absolute; inset:40% 0 40%; pointer-events:none;
   background:
     radial-gradient(circle at 16% 53%,#fff 1px,#6beaff 2px,transparent 5px),
     radial-gradient(circle at 84% 29%,#fff 1px,#ffd599 2px,transparent 5px),
@@ -39,11 +39,16 @@
     radial-gradient(ellipse 87% 60% at 50% 40%,#352782,transparent);
 }
 .orbitSky::after {
-  content:""; position:absolute; inset:0 0 44.444%; pointer-events:none;
+  content:""; position:absolute; inset:0 0 40%; pointer-events:none;
   background:
     radial-gradient(circle at 24% 19%,#a3efff 1px,transparent 1.5px) 0 0 / 163px 113px,
     radial-gradient(circle at 70% 76%,#ffddbb 1px,transparent 1.4px) 0 0 / 107px 137px,
     radial-gradient(circle at 45% 32%,#b0c8ff 1px,transparent 1.3px) 0 0 / 83px 71px,
+    radial-gradient(circle at 76% 4%,#fff 1px,#ffe38d 2px,#ffab5540 5px,transparent 17px),
+    radial-gradient(circle at 29% 13.2%,#ffffe6 2px,#ffcc74 3px,#ffb13733 7px,transparent 24px),
+    radial-gradient(ellipse 62% 8% at 40% 8.4%,transparent 74%,#ffe9bc63 74.4%,transparent 75%),
+    radial-gradient(ellipse 28% 8% at 20% 9%,#2dbbdf6b,transparent),
+    radial-gradient(ellipse 49% 5% at 76% 10%,#ae77ff73,transparent),
     radial-gradient(circle at 76% 47.2%,#311943 0 6vmin,#ff7454 7vmin,#ffebaf 7.3vmin,#fa895980 7.6vmin,transparent 12vmin),
     radial-gradient(ellipse 68% 7.8% at 67% 50.2%,transparent 54%,#ffd2b284 55%,transparent 56%),
     radial-gradient(ellipse 80% 13.2% at 71% 48.4%,#d75f56,transparent),
@@ -86,8 +91,51 @@
 .isleArt[data-isle="romaji-kana"] { background-image:url(../assets/romaji-kana-island.svg) }
 .isleArt[data-isle="romaji-trio"] { background-image:url(../assets/romaji-trio-island.svg) }
 .isleArt[data-isle="romaji-recall"] { background-image:url(../assets/romaji-recall-island.svg) }
+.isleArt[data-isle="romaji-zenith"] { background-image:url(../assets/romaji-zenith-island.svg) }
 .isleArt[data-isle="romaji-word"] { background-image:url(../assets/romaji-word-island.svg) }
 .isleArt:is([data-isle="extra-twin-bridge"],[data-isle^="romaji-"]) {
   background-size:contain;
   background-position:center;
+}
+
+/* 地表の薄い雲と上空の星。高さは各背景の中で決め、未到達の空と一緒に切り取る。 */
+.ascentSky::before,.ascentSky::after {
+  content:""; position:absolute; pointer-events:none;
+}
+.ascentSky::before {
+  bottom:9%; left:6%; width:38%; height:9cqh;
+  background:
+    radial-gradient(ellipse 42% 22% at 60% 51%,#fffde5b0,transparent),
+    radial-gradient(ellipse 34% 18% at 37% 62%,#f6ffffcc,transparent),
+    radial-gradient(ellipse 27% 11% at 25% 45%,#ffecc2ad,transparent);
+}
+.ascentSky::after {
+  bottom:76%; left:65%; width:22%; height:16cqh;
+  background:
+    radial-gradient(circle at 24% 42%,white 1px,#b4fffa 2px,transparent 5px),
+    radial-gradient(circle at 88% 69%,white 1px,#ffd279 2px,transparent 4px),
+    radial-gradient(circle at 73% 12%,white 1px,#aff 2px,transparent 4px);
+}
+.island[aria-pressed=true] .isleArt { position:relative }
+.island[aria-pressed=true] .isleArt::after {
+  content:""; position:absolute; pointer-events:none; inset:0;
+  background:
+    radial-gradient(circle at 14% 31%,white 1px,#fffcb6 2px,transparent 6px),
+    radial-gradient(circle at 95% 41%,white 1px,#a4fffc 2px,transparent 5px),
+    radial-gradient(circle at 75% 11%,#fff 1px,#ffea94 2px,transparent 4px),
+    radial-gradient(ellipse 32% 6% at 50% 81%,#9afff5a6,transparent);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .ascentSky::before {animation:cloudSail 18s ease-in-out infinite alternate}
+  .ascentSky::after,.island[aria-pressed=true] .isleArt::after {animation:isleStars 2.6s ease-in-out infinite alternate}
+  .island[aria-pressed=true] .isleArt {animation:isleFloat 4.8s ease-in-out infinite}
+  @keyframes isleStars {from {opacity:.24} to {opacity:1}}
+  @keyframes cloudSail {to {transform:translateX(76%)}}
+  @keyframes isleFloat {0%,100% {translate:0 1%} 50% {translate:0 -2.4%}}
+  body:is(.travel,.lightFX,:has(dialog[open],#quality option[value="0"]:checked)) #world
+    :is(.ascentSky,.island .isleArt,#islands),
+  body:is(.travel,.lightFX,:has(dialog[open],#quality option[value="0"]:checked)) #world
+    :is(.ascentSky,#islands)::before,
+  body:is(.travel,.lightFX,:has(dialog[open],#quality option[value="0"]:checked)) #world
+    :is(.ascentSky,.island .isleArt,#islands)::after {animation-play-state:paused}
 }
