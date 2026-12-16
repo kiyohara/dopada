@@ -247,6 +247,12 @@ function createGlass(canvas) {
   };
 }
 
+// JS・Wasm 共通。下段では上段用の伸び率を相殺し、人さし指の先を
+// 押下時にキー中心の下 .32 に合わせる（.44 - .10 - .145 × .13）。
+function fingerTravelY(dy) {
+  return dy>0 ? (dy-.10)/1.16 : dy;
+}
+
 // 同じ入力で両手を一度に作り、位置・法線・材質と三角形の頂点番号を返す。
 function createJsHands(sides=24,gpu=false) {
   const points = new Float32Array(268*(gpu ? 8 : sides*7)), faces = new Uint16Array(240*6*sides);
@@ -377,7 +383,7 @@ function createJsHands(sides=24,gpu=false) {
     crystal(.32,1.69,accent);
   }
   function build(anchors,from,to,reach,lift,press) {
-    const delta = anchors[to].map((v,i) => v-anchors[from][i]);
+    const delta = [anchors[to][0]-anchors[from][0],fingerTravelY(anchors[to][1]-anchors[from][1])];
     vertex = index = 0;
     rebuild = from!==lastFinger;
     hand(anchors,false,from,delta,reach,lift,press);
@@ -406,7 +412,7 @@ async function createWasmHands(sides=24,gpu=false) {
       xy[2*i+1] = p[1];
     }
     wasm.build(names.indexOf(from),anchors[to][0]-anchors[from][0],
-      anchors[to][1]-anchors[from][1],reach,lift,press);
+      fingerTravelY(anchors[to][1]-anchors[from][1]),reach,lift,press);
   }
   return {points,faces,build,sides,gpu};
 }

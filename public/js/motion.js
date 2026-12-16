@@ -17,6 +17,12 @@ canvas.addEventListener("webglcontextrestored", () => {
   drawGlass = undefined;
   if (lastMotion?.[0] === "D") renderMotion(...lastMotion);
 });
+// 下段は指を曲げると印字が隠れるため、指より手前に同じ文字を残す。
+function lowerLegend(to,x,y,unit) {
+  return '<g transform="translate('+x+' '+y+') scale('+unit+')">'+
+    '<rect x="-.29" y="-.38" width=".58" height=".58" rx=".12" fill="#fff5b9" stroke="#142642" stroke-width=".032"/>'+
+    '<text text-anchor="middle" y=".055" font-family="Arial" font-weight="bold" font-size=".41" fill="#08182d">'+to+'</text></g>';
+}
 function animateGlass(from,to,center,unit) {
   canvas.hidden = false;
   const ratio = Math.min(2,devicePixelRatio);
@@ -33,7 +39,7 @@ function animateGlass(from,to,center,unit) {
     '<g transform="translate('+(x+(tx>x ? -.25 : .25))+' '+(y-.175)+')">'+
     '<circle r=".205" fill="#56ffe0" stroke="#052b45" stroke-width=".035"/>'+
     '<text text-anchor="middle" y=".105" font-family="Arial" font-weight="bold" font-size=".3" fill="#08182d">'+from+'</text></g>';
-  overlay.innerHTML = '<g transform="scale('+unit+')">'+marker+
+  overlay.innerHTML = '<g transform="scale('+unit+')">'+marker+(ty>y ? lowerLegend(to,tx,ty,1) : "")+
     '<circle id="contact" cx="'+tx+'" cy="'+(ty+.32)+'" fill="none" stroke="#fff7a3" stroke-width=".036"/></g>';
   const contact = $("#contact");
   const start = performance.now();
@@ -89,9 +95,10 @@ function renderMotion(mode, from, to) {
   const dx = endX-x, dy = endY-y;
   overlay.setAttribute("viewBox", "0 0 "+keyboard.clientWidth+" "+keyboard.clientHeight);
   if (mode === "B") {
-    // 上段へは二色の矢印、ホーム段はその場で打つことを示す。
+    // 下段では矢印の先を短くし、文字の手前で止める。
     const shape = from === to ?
       '<path d="M-.25 .95L0 .7L.25 .95 M0 .7V1.3"/>' :
+      dy>0 ? '<path d="M0 .26V.64M-.14 .51L0 .65L.14 .51"/>' :
       '<path d="M0 .26V.73M-.16 .57L0 .75L.16 .57" />';
     const transform = from === to ? "scale("+unit+")" :
       "rotate("+(Math.atan2(dy,dx)*180/Math.PI-90)+") scale("+Math.hypot(dx,dy)+")";
@@ -123,18 +130,23 @@ function renderMotion(mode, from, to) {
   const label = from === to ? "" :
     '<g transform="translate('+x+' '+y+')"><circle r="'+(.28*unit)+'" fill="#ffe257" stroke="#0c1a30" stroke-width="2"/>'+
     '<text text-anchor="middle" y="'+(.146*unit)+'" font-family="Arial,sans-serif" font-weight="bold" font-size="'+(.41*unit)+'" fill="#07162d">'+from+'</text></g>';
+  const lower=dy>0;
   overlay.innerHTML = '<g opacity=".62">'+paths.join("")+'</g>'+
     '<g stroke-linecap="round" fill="none">'+
     '<path id="movingFinger" stroke="#081f36" stroke-width="'+(.59*unit)+'"/>'+
     '<path id="movingLight" stroke="#57ffe1" stroke-opacity=".87" stroke-width="'+(.48*unit)+'"/>'+
-    '<circle id="tip" fill="#fff" r="'+(.095*unit)+'"/></g>'+label;
+    '<circle id="tip" fill="#fff" r="'+(.095*unit)+'"/></g>'+label+
+    (lower ? lowerLegend(to,endX,endY,unit) : "");
   const fingerPath = $("#movingFinger"), light = $("#movingLight"), tip = $("#tip");
   const startTime = performance.now();
   function frame(time) {
+    if (document.hidden || guide.open) return;
     const phase = (time-startTime)%2100 / 2100;
     const t = reduced.matches ? 1 : (1-Math.cos(Math.PI*Math.min(1,phase*3,(1-phase)*3)))/2;
-    const tx = x + dx*t, ty = y + .37*unit + (dy || -.045*unit)*t;
-    const d = 'M'+x+' '+(y+1.15*unit)+' Q'+(x+dx*t*.28)+' '+(y+.64*unit+dy*t*.49)+' '+tx+' '+ty;
+    const tx = x + dx*t, ty = y + .37*unit + (lower ? dy-.05*unit : dy || -.045*unit)*t;
+    // 下段へ引く指は根元も手前にずらし、手のひらの上で折り返さない。
+    const baseY=y+1.15*unit+(lower ? .64*dy*t : 0);
+    const d = 'M'+x+' '+baseY+' Q'+(x+dx*t*.28)+' '+(y+.64*unit+dy*t*(lower ? .94 : .49))+' '+tx+' '+ty;
     fingerPath.setAttribute("d",d);
     light.setAttribute("d",d);
     tip.setAttribute("cx",tx);

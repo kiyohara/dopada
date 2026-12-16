@@ -25,15 +25,24 @@ const worlds = [
   { name:"浮遊遺跡", stages:ruins, art:"assets/ruins.png", colors:["#75ffe9","#68cbff","#dc9cff","#ffac50","#ffde65"] },
 ];
 const home = "ASDFJKL;";
-const origin = { Q:"A", W:"S", E:"D", R:"F", T:"F", Y:"J", U:"J", I:"K", O:"L", P:";" };
+const origin = { Q:"A", W:"S", E:"D", R:"F", T:"F", Y:"J", U:"J", I:"K", O:"L", P:";", V:"F", M:"J" };
 const fingers = ["小指", "薬指", "中指", "人さし指"];
 const lab = { name:"指ガイド体験", keys:"RTYUEIWOQP", x:50, y:50 };
+// 追加ステージは両世界で共通。選択中の島と攻略順は変えない。
+const extras = [
+  { id:"extra-lower", button:$("#lowerStage"), name:"下段", symbol:"wind",
+    tip:"左の人さし指で v から f、右で m から j に戻ろう。",
+    steps:["VF","MJ","VF","MJ","VF","VF","MJ","MJ","VF","MJ","MJ","VF"] },
+  { id:"extra-pair", button:$("#pairStage"), name:"2文字", symbol:"gem", pair:true,
+    tip:"左から1文字ずつ打とう。2文字目でまちがえても、そこから続けてね。",
+    steps:["FJ","JF","DK","FF","KD","JJ","SL","LS","A;",";A","DF","JK"] },
+];
 const atlas = $("#atlas");
 const hint = $("#hint");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const saveKey = "dopada.profiles.v4";
 const difficulty = $("#difficulty"), players = $("#players");
-// 解放は各島の自己ベストだけで決まる。古いセーブにもそのまま適用できる。
+// 解放は各ステージの自己ベストだけで決まる。古いセーブにもそのまま適用できる。
 const prizes = [
   { stars:2, level:2, name:"虹色キーボード", effect:"rainbow" },
   { stars:5, level:4, name:"ミラーボール", effect:"disco" },
@@ -54,6 +63,10 @@ function read(key) {
 }
 function makePlayer(name, data, old) {
   const records = {};
+  for (const extra of extras) {
+    const best = data?.records?.[extra.id];
+    if ([1,2,3].includes(best)) records[extra.id] = best;
+  }
   for (let w=0; w<worlds.length; w++) {
     for (let i=0; i<5; i++) {
       const key = id(i,w);
@@ -206,12 +219,16 @@ function choose(i) {
 }
 function showMap(i, opened = []) {
   updatePrizes();
+  for (const extra of extras) {
+    extra.button.querySelector("small").textContent = stars(records[extra.id] || 0);
+  }
   $("#nickname").textContent = profiles[current].name;
   $("#player").setAttribute("aria-label","プレイヤー切り替え　"+profiles[current].name);
   if (round) { pauseClock(); renderMotion("A"); skyShow.stop(); }
   $("#starscape").hidden = true;
   $("#strikes").replaceChildren();
   $("#repeatCue").hidden = true;
+  $("#lastHit").hidden = true;
   delete document.body.dataset.lv;
   round = null;
   clearTimeout(hintTimer);
@@ -280,29 +297,31 @@ function openAtlas(discovered = false) {
 }
 $("#worlds").onclick = () => openAtlas();
 $("#closeAtlas").onclick = () => atlas.close();
-function pickMode() {
-  const n = lengthOf(stage());
-  $("#mission").textContent = stage().name+"　/　最高 "+stars(records[id()] || 0);
-  const resume = $("#continue"), previous = attempts().get(id());
+function pickMode(extra = null) {
+  const s = extra || stage(), n = lengthOf(s);
+  const key = extra?.id || id(), goalIndex = records[key] || 0;
+  $("#mission").textContent = s.name+"　/　最高 "+stars(goalIndex);
+  $("#missionTip").textContent = extra ? extra.tip : "★ 1つで次へ進めるよ。最高の星は残るよ。";
+  const resume = $("#continue"), previous = attempts().get(key);
   resume.hidden = !previous;
   if (previous) {
     resume.textContent = "▶ つづきから　"+modes[previous.hint].title+"　"+previous.count+" / "+n;
-    resume.onclick = () => { difficulty.close(); startStage(false,previous.hint,true); };
+    resume.onclick = () => { difficulty.close(); startStage(false,previous.hint,true,extra); };
   }
   $("#modes").replaceChildren();
-  const goalIndex = records[id()] || 0;
   Object.entries(modes).forEach(([mode,m],i) => {
     const b = document.createElement("button");
     b.innerHTML = '<strong>'+stars(i+1)+'</strong><span><b>'+m.title+'</b>'+m.goal(n)+'</span>'+icon("go");
     b.classList.toggle("recommended",goalIndex === i);
-    b.onclick = () => { difficulty.close(); startStage(false,mode); };
+    b.onclick = () => { difficulty.close(); startStage(false,mode,false,extra); };
     $("#modes").append(b);
   });
   $("#difficultyTitle").textContent = previous ? "つづきから？　やり直す？" : "どの星をねらう？";
   difficulty.showModal();
   (previous ? resume : $("#modes .recommended") || $("#modes button")).focus();
 }
-$("#start").onclick = pickMode;
+$("#start").onclick = () => pickMode();
+for (const extra of extras) extra.button.onclick = () => pickMode(extra);
 $("#lab").onclick = () => startStage(true);
 $("#back").onclick = () => showMap(selected);
 
@@ -368,10 +387,12 @@ function jump(el) {
 }
 
 function lengthOf(s) {
+  if (s.steps) return s.steps.join("").length;
   if (s === lab) return 20;
   return s.keys.length < 8 ? 24 : s.keys.length === 8 ? 32 : 30;
 }
 function questions(s) {
+  if (s.steps) return [...s.steps.join("")];
   // 最初は規則的に。2周目以降も各キーの出題数をそろえ、同じキーは2回まで。
   if (s === lab) return [...s.keys, ...Array.from(s.keys).reverse()];
   if (s.keys.length === 2) {
@@ -408,32 +429,52 @@ function resumeClock(nextQuestion = false) {
 }
 document.addEventListener("visibilitychange", () => document.hidden ? pauseClock() : resumeClock());
 
-function startStage(trial = false, mode = "always", resume = false) {
-  if (!trial && !unlocked(selected)) return;
+function startStage(trial = false, mode = "always", resume = false, extra = null) {
+  if (!trial && !extra && !unlocked(selected)) return;
   $("#flight").classList.remove("hit");
-  const s = trial ? lab : stage();
+  const s = trial ? lab : extra || stage(), key = extra?.id || id();
   $("#timing").hidden = !trial;
   $("#mode").hidden = trial;
   $("#mode").textContent = modes[mode].title;
-  round = (resume && attempts().get(id())) || {
-    trial, sequence:questions(s), count:0, unaided:0, mistakes:0, time:0,
+  round = (resume && attempts().get(key)) || {
+    trial, extra, sequence:questions(s), count:0, unaided:0, mistakes:0, time:0,
     since:null, questionStart:0, shown:false, missed:false, hint:mode,
   };
-  if (!trial) attempts().set(id(),round);
+  if (!trial) attempts().set(key,round);
+  $("#lastHit").hidden = true;
+  $("#target").classList.remove("hit");
   hint.value = round.hint;
   $("#world").hidden = $("#brand").hidden = true;
   $("#run").hidden = $("#back").hidden = false;
   document.body.classList.add("playing");
-  $("#scenery").style.backgroundPosition = s.x+"% "+s.y+"%";
-  $("#level").textContent = trial ? "TRAINING" : "WORLD 0"+(world+1)+" / 0"+(selected+1);
+  $("#scenery").style.backgroundPosition = extra ? "center" : s.x+"% "+s.y+"%";
+  $("#level").textContent = trial ? "TRAINING" : extra ? "EXTRA" : "WORLD 0"+(world+1)+" / 0"+(selected+1);
   $("#location").textContent = s.name;
   $("#progress").setAttribute("aria-valuemax",round.sequence.length);
   $("#max").textContent = "/ "+round.sequence.length;
   round.stars = starCount();
   round.lv = null;
   updateMeter();
+  drawTarget();
   resumeClock();
   play([330,494,659]);
+}
+
+function drawTarget() {
+  const { sequence, count, extra } = round;
+  const target = $("#target"), pair = !!extra?.pair;
+  // 最終打鍵でも最後の組を残し、すべて正解済みとして描く。
+  const index = Math.min(count,sequence.length-1);
+  const start = pair ? index - index%2 : index;
+  target.classList.toggle("pair",pair);
+  target.replaceChildren();
+  for (let i=start; i<start+(pair ? 2 : 1); i++) {
+    const glyph = document.createElement("span");
+    glyph.className = "glyph "+(i<count ? "done" : i===count ? "current" : "upcoming");
+    glyph.textContent = sequence[i].toLowerCase();
+    if (i!==count) glyph.setAttribute("aria-hidden","true");
+    target.append(glyph);
+  }
 }
 
 function drawHint() {
@@ -449,7 +490,6 @@ function drawHint() {
   }
   round.shown ||= visible;
   document.body.classList.toggle("hologram",style === "D");
-  $("#target").textContent = key;
   $("#finger").textContent = visible ? (n<4 ? "左手の" : "右手の")+fingers[n<4 ? n : 7-n] :
     hint.value === "delay" ? "どの指かな？" : "ヒントなし";
   for (const [name,el] of keys) {
@@ -463,7 +503,8 @@ function drawHint() {
   });
   $$("#styles button").forEach(b => b.setAttribute("aria-pressed",style === b.dataset.style));
   $("#message").textContent = !visible ? "画面を見たまま、自分のペースで打とう" :
-    key !== from ? from+" から "+key+" に伸ばし、打ったら "+from+" へ戻そう" :
+    key !== from ? from+" から "+(key==="V" || key==="M" ? "下段の " : "")+key+" を打ち、"+from+" へ戻そう" :
+    round.extra?.pair && !round.count ? "左から1文字ずつ打とう" :
     round.count === 0 ? "左の人さし指は F、右は J。ほかの指も横に並べよう" :
     round.missed ? $("#finger").textContent+"で "+key+" を押そう" :
     round.count === round.sequence.length-1 ? "ラスト 1 文字！" : "指は元の位置に置いたまま打とう";
@@ -541,15 +582,17 @@ function complete() {
   document.body.classList.remove("whale");
   skyShow.stop();
   clearInterval(musicTimer);
-  const { trial,sequence,unaided,mistakes,time,hint:mode } = round;
-  const s = trial ? lab : stage(), n = sequence.length;
-  const fresh = !won(selected), score = rating(round);
+  const { trial,extra,sequence,unaided,mistakes,time,hint:mode } = round;
+  const s = trial ? lab : extra || stage(), n = sequence.length;
+  const key = extra?.id || id(), score = rating(round);
+  const island = !trial && !extra;
+  round.advance = island && !won(selected);
   const before = starCount();
   $("#prizeResult").hidden = trial;
   const locked = worlds[world].stages.map((_,i) => !unlocked(i));
   if (!trial) {
-    attempts().delete(id());
-    records[id()] = Math.max(score, records[id()] || 0);
+    attempts().delete(key);
+    records[key] = Math.max(score, records[key] || 0);
     save();
     const total = starCount();
     const unlockedPrizes = prizes.filter(p => before < p.stars && total >= p.stars);
@@ -560,26 +603,29 @@ function complete() {
     updatePrizes();
   }
   opened = [1,2,3,4].filter(i => locked[i] && unlocked(i));
-  $("#rank").textContent = trial ? "TRAINING" : selected === 4 ? "WORLD CLEAR" : "STAGE CLEAR";
+  const best = records[key];
+  $("#rank").textContent = trial ? "TRAINING" : island && selected === 4 ? "WORLD CLEAR" : "STAGE CLEAR";
   $("#trophy").innerHTML = icon(s.symbol || "gem");
   $("#trophy").style.color = marks(selected);
   $("#resultTitle").textContent = trial ? "どのガイドが見やすかった？" :
-    selected === 4 ? s.name+"を制覇！" :
-    fresh && s.reward ? s.reward+"の紋章を獲得！" : s.name+" クリア！";
+    island && selected === 4 ? s.name+"を制覇！" :
+    round.advance && s.reward ? s.reward+"の紋章を獲得！" : s.name+" クリア！";
   $("#earned").textContent = trial ? "" : stars(score);
   const detail = mode === "none" ? "正確さ "+Math.floor(100*n/(n+mistakes))+"%　平均 "+(Math.ceil(time/n/10)/100).toFixed(2)+"秒" :
     mode === "delay" ? "ヒント前に一発正解 "+unaided+" / "+n+" 文字" : n+" 文字クリア！";
   $("#record").textContent = trial ? "A グローブ　 B 矢印　 C 動く手　 D ホログラム" :
-    modes[mode].title+"　"+detail+"　最高 "+stars(records[id()]);
+    modes[mode].title+"　"+detail+"　最高 "+stars(best);
   $("#goal").textContent = trial ? "数字の 1〜4 で切り替えられるよ" :
-    records[id()] === 3 ? "この島は★3達成！" : records[id()] === 2 ?
+    best === 3 ? "★3達成！" : best === 2 ?
     "★3 はマスターで、"+modes.none.goal(n) : "★2 はハードで、"+modes.delay.goal(n);
   const routes = $("#routes");
   routes.replaceChildren();
   const remaining = branches.filter(i => !won(i));
-  const nextWorld = !world && !remaining.length && won(4);
-  const choices = trial ? [] : remaining.length ? remaining : !won(4) ? [4] : nextWorld ? [0] : [];
+  const nextWorld = island && !world && !remaining.length && won(4);
+  const choices = !island ? [] : remaining.length ? remaining : !won(4) ? [4] : nextWorld ? [0] : [];
   $("#summary").textContent = trial ? "同じ順番でもう一度試せるよ。" :
+    extra ? "どちらの世界でも、地図からまた遊べるよ。" :
+    !round.advance ? "同じ島でもう一度挑戦できるよ。" :
     nextWorld ? "次の世界「浮遊遺跡」へ進もう！" :
     !choices.length ? "2つの世界を制覇！ 次は星を集めよう。" :
     opened.length ? "道が開いた！ 次の島を選ぼう" : "次に行く島を選ぼう";
@@ -591,16 +637,18 @@ function complete() {
     b.onclick = () => {
       finish.close();
       if (nextWorld) { world = 1; save(); }
-      const unlocks = nextWorld ? (fresh && selected === 4 ? [0] : []) : opened;
+      const unlocks = nextWorld ? (round.advance && selected === 4 ? [0] : []) : opened;
       travelTo(i,unlocks,nextWorld);
     };
     routes.append(b);
   }
-  $("#again").textContent = trial || records[id()] === 3 ? "もう1回" : "★"+(records[id()]+1)+" に再挑戦";
-  $("#return").textContent = nextWorld ? "世界地図" : "マップへ";
+  $("#again").textContent = trial || best === 3 ? "もう1回" : "★"+(best+1)+" に再挑戦";
+  $("#return").textContent = round.advance && nextWorld ? "世界地図" : "マップへ";
   $("#message").textContent = "CLEAR";
   renderMotion("A");
   finish.showModal();
+  // Enter は初回攻略なら次の島へ。再挑戦と追加ステージでは同じ練習を続ける。
+  (round.advance ? routes.firstElementChild || $("#return") : $("#again")).focus();
   burst(64);
   play([392,494,587,784,988,1175]);
 }
@@ -623,13 +671,19 @@ function answer(letter) {
   round.questionStart = round.time;
   const previous = round.lv;
   updateMeter();
+  drawTarget();
+  const last = $("#lastHit");
+  last.textContent = key.toLowerCase();
+  last.hidden = false;
+  last.classList.remove("hit");
+  jump($("#target"));
+  last.classList.add("hit");
   if (round.count === round.sequence.length) {
     $("#repeatCue").hidden = true;
     return complete();
   }
   if (round.lv !== previous) updateMusic();
   resumeClock(true);
-  jump($("#target"));
   if (round.lv >= 3) burst(round.lv*3);
   const note = [392,440,494,523,587,659,784,880][home.indexOf(origin[key] || key)];
   play(round.lv > previous ? [note,784,988,1175] : round.lv >= 3 ? [note,880] : [note]);
@@ -684,9 +738,9 @@ $("#help").onclick = () => { pauseClock(); guide.showModal(); };
 guide.onclose = resumeClock;
 function returnToMap() {
   finish.close();
-  const atlasNext = !round.trial && world === 0 && won(4);
+  const atlasNext = round.advance && world === 0 && won(4);
   const discovered = selected === 4 && !records["1-0"];
-  showMap(round.trial ? selected : nextStage(),opened);
+  showMap(round.advance ? nextStage() : selected,opened);
   if (atlasNext) openAtlas(discovered);
 }
 $("#return").onclick = returnToMap;
@@ -695,9 +749,9 @@ finish.oncancel = event => {
   returnToMap();
 };
 $("#again").onclick = () => {
-  const trial = round.trial;
+  const {trial,extra} = round;
   finish.close();
   if (trial) startStage(true);
-  else { showMap(selected); pickMode(); }
+  else { showMap(selected); pickMode(extra); }
 };
 showMap(nextStage());

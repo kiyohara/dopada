@@ -51,9 +51,8 @@ function exercise(test,storage,original) {
   }
   function completeIsland(n) {
     for(let i=count();i<n;i++) {
-      const key=text("#target").toLowerCase();
-      check(/^[a-z;]$/.test(key),"通常お題");
-      press(key);
+      const key=prompt(false);
+      hit(key);
       check(count()===i+1 && el("#finish").open===(i+1===n),"島の進捗 "+i);
     }
   }
@@ -93,6 +92,15 @@ function exercise(test,storage,original) {
     check(all("#routes button").length>0,"再挑戦でも次の島を選べる");
     click("#return");
     selected(0);
+    // 世界を制覇済みでも再挑戦で世界地図を自動的に開かない。
+    player(1);
+    click("#worlds"); click('[data-region="0"]');
+    selected(4);
+    click("#start"); begin(); completeIsland(32);
+    click("#return");
+    check(!el("#atlas").open,"再挑戦後の世界地図");
+    selected(4);
+    total(13);
     return;
   }
 
@@ -139,10 +147,15 @@ function exercise(test,storage,original) {
     const changes=observer.takeRecords();
     observer.disconnect();
     check(count()===n+1,"1打で1文字 "+n);
-    if(el("#finish").open) return;
     for(const node of nodes) check(node.classList.contains("hit") && changes.some(c=>
       c.target===node && !/\bhit\b/.test(c.oldValue||"")),"正解の再表示 "+node.id+" "+n);
     check(!nodes[1].hidden && text("#lastHit")===key,"直前の正解 "+key);
+    if(el("#finish").open) {
+      const done=all("#target .glyph.done");
+      check(done.length===(nodes[0].classList.contains("pair")?2:1) &&
+        done.at(-1).textContent===key && !document.querySelector("#target .current,#target .upcoming"),
+        "最終打の正解表示");
+    }
     separate("#lastHit","#target");
     separate("#lastHit","#keyboard");
   }
@@ -159,7 +172,8 @@ function exercise(test,storage,original) {
         check(group===previous,"2打目も同じ組");
         if(i===1) {
           press("z");
-          check(count()===1 && text("#target")===group && prompt(true)===key,"ミス後に1打目を保持");
+          check(count()===1 && text("#target")===group && prompt(true)===key &&
+            text("#lastHit")===group[0],"ミス後に1打目を保持");
         }
       }
       if(interrupt && i===3) {
@@ -182,12 +196,12 @@ function exercise(test,storage,original) {
       seen+=key;
     }
     if(two) check(seen.match(/../g).some(p=>p[0]===p[1]),"同一文字の組");
-    else check(["fv","vf","jm","mj"].every(p=>seen.includes(p)),"下段往復 "+seen);
+    else check(/^(vf|mj)+$/.test(seen) && ["fv","jm"].every(p=>seen.includes(p)),"下段往復 "+seen);
   }
   map();
   if(test==="persist") {
     total(16);
-    check(text(lower+" small")!==text(pair+" small"),"下段★1と2文字★2の最高記録表示");
+    check(text(lower+" small")==="★☆☆" && text(pair+" small")==="★★☆","下段★1と2文字★2の最高記録表示");
     const saved=records(1);
     check(saved["extra-lower"]===1 && saved["extra-pair"]===2,"再起動後の最高記録");
     click("#prizes"); el("#whaleWatch"); click("#collection .close");
@@ -200,8 +214,8 @@ function exercise(test,storage,original) {
   if(test==="portrait") {
     click("#start"); begin();
     hit(prompt(false)); press("Escape");
-    click(pair); begin();
-    hit(prompt(true)); prompt(true); press("Escape");
+    extra(pair,0,true); click("#return"); total(1); order("10000");
+    extra(lower,2,true); click("#return"); total(4); order("10000");
     player(1); map();
     click(lower); begin(); hit(prompt(false)); press("Escape");
     return;
