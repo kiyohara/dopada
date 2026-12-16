@@ -56,7 +56,7 @@
   #brief { gap:1.2vw }
   #nextReward { padding-inline:.5em }
 }
-@media(max-width:735px) and (min-height:561px) {
+@media(max-width:735px) and (min-height:551px) {
   #brief { grid-template-columns:minmax(0,1fr) auto; gap:8px }
   #nextReward { min-width:0; padding:.25em }
 }
@@ -65,7 +65,7 @@
   #growthList div { padding:.38em .2em }
   #growthList b,#growthList small { font-size:12px }
   #collection #showcase canvas,#collection #showcase .sealed.companion::after { height:9dvh }
-  #collection .companion button { padding:.28em .5em }
+  #collection .companion button { padding:.28em .4em; margin:0; white-space:nowrap }
   #players { width:94vw; padding:18px }
   #players h2 { font-size:22px }
   #players #profiles { max-height:32dvh }

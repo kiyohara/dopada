@@ -116,6 +116,7 @@ function makePlayer(name, data, old) {
   return { name, records, world:firstVisit ? 2 : region, style:"D" };
 }
 const saved = read(saveKey);
+let lastSave = JSON.stringify(saved);
 const profiles = Array.isArray(saved?.profiles) ? saved.profiles
   .filter(p => typeof p?.name === "string").map(p => makePlayer(p.name,p)) : [];
 if (!profiles.length) profiles.push(makePlayer("プレイヤー1",read("dopada.worlds.v3"),read("dopada.sky.v1")));
@@ -126,10 +127,15 @@ function attempts() {
   if (!sessions.has(current)) sessions.set(current,new Map());
   return sessions.get(current);
 }
+function writeProfiles(next) {
+  const json = JSON.stringify({profiles:next,current});
+  localStorage.setItem(saveKey,json);
+  lastSave = json;
+}
 function save() {
   // まだ本線が届かない島の再挑戦では、再開する世界を変えない。
   if (onRoute(0)) profiles[current].world = world;
-  try { localStorage.setItem(saveKey,JSON.stringify({ profiles,current })); }
+  try { writeProfiles(profiles); }
   catch { /* 保存できない環境ではこのページ内でのみ記録する */ }
 }
 function switchPlayer(index, persist = true) {
@@ -150,6 +156,7 @@ $("#resetPlayer").onclick = () => {
   resetTarget = profiles[current];
   $("#resetTarget").textContent = resetTarget.name+"　★ "+starCount();
   $("#resetError").hidden = true;
+  $("#resetPlayer").focus({preventScroll:true});
   resetDialog.showModal();
   $("#resetCancel").focus();
 };
@@ -164,7 +171,14 @@ $("#resetConfirm").onclick = () => {
   const updated = profiles.slice();
   updated[current] = fresh;
   try {
-    localStorage.setItem(saveKey,JSON.stringify({profiles:updated,current}));
+    // 別のタブでプレイヤーが追加・更新されていたら、古い一覧で上書きしない。
+    if (JSON.stringify(JSON.parse(localStorage.getItem(saveKey))) !== lastSave) {
+      $("#resetError").textContent = "記録が変わりました。ページを読み直して確認してください。";
+      $("#resetError").hidden = false;
+      $("#resetCancel").focus();
+      return;
+    }
+    writeProfiles(updated);
   } catch {
     $("#resetError").textContent = "保存できませんでした。記録は消えていません。";
     $("#resetError").hidden = false;
@@ -246,9 +260,9 @@ function nextStage() {
 function rewardTitle(p) {
   return p.name+(p.rank > 1 || itemSteps[p.effect]?.length > 1 ? " Lv."+p.rank : "");
 }
-function nextPrize(total, allUnlocked = "すべての演出が最高レベル！") {
+function nextPrize(total) {
   const prize = milestones.find(p => total < p.stars);
-  return prize ? rewardTitle(prize)+" まで あと★"+(prize.stars-total) : allUnlocked;
+  return prize ? rewardTitle(prize)+" まで あと★"+(prize.stars-total) : "すべての演出が最高レベル！";
 }
 function updatePrizes() {
   const total = starCount();
@@ -315,7 +329,7 @@ function openCollection() {
         if (!skyShow[prize.watch]?.()) $("#"+prize.effect+"Still").showModal();
       };
       const past = prize.effect === "dragon" && itemLevel("dragon",total) === 2;
-      const at = prize.effect === "crown" ? "OD Lv.12・Lv.20" : "OD Lv."+driveLevel(prize);
+      const at = prize.effect === "crown" ? "Lv.12・Lv.20" : "OD Lv."+driveLevel(prize);
       card.querySelector("span").replaceChildren(past ? "進化前" : at,watch);
     }
     cards.append(card);
@@ -960,8 +974,8 @@ window.addEventListener("keydown", event => {
   if (event.isComposing) return;
   if (!event.repeat && !finish.open && feedback.shift(event,true)) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
-  // 結果で押したままのキーで、到着直後の難易度や再開を決定しない。
-  if (difficulty.open && event.repeat && ["Enter"," ","Escape"].includes(event.key)) {
+  // キーの長押しで、次の画面の操作まで決定しない。
+  if ((difficulty.open || players.open) && event.repeat && ["Enter"," ","Escape"].includes(event.key)) {
     event.preventDefault();
     return;
   }
@@ -1018,7 +1032,9 @@ let pendingSound = read(soundKey) === true;
 displaySound(pendingSound);
 // 自動再生を避け、保存済みのONは最初の操作で音源にも反映する。
 function restoreSound(event) {
-  if (!pendingSound || document.hidden || sound.contains(event.target)) return;
+  if (!pendingSound || document.hidden) return;
+  if (event.composedPath().includes(sound) &&
+      (event.type !== "keydown" || ["Enter"," "].includes(event.key))) return;
   pendingSound = false;
   emitCue("enable");
 }
