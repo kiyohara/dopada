@@ -11,14 +11,19 @@ const sky = [
   { name: "風の森", keys: "DK", intro: "中指で d と k を打ち、風の紋章を手に入れろ。", symbol: "wind", reward: "風" },
   { name: "紅蓮の塔", keys: "SL", intro: "薬指で s と l を打ち、炎の紋章を手に入れろ。", symbol: "flame", reward: "炎" },
   { name: "氷晶の峰", keys: "A;", intro: "小指で a と ; を打ち、氷の紋章を手に入れろ。", symbol: "ice", reward: "氷" },
-  { name: "天空城", keys: "FJDKSLA;", intro: "8本の指を使う最後の試練。32文字で天空城を制覇！", symbol: "crown" },
+  { name:"天空城", symbol:"crown", intro:"人さし指で g と h へ。中段の10キーに挑戦！",
+    steps:["GF","HJ","GF","HJ"], solo:"DKSLA;GHFJAHLSG;JDKFDLKS" },
 ];
 const ruins = [
-  { name:"時空の門", keys:"RUTY", intro:"人さし指を伸ばして r・u、さらに t・y へ。", symbol:"summit" },
-  { name:"水の庭園", keys:"EI", intro:"中指で e と i を打ち、水の紋章を集めよう。", symbol:"wind", reward:"水" },
-  { name:"紫水晶の神殿", keys:"WO", intro:"薬指で w と o を打ち、光の紋章を集めよう。", symbol:"gem", reward:"光" },
-  { name:"時計の塔", keys:"QP", intro:"小指で q と p を打ち、時の紋章を集めよう。", symbol:"ice", reward:"時" },
-  { name:"星の観測所", keys:"RUEIWOQPTY", intro:"上段の全10キー。30文字で夜空に星を取り戻せ！", symbol:"crown" },
+  { name:"時空の門", symbol:"summit", intro:"人さし指で r・u・t・y。戻って f・j も打とう。",
+    steps:["RF","UJ","TF","YJ","RF","UJ","TF","YJ"], solo:"RUTYRYUT" },
+  { name:"水の庭園", symbol:"wind", reward:"水", intro:"中指で e・i から d・k に戻り、水の紋章を集めよう。",
+    steps:["ED","IK","ED","IK","ED","IK","ED","IK"], solo:"EIIEIEEI" },
+  { name:"紫水晶の神殿", symbol:"gem", reward:"光", intro:"薬指で w・o から s・l に戻り、光の紋章を集めよう。",
+    steps:["WS","OL","WS","OL","WS","OL","WS","OL"], solo:"WOOWOWWO" },
+  { name:"時計の塔", symbol:"ice", reward:"時", intro:"小指で q・p から a・; に戻り、時の紋章を集めよう。",
+    steps:["QA","P;","QA","P;","QA","P;","QA","P;"], solo:"QPPQPQQP" },
+  { name:"星の観測所", keys:"RUEIWOQPTY", intro:"上段の全10キーを1文字ずつ。30文字で夜空に星を取り戻せ！", symbol:"crown" },
 ];
 
 const home = "ASDFJKL;";
@@ -30,22 +35,19 @@ const lab = { name:"指ガイド体験", keys:"RTYUEIWOQP" };
 // 星の航路へ移した島も、以前の記録と同じIDを使う。
 const bridgeId = "extra-twin-bridge";
 const orbit = [
-  { id:"extra-lower", example:"v f　m j", name:"下段", symbol:"wind",
-    tip:"左の人さし指で v から f、右で m から j に戻ろう。",
-    steps:["VF","MJ","VF","MJ","VF","VF","MJ","MJ","VF","MJ","MJ","VF"] },
-  { id:"extra-lower-all", example:"z x c v b n m", name:"下段7キー", symbol:"summit",
-    tip:"下の段を打ったら、同じ指で元のキーを打とう。7キーを2周するよ。",
-    // 1周目は左から順に。2周目は左右を切り替えながら場所を思い出す。
-    steps:[..."ZXCVBNM", ..."MCNXVZB"].map(key => key+lowerOrigin[key]) },
-  { id:"extra-pair", example:"fj　jf", name:"2文字", symbol:"gem", pair:true,
-    tip:"左から1文字ずつ打とう。2文字目でまちがえても、そこから続けてね。",
-    steps:["FJ","JF","DK","FF","KD","JJ","SL","LS","A;",";A","DF","JK"] },
-  { id:"extra-lower-pair", example:"vm　nz", name:"下段2文字", symbol:"flame", pair:true,
-    tip:"左から1文字ずつ打とう。同じ文字が並んだら、指をいったん離してもう1回！",
-    steps:["VM","NZ","CX","BF","MJ","ZA","VV","DN","XS","CD","JB","NM"] },
-  { id:bridgeId, example:"gf　hj　gh", name:"双子星の橋", symbol:"crown", pair:true,
-    tip:"左の人さし指は f から g へ、右は j から h へ。打ったら元の位置に戻そう。",
-    steps:["GF","HJ","HJ","GF","FG","JH","FG","JH","GH","HG","HG","GH"] },
+  { id:"extra-lower", example:"vf　mj　bf　nj", name:"下段", symbol:"wind",
+    steps:["VF","MJ","BF","NJ","VF","MJ","BF","NJ"], solo:"VMBNNVBM" },
+  { id:"extra-lower-all", example:"cd　xs　za　vf　mj　bf　nj", name:"下段7キー", symbol:"summit",
+    steps:["CD","XS","ZA","VF","MJ","BF","NJ"], solo:"ZXCVBNMMCNXVZB" },
+  { id:"extra-pair", example:"fj　dk　ki　so　te", name:"2文字", symbol:"gem",
+    tip:"中段と上段を行き来しよう。左から1文字ずつ、まちがえたらその文字から続けよう。",
+    steps:["FJ","DK","KI","SO","TE","FF","RU","SL","HI","WE","JA","GG"] },
+  { id:"extra-lower-pair", example:"vm　ne　mo　na　ku", name:"下段2文字", symbol:"flame",
+    tip:"下段からほかの段にもジャンプ！ 同じ文字が並んだら、指をいったん離してもう1回。",
+    steps:["VM","NE","MO","NA","KU","VV","ZA","BI","XE","CO","NY","MJ"] },
+  { id:bridgeId, example:"gf　hj　gh　ru　ne　za", name:"双子星の橋", symbol:"crown",
+    tip:"左右の人さし指で g と h を打とう。後半は上・中・下の3段を使って総仕上げ！",
+    steps:["GF","HJ","FG","JH","GH","HG","RU","IK","SO","NE","VM","ZA"] },
 ];
 const worlds = [
   { name:"天空の試練", stages:sky, colors:["#75ffe9","#62ffc9","#ff9169","#87daff","#ffde65"] },
@@ -366,7 +368,9 @@ function pickMode() {
   const s = stage(), n = lengthOf(s);
   const key = id(), goalIndex = records[key] || 0;
   $("#mission").textContent = s.name+"　/　最高 "+stars(goalIndex);
-  $("#missionTip").textContent = s.tip || "★ 1つで次へ進めるよ。最高の星は残るよ。";
+  $("#missionTip").textContent = s.solo ?
+    "最初の"+s.steps.length+"組は同じ指で戻って打つよ。次は1文字ずつ、指を戻すだけ！" :
+    s.tip || "★ 1つで次へ進めるよ。最高の星は残るよ。";
   const resume = $("#continue"), previous = attempts().get(key);
   resume.hidden = !previous;
   if (previous) {
@@ -433,13 +437,14 @@ function jump(el) {
   el.classList.add("hit");
 }
 
+// steps は左から順に打つ2文字のお題。solo があれば、その後は1文字ずつ出す。
 function lengthOf(s) {
-  if (s.steps) return s.steps.join("").length;
+  if (s.steps) return s.steps.length*2 + (s.solo?.length || 0);
   if (s === lab) return 20;
-  return s.keys.length < 8 ? 24 : s.keys.length === 8 ? 32 : 30;
+  return s.keys.length === 2 ? 24 : 30;
 }
 function questions(s) {
-  if (s.steps) return [...s.steps.join("")];
+  if (s.steps) return [...s.steps.join(""), ...(s.solo || "")];
   // 最初は規則的に。2周目以降も各キーの出題数をそろえ、同じキーは2回まで。
   if (s === lab) return [...s.keys, ...Array.from(s.keys).reverse()];
   if (s.keys.length === 2) {
@@ -447,7 +452,7 @@ function questions(s) {
     const first = won(selected) ? Math.floor(Math.random()*patterns.length) : 0;
     return [...(patterns[first]+patterns[(first+1)%patterns.length])].map(i => s.keys[i]);
   }
-  const sequence = s.keys === "RUTY" ? [..."RURUTYTY"] : [...s.keys];
+  const sequence = [...s.keys];
   while (sequence.length < lengthOf(s)) {
     const shuffled = [...s.keys];
     for (let i = shuffled.length-1; i>0; i--) {
@@ -495,7 +500,10 @@ function startStage(trial = false, mode = "always", resume = false) {
   $("#mode").hidden = trial;
   $("#mode").textContent = modes[mode].title;
   round = (resume && attempts().get(key)) || {
-    trial, pair:!!s.pair, stars:starCount(), sequence:questions(s), count:0, unaided:0, mistakes:0, time:0,
+    trial, stars:starCount(), sequence:questions(s), count:0, unaided:0, mistakes:0, time:0,
+    pairUntil:(s.steps?.length || 0)*2,
+    get phase() { return s.solo ? (this.pair ? "return" : "single") : null; },
+    get pair() { return Math.min(this.count,this.sequence.length-1) < this.pairUntil; },
     since:null, questionStart:0, shown:false, missed:false, hint:mode,
   };
   if (!trial) attempts().set(key,round);
@@ -517,12 +525,21 @@ function startStage(trial = false, mode = "always", resume = false) {
   play([330,494,659]);
 }
 
-function drawTarget() {
-  const { sequence, count, pair } = round;
+function drawTarget(strike) {
+  const { sequence, count, pair, phase } = round;
   const target = $("#target");
   // 最終打鍵でも最後の組を残し、すべて正解済みとして描く。
   const index = Math.min(count,sequence.length-1);
   const start = pair ? index - index%2 : index;
+  const returnGuide = $("#returnGuide");
+  returnGuide.hidden = !phase;
+  if (phase) {
+    target.dataset.phase = phase;
+    returnGuide.textContent = pair ? "2打　戻って打つ" : "1打　戻すだけ";
+  } else {
+    delete target.dataset.phase;
+    returnGuide.textContent = "";
+  }
   target.classList.toggle("pair",pair);
   target.replaceChildren();
   for (let i=start; i<start+(pair ? 2 : 1); i++) {
@@ -531,6 +548,13 @@ function drawTarget() {
     setGlyph(glyph,sequence[i].toLowerCase());
     if (i!==count) glyph.setAttribute("aria-hidden","true");
     target.append(glyph);
+  }
+  // 右を打ち終えて単打に変わる瞬間も、押下の光だけは元の位置で再生する。
+  if (!pair && strike === 1) {
+    const slot = document.createElement("span");
+    slot.className = "strikeSlot";
+    slot.setAttribute("aria-hidden","true");
+    target.append(slot);
   }
 }
 
@@ -554,10 +578,15 @@ function drawHint() {
   }
   const letter = key.toLowerCase(), base = from.toLowerCase();
   const previous = round.sequence[round.count-1];
-  $("#message").textContent = !visible ? "画面を見たまま、自分のペースで打とう" :
+  const switchToSingle = round.phase === "single" && round.count === round.pairUntil;
+  $("#message").textContent = switchToSingle ? "ここからは、お題の1文字だけを打とう" :
+    !visible ? "画面を見たまま、自分のペースで打とう" :
+    round.phase === "return" && round.count%2 ? "同じ指で "+letter+" に戻って打とう" :
+    round.phase === "return" ? letter+" を打って、同じ指で "+base+" を打とう" :
+    round.phase === "single" && key !== from ? letter+" を打ったら "+base+" に指を置くだけ" :
     centerOrigin[key] ? base+" の"+(key === "G" ? "右" : "左")+"となりの "+letter+" を打ち、"+base+" へ戻そう" :
     key !== from ? base+" から "+(lowerOrigin[key] ? "下段の " : "")+letter+" を打ち、"+base+" へ戻そう" :
-    (lowerOrigin[previous] || centerOrigin[previous]) === key ? $("#finger").textContent+"を "+letter+" に戻して打とう" :
+    round.pair && origin[previous] === key ? $("#finger").textContent+"を "+letter+" に戻して打とう" :
     round.pair && !round.count ? "左から1文字ずつ打とう" :
     round.count === 0 ? "左の人さし指は f、右は j。ほかの指も横に並べよう" :
     round.missed ? $("#finger").textContent+"で "+letter+" を押そう" :
@@ -783,7 +812,7 @@ function answer(letter,event) {
   round.questionStart = round.time;
   const previous = round.lv;
   updateMeter();
-  drawTarget();
+  drawTarget(strike);
   const target = $("#target");
   target.dataset.strike = strike;
   target.dataset.power = round.lv;
