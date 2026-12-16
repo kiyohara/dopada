@@ -387,23 +387,11 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 .key.base { color:var(--sun); border-color:var(--sun); background:#2e3d4b }
 #guide { width:56rem }
 #guide p {font-size:1.55rem}
-#aura, #flight { position:fixed; pointer-events:none; inset:0; overflow:hidden }
-#aura { transition:box-shadow .32s }
+#aura { position:fixed; pointer-events:none; inset:0; overflow:hidden; transition:box-shadow .32s }
 [data-lv="2"] #keyboard { border-color:#72ecd9; box-shadow:0 0 1.1rem #68ffdf6b }
 [data-lv="3"] #keyboard, [data-lv="4"] #keyboard { border-color:#ffe785; box-shadow:0 0 1.5rem #ffb74280 }
 [data-lv="3"] #aura { box-shadow:inset 0 0 6rem #32ecc875 }
 [data-lv="4"] #aura, [data-lv="5"] #aura { box-shadow:inset 0 0 8rem #c45dffb3,inset 0 0 2.5rem #ffdc5fc2 }
-#flight { display:none }
-#flight svg { width:36rem; position:absolute; top:14%; left:-37rem; filter:drop-shadow(0 0 .32rem #ffda6c) }
-.playing #flight.hit { display:block; animation:none !important }
-#flight.hit svg { animation:soar 3.6s linear both }
-.wing { transform-origin:215px 115px; animation:flap .82s ease-in-out infinite }
-@keyframes soar {
-  0% { transform:translate(0,16rem) rotate(-10deg) }
-  58% { transform:translate(82vw,-1rem) rotate(2deg) }
-  100% { transform:translate(calc(100vw + 40rem),-10rem) }
-}
-@keyframes flap { 50% { transform:scaleY(.18) rotate(9deg) } }
 @media(max-aspect-ratio:6/5) {
   .segments button { height:5.15rem; font-size:1.75rem }
   .segments b { font-size:1.94rem }
@@ -620,7 +608,6 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 [data-lv="5"] .key:not(.special,.active,.base) { background:linear-gradient(#4e487d,#312e5d); border-color:#baa4f8 }
 [data-lv="5"] #gauge i { animation:surge 1.4s ease-in-out infinite alternate }
 [data-lv="5"] #energy rect { stroke-width:.46rem; stroke-dasharray:12 1 3 1; animation:race 3s infinite linear }
-[data-lv="4"] #flight svg {fill:#200d36; filter:drop-shadow(0 0 .52rem #ffd970)}
 @keyframes race { to {stroke-dashoffset:-102} }
 @keyframes surge { to {box-shadow:0 0 1.3rem #ffa63f;filter:brightness(1.5)} }
 
@@ -656,7 +643,7 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   #repeatCue {font-size:1.8rem;transform:translate(-50%,calc(-100% - 3.2rem))}
 }
 @media (prefers-reduced-motion:reduce) {
-  .strike::before,.shatter,.opened .beacon,.wing,#flight.hit svg {display:none}
+  .strike::before,.shatter,.opened .beacon {display:none}
   #energy rect,#gauge i,.travel .island,.strike span,#trail {animation:none !important}
 }
 
@@ -672,43 +659,72 @@ header .square {flex-shrink:0}
 #brand {font-size:2.86rem}
 #worlds {margin-left:.45rem}
 #collection {
-  width:91rem;padding:3rem;
+  width:min(94vw,122dvh); max-height:96dvh; max-width:96vw; padding:2dvh 2vw;
+  font-size:clamp(14px,min(2.2vw,2.3dvh),24px);
   background:radial-gradient(ellipse at 32% 0,#254d74,transparent 55%),linear-gradient(155deg,#0d2341,#0b1530 70%,#24164f)
 }
-#collectionTitle {margin:.45rem 0}
-#starGoal {margin:.6rem auto 2rem;color:var(--sun);font-size:1.96rem}
-#showcase {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.15rem}
+#collection .close,.skyStill .close {min-width:44px;min-height:44px;font-size:max(24px,2.6rem)}
+#collection .eyebrow {font-size:.7em}
+#collectionTitle {margin:.18em 0;font-size:1.55em;line-height:1.25}
+#starGoal {margin:0 auto 1.6dvh;color:var(--sun);font-size:1em;line-height:1.4}
+#showcase {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4dvh}
 #showcase > div {
   position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);
-  grid-template-rows:auto auto 3.2rem;justify-items:center;gap:.7rem;padding-bottom:1rem;
-  background:#0a1b38;border:.14rem solid #8496b5;border-radius:1.2rem;
+  grid-template-rows:auto auto 1.85em;justify-items:center;gap:.32em;padding-bottom:.44em;
+  background:#0a1b38;border:1px solid #8496b5;border-radius:.72em
 }
-#showcase canvas {width:100%;display:block;background:radial-gradient(#4d3589,#161736)}
-#showcase strong {position:absolute;top:.7rem;left:.7rem;padding:.35rem .72rem;
-  border-radius:.5rem;color:var(--sun);font:bold 1.52rem Arial;background:#09162ee8}
-#showcase b {font-size:1.88rem}
-#showcase span {display:flex;align-items:center;gap:.32rem;color:#b4c9e2;font-size:1.45rem}
+#showcase canvas {
+  width:100%;height:16dvh;object-fit:contain;display:block;
+  background:radial-gradient(ellipse at 50% 76%,#313b78,#101b42 64%,#08142f)
+}
+#showcase strong {position:absolute;top:.45em;left:.45em;padding:.2em .5em;
+  border-radius:.4em;color:var(--sun);font:bold .85em Arial;background:#09162ee8}
+#showcase b {font-size:1.04em;line-height:1.25}
+#showcase span {display:flex;align-items:center;gap:.38em;color:#b4c9e2;font-size:.86em}
 #showcase .sealed canvas {filter:saturate(.22) brightness(.64)}
 #showcase .sealed svg {width:1.4rem;height:1.4rem}
 #showcase .available {border-color:var(--mint);box-shadow:0 0 1.5rem #60ffe842}
 #showcase .available span {color:var(--mint)}
-#showcase canvas.whaleStill {
-  background:url(../assets/whale.svg) center 64% / 94% auto no-repeat,
+#showcase .sealed.companion::after {
+  content:"✦";position:absolute;top:0;height:16dvh;display:grid;align-items:center;
+  color:#9fbada;font:normal 2em Georgia,serif;text-shadow:0 0 .65em #74a8ff
+}
+#showcase .available canvas.dragonStill {--art:url(../assets/dragon.svg)}
+#showcase .available canvas.whaleStill {--art:url(../assets/whale.svg)}
+#showcase .available canvas.crownStill {--art:url(../assets/dragon-crown.svg)}
+#showcase .available.companion canvas {
+  background:var(--art,none) center / contain no-repeat,
     radial-gradient(ellipse at 45% 85%,#37758a,#10274f 56%,#080e28)
 }
-#showcase .available:has(#whaleWatch) {
+#showcase .available.companion {
   border-color:var(--sun);background:linear-gradient(#13244a,#133349);
   box-shadow:0 0 1.5rem #ffe25730
 }
-#whaleWatch {
-  margin-left:.55rem;padding:.45rem .95rem;border-radius:2rem;
+.companion button {
+  margin-left:.35em;padding:.28em .82em;border-radius:2em;
   background:var(--sun);color:#102344;font-size:1em
 }
 /* ボタンの押せる範囲をカード全体に広げる。 */
-#whaleWatch::after {content:"";position:absolute;inset:0}
-#whaleWatch:active {scale:none}
-#starRule {font-size:1.52rem;margin:1.7rem 0 .6rem;color:#dceaff}
-#challenge {margin:1rem auto .4rem;font-size:1.85rem;height:5rem}
+.companion button::after {content:"";position:absolute;inset:0}
+.companion button:active {scale:none}
+#showcase .companion:has(:focus-visible) {outline:3px solid white;outline-offset:2px}
+.companion button:focus-visible {outline:none}
+#starRule {font-size:.85em;line-height:1.4;margin:1.5dvh 0 0;color:#dceaff}
+.showOptions:has(button:not([hidden])) {margin-top:1.6dvh}
+#theater,#challenge {font-size:.94em;min-width:0;min-height:44px;height:2.8em;line-height:1.3;padding:0 1em}
+#theater {color:var(--mint);border:1px solid #68ffe590}
+#theater:disabled {color:#b4c9e2;opacity:.8;cursor:default}
+@media(max-aspect-ratio:9/10) {
+  #showcase {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #showcase canvas,#showcase .sealed.companion::after {height:13dvh}
+}
+@media(max-width:560px) {
+  #collection .eyebrow {letter-spacing:.08em}
+  #showcase {gap:1.5vw}
+  #showcase canvas,#showcase .sealed.companion::after {height:11dvh}
+  #showcase b {font-size:.95em}
+  #theater,#challenge {padding:0 .5em}
+}
 .rainbow #energy rect {stroke:url(#spectrum);opacity:1;stroke-width:.5rem;filter:drop-shadow(0 0 .4rem #b7eaff)}
 /* 動く破線にフィルターを掛けると毎フレーム枠全体を再描画する。光彩はキーボード側で描く。 */
 body[data-lv="5"] #energy rect {filter:none}
@@ -729,13 +745,6 @@ body[data-lv="5"] #energy rect {filter:none}
   #relics b {margin-left:0}
   #worlds {margin-left:0}
   #nickname {max-width:9.7rem}
-  #collection {width:93rem}
-  #showcase {grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem}
-  #showcase > div {grid-template-rows:auto auto 4rem}
-  #showcase canvas {height:min(22rem,19dvh);object-fit:contain}
-  #showcase b {font-size:2.1rem}
-  #showcase span,#showcase strong,#starRule {font-size:1.9rem}
-  #challenge {font-size:2.3rem;height:6.6rem}
 }
 
 /* 公開版への入口。地図のヘッダー内に収め、プレイ中は操作させない。 */
@@ -769,25 +778,49 @@ body[data-lv="5"] #energy rect {filter:none}
 
 /* 空の3Dレイヤーは入力を受け取らない。接近時もお題と指先を最前面に保つ。 */
 #show3d {position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
-#whaleSky {display:none}
-body.playing.whale:not(.whale3d) #whaleSky {
-  display:block;position:absolute;pointer-events:none;top:14.5rem;left:-9rem;width:23rem;height:8.3rem;
-  background:url(../assets/whale.svg) center / contain no-repeat;
-  filter:drop-shadow(0 0 .85rem #7eeaff88)
+/* 3Dを使えないときも、打鍵直後から仲間が見える。左右に分けて中央を空ける。 */
+#flight,#whaleSky,#crownSky {
+  display:none;position:fixed;pointer-events:none;inset:22dvh auto auto 1vw;
+  width:20vw;height:13dvh;filter:drop-shadow(0 0 .48rem #73edff88)
 }
-body.playing.whale #flight.hit {display:none}
-@media(max-aspect-ratio:6/5) {
-  body.playing.whale:not(.whale3d) #whaleSky {left:-2rem;top:18rem;width:20rem;height:7.2rem}
+.playing.dragon:not(.whale3d) #show3d[hidden] ~ #flight,
+.playing.whale:not(.whale3d) #whaleSky,
+.playing.crown:not(.whale3d) #crownSky {display:block}
+#flight.hit {animation:none !important}
+#flight img {width:100%;height:100%;object-fit:contain}
+#whaleSky {left:auto;right:1vw;background:url(../assets/whale.svg) center / contain no-repeat}
+#crownSky {
+  top:32dvh;height:10dvh;background:url(../assets/dragon-crown.svg) center / contain no-repeat;
+  filter:drop-shadow(0 0 .5rem #ffcc6aaa)
+}
+.crown #flight {height:10dvh}
+/* ホログラムではキーボードが高いので、2頭を横並びにする。 */
+.hologram #whaleSky,.hologram #flight,.hologram #crownSky {top:22dvh;height:8dvh}
+.hologram.crown #flight,.hologram #crownSky {width:13vw}
+.hologram #crownSky {left:15vw}
+@media(min-aspect-ratio:9/10) and (max-aspect-ratio:6/5) {
+  .playing #flight,.playing #whaleSky {top:23dvh;height:10dvh;width:18vw}
+  .playing:not(.hologram) #crownSky {top:33dvh}
+  .hologram #crownSky {top:23dvh}
 }
 @media(max-aspect-ratio:9/10) {
-  body.playing.whale:not(.whale3d) #whaleSky {position:fixed;left:31%;top:9%;width:38%;height:13%}
+  .playing.dragon #flight,.playing.whale #whaleSky,.playing.crown #crownSky {
+    width:30vw;height:min(12dvh,16vw);top:9dvh
+  }
+  .playing #crownSky {left:35vw}
 }
-#whaleStill {
+@media(prefers-reduced-motion:no-preference) {
+  #flight.hit img,#whaleSky,#crownSky {animation:soar .65s ease-out both}
+}
+@keyframes soar {from {transform:translateY(12%) scale(.78);opacity:.65}}
+.skyStill {
   width:min(91vw,118dvh);background:radial-gradient(ellipse at 45% 85%,#276580,#10274f 55%,#080e28);
   border-color:#a5e9ef
 }
-#whaleStill .eyebrow {color:var(--sun)}
-#whaleStill img {display:block;width:100%;height:min(42vw,56dvh);object-fit:contain}
+.skyStill .eyebrow {color:var(--sun);font-size:max(12px,1.25rem)}
+.skyStill h2 {font-size:max(22px,3rem)}
+.skyStill img {display:block;width:100%;height:min(42vw,56dvh);object-fit:contain}
+#crownStill {border-color:#ffda8e;background:radial-gradient(ellipse at 50% 60%,#784377,#261d4b 60%,#100f30)}
 #show3d.near {z-index:1}
 .playing .lesson,.playing #message {position:relative;pointer-events:none}
 .playing .status,.playing .lesson,.playing #message {z-index:2}
@@ -804,10 +837,6 @@ body.playing.whale #flight.hit {display:none}
 #renderSettings input {width:1.6rem;height:1.6rem;vertical-align:middle;accent-color:var(--mint)}
 #guide {padding-block:2.3rem}
 #guide form {margin-top:1.4rem}
-#collection {padding-block:2.55rem}
-.showOptions {margin-top:1rem}
-#theater {height:5rem;font-size:1.7rem;color:var(--mint);border:1px solid #68ffe590}
-#theater:disabled {color:#b4c9e2;opacity:.8;cursor:default}
 #cinema {
   position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
   background:radial-gradient(ellipse at 65% 31%,#54329870,transparent 63%),
@@ -818,8 +847,7 @@ body.playing.whale #flight.hit {display:none}
 .cinemaBar .close {position:static}
 #showLabel {margin-right:auto;font-size:1.72rem;text-shadow:0 0 .7rem #091831}
 @media(max-aspect-ratio:6/5) {
-  #renderSettings,#theater,.cinemaBar .slate {font-size:2.1rem}
-  #theater {height:6.6rem}
+  #renderSettings,.cinemaBar .slate {font-size:2.1rem}
 }
 
 /* 計測ラボ */
@@ -1041,6 +1069,23 @@ body.playing.whale #flight.hit {display:none}
 #unlockCutin[data-effect="disco"] { --light:#ffadff; --rim:#6128b4 }
 #unlockCutin[data-effect="fireworks"] { --light:#ffc562; --rim:#601d53 }
 #unlockCutin[data-effect="whale"] { --light:#a3eaff; --rim:#207ca1 }
+#unlockCutin[data-effect="dragon"] { --light:#a2f7ff; --rim:#0f5798 }
+#unlockCutin[data-effect="crown"] { --light:#ffe5a4; --rim:#693574 }
+/* 氷晶の翼と、金の二重の光輪。絵の背後だけに装飾を置く。 */
+#unlockCutin:is([data-effect="dragon"],[data-effect="crown"])::after {
+  content:""; position:absolute; z-index:-1; top:43%; left:50%; translate:-50% -50%;
+  pointer-events:none; width:min(96vw,122dvh); aspect-ratio:2;
+  background:linear-gradient(90deg,transparent,#9efaff96 28%,transparent 47% 53%,#9efaff96 72%,transparent);
+  clip-path:polygon(0 0,50% 55%,100% 0,85% 33%,98% 25%,73% 55%,92% 48%,50% 90%,8% 48%,27% 55%,2% 25%,15% 33%)
+}
+#unlockCutin[data-effect="crown"]::after {
+  top:40%; width:min(70vw,49dvh); aspect-ratio:1; border-radius:50%; clip-path:none;
+  background:radial-gradient(circle,transparent 58%,#ffd68a 58.4%,transparent 59%,transparent 64%,#fff0b7 64.4%,transparent 65%),
+    repeating-conic-gradient(from -.5deg,#ffeab9 0deg 1deg,transparent 1deg 6deg);
+  mask-image:radial-gradient(circle,transparent 56%,black 57% 65%,transparent 70%);
+  -webkit-mask-image:radial-gradient(circle,transparent 56%,black 57% 65%,transparent 70%)
+}
+#unlockCutin[data-effect="crown"] #unlockName { color:#ffebb0; text-shadow:0 0 .5em #ffa13382 }
 #unlockCutin:focus-visible { outline:3px solid #d1faff; outline-offset:-8px }
 #unlockCutin::before {
   content:""; position:absolute; z-index:-1; inset:0; opacity:.32;
@@ -1061,7 +1106,8 @@ body.playing.whale #flight.hit {display:none}
 /* 保存とフォーカスは即時。最後のキーが沈んで戻る間、背景も透過させる。 */
 @media(prefers-reduced-motion:no-preference) {
   #finish[open],#finish[open]::backdrop { animation:showFinish .12s .12s ease-out backwards }
-  #finish[open].cutin #unlockCutin::before { animation:unlockLight .86s .12s ease-out backwards }
+  #finish[open].cutin #unlockCutin::before,
+  #finish[open].cutin #unlockCutin::after { animation:unlockLight .86s .12s ease-out backwards }
   #finish[open].cutin #unlockArt { animation:unlockArt .56s .12s cubic-bezier(.17,.82,.32,1) backwards }
 }
 @keyframes showFinish { from { opacity:0 } to { opacity:1 } }

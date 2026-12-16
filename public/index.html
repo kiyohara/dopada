@@ -46,12 +46,7 @@
     <div id="skyStats" hidden></div>
   </aside>
   <div id="flight" aria-hidden="true">
-    <svg viewBox="0 0 400 200" fill="#060f21">
-      <path d="M20 143Q66 97 160 129L216 105Q272 124 314 86L304 75L333 81L323 63L352 82L380 87L359 95L340 94Q299 137 243 132L256 146L236 158L240 144L215 134L194 137L162 153L153 144Q59 116 20 143"/>
-      <path class="wing" d="M224 125Q186 82 160 43L44 13L90 44L55 57Q128 68 100 85Q179 80 175 115L144 98L160 130Z"/>
-      <path d="M251 111L219 60L111 30L145 86L170 117Z" opacity=".86"/>
-      <path d="M353 85L361 86L353 88Z" fill="#ffe257"/>
-    </svg>
+    <img src="assets/dragon.svg" alt="">
   </div>
   <div id="particles" aria-hidden="true"></div>
   <header>
@@ -106,6 +101,7 @@
   <button id="skipTrip" hidden>スキップ ≫</button>
   <main id="run" hidden>
     <div id="whaleSky" aria-hidden="true"></div>
+    <div id="crownSky" aria-hidden="true"></div>
     <div class="status">
       <div><div class="eyebrow" id="level"></div><h2 id="location"></h2></div>
       <div id="progress" role="progressbar" aria-label="正解数" aria-valuemin="0">
@@ -154,15 +150,27 @@
     <div id="showcase"></div>
     <p id="starRule">島と追加ステージの最高の★を合計するよ。★1 から ★2 で1つ増えるよ。全部で★42！</p>
     <div class="showOptions">
-      <button class="slate" id="theater">3Dショーを見る</button>
+      <button class="slate" id="theater" hidden>3Dショーを見る</button>
       <button class="primary" id="challenge"></button>
     </div>
   </dialog>
-  <dialog id="whaleStill" aria-labelledby="whaleTitle">
+  <dialog id="dragonStill" class="skyStill" aria-labelledby="dragonTitle">
+    <button class="square close" aria-label="飛龍の鑑賞を閉じる">×</button>
+    <div class="eyebrow">★ 8　/　OVERDRIVE Lv.4</div>
+    <h2 id="dragonTitle">天空の飛龍</h2>
+    <img src="assets/dragon.svg" alt="白金の角と青白い翼を持つ濃紺の飛龍">
+  </dialog>
+  <dialog id="whaleStill" class="skyStill" aria-labelledby="whaleTitle">
     <button class="square close" aria-label="クジラの鑑賞を閉じる">×</button>
     <div class="eyebrow">★ 15　/　OVERDRIVE Lv.5</div>
     <h2 id="whaleTitle">天空のクジラ</h2>
     <img src="assets/whale.svg" alt="星空を泳ぐクジラ">
+  </dialog>
+  <dialog id="crownStill" class="skyStill" aria-labelledby="crownTitle">
+    <button class="square close" aria-label="天冠の飛龍の鑑賞を閉じる">×</button>
+    <div class="eyebrow">★ 24　/　OVERDRIVE Lv.5</div>
+    <h2 id="crownTitle">天冠の飛龍</h2>
+    <img src="assets/dragon-crown.svg" alt="光の冠をまとった飛龍">
   </dialog>
   <dialog id="cinema" aria-label="3Dショー">
     <div class="cinemaBar"><span id="showLabel"></span>
@@ -207,7 +215,7 @@
     <p>指ガイドは数字キー <b>1〜4</b> で切り替え。<b>4</b> のホログラムは、光る指がキーを押して戻るよ。</p>
     <p>光る島を選んで挑戦。★ 1つで次へ進める。もっと星を集めるならハードやマスターを選ぼう。</p>
     <p>正解するとキーから光が飛ぶ。<b>もう1回</b> が出たら、同じキーをもう一度！ 右下のメーターがたまるとレベルアップ。Lv.5 の空を見てみよう。</p>
-    <p>地図の「★ ごほうび」から、解放した演出と飛龍を3Dショーで見られるよ。</p>
+    <p><b>★8</b> で Lv.4 に天空の飛龍が登場。Lv.5 では <b>★15</b> でクジラ、<b>★24</b> で天冠の飛龍も合流するよ。地図の「★ ごほうび」から仲間を選んで見てみよう。</p>
     <div id="renderSettings">
       <label>3D画質 <select id="quality">
         <option value="auto">自動</option><option value="0">軽量</option><option value="1">標準</option><option value="2">高</option>

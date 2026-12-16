@@ -55,9 +55,12 @@ const difficulty = $("#difficulty"), players = $("#players");
 const prizes = [
   { stars:2, level:2, name:"虹色キーボード", effect:"rainbow", art:"assets/unlock-rainbow.svg" },
   { stars:5, level:4, name:"ミラーボール", effect:"disco", art:"assets/unlock-disco.svg" },
+  { stars:8, level:4, name:"天空の飛龍", effect:"dragon", art:"assets/dragon.svg", watch:"watchDragon" },
   { stars:12, level:5, name:"星空の大花火", effect:"fireworks", art:"assets/unlock-fireworks.svg" },
-  { stars:15, level:5, name:"天空のクジラ", effect:"whale", art:"assets/whale.svg" },
+  { stars:15, level:5, name:"天空のクジラ", effect:"whale", art:"assets/whale.svg", watch:"watchWhale" },
+  { stars:24, level:5, name:"天冠の飛龍", effect:"crown", art:"assets/dragon-crown.svg", watch:"watchCrown" },
 ];
+const dragonPrize = prizes.find(p => p.effect === "dragon");
 const starCount = (scores = records) => Object.values(scores).reduce((a,b)=>a+b,0);
 const modes = {
   always: { title:"ノーマル", goal:n => "指ガイドを見ながら "+n+" 文字打とう" },
@@ -106,6 +109,7 @@ function save() {
 function switchPlayer(index) {
   current = index;
   ({ records,style,world } = profiles[index]);
+  $("#showcase").replaceChildren();
   players.close();
   save();
   showMap(nextStage());
@@ -162,6 +166,7 @@ function nextPrize(total, allUnlocked = "すべての演出を解放！") {
 }
 function updatePrizes() {
   const total = starCount();
+  $("#theater").hidden = total < dragonPrize.stars;
   $("#starTotal").textContent = "★ "+total;
   $("#prizes").title = nextPrize(total);
 }
@@ -177,6 +182,7 @@ function replayIsland() {
 }
 function openCollection() {
   const total = starCount(), collection = $("#collection");
+  if (collection.open) return;
   $("#starGoal").textContent = "合計 ★"+total+"　／　"+nextPrize(total);
   const cards = $("#showcase");
   cards.replaceChildren();
@@ -187,14 +193,18 @@ function openCollection() {
     card.innerHTML = '<canvas width="420" height="254" aria-hidden="true"></canvas>'+
       '<strong>★ '+prize.stars+'</strong><b>'+prize.name+'</b><span>'+
       (got ? 'Lv.'+prize.level+' から発動' : icon("lock")+' あと★'+(prize.stars-total))+'</span>';
-    if (got && prize.effect === "whale") {
+    if (prize.watch) card.classList.add("companion");
+    if (got && prize.watch) {
       const watch = document.createElement("button");
-      watch.id = "whaleWatch";
+      watch.id = prize.effect+"Watch";
       watch.setAttribute("aria-haspopup","dialog");
       watch.setAttribute("aria-label",prize.name+"を見る");
       watch.textContent = "▶ 見る";
       watch.onclick = () => {
-        if (!skyShow.watchWhale?.()) $("#whaleStill").showModal();
+        if (!collection.open || !cards.contains(watch) || starCount() < prize.stars) return;
+        if ($("#cinema[open],.skyStill[open]")) return;
+        watch.focus({preventScroll:true});
+        if (!skyShow[prize.watch]?.()) $("#"+prize.effect+"Still").showModal();
       };
       card.querySelector("span").replaceChildren("Lv."+prize.level,watch);
     }
@@ -216,14 +226,15 @@ function openCollection() {
   collection.showModal();
   previewPrizes(total);
 }
-$("#prizes").onclick = openCollection;
-$("#prizeResult").onclick = () => {
-  $("#prizeResult").focus({preventScroll:true});
+$("#prizes").onclick = $("#prizeResult").onclick = event => {
+  event.currentTarget.focus({preventScroll:true});
   openCollection();
 };
-$("#whaleStill").onclose = () => {
-  if ($("#collection").open) previewPrizes(starCount());
-};
+$$(".skyStill").forEach(dialog => {
+  dialog.onclose = () => {
+    if ($("#collection").open) previewPrizes(starCount());
+  };
+});
 function choose(i) {
   selected = i;
   const s = stage();
@@ -464,7 +475,7 @@ function startStage(trial = false, mode = "always", resume = false, extra = null
   $("#mode").hidden = trial;
   $("#mode").textContent = modes[mode].title;
   round = (resume && attempts().get(key)) || {
-    trial, extra, sequence:questions(s), count:0, unaided:0, mistakes:0, time:0,
+    trial, extra, stars:starCount(), sequence:questions(s), count:0, unaided:0, mistakes:0, time:0,
     since:null, questionStart:0, shown:false, missed:false, hint:mode,
   };
   if (!trial) attempts().set(key,round);
@@ -478,7 +489,6 @@ function startStage(trial = false, mode = "always", resume = false, extra = null
   $("#location").textContent = s.name;
   $("#progress").setAttribute("aria-valuemax",round.sequence.length);
   $("#max").textContent = "/ "+round.sequence.length;
-  round.stars = starCount();
   round.lv = null;
   updateMeter();
   drawTarget();
@@ -580,10 +590,11 @@ function updateMeter() {
     for (const prize of prizes) {
       document.body.classList.toggle(prize.effect,round.stars >= prize.stars && level >= prize.level);
     }
-    if (document.body.classList.contains("whale")) $("#flight").classList.remove("hit");
     round.lv = level;
     const use3d = skyShow.start(level);
-    if (level === 4 && !use3d) jump($("#flight"));
+    const flight = $("#flight");
+    if (level === 4 && !use3d && document.body.classList.contains("dragon")) jump(flight);
+    else flight.classList.remove("hit");
     setSky(level,use3d);
   }
 }
@@ -617,7 +628,8 @@ function setUnlock(prize) {
     $("#unlockArt").src = prize.art;
     $("#unlockLabel").textContent = "新規解放　条件 ★"+prize.stars;
     $("#unlockName").textContent = prize.name;
-    $("#unlockLevel").textContent = "次の練習から Lv."+prize.level+" で発動";
+    const action = !prize.watch ? "発動" : prize.effect === "dragon" ? "登場" : "合流";
+    $("#unlockLevel").textContent = "次の練習から Lv."+prize.level+" で"+action;
   } else {
     delete cutin.dataset.effect;
     $("#unlockArt").removeAttribute("src");
@@ -656,7 +668,8 @@ finish.onclose = () => {
 function complete() {
   if (round.finished) return;
   round.finished = true;
-  document.body.classList.remove("whale");
+  document.body.classList.remove("dragon","whale","crown");
+  $("#flight").classList.remove("hit");
   skyShow.stop();
   clearInterval(musicTimer);
   const { trial,extra,sequence,unaided,mistakes,time,hint:mode } = round;
