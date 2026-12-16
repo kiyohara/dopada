@@ -332,9 +332,12 @@ function guardArrival({detail,pointerType,clientX,clientY}) {
     if (!(event.detail || event.pointerType) || Math.hypot(event.clientX-clientX,event.clientY-clientY)>=36) return;
     event.preventDefault();
     event.stopPropagation();
+    clearTimeout(timer);
+    timer=setTimeout(release,350);
   }
   difficulty.addEventListener("click",block,true);
-  setTimeout(()=>difficulty.removeEventListener("click",block,true),420);
+  let timer=setTimeout(release,420);
+  function release() { difficulty.removeEventListener("click",block,true); }
 }
 
 function pickMode() {

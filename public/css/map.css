@@ -176,7 +176,8 @@ button.island:active:not(:disabled) { scale:1 }
   #nextBand { margin-left:auto }
 }
 @media(max-height:550px) and (orientation:landscape) {
-  body:not(.playing) { --bar:52px }
+  /* 幅450px以下は2行のヘッダの高さを維持する。 */
+  @media(min-width:451px) { body:not(.playing) { --bar:52px } }
   #brief { display:flex; min-height:0; font-size:12px; padding-block:6px 10px }
   #stageNo { display:none }
   .mapName { min-height:32px }

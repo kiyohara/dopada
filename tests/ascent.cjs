@@ -233,6 +233,14 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       const rail=document.querySelector("#altitudeRail").getBoundingClientRect();
       return labels[0].left>=0 && labels.every((r,i)=>r.width>0 && r.right<=(labels[i+1] || rail).left);
     }),"狭幅で分岐の島名と高度計が重なる");
+    await size(430,375);
+    await waitFor(`(()=>{
+      const top=document.querySelector("#map").getBoundingClientRect().top;
+      return [...document.querySelectorAll("header button")].every(b=>{
+        const r=b.getBoundingClientRect();
+        return r.top>=0 && r.bottom<=top;
+      });
+    })()`,"2行ヘッダの見切れ・地図との重なり");
   }
   async function repeatTap() {
     await size(844,390);
@@ -252,10 +260,14 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     };
     await touch();
     await waitFor('document.querySelector("#difficulty").open',"視差低減で到着");
-    await touch();
-    await delay(160);
-    assert.ok(await read('document.querySelector("#difficulty").open && document.querySelector("#run").hidden'),
-      "行き先への連打で難易度まで決定");
+    assert.ok(await run((ui,{x,y})=>!!document.elementFromPoint(x,y)?.closest("#modes button"),point),
+      "行き先と難易度が重なる位置で試す");
+    for(let i=0;i<3;i++) {
+      await touch();
+      await delay(160);
+      assert.ok(await read('document.querySelector("#difficulty").open && document.querySelector("#run").hidden'),
+        "行き先への連打で難易度まで決定 "+(i+2));
+    }
     await delay(320);
     await tap("#modes button:nth-child(2)");
     assert.ok(await read('!document.querySelector("#run").hidden'),"到着後のタップで練習開始");
@@ -334,9 +346,13 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     const pair=island("extra-pair");
     await run((ui,i)=>ui.player(i),isolated);
     assert.deepEqual(await visible(),["0-0","extra-pair"]);
-    assert.ok(await run(()=>document.querySelector("#islands .replayOnly")?.dataset.stage==="extra-pair" &&
-      !document.querySelector("#roads path") && getComputedStyle(document.querySelector(".ascentSky")).clipPath!=="none"),
-      "飛び地のために未到達の空や経路が表示された");
+    assert.ok(await run(()=>{
+      const sky=document.querySelector(".ascentSky");
+      const clip=getComputedStyle(sky).clipPath.match(/^inset\(([.0-9]+)%/);
+      return document.querySelector("#islands .replayOnly")?.dataset.stage==="extra-pair" &&
+        !document.querySelector("#roads path") && clip &&
+        Math.abs(sky.clientHeight*(1-Number(clip[1])/100)-document.querySelector("#map").clientHeight)<3;
+    }),"飛び地のために未到達の空や経路が表示された");
     await key("ArrowUp");
     assert.equal(await selected(),"extra-pair");
     await tap(pair);

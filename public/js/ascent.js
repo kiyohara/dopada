@@ -186,10 +186,13 @@
       if (next.detail && Math.hypot(next.clientX-event.clientX,next.clientY-event.clientY)<36) {
         next.preventDefault();
         next.stopImmediatePropagation();
+        clearTimeout(timer);
+        timer=setTimeout(release,320);
       }
     }
     document.addEventListener("click",guard,true);
-    setTimeout(()=>document.removeEventListener("click",guard,true),320);
+    let timer=setTimeout(release,320);
+    function release() { document.removeEventListener("click",guard,true); }
   }
 
   // 最初のキーはゲーム側でスキップに使う。押し続けても次の画面を操作しない。
