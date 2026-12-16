@@ -1,178 +1,296 @@
 "use strict";
 
-// 飛龍のローカル座標は鼻先が +Z、翼が ±X、背中が +Y。
-// 関節ごとに色付きの頂点をまとめ、角やうろこごとの描画呼び出しを避ける。
-function buildDragon(T) {
-  const root = new T.Group();
-  const jade = 0x138eac, teal = 0x29d8cf, blue = 0x18588b, dark = 0x102551;
-  const gold = 0xffad33, ivory = 0xffeb99, plum = 0x502263, rose = 0xf34e79;
-  const material = new T.MeshPhongMaterial({
-    vertexColors:true, flatShading:true, side:T.DoubleSide, shininess:24, specular:0x493e56
+// 鼻先 +Z、背 +Y。肩、頭、尾の座標は胴の中心を基準にする。
+function buildDragon(T,form="dragon") {
+  const crown=form==="crown", root=new T.Group();
+  const {sin,cos,PI}=Math;
+  const ink=0x060d22, scale=0x132649, steel=0x294976, edge=0x7099c6;
+  const shade=0x9b784e, pearl=0xffebb8, silver=0xd9f4ff;
+  const light=new T.Color(.48,2.6,4), fire=new T.Color(4,1.25,.12);
+  const trim=crown ? pearl : edge, gem=crown ? fire : light;
+  const material=new T.MeshPhongMaterial({
+    vertexColors:true,flatShading:true,side:T.DoubleSide,shininess:38,specular:0x586b94
   });
-  const sphere = new T.IcosahedronGeometry(1,1);
-  const vec = p => new T.Vector3(...p);
-  // 頂点色はリニア空間。薄い翼膜にも両面から光を当てる。
-  function part(parent,at,build) {
-    const positions = [], colors = [];
-    function tri(a,b,c,color) {
-      positions.push(...a,...b,...c);
-      const {r,g,b:blue} = new T.Color(color);
-      colors.push(r,g,blue,r,g,blue,r,g,blue);
+  const sides=[-1,1];
+  const mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t);
+
+  // 形を組み立てるときだけ頂点を作り、同じ関節のパーツはまとめて描く。
+  function part(name,parent,draw) {
+    const xyz=[],rgb=[],faces=[],glow=[],paint=new T.Color();
+    function vertex(p,color) {
+      const i=xyz.length/3;
+      paint.set(color);
+      xyz.push(...p);
+      rgb.push(paint.r,paint.g,paint.b);
+      return i;
     }
-    function oval(c,size,color) {
-      const {array} = sphere.attributes.position;
-      for (let i=0;i<array.length;i+=9) {
-        const point = j => c.map((v,k)=>v+size[k]*array[i+j+k]);
-        tri(point(0),point(3),point(6),color);
+    function join(a,b,c,d) { faces.push(a,b,c,b,d,c); }
+    function strip(rows,n,point) {
+      for(let i=0;i<rows.length;i++) {
+        const first=xyz.length/3;
+        for(let j=0;j<n;j++) {
+          point(rows[i],j*2*PI/n,i);
+          if (i) {
+            const a=first+j,b=first+(j+1)%n;
+            join(a-n,b-n,a,b);
+          }
+        }
       }
     }
-    function rod(a,b,r0,r1,color,sides=7) {
-      const axis = vec(b).sub(vec(a)).normalize();
-      const u = new T.Vector3(0,1,0);
-      if (Math.abs(axis.y)>.95) u.set(1,0,0);
-      u.cross(axis).normalize();
-      const v = axis.clone().cross(u);
-      const ring = (center,r,i) => {
-        const angle = i*2*Math.PI/sides;
-        return vec(center).addScaledVector(u,r*Math.cos(angle)).addScaledVector(v,r*Math.sin(angle)).toArray();
-      };
-      for(let i=0;i<sides;i++) {
-        const p = ring(a,r0,i), q = ring(a,r0,i+1);
-        const s = ring(b,r1,i), t = ring(b,r1,i+1);
-        tri(p,q,s,color);
-        if (r1) tri(q,t,s,color);
-      }
+    // z、高さ、半幅、半高。腹側の明るい鱗を胸から喉へつなげる。
+    function hull(rows,top,bottom,n=12) {
+      strip(rows,n,([z,y,w,h],a)=>{
+        vertex([w*sin(a),y+h*cos(a),z],cos(a)<-.62 ? bottom : top);
+      });
     }
-    build(oval,rod,tri);
-    const geometry = new T.BufferGeometry();
-    geometry.setAttribute("position",new T.Float32BufferAttribute(positions,3));
-    geometry.setAttribute("color",new T.Float32BufferAttribute(colors,3));
-    geometry.computeVertexNormals();
-    const mesh = new T.Mesh(geometry,material);
-    mesh.position.set(...at);
+    // 骨・角の各断面を中心線に対して垂直にする。
+    function spine(rows,n=6) {
+      const axis=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3(),p=new T.Vector3();
+      strip(rows,n,([x,y,z,r,color],a,i)=>{
+        if (!a) {
+          axis.fromArray(rows[Math.min(rows.length-1,i+1)]).sub(p.fromArray(rows[Math.max(0,i-1)])).normalize();
+          if (!i) u.set(Math.abs(axis.y)>.9?1:0,Math.abs(axis.y)>.9?0:1,0);
+          v.crossVectors(axis,u).normalize();
+          u.crossVectors(v,axis);
+        }
+        vertex(p.set(x,y,z).addScaledVector(u,r*cos(a)).addScaledVector(v,r*sin(a)).toArray(),color);
+      });
+    }
+    // 盛り上がった稜と左右で明度の違う切子面。
+    function plate(a,b,c,d,r,col,lit) {
+      const mid=vertex(r,lit),i=vertex(a,col),j=vertex(b,lit),k=vertex(c,col),l=vertex(d,col);
+      faces.push(i,j,mid,j,k,mid,k,l,mid,l,i,mid);
+    }
+    draw({vertex,glow,hull,spine,plate});
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute("position",new T.Float32BufferAttribute(xyz,3));
+    geometry.setAttribute("color",new T.Float32BufferAttribute(rgb,3));
+    geometry.setIndex(faces.concat(glow));
+    let surface=material;
+    if (glow.length) {
+      // 逆光になる翼の裏面でも光を残す。副翼も一度に描画する。
+      geometry.addGroup(0,faces.length,0);
+      geometry.addGroup(faces.length,glow.length,1);
+      surface=[material,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})];
+    }
+    const mesh=new T.Mesh(geometry,surface);
+    mesh.name=name;
     parent.add(mesh);
     return mesh;
   }
-  const sides = [-1,1];
-  const body = part(root,[0,0,0],(oval,rod)=>{
-    oval([0,0,0],[.54,.54,1.22],jade);
-    oval([0,-.22,.12],[.443,.375,1.01],gold);
-    for (let i=0;i<5;i++) {
-      const z = .69-i*.36;
-      rod([0,.39,z],[0,.91-.072*i,z-.38],.173,0,i%2 ? gold : ivory);
+
+  const body=part("胸・首・四肢",root,({hull,spine,plate})=>{
+    hull([[-1.2,0,.23,.21],[-.83,0,.39,.39],[-.39,.02,.44,.43],
+      [.14,0,.58,.59],[.55,.03,.56,.57],[.84,.14,.4,.44],
+      [1.13,.37,.315,.35],[1.42,.52,.26,.3],[1.62,.52,.23,.19]],scale,steel);
+    for (let i=0;i<7;i++) {
+      const z=1.33-i*.35,y=[.79,.7,.62,.58,.51,.46,.39][i];
+      spine([[0,y-.14,z,.15,ink],[0,y+.09,z-.13,.091,trim],[0,y+.28,z-.42,0,silver]],5);
     }
     for (const s of sides) {
-      oval([s*.39,.04,.56],[.273,.304,.37],teal);
-      oval([s*.35,-.16,-.61],[.28,.32,.43],blue);
-      for(const hind of [0,1]) {
-        const a = [s*.37,-.17,hind?-.55:.58], elbow = [s*.63,-.55,a[2]-.32];
-        const foot = [s*.48,-.84,elbow[2]+(hind?-.41:.29)];
-        rod(a,elbow,.197,.13,jade);
-        rod(elbow,foot,.14,.078,blue);
-        oval(foot,[.128,.102,.154],dark);
-        for(const k of [-1,0,1]) {
-          rod([foot[0]+k*.061,foot[1],foot[2]],[foot[0]+k*.1,-.98,foot[2]+.23],.052,0,ivory,5);
+      // 斜めに重なる肩当てと、喉から胸骨へ広がる装甲。
+      for (let i=0;i<4;i++) {
+        const z=.82-i*.25,x=s*(.55-i*.027);
+        plate([x*.62,.33,z],[x,.1,z+.08],[x*1.13,.22,z-.48],[x*.63,.54,z-.42],
+          [x*1.12,.33,z-.16],scale,i===0?trim:steel);
+        const y=.28-.18*i,w=s*(.22+.08*i),f=1.34-.18*i;
+        plate([0,y,f],[w,y+.12,f-.18],[w*.82,y-.09,f-.36],[0,y-.21,f-.12],
+          [w*.52,y-.04,f],steel,i===0?trim:edge);
+      }
+      for (const hind of [false,true]) {
+        const z=hind?-.6:.53;
+        const knee=hind?-.4:.16,heel=hind?-1.02:.46;
+        spine([[s*.33,0,z,.24,scale],[s*.47,-.26,z,.25,steel],[s*.57,-.52,knee,.146,scale],
+          [s*.51,-.68,(knee+heel)*.5,.14,steel],[s*.5,-.81,heel,.082,ink],
+          [s*.49,-.9,heel+.03,.12,steel],[s*.49,-.94,heel+.14,.04,ink]],8);
+        spine([[s*.55,-.51,knee,.11,steel],[s*.67,-.48,knee-.3,0,trim]],5);
+        for (const j of [-1,0,1]) {
+          const x=s*.49+j*.073;
+          spine([[x,-.91,heel+.05,.059,shade],[x+j*.025,-.95,heel+.17,.04,pearl],
+            [x+j*.03,-1.036,heel+.19,0,silver]],5);
         }
       }
     }
   });
-  const neck = part(body,[0,.06,.74],(oval,rod)=>{
-    rod([0,0,0],[0,.31,.73],.4,.29,jade,10);
-    rod([0,-.16,0],[0,.145,.8],.282,.198,ivory);
-    rod([0,.29,.32],[0,.85,-.03],.154,0,gold);
-  });
-  const head = part(neck,[0,.34,.82],(oval,rod,tri)=>{
-    oval([0,.05,0],[.435,.393,.488],jade);
-    oval([0,-.111,.392],[.351,.206,.46],teal);
-    oval([0,-.249,.42],[.321,.127,.397],dark);
-    oval([0,-.32,.397],[.293,.106,.378],gold);
-    for(const s of sides) {
-      const horn = [s*.28,.27,-.17], tip = [s*.5,.6,-.6];
-      rod(horn,tip,.169,.095,gold);
-      rod(tip,[s*.54,.9,-.98],.1,0,ivory);
-      for (let i=0;i<3;i++) {
-        const y = .15-i*.16;
-        tri([s*.32,y+.14,-.01],[s*(.8-i*.046),y+.27,-.56],[s*.32,y-.16,-.04],i===1 ? gold : teal);
-        rod([s*.32,y,-.08],[s*(.8-i*.046),y+.27,-.56],.091,0,blue,5);
-      }
-      oval([s*.29,.093,.292],[.162,.14,.14],dark);
-      oval([s*.312,.096,.329],[.131,.105,.121],0xffc62e);
-      oval([s*.35,.098,.419],[.032,.087,.038],0x161133);
-      oval([s*.367,.139,.438],[.021,.021,.021],0xffffff);
-      rod([s*.12,.18,.393],[s*.449,.275,.123],.074,.105,jade);
-      oval([s*.156,-.026,.766],[.055,.041,.049],dark);
-      rod([s*.255,-.186,.612],[s*.241,-.364,.663],.061,0,ivory);
-    }
-    rod([0,.31,.08],[0,.63,-.23],.132,0,ivory);
-  });
 
-  // ひじと手首で折れる翼。骨の間に張った膜は辺を内側に湾曲させる。
-  const wings = sides.map(sign=>{
-    const shoulder = part(body,[sign*.36,.18,.35],(oval,rod,tri)=>{
-      rod([0,0,0],[.83,.24,-.22],.195,.13,blue);
-      rod([.83,.24,-.22],[1.46,.39,.51],.145,.111,teal);
-      tri([0,0,0],[.83,.24,-.22],[0,-.17,-1.16],plum);
-      tri([.83,.24,-.22],[1.46,.39,.51],[0,-.17,-1.16],rose);
-    });
-    shoulder.scale.x=sign;
-    const fan = part(shoulder,[1.46,.39,.51],(oval,rod,tri)=>{
-      const wrist = [0,0,0];
-      const rays = [[2.58,.26,-.93],[2.14,-.03,-1.71],[1.3,-.22,-2.13],[.39,-.45,-2.44],[-.63,-.55,-2.27],[-1.46,-.56,-1.67]];
-      for(let i=0;i<rays.length-1;i++) {
-        const a = rays[i], b = rays[i+1];
-        const edge = a.map((v,k)=>(v+b[k])*.422);
-        const ridge = a.map((v,k)=>(v+b[k])*.202+(k===1?.12:0));
-        tri(wrist,a,ridge,0xff8652);
-        tri(wrist,ridge,b,0xffb444);
-        tri(ridge,a,edge,rose);
-        tri(ridge,edge,b,0xb73482);
-        rod(a,edge,.021,.015,gold,4);
-        rod(edge,b,.015,.021,gold,4);
+  const head=part("額・顎・冠角",body,({hull,spine,plate})=>{
+    hull([[-.42,0,.19,.19],[-.22,.03,.39,.34],[.05,.04,.406,.33],
+      [.28,.015,.312,.24],[.52,-.05,.24,.145],[.76,-.05,.21,.14],[.87,-.075,.13,.085],
+      [.88,-.08,0,0]],steel,ink);
+    hull([[-.19,-.12,.28,.15],[.13,-.169,.35,.15],[.5,-.244,.22,.07],
+      [.76,-.245,.18,.065],[.82,-.23,0,0]],ink,edge,10);
+    for (const s of sides) {
+      const P=(x,y,z)=>[s*x,y,z];
+      // 眼窩、細長い虹彩、瞳、目の上に張り出す眉骨。
+      plate(P(.28,.03,.45),P(.385,.18,.18),P(.42,.13,.016),P(.37,-.04,.24),
+        P(.39,.07,.29),ink,ink);
+      plate(P(.302,.04,.424),P(.38,.115,.235),P(.432,.147,.115),P(.38,.017,.26),
+        P(.402,.073,.27),fire,pearl);
+      spine([[s*.4,.119,.263,0,ink],[s*.405,.072,.269,.021,ink],[s*.39,.023,.266,0,ink]],5);
+      spine([[s*.18,.069,.513,.04,scale],[s*.33,.149,.308,.083,edge],
+        [s*.399,.236,.09,.106,steel],[s*.57,.355,-.32,0,trim]]);
+      spine([[s*.1,.018,.794,.041,scale],[s*.161,.045,.733,.03,ink],[s*.18,.05,.704,0,ink]]);
+      spine([[s*.216,-.153,.61,.045,pearl],[s*.226,-.32,.65,0,silver]],5);
+      for (let i=0;i<3;i++) {
+        const y=.07-i*.13;
+        plate(P(.32,y+.1,.21),P(.426,y+.08,-.12),P(.662-.054*i,y+.17-i*.065,-.61),
+          P(.315,y-.12,-.06),P(.48,y,-.126),scale,i===1?trim:steel);
       }
-      rays.forEach((p,i)=>rod(wrist,p,i?.055:.106,.015,i?blue:teal,6));
-      rod(wrist,[.14,.17,.52],.107,0,ivory);
-      oval(wrist,[.149,.144,.146],gold);
-    });
-    return {sign,shoulder,fan};
-  });
-  const tail = [];
-  let joint = body;
-  for (let i=0;i<14;i++) {
-    const radius = .343-i*.0215;
-    joint = part(joint,[0,0,i?-.255:-.86],(oval,rod,tri)=>{
-      rod([0,0,0],[0,0,-.294],radius,radius-.021,i%2?blue:jade,9);
-      rod([0,radius*.8,0],[0,radius*1.84,-.21],radius*.41,0,gold,5);
-      if (i===13) {
-        tri([0,0,.14],[.26,0,-.25],[0,0,-.75],gold);
-        tri([0,0,.14],[-.26,0,-.25],[0,0,-.75],rose);
-        rod([0,0,.1],[0,0,-.72],.11,0,ivory);
+      spine([[s*.24,.194,-.055,.166,shade],[s*.34,.356,-.245,.134,pearl],
+        [s*.45,.47,-.61,.087,silver],[s*.54,.62,-.94,.045,pearl],[s*.59,.82,-1.19,0,silver]],8);
+      if (crown) {
+        spine([[s*.12,.28,.083,.123,shade],[s*.18,.62,-.113,.094,pearl],
+          [s*.24,.91,-.21,.063,silver],[s*.362,1.29,-.46,0,pearl]]);
+        spine([[s*.33,.19,-.086,.113,pearl],[s*.66,.44,-.32,.086,pearl],
+          [s*.95,.82,-.65,0,silver]]);
+        plate(P(0,.36,.105),P(.36,.78,-.24),P(.16,.61,.02),P(0,.81,-.064),P(.12,.52,.106),shade,pearl);
       }
-    });
-    tail.push(joint);
-  }
-  sphere.dispose();
-  function pose(time) {
-    const beat = time*6.2;
-    body.rotation.x = .075*Math.sin(beat);
-    for (const {sign,shoulder,fan} of wings) {
-      shoulder.rotation.z = sign*(.18+.61*Math.sin(beat));
-      fan.rotation.z = -.17+.34*Math.sin(beat-1.14);
-      fan.rotation.y = .08*Math.sin(beat-.8);
     }
-    neck.rotation.x = .04+.1*Math.sin(beat-.75);
-    head.rotation.x = .13-.08*Math.sin(beat-.55);
-    head.rotation.y = -.18+.18*Math.sin(time*2.1);
-    tail.forEach((joint,i)=>{
-      joint.rotation.y = .134*Math.sin(time*3.3-i*.35);
-      joint.rotation.x = .089*Math.sin(beat-i*.38);
-    });
+    const height=crown?1.05:.44;
+    spine([[0,.24,.21,.13,scale],[0,.374,.125,.1,trim],[0,height,-.18,0,pearl]]);
+    plate([0,.16,.442],[-.092,.28,.312],[0,.41,.185],[.092,.28,.312],[0,.32,.35],gem,silver);
+  });
+  head.position.set(0,.51,1.57);
+
+  // 手首から伸びる指骨と、その間で弧を描く翼膜。副翼は腰から後方へ開く。
+  const wrist=[1.49,.47,.49];
+  const wing=part("大翼",body,({spine,vertex,glow,plate})=>{
+    function fan(p,rays,small=false) {
+      for (let i=1;i<rays.length;i++) {
+        const left=rays[i-1],right=rays[i];
+        const bands=[0,.26,.62,.87,.975,1];
+        const colors=crown ? [0x241856,0x4c459e,0x2598fc,0x95faff,pearl,silver] :
+          [0x101d50,0x1a4295,0x1477d6,0x3ed4ff,0xb5fdff,silver];
+        const base=vertex(p,colors[0]),stride=bands.length-1;
+        const rim=[];
+        for (let j=0;j<=4;j++) {
+          const t=j/4,bow=4*t*(1-t);
+          const end=mix(p,mix(left,right,t),1-.17*bow);
+          let last=base;
+          for (let k=1;k<bands.length;k++) {
+            const r=bands[k],q=mix(p,end,r);
+            q[1]+=.13*bow*sin(r*PI);
+            const col=new T.Color(colors[k]).multiplyScalar(.48+.52*bow);
+            const v=vertex(q,col);
+            if (j) {
+              if (k===1) glow.push(base,v-stride,v);
+              else glow.push(last-stride,v-stride,last,v-stride,v,last);
+            }
+            last=v;
+          }
+          rim.push([...end,small ? .028 : .021,trim]);
+        }
+        // 列の頂点番号が連続するよう、縁取りは膜の後で追加。
+        spine(rim,4);
+      }
+      rays.forEach((end,i)=>{
+        const mid=mix(p,end,.56);
+        spine([[...p,i ? .068 : .127,scale],[...mid,i ? .047 : .086,i?steel:trim],
+          [...end,.018,i?edge:silver],[...mix(p,end,1.057),0,pearl]],5);
+      });
+    }
+    const elbow=[.76,.197,-.19];
+    spine([[0,0,0,.205,scale],[...elbow,.158,steel],[1.16,.32,.13,.12,scale],[...wrist,.137,trim]],8);
+    spine([[...wrist,.119,shade],[1.58,.52,.75,.067,pearl],[1.72,.61,.91,0,silver]]);
+    plate([0,0,0],elbow,wrist,[0,-.17,-1.2],[.62,.05,-.42],scale,steel);
+    fan(wrist,[[2.46,.53,.43],[3.98,.34,-.39],[3.54,-.13,-1.41],[2.78,-.48,-1.95],
+      [1.91,-.69,-2.24],[.94,-.58,-2.16],[0,-.17,-1.2]]);
+    if (crown) {
+      const spur=[.54,-.01,-1.39];
+      spine([[0,-.12,-.98,.126,steel],[...spur,.094,pearl],[1.48,-.1,-2.07,.064,shade],[2.96,.18,-2.93,0,silver]]);
+      fan(spur,[[2.78,.12,-2.86],[1.74,-.24,-3.25],[.72,-.36,-3.38],[0,-.18,-2.11]],true);
+    }
+  });
+  wing.position.set(.37,.19,.38);
+  const other=wing.clone();
+  other.position.x*=-1;
+  other.scale.x=-1;
+  body.add(other);
+
+  const tail=part("尾・尾飾り",body,({hull,spine,plate})=>{
+    const rows=[];
+    for (let i=0;i<=16;i++) {
+      const r=.305-.016*i,z=-.205*i;
+      rows.push([z,0,r,r]);
+      if (i%2===0) spine([[0,r*.8,z,.38*r,steel],[0,1.75*r,z-.26,0,trim]],5);
+    }
+    hull(rows,scale,edge,9);
+    const end=crown?-4.24:-3.96;
+    spine([[0,0,-3.09,.09,steel],[0,0,-3.46,.13,trim],[0,0,end,0,gem]]);
+    for(const s of sides) {
+      plate([0,0,-3.09],[s*.236,0,-3.48],[0,0,end],[0,.062,-3.54],[s*.095,.084,-3.42],steel,gem);
+      if (crown) {
+        spine([[0,0,-2.61,.09,shade],[s*.32,.1,-3.02,.084,pearl],
+          [s*.47,.2,-3.56,.053,silver],[s*.46,.31,-4.07,0,pearl]]);
+        plate([0,0,-2.68],[s*.31,.097,-3.05],[s*.47,.2,-3.56],[0,0,-3.28],[s*.19,.134,-3.21],steel,light);
+      }
+    }
+  });
+  tail.position.z=-.9;
+  const tip=new T.Object3D();
+  tail.add(tip);
+
+  // 初期の座標を保持。動かすのは左右で共有する翼と尾の頂点だけ。
+  // 法線は flatShading で変形後の面から得る。可動範囲を含む球でカリングする。
+  function moving(mesh) {
+    const g=mesh.geometry;
+    g.boundingSphere=new T.Sphere(new T.Vector3(),5);
+    const attr=g.attributes.position;
+    attr.setUsage(T.DynamicDrawUsage);
+    return {attr,rest:attr.array.slice()};
   }
-  const wake = dragonWake(T,tail.at(-1));
+  const membrane=moving(wing),train=moving(tail);
+  function flex(angle,fold) {
+    const {attr,rest}=membrane,c=cos(angle),s=sin(angle);
+    for(let i=0;i<rest.length;i+=3) {
+      const x=rest[i],y=rest[i+1],z=rest[i+2];
+      const dx=Math.max(0,x-wrist[0]),dy=y-wrist[1];
+      const w=Math.min(1,dx*3);
+      attr.array[i]=x+(c-1)*dx-s*dy*w;
+      attr.array[i+1]=y+s*dx+(c-1)*dy*w;
+      attr.array[i+2]=z-dx*fold;
+    }
+    attr.needsUpdate=true;
+  }
+  // 各節の弧長を保ち、先端の飾りと光跡も同じ中心線に沿わせる。
+  const xs=new Float32Array(23),ys=new Float32Array(23),zs=new Float32Array(23);
+  function sway(time,beat) {
+    for (let i=1;i<xs.length;i++) {
+      const yaw=.44*sin(time*2.35-i*.26),pitch=.21*sin(beat-i*.31);
+      xs[i]=xs[i-1]+.205*sin(yaw)*cos(pitch);
+      ys[i]=ys[i-1]+.205*sin(pitch);
+      zs[i]=zs[i-1]-.205*cos(yaw)*cos(pitch);
+    }
+    const {attr,rest}=train;
+    for (let j=0;j<rest.length;j+=3) {
+      const t=-rest[j+2]/.205,i=Math.max(0,Math.floor(t)),f=t-i;
+      attr.array[j]=rest[j]+xs[i]+f*(xs[i+1]-xs[i]);
+      attr.array[j+1]=rest[j+1]+ys[i]+f*(ys[i+1]-ys[i]);
+      attr.array[j+2]=zs[i]+f*(zs[i+1]-zs[i]);
+    }
+    attr.needsUpdate=true;
+    const k=crown?21:19;
+    tip.position.set(xs[k],ys[k],zs[k]);
+  }
+  function pose(time) {
+    const phase=time*(crown?3.63:4.03)+(crown ? .66 : .3);
+    const beat=phase-.29*cos(phase);
+    const lift=.24+.55*sin(beat);
+    body.rotation.x=.064*sin(beat-.86);
+    head.rotation.x=.083-.052*sin(beat-.62);
+    head.rotation.y=-.14+.14*sin(time*1.52);
+    wing.rotation.z=lift;
+    other.rotation.z=-lift;
+    flex(-.132+.33*sin(beat-1.08),.077*(1+cos(beat)));
+    sway(time,beat);
+  }
+  pose(0);
+  const wake=dragonWake(T,tip,crown);
   return {root,pose,wake};
 }
 
 // 尾の先が通った空間に火花を残す。旋回後も放たれた粒は機体に追従しない。
-function dragonWake(T,tip) {
+function dragonWake(T,tip,crown) {
   const count=108;
   const points=new T.BufferGeometry();
   const position=new T.BufferAttribute(new Float32Array(count*3),3);
@@ -181,7 +299,8 @@ function dragonWake(T,tip) {
   points.setAttribute("birth",birth);
   const clock={value:0};
   const material=new T.ShaderMaterial({
-    uniforms:{time:clock},transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+    uniforms:{time:clock,royal:{value:crown?1:0}},
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,
     vertexShader:`
       uniform float time;
       attribute float birth;
@@ -195,9 +314,11 @@ function dragonWake(T,tip) {
         gl_PointSize=clamp((55.+95.*life)/gl_Position.w,1.,24.);
       }`,
     fragmentShader:`varying float life;
+      uniform float royal;
       void main(){
         float d=max(0.,1.-length(gl_PointCoord-.5)*2.);
-        gl_FragColor=vec4(1.,.28+.65*life,.38,life*d*d);
+        vec3 tint=mix(vec3(.26+.42*life,.74,1.),vec3(1.,.54+.41*life,.3),royal);
+        gl_FragColor=vec4(tint,life*d*d);
       }`
   });
   const mesh=new T.Points(points,material);
@@ -207,7 +328,7 @@ function dragonWake(T,tip) {
   function emit(time) {
     if (time<=clock.value) birth.array.fill(-2);
     clock.value=time;
-    tip.localToWorld(v.set(0,0,-.71));
+    tip.getWorldPosition(v);
     for (let i=0;i<3;i++) {
       position.setXYZ(cursor,v.x,v.y,v.z);
       birth.setX(cursor,time);
