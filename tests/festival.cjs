@@ -3,20 +3,35 @@
 const {checkInChrome} = require("./results.cjs");
 
 function density() {
-  // 同じ描画面で層の数を比較。1本の棒は外光・色・芯の3本と持ち手の矩形2つ。
-  function measure(count,total,compact=false) {
-    const ctx = document.createElement("canvas").getContext("2d");
-    let lines=0, faces=0;
-    const stroke=ctx.stroke.bind(ctx), fill=ctx.fillRect.bind(ctx);
-    ctx.stroke=()=>{ lines++; stroke(); };
-    ctx.fillRect=(...args)=>{ faces++; fill(...args); };
-    window.drawFestival(ctx,300,150,.3,count,total,compact);
+  // 1本は外光・色・芯の3本と持ち手の矩形2つ。前後の合計と振れ幅を調べる。
+  function measure(count,total,compact=false,stars=57) {
+    let lines=0, faces=0, swing=0;
+    function layer() {
+      const ctx=document.createElement("canvas").getContext("2d");
+      ctx.stroke=()=>{ lines++; swing=Math.max(swing,Math.abs(ctx.getTransform().b)); };
+      ctx.fillRect=()=>{ faces++; };
+      return ctx;
+    }
+    const back=layer(), front=layer();
+    window.drawFestival(back,300,150,.3,count,total,compact,
+      itemLevel("confetti",stars),itemLevel("sticks",stars),front,false);
     const rods=lines/3;
-    if (ctx.globalAlpha!==1 || !ctx.getTransform().isIdentity) throw Error("描画状態の復元");
-    return {rods,flakes:faces-2*rods};
+    for(const ctx of [back,front]) {
+      if (ctx.globalAlpha!==1 || !ctx.getTransform().isIdentity) throw Error("描画状態の復元");
+    }
+    return {rods,flakes:faces-2*rods,swing};
+  }
+  let last;
+  for(let stars=0;stars<=57;stars++) {
+    const {rods,flakes,swing}=measure(20,24,false,stars);
+    const expected=(limits,values)=>values[limits.filter(n=>stars>=n).length];
+    if (rods!==expected([13,27,39,51],[4,8,16,30,48]) ||
+        flakes!==expected([10,21,33,45,57],[12,24,44,70,104,144]) ||
+        (last && (rods>last.rods ? swing<=last.swing : swing!==last.swing))) throw Error("上限 ★"+stars);
+    last={rods,swing};
   }
   for (const total of [20,24,28,30,32]) {
-    const start=measure(1,total), first=measure(3,total), middle=measure(12,total);
+    const start=measure(1,total), first=measure(2,total), middle=measure(12,total);
     const before=measure(total-5,total), peak=measure(total-4,total), lite=measure(total-1,total,true);
     for (const k of ["rods","flakes"]) {
       if (start[k]!==0 || !first[k] || first[k]>=middle[k] || peak[k]<=before[k] ||
@@ -29,6 +44,7 @@ async function play(ui,stage,reduce) {
   const el=s=>document.querySelector(s);
   const check=(ok,msg)=>{ if(!ok) throw Error(innerWidth+"×"+innerHeight+" "+stage+" "+msg); };
   const canvas=el("#resonance");
+  const widthAtStart=innerWidth;
   const island=el('#islands [data-stage="'+stage+'"]');
   if(island.getAttribute("aria-pressed")!=="true") island.click();
   ui.click("#start");
@@ -43,26 +59,46 @@ async function play(ui,stage,reduce) {
   }
   const draw=window.drawFestival, counts=[];
   window.drawFestival=(...args)=>{
-    counts.push([args[4],args[5]]);
+    counts.push([args[4],args[5],args[7],args[8]]);
     return draw(...args);
   };
   try {
     await reachPeak();
   } finally { window.drawFestival=draw; }
-  check(reduce ? counts.length===0 : counts.some(([n,total])=>n===20 && total===24),"終盤の光と打数の接続");
+  check(reduce ? counts.length===0 : counts.some(([n,total,p,b])=>n===20 && total===24 && p===5 && b===5),"終盤の光と打数の接続");
 
   async function reachPeak() {
+    let width=0;
     for (let n=1;n<=20;n++) {
       ui.press(ui.nextKey());
       if ([3,7,12,17].includes(n)) {
         const style=getComputedStyle(el("#levelUp"));
         check(style.animationName===(reduce ? "none" : "levelRush"),"昇格 "+n);
         check(canvas.dataset.pulse==="up","昇格の光 "+n);
+        const up=el("#levelUp");
+        if (!reduce) {
+          const rush=up.getAnimations().find(a=>a.animationName==="levelRush");
+          rush.pause();
+          rush.currentTime=0;
+          check(up.getBoundingClientRect().right<=0,"左端から進入");
+          rush.currentTime=360;
+          const r=up.getBoundingClientRect();
+          check(r.width>width && r.top>=el("#keyboard").getBoundingClientRect().top-1 &&
+            r.bottom<=el('.key[data-key="Q"]').getBoundingClientRect().top,"昇格の位置と拡大 "+n);
+          width=r.width;
+          rush.finish();
+          check(up.getBoundingClientRect().left>=widthAtStart,"右端へ退場");
+          check(document.documentElement.scrollWidth<=widthAtStart+1,"昇格の横溢れ");
+        } else check(+style.opacity===1,"低減時の静止文字");
       }
     }
     await new Promise(resolve=>requestAnimationFrame(resolve));
   }
   check(ui.text("#lv")==="Lv.20" && ui.text("#combo")==="20COMBO","打数");
+  const combo=el("#combo").getBoundingClientRect();
+  const progress=el("#progress").getBoundingClientRect();
+  check(el("#progress").nextElementSibling===el("#combo") && combo.top>=progress.bottom-1 &&
+    Math.abs(combo.right-progress.right)<1,"コンボの位置");
   check(canvas.checkVisibility() && getComputedStyle(canvas).pointerEvents==="none","入力の透過");
   for (const name of ["#lv","#combo","#drive","#target","#romajiReading","#message","#keyboard",
     "#recallHint","#finger","#romajiReward","#progress","#location"]) {
@@ -71,9 +107,10 @@ async function play(ui,stage,reduce) {
     check(box.top>=-1 && box.bottom<=innerHeight+1 && box.left>=-1 && box.right<=innerWidth+1,name);
   }
   ui.press("z");
-  check(canvas.hidden && ui.text("#lv")==="Lv.20" && ui.text("#combo")==="0COMBO","誤打直後");
+  check(canvas.hidden && !el("#levelUp.hit") && ui.text("#lv")==="Lv.20" && ui.text("#combo")==="0COMBO","誤打直後");
   for (let n=21;n<=24;n++) ui.press(ui.nextKey());
   check(el("#finish").open && ui.text("#driveSummary").includes("Lv.24MAX"),"即時結果");
+  check(innerWidth===widthAtStart && el("#again").getBoundingClientRect().right<=widthAtStart+1,"結果のタップ位置");
   const gallery=el("#romajiGallery");
   check(gallery.children.length===(stage==="romaji-trio"?4:6),"完成絵の数");
   await Promise.all([...gallery.querySelectorAll("img")].map(img=>img.decode()));

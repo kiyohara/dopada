@@ -10,7 +10,15 @@ const assert = require("node:assert/strict");
 const prizes = [
   [2,"rainbow","虹色キーボード",3], [5,"disco","ミラーボール",12],
   [8,"dragon","天空の飛龍",12], [12,"fireworks","星空の大花火",17],
-  [15,"whale","天空のクジラ",17], [24,"crown","天冠の飛龍",20]
+  [15,"whale","天空のクジラ",17], [24,"crown","天冠の飛龍",12]
+];
+// 既存の初解放を優先し、同じ完走で通過した強化も区別する。
+const upgrades=[
+  [10,"confetti","紙吹雪"],[13,"sticks","サイリウム"],[18,"disco","ミラーボール"],
+  [21,"confetti","紙吹雪"],[27,"sticks","サイリウム"],[30,"disco","ミラーボール"],
+  [33,"confetti","紙吹雪"],[36,"fireworks","星空の大花火"],[39,"sticks","サイリウム"],
+  [42,"disco","ミラーボール"],[45,"confetti","紙吹雪"],[48,"fireworks","星空の大花火"],
+  [51,"sticks","サイリウム"],[54,"disco","ミラーボール"],[57,"confetti","紙吹雪"]
 ];
 const storage="dopada.profiles.v4";
 // 各閾値の直前から、別々のプレイヤーで +1 と +3 を試す。
@@ -28,7 +36,8 @@ const seeds=[0,...startingStars,...startingStars].map((total,i)=>{
 });
 
 // ゲームの変数・関数には触れず、表示、フォーカス、保存データを照合する。
-function harness(storage,prizes) {
+function harness(storage,prizes,mute) {
+  const milestones=[...prizes].sort((a,b)=>a[0]-b[0]);
   let writes=0;
   const original=Storage.prototype.setItem;
   Storage.prototype.setItem=function(key) {
@@ -107,6 +116,15 @@ function harness(storage,prizes) {
     check(el("#finish").open && !el("dialog[open]:not(#finish)") && writes===finished.writes &&
       localStorage.getItem(storage)===finished.saved,"結果表示中に再保存・画面遷移");
   }
+  function growth(threshold) {
+    const [,effect,name]=milestones.find(([n])=>n===threshold);
+    focus("#unlockCutin");
+    check(el("#finish.cutin:modal") && el("#unlockCutin").dataset.effect===effect &&
+      text("#unlockName").includes(name) && el("#resultPanel").hidden,"強化通知 ★"+threshold);
+    click("#unlockCutin");
+    check(el("#finish:modal") && el("#unlockCutin").hidden && !el("#resultPanel").hidden &&
+      text("#prizeResult").includes(name),"強化後の結果 ★"+threshold);
+  }
   function cutin() {
     stable();
     const [threshold,effect,name,level]=finished.unlock;
@@ -115,9 +133,13 @@ function harness(storage,prizes) {
     focus("#unlockCutin");
     for(const key of ["Label","Name","Level","Hint","Art"]) visible("#unlock"+key);
     check(text("#unlockName")===name && Number(text("#unlockLabel").match(/条件★(\d+)/)?.[1])===threshold &&
-      text("#unlockLevel").includes("Lv."+level) && text("#unlockHint"),"解放内容 "+effect);
+      (level ? text("#unlockLevel").includes("Lv."+level) : text("#unlockLevel").includes("Lv.2")) && text("#unlockHint"),"解放内容 "+effect);
+    if(effect==="crown") check(text("#unlockLevel").includes("Lv.20") && text("#unlockLabel").includes("進化"),"天冠の再突進");
     const file=({whale:"whale",dragon:"dragon",crown:"dragon-crown"})[effect] || "unlock-"+effect;
-    check(art.currentSrc===new URL("assets/"+file+".svg",location.href).href && art.getAttribute("alt")==="" &&
+    const inline=effect==="sticks" || effect==="confetti";
+    const srcOK=inline ? art.currentSrc.startsWith("data:image/svg+xml,") :
+      art.currentSrc===new URL("assets/"+file+".svg",location.href).href;
+    check(srcOK && art.getAttribute("alt")==="" &&
       art.complete && art.naturalWidth>0 && art.getBoundingClientRect().width>100,"固有画像 "+effect);
     const label=el("#finish").getAttribute("aria-labelledby");
     check(el("#finish").getAttribute("aria-label") || label?.split(/\s+/).some(id=>b.contains(document.getElementById(id))),
@@ -147,7 +169,7 @@ function harness(storage,prizes) {
     if(mode===3) check(text("#record").includes(score===3?"100%":"88%"),"正確さ");
     const info=text("#prizeResult");
     check(Number(info.match(/合計★(\d+)/)?.[1])===total && Number(info.match(/\+(\d+)/)?.[1])===gain,"合計と純増 "+total);
-    const next=prizes.find(([threshold])=>threshold>total);
+    const next=milestones.find(([threshold])=>threshold>total);
     check(el("#prizeResult").classList.contains("discovered")===!!unlock && (!unlock || info.includes(unlock[2])),
       "新規解放名と一覧導線");
     if(!unlock && next) check(info.includes(next[2]) && info.includes("あと★"+(next[0]-total)),"次の目標");
@@ -159,8 +181,8 @@ function harness(storage,prizes) {
     if(!gain) check(!/自己ベスト更新|記録更新/.test(text("#resultPanel")),"更新なしの誤祝い");
     if(score<best) check(!/★3達成/.test(text("#resultPanel")),"過去の記録で誤祝い");
   }
-  if(el("#sound").getAttribute("aria-pressed")==="true") click("#sound");
-  return {click,press,nextKey,text,player,play,map,cutin,result,focus,data};
+  if(mute && el("#sound").getAttribute("aria-pressed")==="true") click("#sound");
+  return {click,press,nextKey,text,player,play,map,cutin,growth,result,focus,data};
 }
 
 // CDPのパイプ経由でブラウザの既定動作を含むEnter・Escとタップを送る。
@@ -184,7 +206,7 @@ async function read(expression) {
 async function run(fn,...args) {
   return read("("+fn.toString()+")(window.ui,..."+JSON.stringify(args)+")");
 }
-async function load(seed=false) {
+async function load(seed=false,{mute=true}={}) {
   if(seed) await read("localStorage.setItem("+JSON.stringify(storage)+","+JSON.stringify(JSON.stringify({current:0,profiles:seeds}))+")");
   // セーブを注入するのは初回のみ。ページ再読み込みでメモリ上の状態を破棄する。
   await read("window.ui=null");
@@ -192,7 +214,7 @@ async function load(seed=false) {
   for(let n=0;n<100;n++) {
     await delay(30);
     if(await read('document.readyState==="complete" && window.ui===undefined && !!document.querySelector("#nickname")?.textContent')) {
-      await read("window.ui=("+harness.toString()+")("+JSON.stringify(storage)+","+JSON.stringify(prizes)+");true");
+      await read("window.ui=("+harness.toString()+")("+JSON.stringify(storage)+","+JSON.stringify([...prizes,...upgrades])+","+mute+");true");
       return;
     }
   }
@@ -209,6 +231,10 @@ async function key(key,repeat=false) {
 async function tap(selector) {
   const point=await run((ui,s)=>{
     const b=document.querySelector(s), r=b.getBoundingClientRect(), x=r.x+r.width/2, y=r.y+r.height/2;
+    // 画面外まで飛ぶ演出がレイアウトを広げても、見切れたボタンを成功扱いしない。
+    const v=visualViewport;
+    if(x<v.offsetLeft || x>=v.offsetLeft+v.width || y<v.offsetTop || y>=v.offsetTop+v.height)
+      throw Error("タップ位置が表示範囲外 "+s);
     if(!b.contains(document.elementFromPoint(x,y))) throw Error("タップ不可 "+s);
     return {x,y};
   },selector);
@@ -328,7 +354,7 @@ async function bridgeMilestone() {
   await load(true);
   await run((ui,index)=>{
     ui.player(index); ui.map(42,"extra-twin-bridge");
-    ui.play("#start","extra-twin-bridge",3); ui.result("#routes button");
+    ui.play("#start","extra-twin-bridge",3); ui.growth(45); ui.result("#routes button");
     if(!document.querySelector("#finish.twinComplete") || !ui.text("#summary").includes("英字26キー達成") ||
       !ui.text("#summary").includes("星を描く島") || /全\d+島クリア/.test(ui.text("#summary")) || ui.text("#routes")!=="星を描く島") throw Error("橋の初回");
     ui.play("#again","extra-twin-bridge",3); ui.result();

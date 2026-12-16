@@ -15,7 +15,8 @@ function encounterLane(side) {
   let x=0,y=start,width=margin,height=keyboard.top-start;
   if (status.top-roof>Math.max(62,Math.min(height*.5,margin*.36)) && w/h<.95) {
     x=w*.15; y=roof; width=w*.7; height=status.top-roof;
-  } else if (outside>Math.min(height*1.95,width*.88)) {
+  } else if (outside>Math.min(height*2.55,width*.88)) {
+    // コンボで高さが減っても、翼が広げられる間は鍵盤の上を優先する。
     width=outside; y=header; height=Math.min(outside*1.32,h*.82-header);
   }
   if (side>0) x=w-width-x;
@@ -130,6 +131,7 @@ function approach(model,id,time,lane,aspect,kick,still) {
       -.09+(flat ? .12 : .39)*turn,"YXZ");
     model.pose(t*(royal ? .94 : 1)+.32,power,flat);
   }
-  flyInLane(model.root,water ? {...lane,top:lane.top+(lane.bottom-lane.top)*(flat ? .12 : .23)} : lane,aspect,far,turn);
+  // 横長の細い帯では潮の上端を切り、クジラ本体を見せる。
+  flyInLane(model.root,water ? {...lane,top:lane.top+(lane.bottom-lane.top)*(flat ? .02 : .23)} : lane,aspect,far,turn);
   return power;
 }

@@ -49,6 +49,13 @@ function strikeKey(cap,lv) {
 const skyCanvas = $("#starscape");
 const skyPen = skyCanvas.getContext("2d");
 const starPoints = Array.from({length:170},()=>[Math.random(),Math.random(),Math.random()]);
+// 3Dと平面表示で共通の、正解打数による演出段階。
+function mirrorStep(hits) {
+  return hits>=22 ? 5 : hits>=20 ? 4 : hits>=17 ? 3 : hits>=15 ? 2 : hits>=12 ? 1 : 0;
+}
+function fireworkStep(hits) {
+  return hits>=22 ? 3 : hits>=20 ? 2 : hits>=17 ? 1 : 0;
+}
 let skyFrame;
 function setSky(lv,use3d = !$("#show3d").hidden) {
   cancelAnimationFrame(skyFrame);
@@ -56,8 +63,8 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
   if (skyCanvas.hidden) return;
   const ctx = skyPen;
   const disco = !use3d && document.body.classList.contains("disco");
-  const finale = document.body.classList.contains("fireworks");
-  const whale = document.body.classList.contains("whale");
+  const balls = disco ? itemLevel("disco",round.stars) : 0;
+  const bursts = disco && document.body.classList.contains("fireworks") ? itemLevel("fireworks",round.stars) : 0;
   let last = -Infinity;
   function frame(now) {
     if (skyCanvas.hidden) return;
@@ -120,24 +127,21 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
       }
     }
     ctx.restore();
-    if (disco) {
+    if (balls) {
       const narrow = w/h <= 1.2;
       const radius = Math.min(w*.041,h*.068);
-      const side = narrow && !document.body.classList.contains("dragon");
+      const side = narrow && !document.body.matches(".dragon,.crown,.whale");
       const x = side ? w*.21 : w*.053;
       const y = side ? (w/h < .9 ? h*.17 : h*.255) : h*.43;
-      if (finale && whale) {
-        // 上空はクジラのために空け、足元に小さな花火を残す。
-        fireworks(ctx,w*.105,h*.73,r*.085,t*.32+.23,205);
-        fireworks(ctx,w*.9,h*.76,r*.08,t*.32+.73,35);
-      } else if (finale) {
-        fireworks(ctx,w*.105,h*.73,r*.16,t*.55+.23,285);
-        fireworks(ctx,w*.86,h*.18,r*.17,t*.55+.68,165);
-        fireworks(ctx,w*.9,h*.76,r*.16,t*.55,15);
-        fireworks(ctx,w*.16,h*.16,r*.15,t*.55+.5,25);
+      // 平面表示は鏡球を最大2個に抑え、花火は仲間を避けて足元へ。
+      const burst=Math.min(bursts,fireworkStep(round.count));
+      if (burst) {
+        const size=r*(.06+.02*burst),phase=t*(.26+.06*burst);
+        fireworks(ctx,w*.105,h*.73,size,phase+.23,205);
+        if (burst>=2) fireworks(ctx,w*.9,h*.76,size,phase+.73,35);
       }
       mirrorBall(ctx,x,y,radius,t);
-      mirrorBall(ctx,w-x,y,radius,t);
+      if (Math.min(balls,mirrorStep(round.count))>=2) mirrorBall(ctx,w-x,y,radius,t);
     }
   }
   frame(performance.now());

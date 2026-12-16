@@ -2,9 +2,17 @@
 
 // 表示するLvは正解数。音・光・3Dで共有する強度は従来の5段階。
 const driveSteps = [0,3,7,12,17];
+// ★で決まる演出の上限。練習中の正解数による強度とは別に扱う。
+const itemSteps = {
+  rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24], whale:[15],
+  confetti:[0,10,21,33,45,57], sticks:[0,13,27,39,51], fireworks:[12,36,48],
+};
+function itemLevel(effect,stars) {
+  if (effect === "crown") return Number(stars >= itemSteps.dragon[1]);
+  return Object.hasOwn(itemSteps,effect) ? itemSteps[effect].filter(n => stars >= n).length : 0;
+}
 function driveLevel(prize) {
-  // 通常の島で主役になる打数。強度5の開始とは区別する。
-  return prize.effect === "crown" ? 20 : driveSteps[prize.level-1];
+  return driveSteps[prize.level-1];
 }
 
 function drawCombo(r) {
@@ -29,4 +37,20 @@ function drawDrive(r) {
     jump($("#levelUp"));
   }
   return strength;
+}
+
+// 紙吹雪とサイリウムの紋章。解放画面は3D描画が使えない端末でも同じ絵を出す。
+function festivalEmblem(effect) {
+  const colors = ["#6affea","#ff70c7","#ffe768","#92c4ff"];
+  const rays = Array.from({length:24},(_,i) =>
+    '<path transform="rotate('+i*15+')" fill="'+colors[i%4]+'" d="M-3 -88l7 -'+(12+i%4*7)+' 4 17 -8 5Z"/>'
+  ).join("");
+  const emblem = effect === "sticks" ? [-32,32].map((angle,i) =>
+    '<g transform="rotate('+angle+')"><rect x="-11" y="-80" width="22" height="106" rx="9" fill="'+colors[i]+'"/>'+
+    '<rect x="-5" y="-75" width="10" height="94" rx="4" fill="white"/>'+
+    '<path fill="#35458d" stroke="#97bdff" stroke-width="3" d="M-8 25h16v46l-8 6 -8 -6Z"/></g>'
+  ).join("") : '<path fill="#ffe36c" stroke="#fff6ce" stroke-width="4" d="M0 -74L20 -22L74 -18L32 16L46 68L0 38L-46 68L-32 16L-74 -18L-20 -22Z"/>'+
+    '<path fill="#ffac44" d="M0 0L0 -71L20 -22L72 -18Z M0 0L44 64L0 38L-44 64Z"/>';
+  return "data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-130 -130 260 260">'+
+    '<circle r="82" fill="#161c52" stroke="#bcdcff" stroke-width="2"/>'+rays+emblem+'</svg>');
 }

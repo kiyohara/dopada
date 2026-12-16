@@ -36,8 +36,12 @@ function observe(ui,trio,pool) {
       check((size===6?trio:pool).includes(word) && key(),"未習の語 "+word);
       check(ui.text("#romajiReading .current")===word[Math.floor(n%size/2)],"かな位置 "+n);
       if(size===6) check(word===trio[Math.floor(n/6)] && ui.text("#target .current")===key(),"3文字語の順番");
+      const start=logs.length;
       ui.press(key());
-      const e=logs.at(-1);
+      const e=logs[start];
+      const unlock=n===23 && el("#finish.cutin");
+      check(logs.length===start+(unlock?2:1) && (!unlock || logs.at(-1).type==="unlock"),
+        "1打1通知・最終打の後に強化 "+n);
       check(count()===n+1 && e.type===(n===23?"finish":"hit") && e.kana===(count()%2===0) &&
         e.word===(count()%size===0) && e.romaji===(size===6?18:19),"完了の同期 "+n);
       if(e.word && n<23) check(!el("#romajiReward").hidden && ui.text("#romajiReward span")===word &&
@@ -79,6 +83,7 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
     if(ui.text("#target")!=="ko" || ui.text("#count")!=="5") throw Error("3文字目の保持");
     ui.click("#back");ui.click("#start");ui.click("#continue");
     lesson.play();
+    ui.growth(54);
     if(ui.text("#routes")!=="記憶の星図" || document.querySelector("#finish.allComplete")) throw Error("18島の進行");
     return lesson.gallery();
   }),trio);
@@ -106,6 +111,25 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
         }
       } finally { performance.now=clock; }
     },mode);
+  }
+  // ヒントが出た瞬間の1打だけが自力正解から外れる。次の文字には持ち越さない。
+  for(const elapsed of [1999,2000]) {
+    await setup(garden);
+    await run((ui,ms)=>{
+      const clock=performance.now, start=clock.call(performance);
+      let now=start;
+      try {
+        performance.now=()=>now;
+        ui.click("#start"); ui.click("#modes button:nth-child(2)");
+        now+=ms;
+        drawHint();
+        if(ms===2000) lesson.revealed(); else lesson.masked();
+        lesson.play(1); lesson.masked(); lesson.play();
+        const expected=ms===2000?"23/24":"24/24";
+        if(!ui.text("#record").includes(expected) || ui.text("#earned")!=="★★☆")
+          throw Error(ms+"msの自力正解 "+ui.text("#record"));
+      } finally { performance.now=clock; }
+    },elapsed);
   }
   await setup(garden,garden);
   await run(ui=>{
@@ -168,6 +192,7 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
   await delay(2100);
   const added=await run(ui=>{
     for(let n=1;n<=24;n++) {lesson.masked(false);lesson.play(n);}
+    ui.growth(57);
     if(ui.text("#earned")!=="★★★" || !ui.text("#prizeResult").includes("★57")) throw Error("マスター");
     const result=lesson.gallery();
     ui.click("#return");ui.map(57,"romaji-recall");

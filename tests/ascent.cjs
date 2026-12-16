@@ -329,7 +329,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     for(const [step,i] of path.entries()) {
       const n=i===9?30:i===11?28:24;
       await run((ui,id,n)=>ui.play(null,id,1,n),ids[i],n);
-      if([8,12,15].includes(step+6)) await dismissUnlock();
+      if([8,10,12,13,15,18].includes(step+6)) await dismissUnlock();
       await delay(430);
       const last=i===ids.length-1;
       if(i>=10) {
@@ -405,6 +405,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await route(1,"extra-lower-all","tap");
     assert.deepEqual(await visible(),ids.slice(0,13),"記録のある2文字だけでは下段2文字に進めない");
     await run(ui=>ui.play(null,"extra-lower-all",1,28));
+    await dismissUnlock();
     await delay(430);
     assert.equal(await read('document.querySelectorAll("#routes button").length'),1);
     await route(1,"extra-lower-pair");

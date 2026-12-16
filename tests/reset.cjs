@@ -1,0 +1,132 @@
+// node tests/reset.cjs [Chrome実行ファイル]
+"use strict";
+const assert = require("node:assert/strict");
+const {checkInChrome} = require("./results.cjs");
+
+checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
+  await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:1,mobile:true});
+  seeds.splice(0,seeds.length,
+    {name:"Test0",records:{"0-0":2}},
+    {name:"Test1",records:{"0-0":3,"0-1":2,"0-2":3,"0-3":2,"0-4":3},world:1});
+  await load(true);
+  assert.equal(await read('document.querySelector("#sound").ariaPressed'),"false");
+  await run(ui=>{
+    ui.click("#sound");
+    ui.click("#start"); ui.click("#modes button"); ui.press(ui.nextKey());
+    ui.click("#back");
+    ui.player(1);
+    ui.click("#start"); ui.click("#modes button");
+    ui.press(ui.nextKey()); ui.press(ui.nextKey());
+    ui.click("#back");
+    ui.map(13,"1-0");
+  });
+  const original = await run(ui=>ui.data());
+  async function confirmScreen() {
+    await run(ui=>{
+      ui.click("#resetPlayer");
+      ui.focus("#resetCancel");
+      if (ui.text("#resetTarget")!=="Test1★13" || !ui.text("#resetWarning").includes("戻せません"))
+        throw Error("対象と取り消せないことを明示");
+    });
+  }
+  await run(ui=>ui.click("#player"));
+  await confirmScreen();
+  await key("Enter",true);
+  assert.equal(await read('document.querySelector("#resetDialog").open'),false);
+  await confirmScreen();
+  await key("Escape");
+  await confirmScreen();
+  await tap("#resetCancel");
+  assert.deepEqual(await run(ui=>ui.data()),original);
+  await confirmScreen();
+  await run(ui=>{
+    const write=Storage.prototype.setItem;
+    Storage.prototype.setItem=()=>{ throw new Error("保存不可"); };
+    try {
+      ui.click("#resetConfirm");
+      ui.focus("#resetCancel");
+      if (!document.querySelector("#resetDialog[open]") || document.querySelector("#resetError").hidden)
+        throw Error("保存失敗の表示");
+      ui.click("#resetCancel"); ui.click("#players .close"); ui.map(13,"1-0");
+      ui.click("#start"); ui.click("#continue");
+      if (ui.text("#count")!=="2") throw Error("保存失敗で練習消失");
+      ui.click("#back");
+      ui.click("#sound"); ui.click("#sound");
+    } finally { Storage.prototype.setItem=write; }
+  });
+  assert.deepEqual(await run(ui=>ui.data()),original);
+  await run(ui=>ui.click("#player"));
+  await confirmScreen();
+  // 確認中に別のタブで記録が変わるケース。
+  await run(ui=>{
+    const key="dopada.profiles.v4", saved=localStorage.getItem(key), next=ui.data();
+    next.profiles[0].records["0-0"]=3;
+    localStorage.setItem(key,JSON.stringify(next));
+    ui.click("#resetConfirm");
+    if (ui.data().profiles[0].records["0-0"]!==3 || document.querySelector("#resetError").hidden)
+      throw Error("別のタブの更新を上書き");
+    localStorage.setItem(key,saved);
+    ui.click("#resetCancel");
+  });
+  await confirmScreen();
+  await tap("#resetConfirm");
+  const result=await run(ui=>{
+    ui.map(0,"0-0");
+    if (document.querySelectorAll("#islands .island").length!==1 ||
+        !ui.text("#nextReward").includes("虹色") || ui.text("#nickname")!=="Test1") throw Error("地図の初期化");
+    ui.click("#prizes");
+    if (document.querySelector("#showcase .available")) throw Error("消去後のごほうび");
+    ui.click("#collection .close");
+    ui.click("#start");
+    if (!document.querySelector("#continue").hidden) throw Error("消去後の再開");
+    ui.click("#difficulty .close");
+    return ui.data();
+  });
+  assert.equal(result.current,1);
+  assert.deepEqual(result.profiles[0],original.profiles[0]);
+  assert.deepEqual(result.profiles[1],{name:"Test1",records:{},world:0,style:"D"});
+  await run(ui=>{
+    ui.player(0); ui.map(2);
+    ui.click("#start"); ui.click("#continue");
+    if (ui.text("#count")!=="1") throw Error("別プレイヤーの中断");
+    ui.click("#back"); ui.player(1);
+  });
+  // 共通ハーネスの自動ミュートを通さず、再読込後最初の操作と音源への通知を確認。
+  const reload=async ()=>{
+    await read("window.previousPage=true");
+    await send("Page.reload");
+    for (let i=0;i<100;i++) {
+      await delay(30);
+      if (await read('!window.previousPage && document.readyState==="complete" && !!document.querySelector("#nickname")?.textContent')) {
+        return read(`(()=>{
+          const cue=window.dopadaSound;
+          window.calls=[];
+          window.dopadaSound=(type,data)=>{ window.calls.push(type); cue(type,data); };
+          return [document.querySelector("#sound").getAttribute("aria-pressed"),
+            document.querySelector("#sound use").getAttribute("href"),
+            document.querySelector("#starTotal").textContent.trim()];
+        })()`);
+      }
+    }
+    throw Error("再読込");
+  };
+  assert.deepEqual(await reload(),["true","#soundIcon","★ 0"]);
+  await key("f");
+  assert.deepEqual(await read("window.calls.slice(0,3)"),["enable","start","hit"]);
+  assert.deepEqual(await reload(),["true","#soundIcon","★ 0"]);
+  await tap("#help");
+  assert.deepEqual(await read("window.calls.filter(x=>x==='enable')"),["enable"]);
+  await reload();
+  await tap("#sound");
+  assert.deepEqual(await read("window.calls"),["disable"]);
+  assert.deepEqual(await reload(),["false","#muteIcon","★ 0"]);
+  await key("f");
+  assert.equal(await read("window.calls.includes('enable')"),false);
+  await send("Page.addScriptToEvaluateOnNewDocument",{source:
+    "Object.defineProperty(window,'localStorage',{get(){throw new Error('利用不可')}});"});
+  assert.deepEqual(await reload(),["false","#muteIcon","★ 0"]);
+  await tap("#sound");
+  await key("f");
+  assert.equal(await read("document.querySelector('#count').textContent"),"1");
+  console.log("個別リセット・取消・中断・保存失敗・再読込・音の初回操作 OK");
+});

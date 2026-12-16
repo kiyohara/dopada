@@ -63,14 +63,25 @@ const saveKey = "dopada.profiles.v4";
 const difficulty = $("#difficulty"), players = $("#players");
 // 解放は各ステージの自己ベストだけで決まる。古いセーブにもそのまま適用できる。
 const prizes = [
-  { stars:2, level:2, name:"虹色キーボード", effect:"rainbow", art:"assets/unlock-rainbow.svg" },
-  { stars:5, level:4, name:"ミラーボール", effect:"disco", art:"assets/unlock-disco.svg" },
-  { stars:8, level:4, name:"天空の飛龍", effect:"dragon", art:"assets/dragon.svg", watch:"watchDragon" },
-  { stars:12, level:5, name:"星空の大花火", effect:"fireworks", art:"assets/unlock-fireworks.svg" },
-  { stars:15, level:5, name:"天空のクジラ", effect:"whale", art:"assets/whale.svg", watch:"watchWhale" },
-  { stars:24, level:5, name:"天冠の飛龍", effect:"crown", art:"assets/dragon-crown.svg", watch:"watchCrown" },
-];
+  { level:2, name:"虹色キーボード", effect:"rainbow", art:"assets/unlock-rainbow.svg" },
+  { level:4, name:"ミラーボール", effect:"disco", art:"assets/unlock-disco.svg" },
+  { level:4, name:"天空の飛龍", effect:"dragon", art:"assets/dragon.svg", watch:"watchDragon" },
+  { level:5, name:"星空の大花火", effect:"fireworks", art:"assets/unlock-fireworks.svg" },
+  { level:5, name:"天空のクジラ", effect:"whale", art:"assets/whale.svg", watch:"watchWhale" },
+  { level:4, name:"天冠の飛龍", effect:"crown", art:"assets/dragon-crown.svg", watch:"watchCrown" },
+].map(p => ({ ...p, stars:p.effect === "crown" ? itemSteps.dragon[1] : itemSteps[p.effect][0] }));
 const dragonPrize = prizes.find(p => p.effect === "dragon");
+// 鑑賞用カードは6枚のまま。成長表では進化前後の飛龍を1体として数える。
+const growingItems = [
+  ...prizes.filter(p => itemSteps[p.effect]?.length > 1),
+  {effect:"confetti",name:"紙吹雪"},
+  {effect:"sticks",name:"サイリウム"},
+];
+const milestones = [
+  ...prizes.map(p => ({...p, rank:p.effect === "crown" ? 2 : 1})),
+  ...growingItems.filter(p => p !== dragonPrize).flatMap(p =>
+    itemSteps[p.effect].slice(1).map((stars,i) => ({...p,stars,rank:i+2}))),
+].sort((a,b) => a.stars-b.stars);
 const starCount = (scores = records) => Object.values(scores).reduce((a,b)=>a+b,0);
 const modes = {
   always: { title:"ノーマル", goal:(n,s) => s.romaji === 19 ? "迷ったらヒントを使って24打に挑戦" : "指ガイドを見ながら "+(s.romaji ? n+" 打に挑戦" : n+" 文字打とう") },
@@ -105,6 +116,7 @@ function makePlayer(name, data, old) {
   return { name, records, world:firstVisit ? 2 : region, style:"D" };
 }
 const saved = read(saveKey);
+let lastSave = JSON.stringify(saved);
 const profiles = Array.isArray(saved?.profiles) ? saved.profiles
   .filter(p => typeof p?.name === "string").map(p => makePlayer(p.name,p)) : [];
 if (!profiles.length) profiles.push(makePlayer("プレイヤー1",read("dopada.worlds.v3"),read("dopada.sky.v1")));
@@ -115,21 +127,71 @@ function attempts() {
   if (!sessions.has(current)) sessions.set(current,new Map());
   return sessions.get(current);
 }
+function writeProfiles(next) {
+  const json = JSON.stringify({profiles:next,current});
+  localStorage.setItem(saveKey,json);
+  lastSave = json;
+}
 function save() {
   // まだ本線が届かない島の再挑戦では、再開する世界を変えない。
   if (onRoute(0)) profiles[current].world = world;
-  try { localStorage.setItem(saveKey,JSON.stringify({ profiles,current })); }
+  try { writeProfiles(profiles); }
   catch { /* 保存できない環境ではこのページ内でのみ記録する */ }
 }
-function switchPlayer(index) {
+function switchPlayer(index, persist = true) {
+  if (resetDialog.open) return;
   current = index;
   ({ records,world } = profiles[index]);
   $("#showcase").replaceChildren();
+  $("#growthList").replaceChildren();
   $("#routes").replaceChildren();
   players.close();
-  save();
+  if (persist) save();
   showMap(nextStage());
 }
+const resetDialog = $("#resetDialog");
+let resetTarget = null;
+$("#resetPlayer").onclick = () => {
+  if (!players.open || resetDialog.open) return;
+  resetTarget = profiles[current];
+  $("#resetTarget").textContent = resetTarget.name+"　★ "+starCount();
+  $("#resetError").hidden = true;
+  $("#resetPlayer").focus({preventScroll:true});
+  resetDialog.showModal();
+  $("#resetCancel").focus();
+};
+$("#resetCancel").onclick = () => resetDialog.close();
+resetDialog.onclose = () => {
+  if (!resetDialog.open) resetTarget = null;
+};
+$("#resetConfirm").onclick = () => {
+  if (!resetDialog.open || !players.open || resetTarget !== profiles[current]) return;
+  // 保存できるまで、島の進行も中断した練習もそのまま残す。
+  const fresh = makePlayer(resetTarget.name);
+  const updated = profiles.slice();
+  updated[current] = fresh;
+  try {
+    // 別のタブでプレイヤーが追加・更新されていたら、古い一覧で上書きしない。
+    if (JSON.stringify(JSON.parse(localStorage.getItem(saveKey))) !== lastSave) {
+      $("#resetError").textContent = "記録が変わりました。ページを読み直して確認してください。";
+      $("#resetError").hidden = false;
+      $("#resetCancel").focus();
+      return;
+    }
+    writeProfiles(updated);
+  } catch {
+    $("#resetError").textContent = "保存できませんでした。記録は消えていません。";
+    $("#resetError").hidden = false;
+    $("#resetCancel").focus();
+    return;
+  }
+  profiles[current] = fresh;
+  sessions.delete(current);
+  opened = [];
+  resetDialog.close();
+  switchPlayer(current,false);
+  $("#start").focus({preventScroll:true});
+};
 $("#player").onclick = () => {
   $("#profiles").replaceChildren();
   profiles.forEach((p,i) => {
@@ -149,6 +211,7 @@ $("#player").onclick = () => {
 $("#newName").oninput = event => event.target.setCustomValidity("");
 $("#addPlayer").onsubmit = event => {
   event.preventDefault();
+  if (resetDialog.open) return;
   const input = $("#newName"), name = input.value.trim();
   if (!name || profiles.some(p => p.name === name)) {
     input.setCustomValidity("新しい名前を入れてね");
@@ -194,15 +257,38 @@ function nextStage() {
   for (let i=stages.length-1; i>=0; i--) if (unlocked(i)) return i;
   return 0;
 }
-function nextPrize(total, allUnlocked = "すべての演出を解放！") {
-  const prize = prizes.find(p => total < p.stars);
-  return prize ? prize.name+" まで あと★"+(prize.stars-total) : allUnlocked;
+function rewardTitle(p) {
+  return p.name+(p.rank > 1 || itemSteps[p.effect]?.length > 1 ? " Lv."+p.rank : "");
+}
+function nextPrize(total) {
+  const prize = milestones.find(p => total < p.stars);
+  return prize ? rewardTitle(prize)+" まで あと★"+(prize.stars-total) : "すべての演出が最高レベル！";
 }
 function updatePrizes() {
   const total = starCount();
   $("#theater").hidden = total < dragonPrize.stars;
   $("#starTotal").textContent = "★ "+total;
   $("#prizes").title = nextPrize(total);
+  const next = milestones.find(p => total < p.stars);
+  $("#nextReward").innerHTML = next ?
+    "<b>あと ★"+(next.stars-total)+"</b><span>"+rewardTitle(next)+"</span>" :
+    "<b>★ "+total+"　MAX</b><span>ごほうびを見る</span>";
+}
+function drawGrowth(total) {
+  const list = $("#growthList");
+  list.replaceChildren();
+  for (const {effect,name} of growingItems) {
+    const level = itemLevel(effect,total), steps = itemSteps[effect];
+    const row = document.createElement("div");
+    row.setAttribute("role","listitem");
+    row.dataset.effect = effect;
+    const title = effect === "dragon" ? "飛龍" : name;
+    const next = steps[level];
+    row.innerHTML = "<b>"+title+"</b><strong>"+(level ? "Lv."+level : "未解放")+"</strong>"+
+      '<i aria-hidden="true">'+steps.map((_,i) => i < level ? "<em></em>" : "<u></u>").join("")+"</i>"+
+      "<small>"+(next ? "★"+next+" で Lv."+(level+1) : "MAX")+"</small>";
+    list.append(row);
+  }
 }
 // ★1 の島を優先し、同じ星なら今の世界から選ぶ。
 function replayIsland() {
@@ -218,15 +304,17 @@ function openCollection() {
   const total = starCount(), collection = $("#collection");
   if (collection.open) return;
   $("#starGoal").textContent = "合計 ★"+total+"　／　"+nextPrize(total);
+  drawGrowth(total);
   const cards = $("#showcase");
   cards.replaceChildren();
   for (const prize of prizes) {
     const got = total >= prize.stars;
     const card = document.createElement("div");
     card.className = got ? "available" : "sealed";
+    const form = prize.effect === "dragon" ? " Lv.1" : prize.effect === "crown" ? " Lv.2" : "";
     card.innerHTML = '<canvas width="420" height="254" aria-hidden="true"></canvas>'+
-      '<strong>★ '+prize.stars+'</strong><b>'+prize.name+'</b><span>'+
-      (got ? 'Lv.'+driveLevel(prize)+' から発動' : icon("lock")+' あと★'+(prize.stars-total))+'</span>';
+      '<strong>★ '+prize.stars+'</strong><b>'+prize.name+form+'</b><span>'+
+      (got ? 'OD Lv.'+driveLevel(prize)+' から発動' : icon("lock")+' あと★'+(prize.stars-total))+'</span>';
     if (prize.watch) card.classList.add("companion");
     if (got && prize.watch) {
       const watch = document.createElement("button");
@@ -240,7 +328,9 @@ function openCollection() {
         watch.focus({preventScroll:true});
         if (!skyShow[prize.watch]?.()) $("#"+prize.effect+"Still").showModal();
       };
-      card.querySelector("span").replaceChildren("Lv."+driveLevel(prize),watch);
+      const past = prize.effect === "dragon" && itemLevel("dragon",total) === 2;
+      const at = prize.effect === "crown" ? "Lv.12・Lv.20" : "OD Lv."+driveLevel(prize);
+      card.querySelector("span").replaceChildren(past ? "進化前" : at,watch);
     }
     cards.append(card);
   }
@@ -260,7 +350,7 @@ function openCollection() {
   collection.showModal();
   previewPrizes(total);
 }
-$("#prizes").onclick = $("#prizeResult").onclick = event => {
+$("#nextReward").onclick = $("#prizes").onclick = $("#prizeResult").onclick = event => {
   event.currentTarget.focus({preventScroll:true});
   openCollection();
 };
@@ -655,7 +745,8 @@ function updateMeter() {
   const level = drawDrive(round);
   if (level !== round.lv) {
     for (const prize of prizes) {
-      document.body.classList.toggle(prize.effect,round.stars >= prize.stars && level >= prize.level);
+      const replaced = prize.effect === "dragon" && itemLevel("dragon",round.stars) === 2;
+      document.body.classList.toggle(prize.effect,!replaced && round.stars >= prize.stars && level >= prize.level);
     }
     round.lv = level;
     const use3d = skyShow.start(level);
@@ -685,18 +776,25 @@ function rating(r) {
 let opened = [];
 const cutin = $("#unlockCutin"), panel = $("#resultPanel");
 let ignoreTapUntil = 0;
-function setUnlock(prize) {
+function setUnlock(prize, others = []) {
+  const extra = $("#unlockMore");
+  extra.hidden = !others.length;
+  extra.textContent = others.map(p => "★"+p.stars+"　"+rewardTitle(p)).join("　＋　");
   cutin.hidden = !prize;
   panel.hidden = !!prize;
   finish.classList.toggle("cutin",!!prize);
-  finish.setAttribute("aria-labelledby",prize ? "unlockLabel unlockName" : "resultTitle");
+  finish.setAttribute("aria-labelledby",prize ? "unlockLabel unlockName unlockLevel unlockMore" : "resultTitle");
   if (prize) {
     cutin.dataset.effect = prize.effect;
-    $("#unlockArt").src = prize.art;
-    $("#unlockLabel").textContent = "新規解放　条件 ★"+prize.stars;
+    const evolved = prize.effect === "crown";
+    const title = evolved ? "飛龍が進化" : prize.rank > 1 ? "レベルアップ" : "新規解放";
+    $("#unlockArt").src = prize.art || festivalEmblem(prize.effect);
+    $("#unlockLabel").textContent = title+"　条件 ★"+prize.stars;
     $("#unlockName").textContent = prize.name;
-    const action = !prize.watch ? "発動" : prize.effect === "crown" ? "3Dの主役に" : "登場";
-    $("#unlockLevel").textContent = "次の練習から Lv."+driveLevel(prize)+" で"+action;
+    const rank = rewardTitle(prize) === prize.name ? "" : "Lv."+prize.rank+"　／　";
+    const at = evolved ? "OD Lv.12 で登場・Lv.20 で再突進" :
+      prize.level ? "OD Lv."+driveLevel(prize)+" から"+(prize.watch ? "登場" : "発動") : "2打目から輝きアップ";
+    $("#unlockLevel").textContent = rank+at;
   } else {
     delete cutin.dataset.effect;
     $("#unlockArt").removeAttribute("src");
@@ -751,13 +849,15 @@ function complete() {
     save();
     updatePrizes();
   }
-  // 1回の増分は最大3、解放条件の間隔は3以上なので同時に越えるのは1つまで。
   const total = starCount(), gain = total-before;
-  const prize = prizes.find(p => before < p.stars && p.stars <= total);
+  const passed = milestones.filter(p => before < p.stars && p.stars <= total);
+  // 同時に条件を満たしたときは、新しい演出を主役にして1画面でまとめて祝う。
+  const prize = passed.find(p => p.rank === 1) || passed[0];
   const prizeButton = $("#prizeResult");
   prizeButton.classList.toggle("discovered",!!prize);
   prizeButton.hidden = $("#resultChange").hidden = trial;
-  const notice = prize ? prize.name+" 解放！" : nextPrize(total,"解放済みの演出を見る");
+  const news = passed.map(p => rewardTitle(p)+(p.rank === 1 ? " 解放！" : " 達成！")).join("　");
+  const notice = (news ? news+"<br>" : "")+nextPrize(total);
   prizeButton.innerHTML = trial ? "" : '<b>合計 ★'+total+'（+'+gain+'）</b><span>'+notice+'</span>'+icon("go");
   opened = locked.filter(({i,w}) => unlocked(i,w)).map(s => s.key);
   const best = records[key];
@@ -817,7 +917,7 @@ function complete() {
   $("#message").textContent = "CLEAR";
   renderMotion("A");
   ignoreTapUntil = 0;
-  setUnlock(prize);
+  setUnlock(prize,passed.filter(p => p !== prize));
   finish.showModal();
   focusResult();
   burst(64);
@@ -874,8 +974,8 @@ window.addEventListener("keydown", event => {
   if (event.isComposing) return;
   if (!event.repeat && !finish.open && feedback.shift(event,true)) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
-  // 結果で押したままのキーで、到着直後の難易度や再開を決定しない。
-  if (difficulty.open && event.repeat && ["Enter"," ","Escape"].includes(event.key)) {
+  // キーの長押しで、次の画面の操作まで決定しない。
+  if ((difficulty.open || players.open) && event.repeat && ["Enter"," ","Escape"].includes(event.key)) {
     event.preventDefault();
     return;
   }
@@ -923,11 +1023,29 @@ window.addEventListener("keydown", event => {
   event.preventDefault();
   if (key?.length === 1) answer(key,event);
 });
+const soundKey = "dopada.sound.v1";
+function displaySound(enabled) {
+  sound.setAttribute("aria-pressed",enabled);
+  sound.innerHTML = icon(enabled ? "soundIcon" : "muteIcon");
+}
+let pendingSound = read(soundKey) === true;
+displaySound(pendingSound);
+// 自動再生を避け、保存済みのONは最初の操作で音源にも反映する。
+function restoreSound(event) {
+  if (!pendingSound || document.hidden) return;
+  if (event.composedPath().includes(sound) &&
+      (event.type !== "keydown" || ["Enter"," "].includes(event.key))) return;
+  pendingSound = false;
+  emitCue("enable");
+}
+for (const type of ["keydown","touchend","click"]) window.addEventListener(type,restoreSound,true);
 sound.onclick = () => {
   const enabled = sound.getAttribute("aria-pressed") !== "true";
-  sound.setAttribute("aria-pressed", enabled);
-  sound.innerHTML = icon(enabled ? "soundIcon" : "muteIcon");
+  pendingSound = false;
+  displaySound(enabled);
   emitCue(enabled ? "enable" : "disable");
+  try { localStorage.setItem(soundKey,JSON.stringify(enabled)); }
+  catch { /* このページでは切り替えた状態を保つ */ }
 };
 $("#help").onclick = () => { pauseClock("guide"); guide.showModal(); };
 guide.onclose = () => resumeClock();

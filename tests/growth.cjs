@@ -1,0 +1,129 @@
+// node tests/growth.cjs [Chrome実行ファイル]
+"use strict";
+const assert = require("node:assert/strict");
+const {checkInChrome} = require("./results.cjs");
+
+const limits = {
+  rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24], crown:[24], whale:[15],
+  confetti:[0,10,21,33,45,57], sticks:[0,13,27,39,51], fireworks:[12,36,48],
+};
+const ids = Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5).concat(
+  "extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
+  "romaji-kana","romaji-word","romaji-trio","romaji-recall");
+
+function player(total,index) {
+  const records = {};
+  // 11個のときは第2世界へ進めるように5島に分ける。
+  const count = total===11 ? 5 : Math.ceil(total/3);
+  for (let i=0;i<count;i++) {
+    records[ids[i]] = Math.min(3,total-(count-i-1));
+    total -= records[ids[i]];
+  }
+  return {name:"Test"+index,world:count<5 ? 0 : count<10 ? 1 : 2,records};
+}
+
+checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
+  const cases = [
+    [7,"dragon","天空の飛龍","紙吹雪","星空の大花火"],
+    [9,"fireworks","星空の大花火","紙吹雪","サイリウム"],
+    [11,"fireworks","星空の大花火","サイリウム","天空のクジラ"],
+    [17,"disco","ミラーボール","","紙吹雪"],
+    [23,"crown","天冠の飛龍","","サイリウム"],
+    [51,"disco","ミラーボール","","紙吹雪"],
+    [54,"confetti","紙吹雪","","最高レベル"],
+  ];
+  seeds.splice(0,seeds.length,...[0,...cases.map(c=>c[0])].map(player));
+  const size = (width,height)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+  await size(1194,834);
+  await load(true);
+  await run((ui,limits)=>{
+    for (let n=0;n<=57;n++) {
+      for (const [effect,steps] of Object.entries(limits)) {
+        if (itemLevel(effect,n)!==steps.filter(t=>n>=t).length) throw Error(effect+" ★"+n);
+      }
+    }
+    ui.map(0,"0-0");
+    ui.click("#nextReward");
+    if (!ui.text("#starGoal").includes("あと★2") || document.querySelector("#dragonWatch")) throw Error("初期目標");
+    ui.click("#collection .close");
+  },limits);
+
+  for (const [i,[before,effect,name,extra,next]] of cases.entries()) {
+    if (i===2) await size(834,1194);
+    if (i===4) await size(1194,834);
+    await run((ui,index,before)=>{
+      ui.player(index);
+      ui.map(before);
+      window.events=[];
+      window.dopadaSound=(type,data)=>window.events.push({type,...data});
+      ui.click("#start");
+      ui.click("#modes button:nth-child(3)");
+      for (let j=0;j<24;j++) {
+        if (before===54 && (!document.querySelector("#target .current.masked") ||
+            document.querySelector(".key.active,.key.base") || !document.querySelector("#recallHint").hidden))
+          throw Error("想起マスターのヒント漏れ");
+        ui.press(ui.nextKey());
+      }
+      const finish=window.events.at(-2);
+      if (finish.type!=="finish" || finish.count!==24 || window.events.at(-1).type!=="unlock" ||
+          (before>=51 && (!finish.word || !finish.kana))) throw Error("最終打と解放の順序");
+      ui.focus("#unlockCutin");
+    },i+1,before);
+    await read('document.querySelector("#unlockArt").decode()');
+    // 昇格の文字が画面の外へ消えた後も、モバイルの表示幅を広げない。
+    await delay(900);
+    assert.ok(await read("Math.abs(innerWidth-visualViewport.width)<2 && Math.abs(innerHeight-visualViewport.height)<2"));
+    const info = await run(ui=>[
+      document.querySelector("#unlockCutin").dataset.effect,ui.text("#unlockName"),
+      ui.text("#unlockMore"),ui.text("#unlockLevel"),window.events.filter(e=>e.type==="unlock").length,
+    ]);
+    assert.equal(info[0],effect);
+    assert.equal(info[1],name);
+    assert.ok(extra ? info[2].includes(extra) : !info[2]);
+    assert.equal(info[4],1);
+    if (effect==="crown") assert.match(info[3],/Lv.2.*Lv.12.*Lv.20/);
+    if (before===54) assert.match(info[3],/Lv.6/);
+    await key("Enter",true);
+    await run((ui,total,name,extra,next,limits)=>{
+      const info = ui.text("#prizeResult");
+      if (!document.querySelector("#finish[open] #unlockCutin[hidden]") ||
+          !info.includes("合計★"+total+"（+3）") || ![name,extra,next].every(s=>info.includes(s)))
+        throw Error("一括解放の結果 "+info);
+      ui.click("#prizeResult");
+      for (const [effect,steps] of Object.entries(limits)) {
+        if (steps.length===1) continue;
+        const level=steps.filter(n=>total>=n).length;
+        const row='#growthList [data-effect="'+effect+'"]';
+        if (ui.text(row+" strong")!==(level ? "Lv."+level : "未解放") ||
+            !ui.text(row+" small").includes(steps[level] ? "★"+steps[level]+"でLv."+(level+1) : "MAX"))
+          throw Error("成長と目標 "+effect);
+      }
+      if (total>=24 && !document.querySelector("#dragonWatch")) throw Error("進化前の鑑賞");
+      ui.click("#collection .close");
+      ui.click("#return");
+      ui.map(total);
+      if (!ui.text("#nextReward").includes(total===57 ? "MAX" : next)) throw Error("地図の目標");
+      ui.click("#start"); ui.click("#modes button");
+      for (let j=0;j<24;j++) {
+        ui.press(ui.nextKey());
+        if (j===11 && document.body.matches(".dragon")!==(total<24)) throw Error("飛龍の交代");
+        if (j===11 && document.body.matches(".crown")!==(total>=24)) throw Error("進化形の交代");
+      }
+      if (window.events.filter(e=>e.type==="unlock").length!==1 || !document.querySelector("#unlockCutin").hidden) throw Error("再解放");
+      ui.click("#return");
+    },before+3,name,extra,next,limits);
+  }
+  await load();
+  await run(ui=>{
+    ui.map(57);
+    ui.click("#lab");
+    for (let i=0;i<20;i++) {
+      ui.press(ui.nextKey());
+      if (i===11 && !document.body.matches(".crown:not(.dragon)")) throw Error("体験の飛龍");
+    }
+    if (!document.querySelector("#prizeResult").hidden || !document.querySelector("#unlockCutin").hidden)
+      throw Error("体験の解放");
+    ui.click("#return"); ui.map(57);
+  });
+  console.log("★0〜57・同時解放・飛龍進化・再挑戦・体験・再読込 OK");
+});

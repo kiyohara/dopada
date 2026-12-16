@@ -147,27 +147,21 @@ header > * { pointer-events: auto }
   background:linear-gradient(#416285,#263e5c); box-shadow:0 .2rem #021323;
 }
 .key b { transform:translate(-.42rem,-.27rem); font-weight:800 }
-/* テキストはそのまま残し、小文字のエルは丸い脚、大文字のアイは上下の横棒で描く。 */
+/* エルは書体本来の小文字を使い、横棒を持つ大文字のアイと数字の1から区別する。 */
 #target .glyph[data-glyph="l"], .key b[data-glyph="l"] {
-  --ink:linear-gradient(currentColor,currentColor);
-  --letter:var(--ink) calc(50% - .115em) calc(50% - .11em) / .15em .59em no-repeat,
-    radial-gradient(ellipse 50% 100% at 50% 0,transparent 21%,currentColor 25% 96%,transparent)
-      center calc(50% + .24em) / .38em .16em no-repeat;
-  -webkit-text-fill-color:transparent; text-shadow:none;
+  font-family:"Trebuchet MS","Avenir Next",Verdana,sans-serif;
+  font-weight:700;
 }
-#target .glyph[data-glyph="l"]::before { background:var(--letter),var(--reflection) }
 .key b[data-glyph="I"] {
   --ink:linear-gradient(currentColor,currentColor);
   --letter:var(--ink) center / .15em .7em no-repeat,
     var(--ink) center calc(50% - .29em) / .5em .13em no-repeat,
     var(--ink) center calc(50% + .29em) / .5em .13em no-repeat;
   -webkit-text-fill-color:transparent;
-}
-.key b:is([data-glyph="l"],[data-glyph="I"]) {
   width:.66em; height:1em; background:var(--letter);
 }
 @media (forced-colors:active) {
-  #target .glyph[data-glyph="l"], .key b[data-glyph] { -webkit-text-fill-color:currentColor }
+  .key b[data-glyph="I"] { -webkit-text-fill-color:currentColor }
 }
 .key small,.key sup { position:absolute; font-size:.92rem; bottom:.36rem; right:.31rem; color:#c1d1e3 }
 .key sup { right:.44rem;top:.3rem;bottom:auto; font-size:1.1rem }

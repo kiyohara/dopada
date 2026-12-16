@@ -84,7 +84,8 @@ async function exercise(gl,reduce,trace) {
   if (!gl) {
     practice(2,17);
     check(canvas.hidden && !sky.pending && !document.body.classList.contains("whale3d"),"非対応時の停止");
-    for (const id of ["flight","whaleSky","crownSky"]) {
+    check(!$("#flight").checkVisibility(),"進化前の飛龍が残留");
+    for (const id of ["whaleSky","crownSky"]) {
       check($("#"+id).checkVisibility(),"代替表示 "+id);
     }
     showMap(0);
@@ -127,7 +128,7 @@ async function exercise(gl,reduce,trace) {
       return {...b,x:point.x*.5+.5,y:.5-point.y*.5,z:root.position.z,scale:root.scale.x,width:b.right-b.left};
     });
     check(boxes.length===expected.split(" ").length,"実描画数 "+JSON.stringify(boxes));
-    const guides=$$("#prompt, #returnGuide, #keyboard, #progress, #level, #location, #finger, #message, #romajiReward, header").filter(n=>n.checkVisibility());
+    const guides=$$("#prompt, #returnGuide, #keyboard, #progress, #combo, #level, #location, #finger, #message, #romajiReward, header").filter(n=>n.checkVisibility());
     for (const b of boxes) {
       check(b.left>0 && b.right<1 && b.top>0 && b.bottom<1 && b.width>(sweep ? .035 : .065),
         "大きさ・見切れ "+[innerWidth,innerHeight,sky.time]+" "+JSON.stringify(b));
@@ -146,7 +147,7 @@ async function exercise(gl,reduce,trace) {
   }
   if (trace) {
     const report=[innerWidth+"×"+innerHeight+" 最大幅・幅比・中心の移動範囲・最接近時刻"];
-    const trio="dragon whale crown";
+    const pair="whale crown";
     function path(label,cast,steps,ms) {
       const samples=[];
       const solo=cinema.open && !cast.includes(" ");
@@ -183,7 +184,7 @@ async function exercise(gl,reduce,trace) {
         }
         report.push(result);
       }
-      if (cast===trio) check(arrivals.size===3,"3体の接近時刻が重複 "+label);
+      if (cast===pair) check(arrivals.size===2,"2体の接近時刻が重複 "+label);
       check(calls>0 && calls<=32 && triangles>0 && triangles<=32000,"描画負荷 "+[calls,triangles]);
       report.push(calls+" calls / "+triangles+" triangles");
     }
@@ -204,10 +205,10 @@ async function exercise(gl,reduce,trace) {
       startStage(false,"always");
       for (let i=0;i<15;i++) answer(round.sequence[i]);
       check($("#target.pair[data-phase=return]") && $("#returnGuide").checkVisibility(),"最後の戻り");
-      sample(0,"dragon",true);
+      sample(0,"crown",true);
       answer(round.sequence[15]);
       check($("#target[data-phase=single]") && $("#returnGuide").checkVisibility(),"単打への切替");
-      sample(0,"dragon",true);
+      sample(0,"crown",true);
       answer(round.sequence[16]);
       check(round.sequence.length-round.count===7,"単打の残り7打");
       path(w===1 ? "上段単打" : "下段単打","whale",10,150);
@@ -217,7 +218,7 @@ async function exercise(gl,reduce,trace) {
     for (const id of ["dragon","crown","whale","theater"]) {
       $("#"+(id==="theater" ? id : id+"Watch")).click();
       const show=id==="theater";
-      path(id,show ? trio : id,show ? 32 : 31,show ? 150 : 250);
+      path(id,show ? pair : id,show ? 32 : 31,show ? 150 : 250);
       const closed=new Promise(resolve=>cinema.addEventListener("close",resolve,{once:true}));
       cinema.close();
       await closed;
@@ -231,7 +232,7 @@ async function exercise(gl,reduce,trace) {
   for (const setting of [1,0]) {
     quality(setting);
     practice(2,12);
-    for (const [id,n] of [["dragon",12],["whale",17],["crown",20]]) {
+    for (const [id,n] of [["crown",12],["whale",17],["crown",20]]) {
       while (round.count<n) answer(round.sequence[round.count]);
       const flight=[sample(0,id,true)[0]];
       if (reduce) {
@@ -250,7 +251,7 @@ async function exercise(gl,reduce,trace) {
   const loss=new Event("webglcontextlost",{cancelable:true});
   canvas.dispatchEvent(loss);
   check(loss.defaultPrevented && !sky.pending && canvas.hidden && !sky.cast &&
-    !document.body.classList.contains("whale3d") && $("#flight").classList.contains("hit"),"描画喪失");
+    !document.body.classList.contains("whale3d") && !$("#flight").checkVisibility() && $("#crownSky").checkVisibility(),"描画喪失");
   canvas.dispatchEvent(new Event("webglcontextrestored"));
   sample(100,"crown");
   check(document.body.classList.contains("whale3d") && !$("#flight").classList.contains("hit"),"描画復帰");
@@ -259,7 +260,9 @@ async function exercise(gl,reduce,trace) {
   for (const id of ["dragon","crown"]) {
     $("#"+id+"Watch").click();
     check(cinema.open && sky.cast===id && !sky.particles,"単独鑑賞 "+id);
-    for (const ms of [2000,2000,2000,2000]) sample(ms,id);
+    for (const ms of [2000,1600]) sample(ms,id);
+    check(reduce ? !sky.breath : sky.breath>0,"鑑賞の炎 "+id);
+    for (const ms of [400,2000,2000]) sample(ms,id);
     check(!sky.pending,"鑑賞終了");
     $("#flyAgain").click();
     check(sky.time===0 && sky.pending===Number(!reduce),"再生");

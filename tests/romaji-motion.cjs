@@ -4,7 +4,7 @@
 const {browser}=require("./whale.cjs");
 const chrome=process.argv[2] || process.env.CHROME_BIN ||
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-// 旧15島を各★1でクリアした状態と、16島まで進んで3体を解放した状態。
+// 旧15島を各★1でクリアした状態と、16島まで進んで天冠に進化した状態。
 const old=Object.fromEntries(Array.from({length:10},(_,i)=>[Math.floor(i/5)+"-"+i%5,1]));
 for (const id of ["lower","lower-all","pair","lower-pair","twin-bridge"]) old["extra-"+id]=1;
 const full={...old,"romaji-kana":1,"0-0":3,"0-1":3,"0-2":3,"0-3":3};
@@ -97,7 +97,7 @@ async function exercise(gl,reduce,light) {
     check(a.right<=b.left || a.left>=b.right || a.bottom<=b.top || a.top>=b.bottom,"重なり "+label);
   }
   // ヘッダの空白は完成絵に使える。操作部とは重ねない。
-  const ui="#romajiReading,#target,#finger,#message,#progress,#location,#level,#keyboard,#drive,header button,#mode";
+  const ui="#romajiReading,#target,#finger,#message,#progress,#combo,#location,#level,#keyboard,#drive,header button,#mode";
   function completed(index) {
     const img=reward.querySelector("img");
     check(reward.checkVisibility() && reward.textContent.includes(words[index]) &&
@@ -131,20 +131,21 @@ async function exercise(gl,reduce,light) {
   };
   function sample(ms=0) {
     boxes.clear();
-    const trio=round.stars>=24;
+    const evolved=round.stars>=24;
     if (gl) {
       measuring=true;
       if (ms) sky.tick(ms);
       else window.dispatchEvent(new Event("resize"));
       measuring=false;
       check(!sceneCanvas.hidden && !fallback().length && sky.pending===(reduce?0:1),"空の描画予約");
-      const lead=trio && round.count>=20 ? "crown" : "whale";
-      check(sky.cast===(round.lv===4?"dragon":lead),"合流 "+sky.cast);
+      const lead=round.lv===4 ? (evolved?"crown":"dragon") : (evolved && round.count>=20?"crown":"whale");
+      check(sky.cast===lead,"主役 "+sky.cast+" / "+lead);
       check(boxes.size===sky.cast.split(" ").length,"実描画数");
     } else {
       check(sceneCanvas.hidden && !sky.pending,"非対応時の停止");
       for (const node of fallback()) boxes.set(node.id,node.getBoundingClientRect());
-      check(boxes.size===(round.lv===4?1:trio?3:2),"代替の仲間");
+      check(boxes.size===(round.lv===4?1:2) && boxes.has(evolved?"crownSky":"flight") &&
+        boxes.has("whaleSky")===(round.lv===5),"代替の仲間と進化");
     }
     for (const [name,b] of boxes) {
       check(b.left>=0 && b.top>=0 && b.right<=innerWidth && b.bottom<=innerHeight &&
@@ -227,7 +228,7 @@ async function exercise(gl,reduce,light) {
       target.textContent===text.slice(i-i%2,i-i%2+2),"かなと綴り "+word);
     guideAt(text[i]);
     if (i && i%4===0) completed(i/4-1);
-    if (i===12 || i===16 || i===17 || i===20) {
+    if (i===12 || i===16 || i===17 || i===19 || i===20) {
       check(round.lv===(i<17?4:5),"オーバードライブ");
       sample();
       if (i===20 && gl && !reduce) {

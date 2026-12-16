@@ -231,17 +231,26 @@ async function light(ui,reduce,compact) {
       r.right<=innerWidth && (surface.compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING),
       "前景 "+selector);
   }
+  const front=el("#festivalFront");
+  check(front.hidden===reduce && getComputedStyle(front).pointerEvents==="none","手前の光と入力");
   if (reduce) {
     check(!frames.size && getComputedStyle(surface).boxShadow!=="none","静止した縁");
   } else {
     const {width:w,height:h}=surface;
     check(w*h<=(compact?292000:933000),"描画面積 "+w+"×"+h);
+    check(front.width<=(compact?420:780) && front.height<=Math.ceil(front.width*610/1500) &&
+      getComputedStyle(front).clipPath!=="none" &&
+      +getComputedStyle(front).zIndex < +getComputedStyle(el(".key.active")).zIndex,"鍵盤の保護と描画面積");
+    const near=front.getContext("2d").getImageData(0,0,front.width,front.height).data;
+    check(near.some((x,i)=>i%4===3 && x>0),"手前の光の描画");
     const pixels=surface.getContext("2d").getImageData(0,0,w,h).data;
     check(pixels.some((x,i)=>i%4===3 && x>0),"光の描画");
   }
   miss();
+  check(front.hidden,"ミス後の手前の光");
   hit(17);
   stop();
+  check(front.hidden && document.querySelectorAll("#festivalFront").length===1,"手前の光の停止・重複");
   check(document.querySelectorAll("#resonance").length===1,"光の重複");
 }
 

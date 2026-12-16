@@ -1,0 +1,82 @@
+/* 地図の操作域はそのまま、島の説明と挑戦ボタンの間に次の目標を置く。 */
+#nextReward {
+  flex-direction:column; min-height:46px; gap:.16em; padding:.36em .9em; border-radius:.7em;
+  background:linear-gradient(115deg,#302956,#152648); border:1px solid #ffdd7999;
+  font-size:max(13px,.88em); line-height:1.35; color:#fff5d6;
+}
+#nextReward b { color:var(--sun); font-size:1.2em }
+#nextReward:hover { border-color:var(--sun) }
+#nextReward span { text-wrap:balance }
+#prizeResult span { line-height:1.36 }
+#unlockMore {
+  color:#fff3a7; border:1px solid #ffe88688; border-radius:2em; padding:.32em 1.1em;
+  background:#070e38bb; font-size:clamp(15px,3dvh,28px)
+}
+#unlockCutin:has(#unlockMore:not([hidden])) #unlockArt { height:min(40dvh,60vw) }
+#unlockCutin[data-effect="sticks"] { --light:#ffcefb; --rim:#8e247e }
+#unlockCutin[data-effect="confetti"] { --light:#ffe493; --rim:#3043a9 }
+#unlockCutin:is([data-effect="sticks"],[data-effect="confetti"]) #unlockArt {
+  filter:drop-shadow(0 0 1.6dvh var(--light))
+}
+#collection { width:min(95vw,132dvh); font-size:clamp(14px,min(2.1vw,2.14dvh),24px) }
+#collection #starGoal { margin-bottom:1dvh }
+#collection #showcase { gap:1dvh }
+#collection #showcase canvas,#collection #showcase .sealed.companion::after { height:12.8dvh }
+#growthList { display:grid; grid-template-columns:repeat(5,1fr); gap:.5em; margin-top:1.2dvh }
+#growthList div {
+  padding:.55em .45em; border-radius:.6em; background:#081732; border:1px solid #609df655;
+  display:grid; gap:.18em; justify-items:stretch; line-height:1.25
+}
+#growthList b { font-size:.88em }
+#growthList strong { color:var(--mint) }
+#growthList i { display:flex; gap:3px; margin:.14em .4em }
+#growthList :is(em,u) { flex:1; height:.3em; border-radius:1em; background:#233c5b }
+#growthList em { background:var(--mint); box-shadow:0 0 .4em #5affec66 }
+#growthList small { color:var(--sun); font-size:.83em }
+#collection #starRule,.showOptions:has(button:not([hidden])) { margin-top:1dvh }
+#resetPlayer {
+  margin-top:1em; min-height:44px; padding:0 1em; font-size:max(15px,1.4rem);
+  color:#ffb5af; text-decoration:underline; text-underline-offset:.28em
+}
+#resetDialog {
+  width:min(92vw,530px); border:1px solid #ffaaa8; padding:clamp(16px,4vw,36px);
+  border-radius:18px; background:linear-gradient(147deg,#243454,#101e39 65%,#351c36);
+  font-size:clamp(16px,2vw,20px)
+}
+#resetDialog h2 { font-size:1.35em; margin:0 0 .8em }
+#resetTarget { display:block; overflow-wrap:anywhere; font-size:1.25em; color:var(--sun) }
+#resetDialog p { font-size:1em; text-align:left; margin:1em 0 }
+#resetWarning b,#resetError { display:block; color:#ffb7b0 }
+#resetDialog .options { gap:.7em; margin-top:1em }
+#resetDialog button { flex:1; min-height:50px; padding:.4em; border-radius:10px }
+#resetCancel { background:var(--mint); color:#081a36 }
+#resetConfirm { border:1px solid #ff9494; color:#ffd3d1; background:#461f39 }
+#resetDialog button:focus-visible { outline:2px solid white; outline-offset:3px }
+@media(max-width:950px) {
+  #brief { gap:1.2vw }
+  #nextReward { padding-inline:.5em }
+}
+@media(max-width:735px) and (min-height:551px) {
+  #brief { grid-template-columns:minmax(0,1fr) auto; gap:8px }
+  #nextReward { min-width:0; padding:.25em }
+}
+@media(max-width:650px) {
+  #growthList { grid-template-columns:repeat(3,1fr); gap:4px }
+  #growthList div { padding:.38em .2em }
+  #growthList b,#growthList small { font-size:12px }
+  #collection #showcase canvas,#collection #showcase .sealed.companion::after { height:9dvh }
+  #collection .companion button { padding:.28em .4em; margin:0; white-space:nowrap }
+  #players { width:94vw; padding:18px }
+  #players h2 { font-size:22px }
+  #players #profiles { max-height:32dvh }
+  #players :is(button,input) { min-height:44px; font-size:15px }
+  #players input { min-width:0; font-size:16px }
+  #players #profiles strong,#players p { font-size:14px }
+  #players .close { min-width:44px; font-size:22px }
+}
+@media(max-height:560px) {
+  #nextReward { font-size:12px; max-width:23vw; line-height:1.2 }
+  #unlockCutin:has(#unlockMore:not([hidden])) #unlockArt { height:28dvh }
+  #unlockCutin { gap:.7dvh }
+  #collection { width:95vw }
+}

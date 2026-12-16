@@ -1,6 +1,6 @@
 "use strict";
 
-// 星空と仲間の間に一枚だけ。音量・フレーム数・打鍵速度に依存せず、打った瞬間からの時刻で描く。
+// 星空の光と鍵盤の手前の光を、打鍵からの時刻と1本の描画予約で同期する。
 (() => {
   const sky = document.getElementById("show3d");
   if (!sky) return;
@@ -14,6 +14,16 @@
   let count, total, ctx, frame, timer, started, duration, level, accent, compact, final, kind;
   let w, h, unit, origin, horizon, fade, guard, phase, still;
   const board = document.getElementById("board");
+  const front = document.createElement("canvas");
+  front.id = "festivalFront";
+  front.hidden = true;
+  front.setAttribute("aria-hidden","true");
+  const lane = document.createElement("div");
+  lane.id = "levelLane";
+  const promotion = document.getElementById("levelUp");
+  lane.append(promotion);
+  board.append(front,lane);
+  let overlay, confetti, sticks;
   const positions = new Map();
   const trails = Array.from({length:96}, (_,i) => ({
     angle:i*2.39996, depth:i*0.618%1, size:1+(i%5)/4,
@@ -23,7 +33,8 @@
     if (surface.hidden) return;
     cancelAnimationFrame(frame);
     clearTimeout(timer);
-    surface.hidden = true;
+    surface.hidden = front.hidden = true;
+    if (overlay) overlay.clearRect(0,0,front.width,front.height);
     delete surface.dataset.pulse;
     delete surface.dataset.level;
     if (ctx) ctx.clearRect(0,0,w,h);
@@ -120,7 +131,8 @@
       }
     }
     ctx.restore();
-    window.drawFestival?.(ctx,w,h,t,count,total,compact);
+    if (overlay) overlay.clearRect(0,0,front.width,front.height);
+    window.drawFestival?.(ctx,w,h,t,count,total,compact,confetti,sticks,overlay,kind==="up");
     // 中央のお題・指示と上の進捗は静かに。鍵盤からの光は最後に別描画する。
     ctx.globalCompositeOperation = "destination-out";
     ctx.globalAlpha = 1;
@@ -140,7 +152,10 @@
   }
 
   window.dopadaLight = (type,data={}) => {
-    if (["pause","stop","miss","start","resume"].includes(type)) return clear();
+    if (["pause","stop","miss","start","resume"].includes(type)) {
+      promotion.classList.remove("hit");
+      return clear();
+    }
     if ((type!=="hit" && type!=="finish") || document.hidden) return;
     clear();
     final = type==="finish";
@@ -174,6 +189,9 @@
     }
     count = data.drive ?? data.count ?? 0;
     total = data.total || 24;
+    const stars = data.stars ?? 0;
+    confetti = itemLevel("confetti",stars);
+    sticks = itemLevel("sticks",stars);
     phase = count*.167%1;
     // キーの相対位置は固定。打鍵の処理中にはレイアウトを読み直さない。
     if (!positions.size) {
@@ -185,6 +203,18 @@
     started = performance.now();
     frame = requestAnimationFrame(() => {
       const rect = board.getBoundingClientRect();
+      if (count>=2) {
+        const width = Math.min(compact ? 420 : 780,Math.round(rect.width));
+        const height = Math.round(width*rect.height/rect.width);
+        if (width && height) {
+          if (front.width!==width || front.height!==height) {
+            front.width = width;
+            front.height = height;
+          }
+          overlay ??= front.getContext("2d");
+          front.hidden = !overlay;
+        }
+      }
       origin = (rect.left+rect.width*pos)*scale;
       horizon = rect.top*scale;
       paint();

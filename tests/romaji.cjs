@@ -70,7 +70,7 @@ function install(ui,kana,spellings,words) {
     ui.focus(first ? "#routes button" : "#again");
     check(el("#romajiGallery").checkVisibility()===(stage===17),"結果と完成絵の分離");
   }
-  function play(stage,mode,start=0,stop=24,mistakes=0,first=false) {
+  function play(stage,mode,start=0,stop=24,mistakes=0,first=false,growth=0) {
     const before=JSON.stringify(ui.data()), writes=saves;
     const openings=results;
     for(let i=start;i<stop;i++) {
@@ -79,6 +79,7 @@ function install(ui,kana,spellings,words) {
       check(count()===i+1 && !el("#keyboard .mistyped"),stage+"島 正解 "+(i+1));
       check(el("#target.hit")?.dataset.strike===String(i%2),"押した文字 "+i);
       if(i===23) {
+        if(growth) ui.growth(growth);
         finish(stage,mode,mistakes,first);
         const saved=JSON.stringify(ui.data());
         ui.press(k);
@@ -218,7 +219,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await run(ui=>{lesson.play(17,1,0,5); ui.click("#back"); ui.player(0);});
   assert.deepEqual(await saved(),[both,both]);
   await start(17,3,3);
-  await run(()=>lesson.play(17,3,3,24,1));
+  await run(()=>lesson.play(17,3,3,24,1,false,48));
   await delay(400);
   await run(()=>lesson.gallery());
   await key("Escape");
@@ -280,7 +281,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     lesson.prompt(16,1,2);
     lesson.miss(16,1,2);
     ui.press("a");
-    lesson.play(16,2,2);
+    lesson.play(16,2,2,24,0,false,48);
     if(!ui.text("#record").includes("22/24")) throw Error("2秒と誤打後の採点");
   });
   await key("Escape");
@@ -318,7 +319,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   });
   await key("Escape");
   await start(17,3);
-  await run(()=>lesson.play(17,3));
+  await run(()=>lesson.play(17,3,0,24,0,false,51));
   await key("Escape");
   await run(ui=>{
     ui.map(51,"romaji-word");
