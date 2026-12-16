@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/romaji.css">
   <link rel="stylesheet" href="css/resonance.css">
   <link rel="stylesheet" href="css/drive.css">
+  <link rel="stylesheet" href="css/growth.css">
   <script defer src="js/keyboard.js"></script>
   <script defer src="js/glass.js"></script>
   <script defer src="js/ascent.js"></script>
@@ -97,6 +98,7 @@
         <div class="mapName"><h2 id="name"></h2><span id="best"></span><button id="nextBand" hidden></button></div>
         <p id="desc"></p>
       </div>
+      <button id="nextReward" aria-haspopup="dialog"></button>
       <button class="primary" id="start" aria-haspopup="dialog"></button>
     </section>
   </main>
@@ -109,6 +111,7 @@
       <div id="progress" role="progressbar" aria-label="正解数" aria-valuemin="0">
         正解 <strong id="count"></strong><span id="max"></span>
       </div>
+      <b id="combo"></b>
     </div>
     <div class="lesson">
       <div id="prompt" aria-live="polite" aria-atomic="true">
@@ -136,7 +139,6 @@
       <div id="drive">
         <div>オーバードライブ <b id="lv"></b></div>
         <div id="gauge" role="meter" aria-label="オーバードライブ" aria-valuemin="0"><i></i></div>
-        <b id="combo"></b>
       </div>
       <div id="strikes" aria-hidden="true"></div>
       <div id="repeatCue" hidden>もう1回</div>
@@ -156,7 +158,8 @@
     <h2 id="collectionTitle">星のごほうび</h2>
     <p id="starGoal"></p>
     <div id="showcase"></div>
-    <p id="starRule">19の島で集めた最高の★を合計するよ。★1 から ★2 で1つ増えるよ。全部で★57！</p>
+    <div id="growthList" role="list" aria-label="演出のレベルと次の目標"></div>
+    <p id="starRule">各島の最高★を合計。★1から★2で合計が1つ増えるよ。全19島で最大★57！</p>
     <div class="showOptions">
       <button class="slate" id="theater" hidden>3Dショーを見る</button>
       <button class="primary" id="challenge"></button>
@@ -164,7 +167,7 @@
   </dialog>
   <dialog id="dragonStill" class="skyStill" aria-labelledby="dragonTitle">
     <button class="square close" aria-label="飛龍の鑑賞を閉じる">×</button>
-    <div class="eyebrow">★ 8　/　OVERDRIVE Lv.12</div>
+    <div class="eyebrow">★ 8　/　飛龍 Lv.1　/　12打で登場</div>
     <h2 id="dragonTitle">天空の飛龍</h2>
     <img src="assets/dragon.svg" alt="白金の角と青白い翼を持つ濃紺の飛龍">
   </dialog>
@@ -176,7 +179,7 @@
   </dialog>
   <dialog id="crownStill" class="skyStill" aria-labelledby="crownTitle">
     <button class="square close" aria-label="天冠の飛龍の鑑賞を閉じる">×</button>
-    <div class="eyebrow">★ 24　/　3D Lv.20</div>
+    <div class="eyebrow">★ 24　/　飛龍 Lv.2　/　12打で登場</div>
     <h2 id="crownTitle">天冠の飛龍</h2>
     <img src="assets/dragon-crown.svg" alt="光の冠をまとった飛龍">
   </dialog>
@@ -196,6 +199,17 @@
       <input id="newName" aria-label="新しいプレイヤーの名前" required maxlength="10" placeholder="ニックネーム" autocomplete="off">
       <button class="primary">追加して遊ぶ</button>
     </form>
+    <button type="button" id="resetPlayer" aria-haspopup="dialog">最初からやり直す</button>
+  </dialog>
+  <dialog id="resetDialog" aria-labelledby="resetTitle" aria-describedby="resetWarning">
+    <h2 id="resetTitle">最初からやり直す？</h2>
+    <strong id="resetTarget"></strong>
+    <p id="resetWarning">このプレイヤーの★・ごほうび・島の進み具合と練習の続きがすべて消えます。名前は残ります。<b>消した記録は元に戻せません。</b></p>
+    <p id="resetError" role="alert" hidden></p>
+    <div class="options">
+      <button type="button" id="resetCancel" autofocus>取り消し</button>
+      <button type="button" id="resetConfirm">記録を消す</button>
+    </div>
   </dialog>
   <dialog id="difficulty" aria-labelledby="difficultyTitle">
     <button class="square close" aria-label="閉じる">×</button>
@@ -226,7 +240,7 @@
     <p>光る指が、使う指とキーの場所を教えてくれるよ。「指ガイド体験」ではヒントの出るタイミングを選べるよ。</p>
     <p>地図を上下に動かして、島を選ぼう。選んだ島をもう一度押すと挑戦。★ 1つでクリア！ 同じ高さの3島はどの順でもOK。</p>
     <p>正解するとキーから光が飛ぶ。<b>もう1回</b> が出たら、同じキーをもう一度！ 1打正解でレベルが1つ上がるよ。連続正解でコンボ！ ミスしてもレベルはそのまま。</p>
-    <p>3Dの主役は Lv.12 で天空の飛龍（<b>★8</b>）、Lv.17 でクジラ（<b>★15</b>）、Lv.20 で天冠の飛龍（<b>★24</b>）。指ガイド体験では天冠の飛龍が Lv.19 で登場するよ。地図の「★ ごほうび」で仲間を見よう。</p>
+    <p>★が増えると演出が育つよ。12打で天空の飛龍（<b>★8</b>）、17打でクジラ（<b>★15</b>）が登場。<b>★24</b> で飛龍が天冠の飛龍に進化！ 12打に加え、3Dでは20打（指ガイド体験は19打）でもう一度迫るよ。</p>
     <div id="renderSettings">
       <label>3D画質 <select id="quality">
         <option value="auto">自動</option><option value="0">軽量</option><option value="1">標準</option><option value="2">高</option>
@@ -356,6 +370,7 @@
       <img id="unlockArt" alt="">
       <strong id="unlockName"></strong>
       <span id="unlockLevel"></span>
+      <span id="unlockMore" hidden></span>
       <span id="unlockHint">タップ または Enter で結果へ</span>
     </button>
     <div id="resultPanel">
