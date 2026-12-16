@@ -75,6 +75,14 @@ function drawAscent(opened) {
 // 上下は高度、左右は同じ段の島。閲覧だけなら選択は変えない。
 function navigateAscent(direction) {
   const active = $('.island[aria-pressed="true"]');
+  // 観測所の横へ寄り道する。上下の移動と本編の選択は変えない。
+  const gate = $("#bossGate");
+  if (active.dataset.stage==="1-4" && !gate.hidden && (direction==="ArrowLeft" || direction==="ArrowRight")) {
+    const node = document.activeElement===gate ? active : gate;
+    node.focus({preventScroll:true});
+    node.scrollIntoView({block:"nearest"});
+    return;
+  }
   const band = Number(active.dataset.band);
   const vertical = direction === "ArrowUp" || direction === "ArrowDown";
   const step = direction === "ArrowUp" || direction === "ArrowRight" ? 1 : -1;

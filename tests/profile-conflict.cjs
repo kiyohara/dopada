@@ -34,7 +34,7 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
     seeds.splice(0,seeds.length,
       {name:"Test0",world:0,style:"D",records:{"0-0":3}},
       {name:"Test1",world:0,style:"D",records:{"0-0":1}});
-    const openTabs=async()=>{
+    const openTabs=async(total=3)=>{
       await read("window.peer?.close()");
       await load(true);
       await read(`window.addEventListener("keydown",event=>{
@@ -43,7 +43,7 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
         window.peer=window.open(location.href,"_blank");
       },{once:true,capture:true})`);
       await key("Enter");
-      await wait('window.peer && peer.document.readyState==="complete" && peer.document.querySelector("#starTotal")?.textContent==="★ 3"');
+      await wait('window.peer && peer.document.readyState==="complete" && peer.document.querySelector("#starTotal")?.textContent==="★ '+total+'"');
       const targets=await send("Target.getTargets");
       assert.equal(targets.targetInfos.filter(t=>t.type==="page" && t.url===url).length,2);
       const other=targets.targetInfos.find(t=>t.type==="page" && t.url===url && t.openerId);
@@ -161,6 +161,25 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
     assert.ok(await warning("#brief"));
     await read("peer.close()");
     console.log("同一内容・設定変更での保存継続と別タブでの追加保護 OK");
+
+    // 一方のタブで完走する前に、もう一方から同じ人の記録を消す。
+    seeds[0].records=Object.fromEntries(Array.from({length:10},(_,i)=>[Math.floor(i/5)+"-"+i%5,1]));
+    seeds[0].bossBest={eclipse1:{none:1}};
+    await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+    await openTabs(10);
+    await run(ui=>{ui.click("#bossGate");ui.click("#bossModes button[data-mode=none]");ui.press(ui.nextKey());});
+    const afterReset=await resetOther();
+    assert.equal(afterReset.profiles[0].bossBest,undefined);
+    await run(ui=>{
+      for(let i=1;i<200;i++) ui.press(ui.nextKey());
+      if(!ui.text("#bossReason").includes("読み直") || ui.text("#bossBest").includes("更新"))
+        throw Error("ボス戦の結果で競合を表示");
+      ui.click("#bossReturn");
+    });
+    assert.deepEqual(await run(ui=>ui.data()),afterReset);
+    assert.ok(await warning("#brief"));
+    await read("peer.close()");
+    console.log("古いボス戦の完走で別タブの消去を巻き戻さない OK");
   } finally {
     server.close();
   }

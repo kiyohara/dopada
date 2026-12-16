@@ -51,12 +51,19 @@ function createBossBattle() {
 
   function placeGate() {
     gate.hidden = !bossReady();
+    // プレイヤー切替・リセット後に前の人の点数や「つづき」を残さない。
+    $("#bossModes").replaceChildren();
+    $("#bossContinue").hidden = true;
+    for (const node of $$("#bossContinue,#bossScore,#bossBest,#bossStats,#bossTip,#bossReason,#breakInfo")) {
+      node.replaceChildren();
+    }
+    result.classList.remove("reference");
     if (gate.hidden) return;
     gate.style.top = $('.island[data-stage="1-4"]').style.top;
     gate.querySelector("small").textContent = attempts().has(bossKey) ? "つづきあり" : "ボス戦";
   }
   function showMenu() {
-    if (!bossReady() || menu.open || round) return;
+    if (!bossReady() || menu.open || round || !$("#skipTrip").hidden) return;
     const pending = attempts().get(bossKey);
     const resume = $("#bossContinue");
     resume.hidden = !pending;
@@ -92,7 +99,7 @@ function createBossBattle() {
     const n = round.count, act = Math.min(4,Math.floor(n/actLength));
     $("#bossAct").textContent = "第"+(act+1)+"幕　"+bossActs[act];
     $("#bossStep").textContent = (n-act*actLength)+" / 40";
-    rest.hidden = act===4;
+    rest.hidden = act===bossActs.length-1;
     rest.setAttribute("aria-pressed",String(!!round.rest));
     rest.textContent = round.rest ? "休憩を取消" : (act+1)*actLength+"打で休む";
   }
@@ -108,15 +115,15 @@ function createBossBattle() {
     if (!round?.boss || round.finished || intermission.open) return;
     if (reason) round.reason ||= reason;
     else round.rest = false;
-    if (round.since != null) pauseClock();
-    else emitCue("pause");
-    resetStrike();
-    clearTimeout(hintTimer);
+    const running = round.since != null;
+    pauseClock();
+    if (!running) emitCue("pause");
     $("#target").replaceChildren();
     $("#message").textContent = $("#finger").textContent = "";
     $("#repeatCue").hidden = true;
     for (const cap of keys.values()) cap.classList.remove("active","base");
-    feedback.reset();
+    document.body.classList.remove("dragon","whale","manta","crown");
+    $("#flight").classList.remove("hit");
     renderMotion("A");
     skyShow.stop();
     setSky(0,false);
@@ -179,9 +186,11 @@ function createBossBattle() {
     result.classList.toggle("reference",!!reason);
     note.hidden = !reason && !failure;
     note.textContent = reason ? "参考点　"+reason+"ため、自己ベストには残りません。" : failure;
-    const tip = mistakes ? "ミスを1回減らしてみよう。" :
-      bonus<1 ? "ミスなし！ 次は少しだけ速く。" : "速さも正確さも満点！";
-    $("#bossTip").textContent = tip+"（基本7,000＋速さ "+number(Math.round(3000*bonus))+"）× 正確さ × 正確さ。100秒以内で速さ満点。";
+    const gain = mistakes ? bossScore(mistakes-1,time)-points : 0;
+    const tip = gain ? "同じ速さでミスを1回減らすと ＋"+gain+"点！" :
+      mistakes ? "次はミスを減らそう。" : bonus<1 ? "ミスなし！ 次は少しだけ速く。" : "速さも正確さも満点！";
+    $("#bossTip").replaceChildren(tip,document.createElement("br"),
+      "（基本7,000＋速さ "+number(Math.round(3000*bonus))+"）× 正確さ × 正確さ。100秒以内で速さ満点。");
     emitCue("finish");
     document.body.classList.remove("bossBattle");
     $("#bossHud").hidden = true;

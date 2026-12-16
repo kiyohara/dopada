@@ -172,6 +172,29 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
       ui.player(1); ui.map(13); ui.player(0); ui.map(3);
     },method);
   }
+  // 島と別に持つボス戦の続きと最高点も、選択した一人分だけ消す。
+  const cleared=Object.fromEntries(Array.from({length:10},(_,i)=>[Math.floor(i/5)+"-"+i%5,1]));
+  seeds.splice(0,seeds.length,...[0,1].map(i=>({
+    name:"Test"+i,world:2,style:"D",records:cleared,bossBest:{eclipse1:{none:8100+i}}
+  })));
+  await load(true);
+  await run(ui=>{
+    ui.click("#bossGate"); ui.click("#bossModes button"); ui.press(ui.nextKey());
+    ui.click("#back"); ui.click("#bossLeave");
+    ui.click("#player"); ui.click("#resetPlayer"); ui.click("#resetCancel"); ui.click("#players .close");
+    ui.click("#bossGate"); ui.click("#bossContinue");
+    if(ui.text("#count")!=="1") throw Error("取消後のボス戦");
+    ui.click("#back"); ui.click("#bossLeave");
+    ui.click("#player"); ui.click("#resetPlayer"); ui.click("#resetConfirm");
+    ui.map(0);
+    if(!document.querySelector("#bossGate").hidden) throw Error("消去後のボス戦");
+  });
+  const clearedBoss=await run(ui=>ui.data());
+  assert.equal(clearedBoss.profiles[0].bossBest,undefined);
+  assert.deepEqual(clearedBoss.profiles[1],seeds[1]);
+  await load();
+  await run(ui=>{ui.map(0);ui.player(1);ui.click("#bossGate");});
+  assert.ok((await run(ui=>ui.text("#bossModes"))).includes("8,101"));
   await send("Page.addScriptToEvaluateOnNewDocument",{source:
     "Object.defineProperty(window,'localStorage',{get(){throw new Error('利用不可')}});"});
   assert.deepEqual(await reload(),["false","#muteIcon","★ 0"]);

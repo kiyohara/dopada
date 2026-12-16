@@ -664,6 +664,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   $("#world").hidden = $("#brand").hidden = shareGame.hidden = true;
   $("#run").hidden = $("#back").hidden = false;
   document.body.classList.add("playing","hologram");
+  $("#back").lastChild.textContent = boss ? " 中断" : " マップ";
   document.body.classList.toggle("bossBattle",boss);
   $("#bossHud").hidden = !boss;
   document.body.classList.toggle("romaji",!!round.romaji);
@@ -988,7 +989,7 @@ function complete() {
 }
 function answer(letter,event) {
   // ヘルプを閉じた直後は close 通知よりキー入力が先に届くことがある。
-  if (round.finished || (round.boss && round.since == null)) return;
+  if (round.finished || (round.boss && (round.since == null || document.hidden))) return;
   if (round.since == null) {
     resumeClock();
     if (round.since == null) return;
@@ -1004,8 +1005,8 @@ function answer(letter,event) {
     emitCue("miss");
     return;
   }
-  const acceptedAt = performance.now();
   feedback.clearMiss();
+  const acceptedAt = performance.now();
   pauseClock("next",acceptedAt);
   if (round.hint !== "always" && !round.shown && !round.missed && (round.hint === "none" || round.time-round.questionStart < 2000)) round.unaided++;
   strikeKey(keys.get(key),round.lv);
@@ -1045,7 +1046,7 @@ window.addEventListener("keydown", event => {
   if (!event.repeat && !finish.open && feedback.shift(event,true)) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   // キーの長押しで、次の画面の操作まで決定しない。
-  if ((difficulty.open || players.open || $(".bossDialog[open]")) && event.repeat && ["Enter"," ","Escape"].includes(event.key)) {
+  if (event.repeat && (difficulty.open || players.open || $(".bossDialog[open]")) && ["Enter"," ","Escape"].includes(event.key)) {
     event.preventDefault();
     return;
   }
