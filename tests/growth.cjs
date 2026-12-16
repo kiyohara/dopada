@@ -29,6 +29,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     [11,"fireworks","星空の大花火","サイリウム","天空のクジラ"],
     [17,"disco","ミラーボール","","紙吹雪"],
     [23,"crown","天冠の飛龍","","サイリウム"],
+    [35,"fireworks","星空の大花火","","サイリウム"],
     [51,"disco","ミラーボール","","紙吹雪"],
     [54,"confetti","紙吹雪","","最高レベル"],
   ];
@@ -82,6 +83,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     assert.ok(extra ? info[2].includes(extra) : !info[2]);
     assert.equal(info[4],1);
     if (effect==="crown") assert.match(info[3],/Lv.2.*Lv.12.*Lv.20/);
+    if ([17,35,51].includes(before)) assert.match(info[3],/上限アップ/);
     if (before===54) assert.match(info[3],/Lv.6/);
     await key("Enter",true);
     await run((ui,total,name,extra,next,limits)=>{

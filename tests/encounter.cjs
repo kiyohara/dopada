@@ -41,6 +41,10 @@ async function exercise(gl,reduce,light) {
     const balls=light ? (n<17?1:2) : n<15 ? 1 : n<17 ? 2 : n<20 ? 3 : n<22 ? 4 : 6;
     const targets=$$("header,#level,#location,#progress,#combo,#target,#finger,#recallHint,#romajiReading,#romajiReward,#message,#keyboard,#drive")
       .filter(node=>node.checkVisibility());
+    // リサイズをきっかけとする再描画に頼らず、打鍵だけで更新されること。
+    if (reduce && [15,20,22].includes(n)) {
+      check(sky.balls.length===balls && sky.particles===({15:0,20:480,22:960})[n],"静止中の鏡球と花火");
+    }
     let start;
     for (let j=0;j<(reduce?1:5);j++) {
       boxes.clear();

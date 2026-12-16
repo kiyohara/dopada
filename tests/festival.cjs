@@ -40,7 +40,7 @@ function density() {
   }
 }
 
-async function play(ui,stage,reduce) {
+async function play(ui,stage,reduce,confetti=5) {
   const el=s=>document.querySelector(s);
   const check=(ok,msg)=>{ if(!ok) throw Error(innerWidth+"×"+innerHeight+" "+stage+" "+msg); };
   const canvas=el("#resonance");
@@ -65,7 +65,7 @@ async function play(ui,stage,reduce) {
   try {
     await reachPeak();
   } finally { window.drawFestival=draw; }
-  check(reduce ? counts.length===0 : counts.some(([n,total,p,b])=>n===20 && total===24 && p===5 && b===5),"終盤の光と打数の接続");
+  check(reduce ? counts.length===0 : counts.some(([n,total,p,b])=>n===20 && total===24 && p===confetti && b===5),"終盤の光と打数の接続");
 
   async function reachPeak() {
     let width=0;
@@ -127,6 +127,13 @@ checkInChrome(async ({send,run,load,seeds})=>{
     "extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
     "romaji-kana","romaji-word");
   seeds[0].records=Object.fromEntries(ids.map(id=>[id,3]));
+  // 紙吹雪とサイリウムのレベルが異なる記録でも引数の順を検査する。
+  await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:1,mobile:true});
+  seeds[0].records["romaji-trio"]=seeds[0].records["romaji-recall"]=3;
+  await load(true);
+  await run(play,"romaji-recall",false,6);
+  delete seeds[0].records["romaji-trio"];
+  delete seeds[0].records["romaji-recall"];
   for(const [width,height,reduce] of [[1194,834,false],[834,1194,false],[568,320,true],[320,568,true],[844,390,false],[390,844,true]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:reduce?"reduce":"no-preference"}]});

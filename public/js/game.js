@@ -117,6 +117,7 @@ function makePlayer(name, data, old) {
 }
 const saved = read(saveKey);
 let lastSave = JSON.stringify(saved);
+let resetConflict = false;
 const profiles = Array.isArray(saved?.profiles) ? saved.profiles
   .filter(p => typeof p?.name === "string").map(p => makePlayer(p.name,p)) : [];
 if (!profiles.length) profiles.push(makePlayer("プレイヤー1",read("dopada.worlds.v3"),read("dopada.sky.v1")));
@@ -135,6 +136,8 @@ function writeProfiles(next) {
 function save() {
   // まだ本線が届かない島の再挑戦では、再開する世界を変えない。
   if (onRoute(0)) profiles[current].world = world;
+  // 消去を断った後も、プレイヤー切替などで別タブの更新を上書きしない。
+  if (resetConflict) return;
   try { writeProfiles(profiles); }
   catch { /* 保存できない環境ではこのページ内でのみ記録する */ }
 }
@@ -151,12 +154,13 @@ function switchPlayer(index, persist = true) {
 }
 const resetDialog = $("#resetDialog");
 let resetTarget = null;
-$("#resetPlayer").onclick = () => {
+$("#resetPlayer").onclick = event => {
   if (!players.open || resetDialog.open) return;
   resetTarget = profiles[current];
   $("#resetTarget").textContent = resetTarget.name+"　★ "+starCount();
   $("#resetError").hidden = true;
   $("#resetPlayer").focus({preventScroll:true});
+  guardRepeat(event,$("#resetConfirm"));
   resetDialog.showModal();
   $("#resetCancel").focus();
 };
@@ -172,8 +176,9 @@ $("#resetConfirm").onclick = () => {
   updated[current] = fresh;
   try {
     // 別のタブでプレイヤーが追加・更新されていたら、古い一覧で上書きしない。
-    if (JSON.stringify(JSON.parse(localStorage.getItem(saveKey))) !== lastSave) {
-      $("#resetError").textContent = "記録が変わりました。ページを読み直して確認してください。";
+    if (resetConflict || JSON.stringify(JSON.parse(localStorage.getItem(saveKey))) !== lastSave) {
+      resetConflict = true;
+      $("#resetError").textContent = "別の画面で記録が変わったため、保存を停止しました。ページを読み直してください。";
       $("#resetError").hidden = false;
       $("#resetCancel").focus();
       return;
@@ -447,10 +452,10 @@ $("#worlds").onclick = () => {
   atlas.showModal();
 };
 $("#closeAtlas").onclick = () => atlas.close();
-// 視差低減時は約260msで到着する。行き先と同じ位置への連打だけを遮る。
-function guardArrival({detail,pointerType,clientX,clientY}) {
+// 画面が切り替わった直後、前のボタンと同じ位置への連打だけを遮る。
+function guardRepeat({detail,pointerType,clientX,clientY},target) {
   if (!detail && !pointerType) return;
-  // 飛行中は地図が inert で難易度もまだ開いていない。文書側で同位置の押下を追う。
+  // 飛行中など、次の操作先がまだ開いていない間も押下を追う。
   const near=event=>Math.hypot(event.clientX-clientX,event.clientY-clientY)<36;
   function track(event) {
     if (!near(event)) return;
@@ -460,16 +465,16 @@ function guardArrival({detail,pointerType,clientX,clientY}) {
   function block(event) {
     if (!(event.detail || event.pointerType) || !near(event)) return;
     event.preventDefault();
-    event.stopPropagation();
+    event.stopImmediatePropagation();
     track(event);
   }
   function release() {
     document.removeEventListener("pointerdown",track,true);
-    difficulty.removeEventListener("click",block,true);
+    target.removeEventListener("click",block,true);
   }
   let timer=setTimeout(release,420);
   document.addEventListener("pointerdown",track,true);
-  difficulty.addEventListener("click",block,true);
+  target.addEventListener("click",block,true);
 }
 
 function pickMode() {
@@ -793,6 +798,7 @@ function setUnlock(prize, others = []) {
     $("#unlockName").textContent = prize.name;
     const rank = rewardTitle(prize) === prize.name ? "" : "Lv."+prize.rank+"　／　";
     const at = evolved ? "OD Lv.12 で登場・Lv.20 で再突進" :
+      prize.rank > 1 && prize.level ? "演出の上限アップ" :
       prize.level ? "OD Lv."+driveLevel(prize)+" から"+(prize.watch ? "登場" : "発動") : "2打目から輝きアップ";
     $("#unlockLevel").textContent = rank+at;
   } else {
@@ -904,7 +910,7 @@ function complete() {
     b.innerHTML = destination.name + icon("go");
     b.onclick = event => {
       if (!finish.open || !unlocked(i,w)) return;
-      guardArrival(event);
+      guardRepeat(event,difficulty);
       const from = id();
       closeResult();
       if (w !== world) { world = w; save(); }

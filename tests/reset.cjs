@@ -57,18 +57,6 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
   assert.deepEqual(await run(ui=>ui.data()),original);
   await run(ui=>ui.click("#player"));
   await confirmScreen();
-  // 確認中に別のタブで記録が変わるケース。
-  await run(ui=>{
-    const key="dopada.profiles.v4", saved=localStorage.getItem(key), next=ui.data();
-    next.profiles[0].records["0-0"]=3;
-    localStorage.setItem(key,JSON.stringify(next));
-    ui.click("#resetConfirm");
-    if (ui.data().profiles[0].records["0-0"]!==3 || document.querySelector("#resetError").hidden)
-      throw Error("別のタブの更新を上書き");
-    localStorage.setItem(key,saved);
-    ui.click("#resetCancel");
-  });
-  await confirmScreen();
   await tap("#resetConfirm");
   const result=await run(ui=>{
     ui.map(0,"0-0");
@@ -122,6 +110,55 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
   assert.deepEqual(await reload(),["false","#muteIcon","★ 0"]);
   await key("f");
   assert.equal(await read("window.calls.includes('enable')"),false);
+  // テスト用の一人分の記録で、画面遷移をまたぐ同じ位置への連打を再現する。
+  seeds.length=1;
+  for (const [width,height] of [[1024,768],[834,1194],[390,844]]) {
+    await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+    await load(true);
+    await tap("#player");
+    const point=await run(ui=>{
+      const a=document.querySelector("#resetPlayer").getBoundingClientRect();
+      ui.click("#resetPlayer");
+      const b=document.querySelector("#resetConfirm").getBoundingClientRect();
+      ui.click("#resetCancel");
+      const l=Math.max(a.left,b.left), r=Math.min(a.right,b.right);
+      const t=Math.max(a.top,b.top), d=Math.min(a.bottom,b.bottom);
+      return l<r && t<d ? {x:(l+r)/2,y:(t+d)/2} : null;
+    });
+    if (!point) continue;
+    const touch=async()=>{
+      await send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[point]});
+      await send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    };
+    await touch();
+    assert.ok(await read("document.querySelector('#resetDialog').open"));
+    await touch();
+    assert.ok(await read("document.querySelector('#resetDialog').open"),"連打で消去しない");
+    assert.deepEqual(await run(ui=>ui.data().profiles[0].records),{"0-0":2});
+    await delay(550);
+    await touch();
+    await run(ui=>ui.map(0));
+  }
+  // 別のタブが更新した記録を、確認時にも取消後のプレイヤー切替でも上書きしない。
+  await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:1,mobile:true});
+  seeds.splice(0,seeds.length,...original.profiles);
+  await load(true);
+  await run(ui=>{ ui.player(1); ui.click("#player"); });
+  await confirmScreen();
+  await run(ui=>{
+    const next=ui.data();
+    next.profiles[0].records["0-0"]=3;
+    localStorage.setItem("dopada.profiles.v4",JSON.stringify(next));
+    ui.click("#resetConfirm");
+    if (ui.data().profiles[0].records["0-0"]!==3 || document.querySelector("#resetError").hidden)
+      throw Error("別のタブの更新を上書き");
+    ui.click("#resetCancel");
+    ui.click("#profiles button:first-child");
+    if(ui.text("#nickname")!=="Test0" || ui.data().profiles[0].records["0-0"]!==3)
+      throw Error("取消後に別のタブの記録が消失");
+  });
+  await load();
+  await run(ui=>{ui.map(13);ui.player(0);ui.map(3);});
   await send("Page.addScriptToEvaluateOnNewDocument",{source:
     "Object.defineProperty(window,'localStorage',{get(){throw new Error('利用不可')}});"});
   assert.deepEqual(await reload(),["false","#muteIcon","★ 0"]);
