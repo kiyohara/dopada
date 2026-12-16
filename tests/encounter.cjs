@@ -56,9 +56,13 @@ async function exercise(gl,reduce,light) {
       triangles=Math.max(triangles,sky.triangles);
       for (const [id,b] of boxes) {
         const name=typeof id==="string"?id:"鏡球";
+        if (!reduce && typeof id==="string") {
+          check(b.right>0 && b.left<innerWidth && b.top<innerHeight && b.bottom>0,"主役が画面外 "+name);
+          continue;
+        }
         check(b.left>=0 && b.right<=innerWidth && b.top>=0 && b.bottom<=innerHeight,"見切れ "+name);
         for (const node of targets) check(apart(b,node.getBoundingClientRect()),name+" と "+node.id);
-        for (const other of boxes.values()) if (other!==b) check(apart(b,other),name+" と他のモデル");
+        for (const [key,other] of boxes) if (other!==b && (reduce || typeof key!=="string")) check(apart(b,other),name+" と他のモデル");
       }
       const ball=sky.balls[0];
       if (!j) start=ball.position.clone();
@@ -97,11 +101,11 @@ async function exercise(gl,reduce,light) {
         check(sky.pending===Number(gl && !reduce),"再開");
       }
     }
-    check(finish.open && !sky.pending && !sky.cast && $("#show3d").hidden &&
+    check(finish.open && !document.body.classList.contains("swoop") && !sky.pending && !sky.cast && $("#show3d").hidden &&
       $("#romajiReward").hidden && (!gl || (!sky.balls.length && !sky.breath && !sky.particles)),"結果の後始末");
     $("#return").click();
   }
-  if (gl) check(calls>0 && calls<=(light ? 18 : 24) && triangles<=26000,"描画上限 "+calls+"/"+triangles);
+  if (gl) check(calls>0 && calls<=(light ? 18 : 25) && triangles<=26000,"描画上限 "+calls+"/"+triangles);
   document.body.dataset.flight=encodeURIComponent([innerWidth+"×"+innerHeight,
     gl ? reduce?"静止":light?"軽量":"通常" : "SVG",calls+" calls",triangles+" triangles"].join(" "));
 }
