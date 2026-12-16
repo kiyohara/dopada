@@ -1,215 +1,545 @@
-// 星の航路。ゲームの時計とは独立し、次の一打を音楽の拍に待たせない。
+// 拍を刻む伴奏と打鍵に即応するベルは別の音源で鳴らす。
 (() => {
   "use strict";
-  const tick = 60 / 132 / 4;
-  const limit = 24;
-  const live = new Set();
-  let audio, output, waves, timer, next, step, level;
+  const {PI, cos, exp, min, max, abs, sqrt, tanh} = Math;
+  const rate = 24000, block = rate/16, tick = block/rate; // 120 BPM の32分音符
+  const tau = 2*PI, hz = n => 440*2**((n-69)/12);
+  const live = new Set(), bells = new Map();
+  let audio, output, timer, next, bar, step, level, ending;
   let enabled = false, playing = false, finished = false, unlocked = false;
   let finale, lastHit, lastMiss;
 
-  // ニ短調の四小節を二度。後半は同じ出発点から一段上へ抜ける。
-  // ベース、内声、主旋律 [16分音符での位置, MIDI, 長さ]。
-  const bars = [
-    [38,[53,57,64],[[0,74,3],[3,69,2],[6,72,3],[10,76,3],[14,77,3]]],
-    [34,[53,57,62],[[2,74,4],[7,72,2],[10,69,5]]],
-    [41,[57,60,67],[[0,69,3],[3,72,3],[6,79,4],[12,77,4]]],
-    [36,[55,62,64],[[0,76,4],[6,72,3],[11,67,2],[14,69,2]]],
-    [38,[53,57,64],[[0,74,3],[3,69,2],[6,72,3],[10,76,3],[14,81,4]]],
-    [34,[53,57,62],[[3,77,3],[7,74,2],[10,72,5]]],
-    [31,[53,58,62],[[0,70,4],[5,74,3],[8,79,3],[12,77,3]]],
-    [33,[55,61,64],[[0,76,4],[5,73,2],[8,69,5]]]
-  ];
+  // 多重奏の倍音は同じ正弦波テーブルを参照する。
+  const table = Float32Array.from({length:16384}, (_,i) => Math.sin(tau*i/16384));
+  const sin = angle => table[(angle*(16384/tau)) & 16383];
+  let seed = 24681;
+  function noise() {
+    seed = Math.imul(seed,1664525)+1013904223 | 0;
+    return seed/2147483648;
+  }
 
   function open() {
     if (!audio || audio.state === "closed") {
       const Context = window.AudioContext || window.webkitAudioContext;
       if (!Context) return false;
-      if (audio) silence();
+      silence();
       audio = new Context();
-      // 穏やかな飽和。連打や同時発音でも出力を ±0.56 に制限。
       output = audio.createWaveShaper();
-      output.curve = Float32Array.from({length:2049}, (_,i) => .56 * Math.tanh((i-1024)/640));
+      output.curve = Float32Array.from({length:4097}, (_,i) => {
+        const x = (i-2048)/2048;
+        return abs(x) < .324 ? x : Math.sign(x)*(.324+.209*tanh((abs(x)-.324)/.209));
+      });
       output.connect(audio.destination);
-      const wave = partials => audio.createPeriodicWave(new Float32Array(partials.length),Float32Array.from(partials));
-      waves = {
-        glass:wave([0,1,.17,.04,0,.095,0,.05]),
-        sail:wave([0,1,.42,.22,.12,.08,.025,.04]),
-        drive:wave([0,1,.63,.25,.18,0,.09])
-      };
     }
-    // iPadでの初回操作と割り込み後の操作で同期的に再開を要求する。
     if (audio.state !== "running") {
-      // 割り込み中は時計が止まる。古い打鍵を再開時にまとめて鳴らさない。
       if (!finished) silence();
-      audio.resume().catch(() => {});
+      const context = audio;
+      context.resume().catch(() => {
+        if (audio === context && audio.state !== "running") silence();
+      });
     }
     return true;
   }
 
   function cut(v) {
     live.delete(v);
-    v.osc.onended = null;
-    v.osc.disconnect();
-    try { v.osc.stop(); } catch { /* 終了済みの音源 */ }
+    v.node.onended = null;
+    v.node.disconnect();
+    try { v.node.stop(); } catch { /* 終了済み */ }
   }
   function silence() {
     clearInterval(timer);
     timer = null;
     for (const v of live) cut(v);
+    parts.length = 0;
     lastHit = lastMiss = -Infinity;
   }
 
-  // 予約分を含めて上限を設ける。速い入力では古い打鍵の余韻から譲る。
-  function note(at, pitch, length, peak, timbre = "glass", pan = 0, attack = .004, sweep = 0, hold = 0) {
-    if (live.size >= limit) {
-      const now = audio.currentTime;
-      let first = null;
-      for (const v of live) {
-        if (v.start > now-.045) continue;
-        if (!first || v.end < first.end) first = v;
-      }
-      cut(first || live.values().next().value);
+  function play(buffer, at, bg = false, volume = 1) {
+    // 連打時は伴奏を残し、先に発音した打鍵の余韻を譲る。
+    if (live.size >= 24) cut([...live].find(v => !v.bg) || live.values().next().value);
+    const node = audio.createBufferSource();
+    node.buffer = buffer;
+    if (volume === 1) node.connect(output);
+    else {
+      const gain = audio.createGain();
+      gain.gain.value = volume;
+      node.connect(gain).connect(output);
     }
-    const osc = audio.createOscillator(), env = audio.createGain();
-    const hz = 440 * 2 ** ((pitch-69)/12);
-    if (timbre !== "sine") osc.setPeriodicWave(waves[timbre]);
-    osc.frequency.setValueAtTime(hz * 2 ** (sweep/12),at);
-    if (sweep) osc.frequency.exponentialRampToValueAtTime(hz,at + Math.min(.085,length/2));
-    env.gain.setValueAtTime(0,at);
-    env.gain.linearRampToValueAtTime(peak,at + attack);
-    if (hold) env.gain.linearRampToValueAtTime(peak*.58,at + length*hold);
-    env.gain.exponentialRampToValueAtTime(.0001,at + length);
-    osc.connect(env);
-    if (pan && audio.createStereoPanner) {
-      const space = audio.createStereoPanner();
-      space.pan.value = pan;
-      env.connect(space).connect(output);
-    } else env.connect(output);
-    const voice = {osc, start:at, end:at+length};
-    live.add(voice);
-    osc.onended = () => live.delete(voice);
-    osc.start(at);
-    osc.stop(voice.end);
+    const v = {node, at, bg};
+    live.add(v);
+    node.onended = () => live.delete(v);
+    node.start(at);
+    node.stop(at+buffer.duration);
   }
 
-  // 低音は中央。高い打鍵音の居場所を残し、反射音と分散和音は左右へ。
-  function orbit(t, n) {
-    const [bass, chord, melody] = bars[Math.floor(n/16)%bars.length];
-    const s = n%16, wide = level === 5;
-    if (!s) {
-      note(t,chord[0],2.25,.038,"sine",-.55,.32,0,.65);
-      note(t,chord[2],2.5,.03,"glass",.55,.44,0,.58);
-      if (level >= 3) note(t,chord[1],2.1,.035,"sail",.24,.23,0,.66);
-    }
-    if (level < 3 && s === 9) note(t,chord[1]+12,1.18,.023,"glass",-.36,.065);
-    if (level >= 2 && (s === 0 || s === 10 || (level >= 4 && s%4 === 0))) {
-      note(t,bass,.57,.078,"drive",0,.012,0,wide ? .45 : .2);
-      if (level >= 4) note(t,33,.21,.092,"sine",0,.003,21);
-    }
-    if (level >= 3 && (s%4 === 2 || (level >= 4 && s%2 === 0) || wide)) {
-      const index = [0,2,1,2,0,1,2,1][s%8];
-      note(t,chord[index] + (wide && s%4 === 3 ? 12 : 0),.26,
-        s%2 ? .025 : .036,"glass",s%4 < 2 ? -.66 : .66);
-      if (wide && s%4 === 2) note(t,bass+12,.25,.055,"drive");
-    }
-    if (level >= 3) {
-      for (const [offset,pitch,beats] of melody) {
-        if (s !== offset || (level === 3 && beats < 3)) continue;
-        const length = (beats+2)*tick;
-        note(t,pitch,length,wide ? .077 : .055,level === 3 ? "glass" : "sail",-.19,.016,0,wide ? .6 : .22);
-        if (wide) {
-          note(t,pitch-12+.07,length,.058,"drive",.47,.018,0,.57);
-          note(t+3*tick,pitch,.41,.026,"glass",.67);
+  // 各声部は小節内の発音位置と、次に合成するサンプルの位置だけを持つ。
+  const parts = [];
+  const bus = () => [new Float32Array(block), new Float32Array(block)];
+  const music = bus(), bass = bus(), drum = bus(), impact = bus(), cues = bus();
+  const send = new Float32Array(block), pump = new Float32Array(block);
+  function voice(track, start, duration, gain, pan, wet, sample) {
+    parts.push({track, start:Math.round(start*rate), size:Math.round(duration*rate),
+      left:sqrt(1-pan)*gain, right:sqrt(1+pan)*gain, wet:wet*gain, sample});
+  }
+  function mixParts(queue = parts, frames = block) {
+    for (const track of [music,bass,drum,impact,cues]) for (const channel of track) channel.fill(0);
+    send.fill(0);
+    pump.fill(0);
+    let keep = 0;
+    for (const part of queue) {
+      const {track,start,size,left,right,wet,sample} = part;
+      const end = min(frames,start+size);
+      for (let i=max(0,start); i<end; i++) {
+        const j = i-start;
+        const v = sample(j/rate)*min(1,j/17,(size-j)/165);
+        if (track === pump) pump[i] = max(pump[i],v);
+        else {
+          track[0][i] += left*v;
+          track[1][i] += right*v;
+          send[i] += wet*v;
         }
       }
+      part.start -= frames;
+      if (part.start+size > 0) queue[keep++] = part;
+    }
+    queue.length = keep;
+  }
+
+  function timbre(n,d,style, offset = 0) {
+    const w = hz(n)*tau, bend = offset*w*.045;
+    const attacks = {bow:.094,halo:.24,horn:.043,jet:.013,pluck:.003,bell:.0017};
+    const attack = min(d*.32,attacks[style]);
+    return x => {
+      let y = x*w+bend*(1-exp(-x/.045)), u = x/d;
+      const a = min(1,x/attack);
+      if (style === "bell" || style === "pluck") {
+        const e = exp(-5*u);
+        return a*e*(sin(y+.85*e*sin(y*(style === "bell" ? 2.009 : 1)))+
+          .24*e*sin(y*2.003)+.15*exp(-26*x)*sin(y*(style === "bell" ? 3.71 : 4.02)));
+      }
+      const rel = min(1,(1-u)*(style === "halo" ? 2.7 : 4.6));
+      const env = a*rel*(.83+.17*cos(5*u));
+      if (style === "halo") return env*(sin(y+.32*sin(3.8*x))+.24*sin(y*2.003)+.085*sin(3*y));
+      const vib = .00185*w/33*sin(33*x)*min(1,4*x);
+      y += vib;
+      const edge = style === "jet" ? .82*exp(-3*u)+.18 : style === "bow" ? .5 : .6*min(1,x*12);
+      let z = sin(y)+edge*(.61*sin(2*y)+.41*sin(3*y)+.28*sin(4*y)+.21*sin(5*y)+.12*sin(6*y)+.08*sin(8*y));
+      if (style === "bow") z += .31*sin(1.006*y+.34*sin(4.2*x))+.16*sin(y*3.013);
+      if (style === "horn") z = tanh(z*1.5)+.16*sin(y*2.001)+.06*sin(y*5);
+      return env*z;
+    };
+  }
+
+  function tone(t,n,d,g,p,style, wet = .22, offset = 0) {
+    voice(music,t,d,g,p,wet,timbre(n,d,style,offset));
+  }
+
+  function haze(t,notes,d,g, kind = "halo") {
+    notes.forEach((n,k) => {
+      for (const s of [-1,1]) tone(t+.008*k,n+s*(.035+k*.008),d,g*(1-.04*k),s*(.38+k*.135),kind,.27);
+    });
+  }
+
+  function line(t,n,d,g) {
+    tone(t,n,d,g,0,"jet",.32,-.016);
+    for (const s of [-1,1]) tone(t+.008,n+s*.112,d+.031,.3*g,s*.71,"jet",.2);
+    tone(t+.375,n,d*.88,.24*g,.62,"pluck",.3);
+  }
+
+  function low(t,n,d,g, dirty = 0, glide = 0) {
+    const f = hz(n)*tau;
+    voice(bass,t,d,g,0,.013,x => {
+      const y = f*x+glide*f*.062*(1-exp(-x/.062)), h = .42+.29*exp(-x*14);
+      const env = min(1,x/.009,(d-x)/min(.1,.4*d))*(.8+.2*exp(-x*7));
+      const core = sin(y)+h*sin(2*y)+.31*sin(3*y)+.2*sin(4*y)+.085*sin(5*y);
+      const growl = sin(y*3+.65*sin(y*2)+.8*sin(x*20))+.5*sin(y*4.022);
+      return env*tanh(core*1.19+dirty*growl)*1.04;
+    });
+  }
+
+  function air(t,d,g,pan) {
+    let f = 0, s = 0;
+    voice(drum,t,d,g,pan,.21,x => {
+      const n = noise();
+      f += .62*(n-f);
+      s += .043*(n-s);
+      return (f-s)*exp(-4*x/d);
+    });
+  }
+
+  // 低い胴鳴り、倍音、ビーターを専用の中央バスにまとめる。
+  // 裏拍のキックは短く軽く、次の主拍までに低域を開ける。
+  function kick(t, g = 1, deep = false, quick = false) {
+    const d = deep ? .62 : quick ? .182 : .37, base = deep ? 46 : quick ? 61 : 52;
+    const weight = g*(quick ? 1.06 : 1.21);
+    let tap = 0, body = 0;
+    voice(impact,t,d,weight,0,0,x => {
+      const fundamental = tau*(base*x+1.22*(1-exp(-x*115))+.87*(1-exp(-x*23)));
+      const head = tau*(211*x+.73*(1-exp(-120*x)));
+      const env = exp(-(quick ? 16.8 : deep ? 7.7 : 9.1)*x);
+      const core = .82*sin(fundamental)+.365*sin(2*fundamental)+.25*sin(3*fundamental)+.17*sin(4*fundamental);
+      const knock = exp(-x*48)*(.57*sin(head)+.21*sin(2.02*head));
+      const n = noise();
+      tap += .42*(n-tap);
+      body += .08*(n-body);
+      const snap = exp(-240*x)*(.62*(tap-body)+.24*sin(tau*(1380*x+1.9*(1-exp(-220*x)))));
+      return env*(tanh(core*1.42)+.23*sin(fundamental))+.9*knock+.95*snap;
+    });
+    const release = quick ? .048 : .082;
+    voice(pump,t,.32,1,0,0,x => min(1,x*480)*exp(-x/release)*min(1,g*1.26));
+  }
+
+  // 16分の隙間に金属の粒、フレーズの端だけ32分の短い折り返し。
+  function ticks(t,level,side) {
+    let hi = 0, lo = 0;
+    voice(drum,t,.073,level,side,.09,x => {
+      const n = noise();
+      hi += .51*(n-hi);
+      lo += .24*(n-lo);
+      return exp(-66*x)*((hi-lo)*1.68+.18*sin(tau*3793*x)+.11*sin(tau*5248*x));
+    });
+  }
+
+  function rapid(t,g) {
+    kick(t,g,false,true);
+  }
+
+  function rush(bar) {
+    const peak = bar >= 10;
+    const wrap = bar === 13 || bar === 9;
+    const beats = wrap ? 3 : 4;
+    for (let b = 0;b<beats;b++) {
+      const at = b*.5, strength = peak ? 1 : .78;
+      if (peak || b%2 === 1 || bar === 9) rapid(at+.25,strength*(b%2 ? .80 : .70));
+      if (peak || b%2 === 0) rim(at+.25,strength*.102,-.32);
+      for (const [i,offset] of [.125,.25,.375].entries()) {
+        ticks(at+offset,strength*[.135,.095,.185][i],i === 0 ? -.53 : .47);
+      }
+      if ((b === 3 || wrap && b === 2) && bar !== 7) {
+        for (const offset of [.1875,.3125,.4375]) ticks(at+offset,.102,-.32);
+      }
+    }
+    if (wrap) {
+      for (const [i,offset] of [1.5,1.625,1.75].entries()) rapid(offset,.51+.084*i);
     }
   }
 
-  function schedule() {
-    if (!playing || !enabled || document.hidden) return silence();
+  function rim(t,g, p = 0) {
+    voice(drum,t,.195,g,p,.28,x => exp(-x*28)*(sin(tau*(192*x+.48*(1-exp(-x*120))))+.32*sin(tau*344*x)));
+    for (const delay of [0,.009,.017]) air(t+delay,.14+delay*2,g*.98,p+.09*(delay>0 ? 1 : -1));
+  }
+
+  function hat(t,g, p = .2, d = .073) {
+    let old = 0;
+    voice(drum,t,d,g,p,.05,x => {
+      const v = noise(), z = v-old;
+      old = v;
+      return exp(-x*5/d)*(.54*z+.19*sin(tau*8312*x)+.17*sin(tau*5793*x));
+    });
+  }
+
+  function tom(t,n,g, p = 0) {
+    const f = hz(n);
+    voice(drum,t,.64,g,p,.35,x => {
+      const y = tau*(f*x+.48*(1-exp(-x*65)));
+      return exp(-7.6*x)*(sin(y)+.39*sin(y*1.512)+.28*sin(y*2.052)+.2*noise()*exp(-110*x));
+    });
+  }
+
+  function sweep(t,d,g, rev = false, p = 0) {
+    let slow = 0, fast = 0;
+    voice(drum,t,d,g,p,.37,x => {
+      const u = rev ? x/d : 1-x/d, n = noise();
+      fast += (.033+.48*u*u)*(n-fast);
+      slow += .027*(n-slow);
+      return (fast-slow)*u**1.7;
+    });
+  }
+
+  function beast(t,power) {
+    const d = power ? 1.17 : .97;
+    voice(cues,t,d,power ? .32 : .295,0,.17,x => {
+      const p = tau*(40*x+4.75*(1-exp(-14*x))+.12*sin(19*x));
+      return min(1,x*64)*exp(-x*3.8)*(tanh(1.8*sin(p)+.72*sin(2*p)+.61*sin(3*p+1.9*sin(39*x))+.4*sin(5.023*p)));
+    });
+    for (const side of [-1,1]) {
+      let filter = 0;
+      voice(cues,t+.038,d,.103,side*.58,.22,x => {
+        const y = tau*(73*x+5.3*(1-exp(-7*x))+.23*sin(34*x))+side*.05;
+        filter += .19*(noise()-filter);
+        return min(1,x*22)*exp(-3.62*x)*(filter*1.32+sin(2*y+2.5*filter)+.36*sin(4*y+sin(y*1.46)));
+      });
+    }
+    sweep(t+.016,.88,.16,false,.24);
+  }
+
+  // 20打目は小節の途中でも飛龍が現れる。予約済みの区間にだけ別音源で
+  // 咆哮を重ね、続きは同じ位相で伴奏に引き継ぐ。
+  function roar(t) {
+    const first = parts.length;
+    beast(0,true);
+    const size = Math.round((next-t)*rate);
+    if (size <= 0) return;
+    const layers = parts.splice(first);
+    const buffer = audio.createBuffer(2,size,rate);
+    for (let offset=0; offset<size; offset += block) {
+      const frames = min(block,size-offset);
+      mixParts(layers,frames);
+      for (let ch=0; ch<2; ch++) {
+        const out = buffer.getChannelData(ch);
+        for (let i=0; i<frames; i++) out[offset+i] = .372*cues[ch][i]+.332*drum[ch][i];
+      }
+    }
+    parts.push(...layers);
+    play(buffer,t);
+  }
+
+  // 和音は最低音と四つの内声。主旋律は小節ごとの [16分音符位置, MIDI, 秒数]。
+  const D = [38,53,57,60,64], Bb = [34,53,57,62,65], F = [41,53,57,60,67];
+  const C = [36,55,60,62,64], G = [31,53,58,62,69], A = [33,52,55,61,64];
+  const chords = [D,Bb,D,C,Bb,C,D,D,G,A,Bb,C,D,F];
+  const melody = [
+    [],
+    [],
+    [[2,62,0.4], [5,65,0.28], [7,69,0.57], [13,64,0.31]],
+    [[2,67,0.32], [5,64,0.32], [8,60,0.58]],
+    [[0,74,0.51], [3,77,0.36], [6,81,0.62], [12,79,0.31], [14,77,0.28]],
+    [[0,76,0.49], [4,72,0.35], [7,76,0.35], [10,79,0.69]],
+    [[0,77,0.68], [6,74,0.6]],
+    [[3,69,0.41], [6,72,0.35], [8,74,0.41], [11,77,0.52]],
+    [[0,79,0.52], [4,77,0.3], [7,74,0.48], [12,70,0.57]],
+    [[0,69,0.41], [3,73,0.36], [6,76,0.53]],
+    [[0,74,0.43], [3,77,0.41], [6,81,0.71], [12,84,0.44]],
+    [[0,81,0.3], [2,79,0.55], [7,76,0.32], [10,79,0.71]],
+    [[0,81,0.58], [5,77,0.37], [8,74,0.47], [12,76,0.36]],
+    [[0,77,0.37], [3,81,0.43], [6,84,0.61]],
+  ];
+
+  function arrange(b) {
+    const [root,...notes] = chords[b];
+    const run = b >= 4, peak = b >= 10, breaks = [6,9,13].includes(b);
+    haze(0,notes,2.25,b<2 ? .025 : peak ? .032 : .026);
+    if (b<2) {
+      low(.11,root,1.57,.14,0,.07);
+      for (const [j,m] of [[0,1],[3,3],[6,2],[9,0],[11,2]]) {
+        const n = notes[m]+12;
+        tone(.125*j,n,.79,.121,j%2 ? .44 : -.52,"bell",.57);
+        tone(.125*j+.375,n,.72,.045,j%2 ? -.65 : .54,"bell",.46);
+      }
+      if (b === 1) {
+        kick(1,.37);
+        kick(1.5,.49);
+        sweep(.88,1.12,.178,true);
+      }
+      return;
+    }
+    for (let j = 0;j<16;j++) {
+      if (breaks && j >= 12) break;
+      const at = j*.125, beat = j%4;
+      if (beat === 0 && (run || j === 0 || j === 8)) kick(at,peak ? .98 : run ? .84 : .63);
+      if (j%8 === 4) rim(at,peak ? .131 : .114);
+      if (beat === 2) hat(at,peak ? .103 : .096,-.16,.142);
+      if (run && j%2 === 1) hat(at,j%4 === 3 ? .069 : .042,j%4 === 3 ? .45 : -.49);
+      if (beat === 2 || (run && beat === 1) || (peak && beat === 3)) {
+        const octave = beat === 3 || (j === 9 && b%2 === 1);
+        const weight = octave ? .174 : peak && beat === 2 ? .145 : .226;
+        low(at,root+(octave ? 12 : 0),run ? .121 : .229,weight,peak ? .47 : .24,j === 1 ? .067 : 0);
+      }
+      if (!beat) low(at+.021,root,.093,.072,.34);
+      const m = [0,2,1,3,2,1,3,1][j%8];
+      if (run || j%2 === 0) tone(at,notes[m]+(j%4 === 3 ? 12 : 0),.213,j%2 ? .074 : .058,j%2 ? .58 : -.58,"pluck",.22);
+      if (run && [2,6,11,14].includes(j)) {
+        for (const n of notes.slice(0,3)) tone(at,n,.206,peak ? .056 : .039,.26,"jet",.15);
+      }
+    }
+    if (b >= 7) rush(b);
+    if (breaks) {
+      for (let i = 0;i<4;i++) tom(1.5+i*.116,50-3*i,.105+i*.024,.39-i*.26);
+      sweep(.83,1.17,.194,true,-.24);
+    }
+    if ([4,7,10,12].includes(b)) sweep(0,.81,.164,false,.28);
+    for (const [beat,n,d] of melody[b]) {
+      const at = beat*.125;
+      line(at,n,d,b<4 ? .095 : b<10 ? .117 : .148);
+      if (peak) tone(at+.01,n-12,d,.082,-.21,"horn",.19);
+    }
+  }
+
+  function resolve() {
+    kick(.255,1,true);
+    low(.255,38,1.84,.235,.23,.19);
+    haze(.27,[54,57,61,64],2.74,.048,"bow");
+    sweep(.26,1.28,.2);
+    for (const [j,n] of [62,69,73,76,81,86].entries()) {
+      const at = .27+[0,.13,.26,.39,.68,1.04][j];
+      line(at,n,j===5?1.39:.49,.099);
+      tone(at+.37,n,.82,.064,.58,"bell",.56);
+    }
+  }
+
+  // 反射の長さが異なる8本の遅延線で、低音の中央定位を保ったまま左右に広げる。
+  const lines = [683,847,939,1081,1239,1347,1479,1685].map(n => new Float32Array(n));
+  const echoes = new Float32Array(8);
+  const filters = [{},{}];
+  let cursor;
+  function resetMix() {
+    cursor = 0;
+    echoes.fill(0);
+    for (const line of lines) line.fill(0);
+    for (const f of filters) f.hp = f.prev = f.sub = f.hi = 0;
+    parts.length = 0;
+    seed = 24681;
+  }
+  function mix() {
+    mixParts();
+    const buffer = audio.createBuffer(2,block,rate);
+    const channels = [buffer.getChannelData(0),buffer.getChannelData(1)];
+    for (let i=0; i<block; i++,cursor++) {
+      let sum = 0;
+      for (let j=0; j<8; j++) {
+        const l = lines[j];
+        echoes[j] += .72*(l[cursor%l.length]-echoes[j]);
+        sum += echoes[j];
+      }
+      for (let j=0; j<8; j++) {
+        const l = lines[j];
+        l[cursor%l.length] = send[i]+.807*(sum*.25-echoes[j]);
+      }
+      const boost = ending || level === 1 ? 1.27 : 1;
+      const fade = ending ? min(1,(48-step-i/block)/6) : 1;
+      for (let ch=0; ch<2; ch++) {
+        const k = ch*2;
+        const room = .21*(echoes[k]-echoes[k+1]+echoes[k+4]-echoes[k+5]);
+        const wide = .2*(music[ch][i]-music[1-ch][i]);
+        const x = (1-.32*pump[i])*(music[ch][i]+room)+(1-.79*pump[i])*1.26*bass[ch][i]
+          +drum[ch][i]+1.12*cues[ch][i];
+        const f = filters[ch];
+        f.hp = .9958*f.hp+x-f.prev;
+        f.prev = x;
+        f.sub += .024*(f.hp-f.sub);
+        f.hi += .96*(f.hp-f.hi);
+        const bed = tanh(1.16*(f.hi+.36*f.sub+wide));
+        channels[ch][i] = .28635*fade*(boost*bed+impact[ch][i]);
+      }
+    }
+    return buffer;
+  }
+
+  // 各段階で同じ区間を反復する。時間だけでは次の展開を先取りしない。
+  const sections = [0,2,4,7,10,14];
+  function schedule(initial = false, previous) {
+    if ((!playing && !ending) || !enabled || document.hidden) return silence();
     if (audio.state !== "running") return;
     const now = audio.currentTime;
-    // 描画が詰まったら、過去の音をまとめて鳴らさず次の拍へ進む。
-    if (step === 0 && next < now) next = now;
     if (next < now) {
-      const skipped = Math.ceil((now-next)/tick);
-      next += skipped*tick;
-      step += skipped;
+      // 長い描画停止を取り戻すために過去の拍を連続再生しない。
+      if (ending && now-next > .2) return silence();
+      next = now+.008;
     }
-    while (next < now + .135) {
-      orbit(next,step++);
+    while (next < now+.14) {
+      if (step === 0) {
+        if (ending) resolve();
+        else arrange(bar);
+      }
+      const buffer = mix();
+      if (previous) {
+        // 任意の位置で区間を切り替えても波形に段差を残さない。
+        for (let ch=0; ch<2; ch++) {
+          const edge = previous.getChannelData(ch)[block-1];
+          const out = buffer.getChannelData(ch);
+          for (let i=0; i<72; i++) out[i] += edge*(1-i/72);
+        }
+        previous = null;
+      }
+      next = max(next,audio.currentTime);
+      play(buffer,next,true);
       next += tick;
+      step++;
+      if (ending && step === 48) {
+        clearInterval(timer);
+        timer = null;
+        parts.length = 0;
+        return;
+      }
+      if (!ending && step === 32) {
+        step = 0;
+        if (++bar >= sections[level]) bar = sections[level-1];
+      }
+      // 入力処理中の合成は1ブロックに抑え、以降の先読みはタイマーに任せる。
+      if (initial) return;
     }
   }
-  function begin() {
-    silence();
-    next = audio.currentTime + .022;
+  function begin(t, data) {
+    // すでに鳴っている短いブロックは最後まで流し、未発音の予約だけを入れ替える。
+    next = t;
+    let previous;
+    for (const v of live) if (v.bg) {
+      if (v.at >= t) cut(v);
+      else if (v.at+tick >= next) {
+        next = v.at+tick;
+        previous = v.node.buffer;
+      }
+    }
+    resetMix();
+    bar = sections[level-1];
     step = 0;
-    schedule();
-    timer = setInterval(() => {
+    ending = finished;
+    if (data.up) sweep(0,.61,.091);
+    if (data.up && data.drive === 12 && data.stars >= 8) beast(0,false);
+    if (data.up && data.drive === 17 && data.stars >= 15) {
+      for (const side of [-1,1]) {
+        voice(cues,0,1.65,.077,side*.51,.51,x =>
+          sin(tau*(237*x+41*x*x)+side*.03*x)*sin(PI*x/1.65)**2);
+      }
+      sweep(0,1.2,.132,false,-.32);
+    }
+    if (timer == null) timer = setInterval(() => {
       try { schedule(); } catch { silence(); }
-    },55);
+    },45);
+    schedule(true,previous);
   }
 
-  function strike(t, data) {
-    const dense = t-lastHit < .095;
+  // 打鍵の短い波形だけを音程ごとに再利用する。キャッシュのキーは譜面内の定数に限定。
+  function stamp(t,n,g,p=0,d=.23,pluck=false) {
+    const key = [n,p,d,pluck].join("/");
+    let buffer = bells.get(key);
+    if (!buffer) {
+      const size = Math.round(rate*d);
+      buffer = audio.createBuffer(2,size,rate);
+      const sample = timbre(n,d,pluck ? "pluck" : "bell",pluck ? .12 : 0);
+      const l = buffer.getChannelData(0), r = buffer.getChannelData(1);
+      for (let i=0; i<size; i++) {
+        const v = sample(i/rate)*.372*min(1,i/17,(size-i)/165);
+        l[i] = sqrt(1-p)*v;
+        r[i] = sqrt(1+p)*v;
+      }
+      bells.set(key,buffer);
+    }
+    play(buffer,t,false,g);
+  }
+  function strike(t,data) {
+    const gain = t-lastHit < .095 ? .54 : 1;
     lastHit = t;
-    const pitch = [74,77,81,84,79,81][(data.count || 0)%6];
-    // 打鍵の芯は即時。コンボは時間を計らず、受け取った連続正解数だけで鳴らす。
-    note(t,pitch,.145,dense ? .078 : .124,"glass",0,.002,1);
+    const pitch = [81,79,86,81,76,79,81,86][((data.count || 1)-1)%8];
+    stamp(t,pitch,.262*gain,0,.148);
+    stamp(t,62,.125*gain,0,.115,true);
+    if (finished) {
+      if (data.drive > 0 && (data.boss ? data.count : data.drive) === data.total)
+        stamp(t+.032,90,.154,.25,.073);
+      return;
+    }
     const combo = data.combo || 0;
-    const accent = combo > 0 && combo%5 === 0;
-    if (accent || (combo >= 3 && !dense && !data.up && !data.word)) {
-      // 連続するほど低い共鳴が上がり、5打ごとに一瞬だけ上のオクターブへ。
-      const tone = [50,53,57,60,62,65,69][Math.min(6,Math.floor(combo/5))];
-      if (accent) note(t+.019,tone+12,.19,dense ? .035 : .063,"glass",-.24);
-      else note(t,tone,.115,.036,"sine");
+    if (combo && combo%5 === 0) stamp(t+.024,69+min(5,combo/5)*3,.122*gain,-.22,.28);
+    else if (combo >= 3 && gain === 1) stamp(t,combo < 10 ? 50 : 57,.042,0,.115,true);
+    if (data.kana || data.word) {
+      const notes = !data.word ? [86] : data.romaji === 18 ? [69,81,86] :
+        data.romaji >= 19 ? [86,81,74] : [86,81,88];
+      notes.forEach((n,i) => stamp(t+[.052,.106,.187][i],n,[.117,.126,.096][i]*gain,
+        [.28,-.4,.44][i],[.209,.425,.46][i]));
     }
-    // 語の完成は従来と同じ3音枠。3文字は上昇、想起は高い音からの応答。
-    if (data.word && data.romaji === 18) {
-      note(t,62,.32,.078,"sail",-.38);
-      note(t+.055,69,.24,.071,"glass");
-      note(t+.11,86,.33,.064,"glass",.38);
-    } else if (data.word && (data.romaji === 19 || data.romaji === 20)) {
-      note(t,86,.23,.067,"sine",.38);
-      note(t+.048,81,.24,.061,"glass");
-      note(t+.096,74,.37,.073,"sail",-.38);
-    } else {
-      if (data.kana || data.word) note(t+.038,86,.24,.064,"sine",.23);
-      if (data.word) {
-        note(t,62,.49,.084,"sail",-.33);
-        note(t+.088,81,.46,.061,"glass",.5);
-      }
-    }
-    if (data.up) {
-      note(t,38,.38,.115,"drive",0,.006,12);
-      [69,72,76,81].slice(0,level).forEach((p,i) =>
-        note(t+.06+i*.057,p,.48,.067,"sail",i*.32-.48));
-      if (level === 5) {
-        note(t+.21,86,.91,.054,"glass",.63);
-        note(t+.21,50,1.05,.091,"drive",-.35,.032,0,.46);
-        note(t+.21,69,1.22,.059,"sail",.41,.07,0,.51);
-      }
-    }
-  }
-
-  function finish(t, data) {
-    // 打鍵の直後に一瞬空け、短調の旅から長調の祝奏へ解決。
-    note(t,81,.083,.134,"glass",0,.002,3);
-    note(t,40,.093,.097,"drive",0,.003,18);
-    // MAXの短い返しは最後の打鍵内に収め、語・昇格の音を重ねない。
-    if (data.drive > 0 && (data.boss ? data.count : data.drive) === data.total) note(t+.026,90,.065,.081,"glass",.21,.002);
-    const down = t+.225;
-    [38,57,62,66].forEach((p,i) => note(down,p,1.65,i ? .06 : .134,
-      i ? "sail" : "drive",i ? (i-2)*.48 : 0,.018,0,.42));
-    [74,69,73,76,81,86].forEach((p,i) => {
-      const at = down + [0,.12,.24,.36,.56,.91][i];
-      note(at,p,i === 5 ? 1.65 : .53,.1,"glass",i%2 ? .28 : -.28);
-      note(at+.19,p-12,.74,.037,"sail",i%2 ? -.61 : .61);
-    });
-    note(down+.91,50,1.72,.106,"drive",0,.021,0,.24);
-    note(down+.91,66,1.68,.063,"sine",-.41,.034,0,.34);
+    if (data.up) [62,69,76,81].forEach((n,i) => stamp(t+i*.066,n,.106,-.51+i*.34,.46));
+    if (data.drive === 20 && data.stars >= 24 && timer != null) roar(t);
   }
 
   function cue(type, data) {
@@ -232,43 +562,41 @@
       playing = false;
       silence();
     }
+    const previous = level;
     if (data.level >= 1 && data.level <= 5) level = data.level;
     else if (type === "start" || !level) level = 1;
     if (!enabled || document.hidden || ["pause","stop","disable"].includes(type)) return silence();
     if ((type === "hit" || type === "miss" || type === "resume") && !playing) return;
     if (!open()) return;
     const t = audio.currentTime;
-    if (playing && !timer) begin();
     switch (type) {
       case "enable":
-        if (!playing) note(t,74,.25,.074);
-        break;
-      case "start":
-        note(t,62,.64,.064,"glass",-.33);
-        note(t+.13,69,.73,.049,"glass",.33);
+        if (!playing) stamp(t,74,.15);
         break;
       case "hit":
         strike(t,data);
         break;
       case "miss":
-        if (t-lastMiss >= .12) note(t,52,.087,.048,"sine",0,.005,4);
+        if (t-lastMiss >= .12) stamp(t,52,.112,0,.087,true);
         lastMiss = t;
         break;
       case "finish":
         finale = t;
-        finish(t,data);
-        break;
+        strike(t,data);
+        begin(t,data);
+        return;
       case "unlock":
         if (finished && finale != null && !unlocked) {
           unlocked = true;
-          [81,85,90].forEach((p,i) => note(Math.max(t,finale+1.29)+.085*i,p,.96,.048,"glass",.6-i*.6));
+          [81,85,90].forEach((n,i) => stamp(max(t,finale+1.29)+.085*i,n,.114,.6-i*.6,.96));
         }
         break;
       case "travel":
-        note(t,64,.31,.045,"sine",-.38,.022,-7);
-        note(t+.094,data.opened ? 81 : 74,.39,.044,"glass",.38);
+        stamp(t,64,.11,-.38,.31);
+        stamp(t+.094,data.opened ? 81 : 74,.11,.38,.39);
         break;
     }
+    if (playing && (timer == null || previous !== level)) begin(t,data);
   }
 
   window.dopadaSound = (type, data = {}) => {

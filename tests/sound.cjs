@@ -10,7 +10,7 @@ async function exercise(source) {
   function check(ok,message) { if (!ok) throw Error(message); }
   const install = new Function("window","document","setInterval","clearInterval",source);
   const rate = 44100;
-  const length = 36;
+  const length = 100;
   const context = new OfflineAudioContext(2,length*rate,rate);
   const doc = new EventTarget(), win = new EventTarget();
   const active = new Set(), timers = new Map();
@@ -22,12 +22,11 @@ async function exercise(source) {
     state:"suspended",
     resume() { resumes++; this.state="running"; return Promise.resolve(); },
     destination:context.destination,
-    createPeriodicWave:context.createPeriodicWave.bind(context),
+    createBuffer:context.createBuffer.bind(context),
     createWaveShaper:context.createWaveShaper.bind(context),
-    createStereoPanner:context.createStereoPanner.bind(context),
     createGain:context.createGain.bind(context),
-    createOscillator() {
-      const node = context.createOscillator();
+    createBufferSource() {
+      const node = context.createBufferSource();
       const start = node.start.bind(node), stop = node.stop.bind(node);
       node.start = at => {
         if (at < time) late++;
@@ -56,9 +55,9 @@ async function exercise(source) {
         v.onended?.();
       }
     }
-    for (const timer of timers.values()) {
+    for (const [id,timer] of timers) {
       if (stalled) timer.next = end;
-      while (timer.next <= end) {
+      while (timers.has(id) && timer.next <= end) {
         move(timer.next);
         timer.fn();
         timer.next += timer.interval;
@@ -89,7 +88,7 @@ async function exercise(source) {
     const level = 1+up.filter(x => count>=x).length;
     const before = voices;
     const data = {count,drive:count,combo:count,total:24,level,up:up.includes(count),kana:count%2===0,
-      word:count%4===0,romaji:17,active:count<24};
+      word:count%4===0,romaji:17,stars:24,active:count<24};
     cue(count===24 ? "finish" : "hit",data);
     check([...active].some(v => v.at===time),"打鍵の遅延 "+count);
     counts.push(voices-before);
@@ -99,12 +98,12 @@ async function exercise(source) {
   check(counts[0]<counts[1] && counts[1]<counts[3] && counts[3]<counts[11],"かな・語・昇格の区別");
   const finalCount = voices;
   cue("finish");
-  check(voices === finalCount && !timers.size,"祝奏二重開始");
+  check(voices === finalCount && timers.size===1,"祝奏二重開始");
   cue("unlock");
   const unlocked = voices;
   cue("unlock"); cue("resume",{active:false});
   check(unlocked>finalCount && voices===unlocked,"解放の重複");
-  advance(24.1);
+  advance(24.14);
   quiet("祝奏が残る");
 
   cue("start");
@@ -154,15 +153,15 @@ async function exercise(source) {
   // 同じ拍・同じ打鍵で条件だけ変える。後で合成済みの左右の波形を比較する。
   let next = 28;
   function sample(type, data) {
-    // 発振開始の位相をそろえるため、128フレームの処理境界から開始。
+    // 比較する波形の位相をそろえるため、128フレームの処理境界から開始。
     const at = Math.round(next*rate/128)*128/rate;
     next += .5;
     advance(at);
-    cue("resume",{active:true,level:1});
+    cue("resume",{active:true,level:data.level || 1});
     const before = voices;
     cue(type,data);
     check([...active].some(v => v.at===at),"打鍵・MAXの遅延");
-    if (data.word && type==="hit") check(voices-before===4,"語完成音の重複");
+    if (data.word && type==="hit") check(voices-before===5,"語完成音の重複");
     advance(at+.45);
     cue("stop");
     quiet("比較区間の停止");
@@ -172,10 +171,46 @@ async function exercise(source) {
     sample("hit",{count:21,drive:21,combo,bestCombo:20,level:5}));
   const words = [17,18,19,20].map(romaji =>
     sample("hit",{count:12,drive:12,level:4,kana:true,word:true,romaji}));
-  const oldFinish = sample("finish",{count:24,total:24});
-  const maxima = [24,28,30,32].map(total =>
-    sample("finish",{count:total,total,drive:total,combo:total,level:5}));
-  check(peak<=24 && next<=length,"予約上限・検査区間");
+  const maxima = [24,28,30,32,200].map(total => [
+    sample("finish",{count:total,total}),
+    sample("finish",{count:total,total,drive:total===200 ? 40 : total,boss:total===200,combo:total,level:5})
+  ]);
+  check(next<=38,"検査区間");
+
+  // 入力を待っても各段階の終端から同じ区間へ戻る。2周目の出だしも実音で確認。
+  const sections = [[38,4],[44,4],[50,6],[58,6],[66,8]];
+  for (const [index,[at,duration]] of sections.entries()) {
+    advance(at);
+    cue("start",{level:index+1});
+    advance(at+duration+1.9);
+    check(timers.size===1 && active.size>0,"遅打ちのループ "+index);
+    cue("stop");
+    quiet("ループの停止");
+  }
+
+  // 強度は幕ごとに戻る。幕間休止の有無と無関係に、祝奏は200打目だけ。
+  advance(76);
+  cue("start",{boss:true,level:1});
+  const acts = [];
+  for (let count=1; count<=200; count++) {
+    const drive = (count-1)%40+1;
+    const level = [0,3,7,12,17].filter(n=>drive>=n).length;
+    const data = {boss:true,count,drive,total:200,stars:24,combo:count,level,up:[3,7,12,17].includes(drive)};
+    advance(time+.09);
+    if (drive===1) acts.push(time);
+    cue(count===200 ? "finish" : "hit",data);
+    check(timers.size===1 && [...active].some(v=>v.at===time),"幕内の打鍵 "+count);
+    if (count===40 || count===160) {
+      cue("pause",data);
+      quiet("幕間");
+      advance(time+.5);
+      cue("resume",{...data,active:true});
+    }
+  }
+  const bossEnd = time;
+  advance(bossEnd+3.1);
+  quiet("全幕終了");
+  check(peak<=24 && time<=length,"予約上限・検査区間");
   check(opened===1 && !late && !duplicate,"Contextの作り直し・過去の発音・BGM重複");
   for (const Context of [undefined,function(){throw Error("Unavailable");}]) {
     const unsupported = new EventTarget();
@@ -201,8 +236,8 @@ async function exercise(source) {
   const levels = stages.slice(1).map((t,i) => energy(stages[i],t));
   check(levels.every(x=>x>.003) && levels[4]>levels[0]*1.8 && levels[4]>levels[3]*1.15,"展開不足 "+levels);
   for(let i=1;i<=24;i++) check(energy(i*.88,i*.88+.02)>.01,"打鍵音 "+i);
-  check(energy(21.24,21.32)<.0001 && energy(21.35,21.6)>.01,"完走の間と決め");
-  check(energy(23.4,23.7)>.0001 && energy(24,24.08)<.0001,"余韻と終止");
+  check(energy(21.275,21.34)<.0001 && energy(21.38,21.6)>.01,"完走の間と決め");
+  check(energy(23.4,23.7)>.0001 && energy(24.121,24.135)<.0001,"余韻と終止");
   check(energy(26.7,27.99)<.0001,"停止後の残音");
   function difference(a,b,from,to) {
     const startA = Math.round(a*rate), startB = Math.round(b*rate);
@@ -213,17 +248,37 @@ async function exercise(source) {
     return Math.sqrt(sum/(2*(to-from)*rate));
   }
   const zenith = words.pop();
-  check(difference(words[2],zenith,0,.15)<.0001,"想起2島の語完成音を共通にする");
+  check(difference(words[2],zenith,0,.24)<.0001,"想起2島の語完成音を共通にする");
   for (const group of [combos,words]) {
     for (const a of group) for (const b of group) if (b>a) {
-      check(difference(a,b,0,.15)>.002,"コンボ・語の音が同一 "+a+" "+b);
+      check(difference(a,b,0,.24)>.002,"コンボ・語の音が同一 "+a+" "+b);
     }
   }
-  for (const at of maxima) {
+  for (const [oldFinish,at] of maxima) {
     check(difference(at,oldFinish,.026,.09)>.003,"MAXの返し");
-    check(energy(at+.1,at+.22)<.0001 && difference(at,oldFinish,.23,.43)<.0001,
+    check(energy(at+.15,at+.24)<.0001 && difference(at,oldFinish,.26,.43)<.0001,
       "MAXが間や祝奏に干渉");
   }
+  for (const [at,duration] of sections) {
+    check(difference(at,at+duration,.8,1.8)<.027,"小節の反復 "+at);
+    for (let t=at;t<at+duration+1.5;t+=.25)
+      check(energy(t,t+.25)>.001,"伴奏の途切れ "+t);
+  }
+  // 頂点では主拍に加えてその中間も低域のアタックが立つ。
+  const bass = new Float32Array(l.length);
+  for (let i=1;i<l.length;i++) bass[i] = bass[i-1]+.016*((l[i]+r[i])/2-bass[i-1]);
+  function thump(t) {
+    const from = Math.round(t*rate);
+    let sum = 0;
+    for (let i=from;i<from+.08*rate;i++) sum += bass[i]**2;
+    return Math.sqrt(sum/(.08*rate));
+  }
+  for (let i=0;i<16;i++) check(thump(66+i*.25)>(i%2 ? .042 : .07),"低域の刻み "+i);
+  for (const at of acts) {
+    check(energy(at+.03,at+.15)<energy(at+1.54,at+3.45),"幕内の強弱 "+at);
+  }
+  check(energy(bossEnd+.15,bossEnd+.24)<.0001 && thump(bossEnd+.255)>.07,"全幕の決め");
+  check(energy(bossEnd+3.01,length)<.0001,"全幕後の残音");
   const db = x => (20*Math.log10(x)).toFixed(1);
   return {normalPeak,peak,voices,db:db(max),levels:levels.map(db)};
 }
