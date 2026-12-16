@@ -62,8 +62,9 @@ function exercise(test,storage,profiles) {
   window.fetch=window.open=navigator.share=navigator.sendBeacon=XMLHttpRequest.prototype.send=block;
   function resetCheck() {
     check(!target.classList.contains("hit") && !target.hasAttribute("data-strike") &&
-      (target.dataset.power??"0")==="0","前の正解の持ち越し");
+      target.dataset.power==="0","前の正解の持ち越し");
   }
+  resetCheck();
   function begin(mode=0) {
     check(el("#difficulty").open && all("#modes button").length===3,"難易度選択");
     click(mode==="resume" ? "#continue" : "#modes button:nth-child("+(mode+1)+")");
@@ -175,6 +176,10 @@ function exercise(test,storage,profiles) {
         img.currentSrc===new URL("assets/dopada-qr.png",location.href).href && getComputedStyle(img).opacity==="1",
         "公開版QRの説明・静的画像");
       separate(image,close);
+      const box=rect("#shareDialog");
+      check(getComputedStyle(dialog).backgroundColor==="rgb(255, 255, 255)" &&
+        r.left>box.left && r.right<box.right && r.top>box.top && r.bottom<box.bottom &&
+        img===document.elementFromPoint(r.x+r.width/2,r.y+r.height/2),"QRの白地と表示範囲");
       check(!dialog.querySelector("a,canvas,iframe,form,[srcset]") && all("#shareDialog img").length===1 &&
         !/https?:|file:|localhost|dopada\.profiles|★/i.test(dialog.outerHTML) &&
         !profiles.some(p=>dialog.outerHTML.includes(p.name)),"QRに余計なリンク・記録・接続情報");

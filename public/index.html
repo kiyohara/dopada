@@ -74,6 +74,7 @@
     </div>
     <button id="prizes" class="slate" aria-haspopup="dialog"><b id="starTotal"></b> ごほうび</button>
     <div id="relics" aria-label="集めた紋章"><svg viewBox="0 0 24 24"><use href="#gem"/></svg><div id="badges"></div>紋章 <b id="total">0</b><span>/ 3</span></div>
+    <button id="shareGame" class="square" aria-label="公開版のQRコード" aria-haspopup="dialog">QR</button>
     <button id="sound" class="square" aria-label="音" aria-pressed="true"><svg viewBox="0 0 24 24"><use href="#soundIcon"/></svg></button>
     <button id="help" class="square" aria-label="遊び方" aria-haspopup="dialog">?</button>
   </header>
@@ -114,8 +115,7 @@
     <div class="lesson">
       <div id="left" class="hand" aria-hidden="true"></div>
       <div id="prompt" aria-live="polite" aria-atomic="true">
-        <div id="target"></div>
-        <span id="lastHit" aria-hidden="true" hidden></span>
+        <div id="target" data-power="0"></div>
         <div id="finger"></div>
       </div>
       <div id="right" class="hand" aria-hidden="true"></div>
@@ -140,6 +140,12 @@
     </div>
     <span id="compat" hidden>3D が使えないため C で案内中</span>
   </main>
+  <dialog id="shareDialog" aria-labelledby="shareTitle">
+    <button class="square close" aria-label="QRコードを閉じる">×</button>
+    <h2 id="shareTitle">DOPADA 公開版</h2>
+    <img src="assets/dopada-qr.png" alt="DOPADAの公開版を開くQRコード">
+    <p>カメラで読み取ると公開版が開きます。名前や記録は共有されません。</p>
+  </dialog>
   <dialog id="collection" aria-labelledby="collectionTitle">
     <button class="square close" aria-label="閉じる">×</button>
     <div class="eyebrow">OVERDRIVE　/　STAR COLLECTION</div>
