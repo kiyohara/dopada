@@ -1,0 +1,147 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+  <title>流星の海から渦巻銀河へ</title>
+  <defs>
+    <linearGradient id="space" x2="0" y2="1">
+      <stop stop-color="#040c26"/><stop offset=".19" stop-color="#152451"/>
+      <stop offset=".32" stop-color="#0c1032"/><stop offset=".51" stop-color="#24134c"/>
+      <stop offset=".73" stop-color="#140d2b"/><stop offset=".89" stop-color="#0a2149"/>
+      <stop offset="1" stop-color="#080f2d"/>
+    </linearGradient>
+    <radialGradient id="blue">
+      <stop stop-color="#7cfaff"/><stop offset=".22" stop-color="#259be8" stop-opacity=".78"/>
+      <stop offset=".6" stop-color="#2757d8" stop-opacity=".35"/><stop offset="1" stop-color="#25128d" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rose">
+      <stop stop-color="#ffcc81"/><stop offset=".21" stop-color="#ff7779" stop-opacity=".84"/>
+      <stop offset=".55" stop-color="#d932a9" stop-opacity=".42"/><stop offset="1" stop-color="#480c63" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="core">
+      <stop stop-color="#fff"/><stop offset=".19" stop-color="#fffee1"/>
+      <stop offset=".44" stop-color="#ffe5ad" stop-opacity=".83"/><stop offset=".71" stop-color="#ff9aae" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#ff839f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="veil" x2=".21" y2="1">
+      <stop stop-color="#a54edf" stop-opacity="0"/><stop offset=".46" stop-color="#8145d7" stop-opacity=".21"/>
+      <stop offset=".56" stop-color="#7fe1ff" stop-opacity=".45"/><stop offset=".68" stop-color="#70cfff" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#766af1" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="disc">
+      <stop stop-color="#ff5194" stop-opacity="0"/><stop offset=".18" stop-color="#ff72b7"/>
+      <stop offset=".45" stop-color="#ffe0b4"/><stop offset=".68" stop-color="#fff9da"/>
+      <stop offset=".86" stop-color="#84ddff"/><stop offset="1" stop-color="#6a7aff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ice" x2=".94" y2=".38">
+      <stop stop-color="#d69aff" stop-opacity="0"/><stop offset=".38" stop-color="#948df7" stop-opacity=".4"/>
+      <stop offset=".8" stop-color="#6be4fc"/><stop offset="1" stop-color="#fcffff"/>
+    </linearGradient>
+    <path id="glint" fill="#e8fbff" d="M0-18Q1-2 12 0Q1 1 0 18Q-1 1-12 0Q-1-1 0-18"/>
+    <g id="cluster" fill="none" stroke-linecap="round">
+      <path stroke="#b0d9ff" stroke-width="1.5" d="M8 6h.1M35 45h.1M64 48h.1M51 24h.1M67 71h.1M98 43h.1M115 19h.1M148 62h.1M167 32h.1M189 56h.1M183 7h.1M204 73h.1M223 47h.1M259 91h.1M226 94h.1M241 16h.1M266 58h.1M298 23h.1M293 72h.1M91 89h.1M24 99h.1M138 107h.1M234 111h.1M186 118h.1M282 96h.1"/>
+      <path stroke="#ecf8ff" stroke-width="2.6" d="M25 34h.1M40 78h.1M70 18h.1M88 47h.1M129 68h.1M168 96h.1M179 29h.1M205 53h.1M239 87h.1M254 20h.1M304 109h.1"/>
+      <path stroke="#ffe3ba" stroke-width="3.3" d="M18 62h.1M107 105h.1M201 33h.1M277 83h.1"/>
+    </g>
+    <pattern id="field" patternUnits="userSpaceOnUse" width="643" height="373">
+      <use href="#cluster" transform="translate(9 15) scale(.92)"/>
+      <use href="#cluster" transform="translate(638 125) rotate(180)"/>
+      <use href="#cluster" transform="translate(622 287) rotate(164) scale(1.26 .79)"/>
+      <use href="#cluster" transform="translate(269 215) rotate(176) scale(.85 .68)"/>
+      <use href="#cluster" transform="translate(20 249) scale(.98 .8)"/>
+      <use href="#cluster" transform="translate(360 280) scale(.91 .74)"/>
+    </pattern>
+    <pattern id="grains" patternUnits="userSpaceOnUse" width="96" height="82">
+      <use href="#cluster" transform="scale(.31 .34)"/>
+      <use href="#cluster" transform="translate(96 82) rotate(180) scale(.31 .32)"/>
+    </pattern>
+    <g id="arm">
+      <path fill="url(#veil)" d="M-18-6C-48 58 38 100 116 52C227-17 131-240-117-207C182-285 279-3 149 86C54 151-77 84-18-6Z"/>
+      <path fill="url(#grains)" d="M-19-9C-56 75 50 102 114 55C224-25 109-241-129-200C164-277 266-6 139 89C53 150-78 75-19-9Z"/>
+      <path fill="none" stroke="url(#disc)" stroke-width="3" opacity=".68" d="M-21-9C-56 68 46 115 123 63C228-8 136-238-113-205"/>
+      <path fill="none" stroke="#9ffaff" opacity=".44" d="M-32-3C-65 102 82 149 157 50C209-19 137-201 6-194M-71-210C158-237 254-49 177 52"/>
+      <path fill="url(#ice)" opacity=".6" d="M-106-248C30-294 221-183 222-16C201-192 15-269-106-248"/>
+    </g>
+    <g id="flare">
+      <circle r="89" fill="url(#core)"/>
+      <path d="M-94 0Q-6-2-4-5L0-90 4-5Q6-2 94 0Q6 2 4 5L0 90-4 5Q-6 2-94 0" fill="#fffde0"/>
+      <circle r="16" fill="#fff"/>
+    </g>
+    <g id="meteor">
+      <path fill="url(#ice)" opacity=".28" d="M-432-31 4-5V4L-325 21-181 2Z"/>
+      <path fill="url(#ice)" d="M-378-10 4-2V2L-391 5-213 0Z"/>
+      <ellipse rx="53" ry="17" fill="url(#blue)"/>
+      <use href="#glint"/>
+    </g>
+  </defs>
+
+  <!-- 星雲だけを地図いっぱいに伸ばし、星粒は画面上の大きさを保つ。 -->
+  <svg width="100%" height="100%" viewBox="0 0 1000 2400" preserveAspectRatio="none">
+    <rect width="1000" height="2400" fill="url(#space)"/>
+    <ellipse cx="314" cy="261" rx="787" ry="403" transform="rotate(-25 314 261)" fill="url(#blue)" opacity=".69"/>
+    <ellipse cx="854" cy="671" rx="614" ry="280" transform="rotate(31 854 671)" fill="url(#rose)" opacity=".47"/>
+    <ellipse cx="169" cy="1342" rx="730" ry="320" transform="rotate(-35 169 1342)" fill="url(#rose)" opacity=".63"/>
+    <ellipse cx="851" cy="2021" rx="729" ry="212" transform="rotate(-26 851 2021)" fill="url(#blue)" opacity=".63"/>
+    <g fill="url(#veil)">
+      <path d="M0 405Q235 474 478 264T1000 24V0H689Q494 51 318 161T0 242Z"/>
+      <path d="M0 509Q248 417 483 617C633 746 870 904 1000 889V503Q739 567 497 469T0 315Z" opacity=".36"/>
+      <path d="M0 1184C303 1169 373 901 594 935S889 1125 1000 948V619C797 933 682 689 401 819S223 981 0 976Z" opacity=".61"/>
+      <path d="M0 1501C203 1472 269 1316 427 1317S731 1078 1000 1156V947C727 913 612 1153 363 1174S139 1318 0 1328Z" opacity=".5"/>
+      <path d="M0 2208C127 1992 216 2097 482 1953S769 1708 1000 1739V2161C751 2101 632 2298 437 2253S142 2278 0 2291Z" opacity=".6"/>
+      <path d="M0 2302Q232 2209 446 2198C669 2186 740 1952 1000 2012V1763C841 1953 618 1902 481 2015S236 2079 0 2106Z"/>
+    </g>
+  </svg>
+  <rect width="100%" height="100%" fill="url(#field)" opacity=".68"/>
+
+  <!-- 各段の見える範囲内に天体を収め、中央は島と航路のために空ける。 -->
+  <svg x="0" y="0" width="100%" height="25%" viewBox="0 0 1000 416">
+    <g transform="translate(192 186) rotate(-29)">
+      <ellipse rx="367" ry="158" fill="url(#blue)"/>
+      <g transform="scale(1 .51)">
+        <use href="#arm"/><use href="#arm" transform="rotate(180)"/>
+        <use href="#arm" transform="rotate(72) scale(.8)" opacity=".49"/>
+        <use href="#arm" transform="rotate(252) scale(.8)" opacity=".49"/>
+      </g>
+      <ellipse rx="179" ry="50" fill="url(#core)"/>
+      <use href="#flare" transform="rotate(29) scale(.53)"/>
+    </g>
+    <use href="#glint" x="304" y="68"/>
+    <use href="#glint" x="87" y="333"/>
+    <use href="#glint" x="805" y="136"/>
+    <use href="#cluster" transform="translate(699 335) rotate(-27)"/>
+    <use href="#meteor" transform="translate(738 251) rotate(149) scale(.5)"/>
+  </svg>
+  <svg y="25%" width="100%" height="25%" viewBox="0 0 1000 416">
+    <g transform="translate(788 172) rotate(32)">
+      <ellipse rx="226" ry="136" fill="url(#blue)" opacity=".8"/>
+      <ellipse rx="193" ry="44" fill="none" stroke="url(#disc)" stroke-width="2"/>
+      <ellipse rx="213" ry="65" fill="none" stroke="url(#disc)" opacity=".57"/>
+      <circle cx="-78" r="101" fill="url(#blue)"/>
+      <circle cx="78" r="119" fill="url(#rose)"/>
+      <use href="#flare" transform="translate(-78 0) rotate(-25) scale(.72)"/>
+      <use href="#flare" transform="translate(78 0) rotate(-25) scale(.96)"/>
+      <use href="#cluster" transform="translate(-119 -31) scale(.81 .55)"/>
+    </g>
+    <use href="#glint" x="108" y="215"/><use href="#glint" x="328" y="60"/>
+  </svg>
+  <svg y="50%" width="100%" height="25%" viewBox="0 0 1000 416">
+    <g transform="translate(187 169) rotate(-17)">
+      <ellipse rx="341" ry="149" fill="url(#rose)"/>
+      <ellipse rx="262" ry="43" fill="none" stroke="url(#disc)" stroke-width="5" opacity=".5"/>
+      <ellipse rx="221" ry="36" fill="none" stroke="url(#disc)" stroke-width="12"/>
+      <circle r="76" fill="#080921" stroke="url(#disc)" stroke-width="7"/>
+      <path d="M-219 0A219 34 0 0 0 219 0M-93 31C-77-102 75-101 93 31" stroke="url(#disc)" stroke-width="13" fill="none"/>
+      <path d="M-253 6Q0 81 253 6M-123 28Q0 48 123 28M-111 26C-76-118 76-118 111 26" stroke="url(#disc)" fill="none" stroke-width="2"/>
+      <ellipse cy="33" rx="142" ry="16" fill="url(#core)"/>
+      <use href="#glint" x="79" y="33"/>
+    </g>
+    <use href="#glint" x="814" y="89"/><use href="#glint" x="731" y="353"/>
+    <use href="#cluster" transform="translate(769 110) rotate(17)"/>
+  </svg>
+  <svg y="75%" width="100%" height="25%" viewBox="0 0 1000 416">
+    <use href="#meteor" transform="translate(628 236) rotate(154)"/>
+    <use href="#meteor" transform="translate(767 217) rotate(154) scale(.63)"/>
+    <use href="#meteor" transform="translate(808 127) rotate(154) scale(.5)"/>
+    <use href="#meteor" transform="translate(69 331) rotate(154) scale(.79)"/>
+    <use href="#meteor" transform="translate(52 267) rotate(154) scale(.32)"/>
+    <use href="#glint" x="158" y="107"/><use href="#glint" x="818" y="326"/>
+    <use href="#cluster" transform="translate(590 281) rotate(-26)"/>
+  </svg>
+</svg>
