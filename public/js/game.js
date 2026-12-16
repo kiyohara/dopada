@@ -611,7 +611,7 @@ function drawHint() {
   const previous = round.sequence[round.count-1];
   const switchToSingle = round.phase === "single" && round.count === round.pairUntil;
   $("#message").textContent = switchToSingle ? "ここからは、お題の1文字だけを打とう" :
-    recall && !visible ? (offer ? "下線のかなを入力　スペースでヒント" : "下線のかなをローマ字で入力") :
+    recall && !visible ? (offer ? "ローマ字で入力　スペースでヒント" : "下線のかなをローマ字で入力") :
     round.romaji && !visible ? "英字を左から順に入力" :
     round.romaji ? (key === from ? letter+" を打つ" : letter+" を打ったら、"+base+" に指を置くだけ") :
     !visible ? "画面を見たまま、自分のペースで打とう" :
@@ -861,7 +861,7 @@ function answer(letter,event) {
   target.dataset.power = round.lv;
   jump(target);
   if (round.count === round.sequence.length) {
-    $("#repeatCue").hidden = true;
+    $("#repeatCue").hidden = $("#recallHint").hidden = true;
     return complete();
   }
   resumeClock(null);
