@@ -7,39 +7,48 @@ const {pathToFileURL} = require("node:url");
 const {execFileSync} = require("node:child_process");
 const site = path.resolve(__dirname,"../public");
 const read = name => fs.readFileSync(path.join(site,name),"utf8");
-const {THREE,buildWhale,createWhaleMotion} = new Function("document",
-  ["vendor/three.min.js","js/whale.js","js/whale-motion.js"].map(read).join("\n")+
-  "\nreturn {THREE,buildWhale,createWhaleMotion};"
-)({body:{classList:{contains:()=>false}}});
+function checkModel() {
+  const {THREE,buildWhale,createWhaleMotion} = new Function("document",
+    ["vendor/three.min.js","js/whale.js","js/whale-motion.js"].map(read).join("\n")+
+    "\nreturn {THREE,buildWhale,createWhaleMotion};"
+  )({body:{classList:{contains:()=>false}}});
 
-const model = buildWhale(THREE);
-const size = new THREE.Box3().setFromObject(model.root,true).getSize(new THREE.Vector3());
-assert.ok(Math.abs(size.z-1)<.04 && size.x<size.z && size.y<size.x,"全長と水平尾の向き");
-const motion = createWhaleMotion(model);
-assert.equal(motion.duration,8);
-function pose(time,still) {
-  motion.swim("practice",time,4/3,.5,still);
-  model.root.updateMatrixWorld();
-  const result = [...model.root.matrixWorld.elements];
-  model.root.traverse(node=>{
-    if (!node.isMesh) return;
-    result.push(...node.matrixWorld.elements);
-    const p = node.geometry.attributes.position;
-    for (const n of p.array) result.push(n);
-  });
-  assert.ok(result.every(Number.isFinite));
-  return result;
+  const model = buildWhale(THREE);
+  const size = new THREE.Box3().setFromObject(model.root,true).getSize(new THREE.Vector3());
+  assert.ok(Math.abs(size.z-1)<.04 && size.x<size.z && size.y<size.x,"全長と水平尾の向き");
+  const motion = createWhaleMotion(model);
+  assert.equal(motion.duration,8);
+  function pose(time,still) {
+    motion.swim("practice",time,4/3,.5,still);
+    model.root.updateMatrixWorld();
+    const result = [...model.root.matrixWorld.elements];
+    model.root.traverse(node=>{
+      if (!node.isMesh) return;
+      result.push(...node.matrixWorld.elements);
+      const p = node.geometry.attributes.position;
+      for (const n of p.array) result.push(n);
+    });
+    assert.ok(result.every(Number.isFinite));
+    return result;
+  }
+  assert.deepEqual(pose(0,true),pose(5,true),"動きの低減");
+  assert.notDeepEqual(pose(0,false),pose(1,false),"遊泳");
+  assert.deepEqual(pose(0,false),pose(0,false),"姿勢の再現性");
+  console.log("造形・遊泳・静止 OK");
 }
-assert.deepEqual(pose(0,true),pose(5,true),"動きの低減");
-assert.notDeepEqual(pose(0,false),pose(1,false),"遊泳");
-assert.deepEqual(pose(0,false),pose(0,false),"姿勢の再現性");
-console.log("造形・遊泳・静止 OK");
 
 // 一時コピーの sky3d.js だけに時計と観測点を設ける。dialog のイベントはブラウザに任せる。
 function instrument(source) {
   const entry="const skyShow = (() => {";
   assert.ok(source.includes(entry));
-  return source.replace(entry,entry+`
+  // 表示名とは独立に、組み立て時の形態から描画中の個体を判別する。
+  return source.replace(entry,"const originalDragon = buildDragon;\n"+entry+`
+    const observedDragons={};
+    function buildDragon(T,form="dragon") {
+      return observedDragons[form]=originalDragon(T,form);
+    }
+    const dragonVisible=form=>!!observedDragons[form]?.root.visible;
+    const wakeVisible=form=>!!observedDragons[form]?.wake.mesh.visible;
     let now=1000, ticket=0;
     const performance={now:()=>now};
     const pending=new Map();
@@ -55,8 +64,12 @@ function instrument(source) {
       get pending(){ return pending.size; },
       get pose(){ return whale.root.position.x; },
       get time(){ return swimTime; },
-      get flying(){ return dragon.root.visible && dragon.wake.mesh.visible; },
-      get swimming(){ return whale.root.visible && !dragon.root.visible && !dragon.wake.mesh.visible; },
+      get flying(){ return dragonVisible("dragon") && wakeVisible("dragon"); },
+      get cast(){
+        return ["dragon","whale","crown"].filter(id=>
+          id==="whale" ? whale?.root.visible : dragonVisible(id)).join(" ");
+      },
+      get trails(){ return ["dragon","crown"].filter(wakeVisible).join(" "); },
       get glow(){ return whale.root.getObjectByName("whale-markings").material.color.r; },
       get particles(){ return sparks.root.visible ? sparks.root.children[0].geometry.drawRange.count : 0; }
     };
@@ -88,7 +101,7 @@ async function exercise(gl) {
   };
   check(starCount()===14,"旧セーブ");
   openCollection();
-  check(!$("#whaleWatch") && $$("#showcase > *").length===4,"未解放");
+  check($("#dragonWatch") && !$("#whaleWatch") && !$("#crownWatch") && $$("#showcase > *").length===6,"未解放");
   $("#collection").close();
   showMap(0);
   startStage(false,"none");
@@ -104,10 +117,10 @@ async function exercise(gl) {
     $("#whaleStill").open,"単独鑑賞");
   const viewer=$(gl ? "#cinema" : "#whaleStill");
   if (gl) {
-    check(viewer.contains(canvas) && sky.time===0 && sky.swimming,"鑑賞開始");
+    check(viewer.contains(canvas) && sky.time===0 && sky.cast==="whale" && !sky.trails,"鑑賞開始");
     const start=sky.pose;
     sky.tick(4000);
-    check(sky.time===4 && sky.pose!==start,"鑑賞中");
+    check(sky.time===4 && sky.pose!==start && sky.cast==="whale" && !sky.trails,"鑑賞中");
     sky.tick(4000);
     check(sky.time===8 && !sky.pending && viewer.open,"8秒で静止");
     $("#flyAgain").click();
@@ -139,7 +152,7 @@ async function exercise(gl) {
   if (gl) {
     const rect=canvas.getBoundingClientRect();
     check(canvas.isConnected && !canvas.closest("dialog") && rect.width>0 && rect.height>0 &&
-      getComputedStyle(canvas).visibility==="visible" && sky.swimming,"練習中の描画領域と交代");
+      getComputedStyle(canvas).visibility==="visible" && sky.cast==="dragon whale","練習中の描画領域と合流");
     check(particles>0 && sky.particles===particles/4,"花火抑制");
     for (let i=0;i<5;i++) sky.tick(150);
     const dim=sky.glow;
@@ -175,30 +188,39 @@ async function exercise(gl) {
   unlockWhale();
 }
 
-function browser(chrome,gl) {
+function browser(chrome,gl,exercise,profiles,reduce=false) {
   const dir=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"dopada-whale-"));
   try {
     const root=path.join(dir,"public");
     fs.cpSync(site,root,{recursive:true});
     fs.writeFileSync(path.join(root,"js/sky3d.js"),instrument(read("js/sky3d.js")));
-    const profiles=[[1,3,3,3,3,1],[3,3,3,3,3],[],[3,3,3,3],[1,3,3,3,3,1]].map((scores,i)=>({
-      name:"test"+i,world:0,style:i===1?"D":"A",
-      records:Object.fromEntries(scores.map((n,j)=>[Math.floor(j/5)+"-"+j%5,n]))
-    }));
     const index=path.join(root,"index.html");
     const script='<script>localStorage.setItem("dopada.profiles.v4",'+
       JSON.stringify(JSON.stringify({profiles,current:0}))+');'+
-      'window.addEventListener("load",async()=>{try{await ('+exercise.toString()+')('+gl+');document.title="PASS"}'+
+      'window.addEventListener("load",async()=>{try{await ('+exercise.toString()+')('+gl+','+reduce+');document.title="PASS"}'+
       'catch(e){document.title="FAIL "+e.message}});</script>';
     fs.writeFileSync(index,read("index.html").replace("</body>",()=>script+"</body>"));
     const html=execFileSync(chrome,["--headless=new","--no-first-run","--disable-background-networking",
-      "--user-data-dir="+path.join(dir,"profile"),"--window-size=1194,834","--virtual-time-budget=3000","--dump-dom",
+      "--user-data-dir="+path.join(dir,"profile"),"--window-size=1194,834","--virtual-time-budget=45000","--dump-dom","--mute-audio",
+      ...(reduce?["--force-prefers-reduced-motion"]:[]),
       ...(gl?["--use-angle=swiftshader","--enable-unsafe-swiftshader"]:["--disable-webgl"]),
-      pathToFileURL(index).href],{encoding:"utf8",timeout:45000,stdio:["ignore","pipe","pipe"]});
+      pathToFileURL(index).href],{encoding:"utf8",timeout:60000,maxBuffer:8*1024*1024,stdio:["ignore","pipe","pipe"]});
     assert.equal(html.match(/<title>(.*?)<\/title>/)?.[1],"PASS");
-    console.log(gl?"WebGL 2":"SVG","解放・鑑賞・入力・交代・終了・記録分離 OK");
   } finally {
     fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});
   }
 }
-if (process.argv[2]) for (const gl of [false,true]) browser(process.argv[2],gl);
+module.exports={browser};
+if (require.main===module) {
+  checkModel();
+  if (process.argv[2]) {
+    const profiles=[[1,3,3,3,3,1],[3,3,3,3,3],[],[3,3,3,3],[1,3,3,3,3,1]].map((scores,i)=>({
+      name:"test"+i,world:0,style:i===1?"D":"A",
+      records:Object.fromEntries(scores.map((n,j)=>[Math.floor(j/5)+"-"+j%5,n]))
+    }));
+    for (const gl of [false,true]) {
+      browser(process.argv[2],gl,exercise,profiles);
+      console.log(gl?"WebGL 2":"SVG","解放・鑑賞・入力・合流・終了・記録分離 OK");
+    }
+  }
+}

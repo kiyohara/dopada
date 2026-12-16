@@ -283,7 +283,7 @@ function exercise(test,storage,profiles) {
     if(el("#finish").open) {
       check(glyphs.every(g=>g.matches(".done") && !g.matches(".current,.upcoming")) &&
         text("#target")===group,"最終打の正解表示");
-      const crossed=[2,5,12,15].some(t=>previous<t && t<=sum());
+      const crossed=[2,5,8,12,15,24].some(t=>previous<t && t<=sum());
       check(el("#finish").classList.contains("cutin")===crossed &&
         el("#unlockCutin").hidden===!crossed && el("#resultPanel").hidden===crossed,"今回の解放だけを通知");
       if(crossed) click("#unlockCutin");

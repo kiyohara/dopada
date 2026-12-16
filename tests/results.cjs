@@ -9,13 +9,15 @@ const assert = require("node:assert/strict");
 
 const prizes = [
   [2,"rainbow","虹色キーボード",2], [5,"disco","ミラーボール",4],
-  [12,"fireworks","星空の大花火",5], [15,"whale","天空のクジラ",5]
+  [8,"dragon","天空の飛龍",4], [12,"fireworks","星空の大花火",5],
+  [15,"whale","天空のクジラ",5], [24,"crown","天冠の飛龍",5]
 ];
 const storage="dopada.profiles.v4";
 // 各閾値の直前から、別々のプレイヤーで +1 と +3 を試す。
-const seeds=[0,1,4,11,14,1,4,11,14].map((total,i)=>{
+const startingStars=prizes.map(([stars])=>stars-1);
+const seeds=[0,...startingStars,...startingStars].map((total,i)=>{
   const records={};
-  for(let n=0;total>0;n++,total-=3) records["0-"+n]=Math.min(3,total);
+  for(let n=0;total>0;n++,total-=3) records[Math.floor(n/5)+"-"+n%5]=Math.min(3,total);
   return {name:"Test"+i,world:0,style:"A",records};
 });
 
@@ -96,7 +98,7 @@ function harness(storage,prizes) {
     for(const key of ["Label","Name","Level","Hint","Art"]) visible("#unlock"+key);
     check(text("#unlockName")===name && Number(text("#unlockLabel").match(/条件★(\d+)/)?.[1])===threshold &&
       text("#unlockLevel").includes("Lv."+level) && text("#unlockHint"),"解放内容 "+effect);
-    const file=effect==="whale"?"whale":"unlock-"+effect;
+    const file=({whale:"whale",dragon:"dragon",crown:"dragon-crown"})[effect] || "unlock-"+effect;
     check(art.currentSrc===new URL("assets/"+file+".svg",location.href).href && art.getAttribute("alt")==="" &&
       art.complete && art.naturalWidth>0 && art.getBoundingClientRect().width>100,"固有画像 "+effect);
     const label=el("#finish").getAttribute("aria-labelledby");
@@ -116,6 +118,7 @@ function harness(storage,prizes) {
       check(!el("#prizeResult").getClientRects().length && !text("#earned").includes("★"),"体験は得点対象外");
       return;
     }
+    if(text("#summary")) visible("#summary");
     const stars=n=>"★".repeat(n)+"☆".repeat(3-n);
     for(const s of ["#earned","#resultBest","#prizeResult"]) visible(s);
     check(text("#earned").includes(stars(score)) && text("#record").includes(["","ノーマル","ハード","マスター"][mode]),
@@ -256,17 +259,18 @@ async function journey() {
 async function thresholds() {
   const entries=[["#lowerStage","extra-lower",24],["#lowerAllStage","extra-lower-all",28],
     ["#pairStage","extra-pair",24],["#lowerPairStage","extra-lower-pair",24]];
+  const expected=seeds.map(p=>({...p.records}));
   for(const score of [1,3]) {
-    for(const [i,[threshold]] of prizes.entries()) {
-      const [button,id,n]=entries[i], index=i+(score===1?1:5);
+    for(const [i,[threshold,effect]] of prizes.entries()) {
+      const [button,id,n]=entries[i%entries.length], index=i+1+(score===1?0:prizes.length);
       await run((ui,index,before,button,id,score,n)=>{
         ui.player(index); ui.map(before); ui.play(button,id,score,n);
       },index,threshold-1,button,id,score,n);
-      await reveal(["tap","Enter","Escape","tap"][i]);
-      if(i===3) await run(ui=>{
-        ui.click("#prizeResult"); ui.click("#whaleWatch"); ui.click("#whaleStill .close");
+      await reveal(["tap","Enter","Escape"][i%3]);
+      if(["dragon","whale","crown"].includes(effect)) await run((ui,effect)=>{
+        ui.click("#prizeResult"); ui.click("#"+effect+"Watch"); ui.click("#"+effect+"Still .close");
         ui.click("#collection .close"); ui.result("#prizeResult");
-      });
+      },effect);
       if(i===0) {
         // 連打の抑止が終われば、実際のタップで再挑戦できる。
         await delay(410);
@@ -283,15 +287,15 @@ async function thresholds() {
         }
         ui.click("#return"); ui.map(total);
       },id,score,n,threshold-1+score,i===0);
+      expected[index][id]=score;
       console.log("★"+threshold+" 新規解放 +"+score+"・再挑戦 OK");
     }
   }
   await load();
-  await run(ui=>ui.map(17));
+  await run(ui=>ui.map(26));
   const saved=await run(ui=>ui.data());
   for(let i=1;i<seeds.length;i++) {
-    const id=entries[(i-1)%4][1];
-    assert.deepEqual(saved.profiles[i].records,{...seeds[i].records,[id]:i<=4?1:3},"再起動後の個人別記録 "+i);
+    assert.deepEqual(saved.profiles[i].records,expected[i],"再起動後の個人別記録 "+i);
   }
   // 最高★1を★3に更新しても、増分は2。既に越えた★2は再通知しない。
   await run(ui=>{
@@ -314,19 +318,20 @@ async function finalIsland() {
   // 最終島だけ未クリアの記録から全14ステージをそろえ、再挑戦・再起動を確認。
   const records={"extra-lower":3,"extra-lower-all":3,"extra-pair":3,"extra-lower-pair":3};
   for(let w=0;w<2;w++) for(let i=0;i<5-w;i++) records[w+"-"+i]=3;
-  seeds.push({name:"Test9",world:1,style:"A",records});
+  const index=seeds.length;
+  seeds.push({name:"Test"+index,world:1,style:"A",records});
   await load(true);
-  await run(ui=>{
-    ui.player(9); ui.map(39,4);
+  await run((ui,index)=>{
+    ui.player(index); ui.map(39,4);
     ui.play("#start","1-4",3,30); ui.result("#return");
     if(!ui.text("#summary").includes("2つの世界") || ui.text("#routes")) throw Error("最終島の初回");
     ui.play("#again","1-4",3,30); ui.result();
     if(!document.querySelector("#summary").hidden || ui.text("#routes")) throw Error("最終島の再挑戦");
     ui.click("#return"); ui.map(42,4);
-  });
+  },index);
   await load();
   await run(ui=>ui.map(42,4));
-  assert.deepEqual((await run(ui=>ui.data())).profiles[9].records,{...records,"1-4":3});
+  assert.deepEqual((await run(ui=>ui.data())).profiles[index].records,{...records,"1-4":3});
   console.log("最後の島・再挑戦・14ステージ再起動 OK");
 }
 async function shortScreen() {
@@ -356,6 +361,10 @@ async function main() {
   await journey();
   await send("Emulation.setDeviceMetricsOverride",{width:834,height:1194,deviceScaleFactor:1,mobile:true});
   await thresholds();
+  // 最高★3でも、通常島からは次の島を選べる。
+  await load(true);
+  await run(ui=>ui.play("#start","0-0",3));
+  await reveal("Enter","#routes button");
   await finalIsland();
   await shortScreen();
 }

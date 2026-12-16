@@ -1,0 +1,177 @@
+// node tests/dragon.cjs [Chrome実行ファイル]  架空の旧セーブと一時コピーで検査する。
+"use strict";
+const {browser} = require("./whale.cjs");
+const chrome = process.argv[2] || process.env.CHROME_BIN || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const totals = [0,5,7,8,11,12,14,15,23,24];
+// ★24 は島だけでは届かない記録にし、追加練習の最高も合算させる。
+const profiles = totals.map((total,i)=>{
+  const records = {};
+  if(total===24) {
+    records["extra-lower-all"]=3;
+    total-=3;
+  }
+  for(let n=0;total>0;n++,total-=3) records[Math.floor(n/5)+"-"+n%5]=Math.min(3,total);
+  return {name:"Test"+i,world:0,style:"A",records};
+});
+
+async function exercise(gl,reduce) {
+  const sky=window.skyTest, get=s=>document.querySelector(s);
+  const rewards=[
+    [2,"rainbow",2,"虹色キーボード"],[5,"disco",4,"ミラーボール"],
+    [8,"dragon",4,"天空の飛龍","dragon"],[12,"fireworks",5,"星空の大花火"],
+    [15,"whale",5,"天空のクジラ","whale"],[24,"crown",5,"天冠の飛龍","dragon-crown"]
+  ];
+  const visible=node=>!!node?.checkVisibility({visibilityProperty:true,opacityProperty:true});
+  const has=name=>document.body.classList.contains(name);
+  const saved=()=>JSON.parse(localStorage.getItem("dopada.profiles.v4"));
+  const stars=()=>Number(get("#starTotal").textContent.replace(/\D/g,""));
+  let step="起動";
+  function check(ok,label) { if(!ok) throw Error(step+" "+label); }
+  function click(s) {
+    const b=get(s);
+    check(b && !b.disabled && b.getClientRects().length,"操作不可 "+s);
+    b.click();
+  }
+  function player(index,total) {
+    step="旧記録 ★"+total;
+    click("#player"); click("#profiles button:nth-child("+(index+1)+")");
+    check(saved().current===index && stars()===total && !get("dialog[open]"),"プレイヤーと合計");
+    check(!has("dragon") && !has("whale") && !has("crown") && !visible(get("#flight")),"前の仲間が残留");
+  }
+  function typeTo(n) {
+    while(Number(get("#count").textContent)<n) {
+      const before=Number(get("#count").textContent), key=get("#target .current").textContent;
+      const code=key===";"?"Semicolon":"Key"+key.toUpperCase();
+      window.dispatchEvent(new KeyboardEvent("keydown",{key,code,bubbles:true}));
+      check(Number(get("#count").textContent)===before+1,"入力 "+before);
+    }
+  }
+  function practice(total,level) {
+    step="★"+total+" Lv."+level;
+    typeTo(({3:11,4:12,5:17})[level]);
+    check(Number(document.body.dataset.lv)===level && stars()===total,"開始時の合計");
+    for(const [need,effect,lv] of rewards)
+      check(has(effect)===(total>=need && level>=lv),effect+" 発動条件");
+    const dragon=has("dragon"), whale=has("whale"), crown=has("crown");
+    if(!dragon) check(!get("#flight").classList.contains("hit") && !visible(get("#flight")),"未解放の飛龍");
+    if(gl && level>=4 && !get("#show3d").hidden) {
+      // 標準画質では Lv.5 到達直後から同時に描画する。鑑賞時とは別に照合。
+      const expected=["dragon","whale","crown"].filter(has).join(" ");
+      check(sky.cast===expected,"3D 合流 "+sky.cast+" / "+expected);
+      check(dragon || !sky.trails,"未解放の航跡");
+      check(crown || !sky.trails.includes("crown"),"上位の航跡");
+      check(!visible(get("#flight")) && !visible(get("#whaleSky")) && !visible(get("#crownSky")),"SVGの二重表示");
+    } else {
+      check(!gl || !dragon,"3D が開始されない");
+      if(dragon && level===4 && !reduce)
+        check(get("#flight").classList.contains("hit") && get("#flight img")?.src.endsWith("/assets/dragon.svg"),"飛龍の代替表示");
+      for(const [id,enabled] of [["whaleSky",whale],["crownSky",crown]])
+        check(!!get("#"+id)?.getClientRects().length===enabled,id+" 代替表示");
+    }
+  }
+  async function close(id) {
+    // 3Dキャンバスだけは close イベント内で元の親に戻される。
+    if(id!=="#cinema") { click(id+" .close"); return; }
+    const dialog=get(id);
+    const closed=new Promise(resolve=>dialog.addEventListener("close",resolve,{once:true}));
+    click(id+" .close");
+    document.title=step+" 3D鑑賞の終了待ち";
+    await closed;
+  }
+  async function collection(total,fromResult=false) {
+    step="一覧 ★"+total;
+    const before=localStorage.getItem("dopada.profiles.v4");
+    click(fromResult?"#prizeResult":"#prizes");
+    const cards=[...document.querySelectorAll("#showcase > *")];
+    check(cards.length===rewards.length,"ごほうび数");
+    for(const [i,[need,effect,lv,name,file]] of rewards.entries()) {
+      const card=cards[i], unlocked=total>=need;
+      const text=card.textContent.replace(/\s+/g,"");
+      check(text.includes(name) && Number(text.match(/★(\d+)/)?.[1])===need &&
+        card.classList.contains(unlocked?"available":"sealed"),"順番・解放 "+effect);
+      if(!file) continue;
+      const watch="#"+effect+"Watch", canvas=card.querySelector("canvas");
+      check(!!card.querySelector(watch)===unlocked && !!get(watch)===unlocked && canvas,"鑑賞ボタン "+effect);
+      const still=canvas.classList.contains(effect+"Still");
+      if(!unlocked) {
+        check(!canvas.matches(".dragonStill,.whaleStill,.crownStill") && !getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"未解放の画像 "+effect);
+        continue;
+      }
+      check(text.includes("Lv."+lv),"発動レベル "+effect);
+      if(!gl) check(still && getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"代替カード "+effect);
+      click(watch);
+      const viewer=gl?"#cinema":"#"+effect+"Still";
+      check(get(viewer)?.open,"個別鑑賞 "+effect);
+      if(gl) {
+        check(get("#showLabel").textContent.includes(name) && sky.cast===effect,"単体 "+effect);
+        sky.tick(250);
+        check(sky.cast===effect && !sky.particles,"他の仲間や花火の混入 "+effect);
+        click("#flyAgain");
+        check(sky.cast===effect,"再生 "+effect);
+      } else {
+        const img=get(viewer+" img");
+        check(img?.src.endsWith("/assets/"+file+".svg") && img.naturalWidth>0,"鑑賞画像 "+effect);
+      }
+      await close(viewer);
+      check(!get(viewer).open && get("#collection").open && !get("#show3d").closest("dialog"),"一覧復帰 "+effect);
+    }
+    const show=get("#theater");
+    if(total<8) {
+      check(!visible(show),"未解放のショー");
+      show.click();
+      check(!get("#cinema").open,"未解放でショー開始");
+    } else if(gl) {
+      click("#theater");
+      check(get("#cinema").open && sky.cast.includes("dragon"),"ショー開始");
+      check((sky.particles>0)===(total>=12),"ショーの花火条件");
+      check((total>=15 || !sky.cast.includes("whale")) && (total>=24 || !sky.cast.includes("crown")),"ショーに未解放の仲間");
+      await close("#cinema");
+    }
+    await close("#collection");
+    check(get("#finish").open===fromResult && get("#unlockCutin").hidden,"一覧の戻り先");
+    check(before===localStorage.getItem("dopada.profiles.v4"),"鑑賞で記録変更");
+  }
+  check(matchMedia("(prefers-reduced-motion: reduce)").matches===reduce,"視差設定");
+  if(get("#sound").getAttribute("aria-pressed")==="true") click("#sound");
+  get("#quality").value="1";
+  get("#quality").dispatchEvent(new Event("change"));
+  // 旧記録をそのまま読み込み、新規解放を出さずに一覧と練習へ。
+  const old=saved().profiles.map(p=>p.records);
+  const totals=old.map(records=>Object.values(records).reduce((sum,n)=>sum+n,0));
+  for(const [index,total] of totals.entries()) {
+    player(index,total);
+    await collection(total);
+    click("#lab");
+    for(const lv of [3,4,5]) practice(total,lv);
+    typeTo(20);
+    check(get("#finish").open && get("#prizeResult").hidden && get("#unlockCutin").hidden,"体験で解放");
+    click("#return");
+    check(JSON.stringify(saved().profiles[index].records)===JSON.stringify(old[index]),"旧記録の変更");
+  }
+  // 高い記録から低い記録に切り替え、解放した次の練習で初めて登場。
+  for(const [total,score,effect] of [[7,1,"dragon"],[23,3,"crown"]]) {
+    player(totals.indexOf(total),total);
+    click("#lowerStage");
+    for(const retry of [false,true]) {
+      click("#modes button:nth-child("+score+")");
+      const start=retry?total+score:total;
+      practice(start,4); practice(start,5); typeTo(24);
+      check(stars()===total+score && get("#finish").open,"最高のみ加算");
+      const cut=get("#unlockCutin");
+      if(!retry) {
+        check(!cut.hidden && cut.dataset.effect===effect,"新規解放 "+effect);
+        click("#unlockCutin");
+        await collection(total+score,true);
+        click("#again");
+      } else {
+        check(cut.hidden && !get("#resultPanel").hidden && !get("#prizeResult").classList.contains("discovered"),"同点で再解放");
+        click("#return");
+      }
+    }
+  }
+}
+
+for(const [gl,reduce] of [[false,false],[false,true],[true,false]]) {
+  browser(chrome,gl,exercise,profiles,reduce);
+  console.log(gl?"WebGL 2":reduce?"SVG・視差低減":"SVG","旧記録・段階解放・合流・鑑賞・再挑戦 OK");
+}
