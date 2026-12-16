@@ -123,8 +123,9 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
     if (disco) {
       const narrow = w/h <= 1.2;
       const radius = Math.min(w*.041,h*.068);
-      const x = narrow ? w*.21 : w*.053;
-      const y = narrow ? (w/h < .9 ? h*.17 : h*.255) : h*.43;
+      const side = narrow && !document.body.classList.contains("dragon");
+      const x = side ? w*.21 : w*.053;
+      const y = side ? (w/h < .9 ? h*.17 : h*.255) : h*.43;
       if (finale && whale) {
         // 上空はクジラのために空け、足元に小さな花火を残す。
         fireworks(ctx,w*.105,h*.73,r*.085,t*.32+.23,205);
@@ -324,24 +325,26 @@ let prizeFrame;
 function previewPrizes(total) {
   cancelAnimationFrame(prizeFrame);
   const panels = $$("#showcase canvas");
-  let last = -Infinity;
+  // 初回は全枚を描き、以後は解放済みだけを交互に更新。描画先は全カードで共有。
+  const unlocked = prizes.filter(p=>total>=p.stars).length;
+  const groups = Math.max(1,Math.ceil(unlocked/2));
+  let last = -Infinity, group=0;
   function frame(now) {
-    if (!$("#collection").open || $("#cinema").open || $("#whaleStill").open) return;
-    if (!reduced.matches && total >= prizes[0].stars) prizeFrame = requestAnimationFrame(frame);
-    if (now-last<50) return;
+    if (!$("#collection").open || $("#cinema").open || $("dialog[id$=Still][open]")) return;
+    if (!reduced.matches && unlocked) prizeFrame = requestAnimationFrame(frame);
+    if (now-last<32) return;
     panels.forEach((panel,i)=>{
-      const locked = total < prizes[i].stars;
-      if (locked && last !== -Infinity) return;
+      const {effect,stars} = prizes[i];
+      const locked = total < stars;
+      if (last !== -Infinity && (locked || i%groups!==group)) return;
       const t = locked || reduced.matches ? .6 : now/1000;
       const ctx = panel.getContext("2d"), w = panel.width, h = panel.height;
       ctx.clearRect(0,0,w,h);
-      const effect = prizes[i].effect;
-      if (effect === "whale") {
-        const rendered = !locked && skyShow.watchWhale && skyShow.preview(ctx,effect,t);
-        panel.classList.toggle("whaleStill",!rendered);
+      if (effect==="dragon" || effect==="crown" || effect==="whale") {
+        panel.classList.toggle(effect+"Still",!locked && !skyShow.preview(ctx,effect,t));
         return;
       }
-      if (!locked && i>0 && skyShow.preview(ctx,effect,t)) return;
+      if (!locked && effect!=="rainbow" && skyShow.preview(ctx,effect,t)) return;
       switch (effect) {
         case "rainbow": rainbowKeys(ctx,w,h,t); break;
         case "disco": mirrorBall(ctx,w*.5,h*.5,h*.36,t); break;
@@ -352,6 +355,10 @@ function previewPrizes(total) {
       }
     });
     last = now;
+    group=(group+1)%groups;
   }
   frame(performance.now());
 }
+reduced.addEventListener("change",()=>{
+  if ($("#collection").open) previewPrizes(starCount());
+});
