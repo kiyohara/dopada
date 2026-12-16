@@ -147,8 +147,8 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
   });
   const first=await run(ui=>{
     lesson.play();
-    if(ui.text("#earned")!=="★☆☆" || !document.querySelector("#finish.allComplete") ||
-      !ui.text("#summary").includes("全19島クリア")) throw Error("ノーマルと初回達成");
+    if(ui.text("#earned")!=="★☆☆" || document.querySelector("#finish.allComplete") ||
+      !ui.text("#summary").includes("星環の頂") || ui.text("#routes")!=="星環の頂") throw Error("ノーマルと次の島");
     return lesson.gallery();
   });
   assert.deepEqual(first,pool.slice(0,6));
@@ -201,5 +201,5 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
   assert.deepEqual(added,pool.slice(6));
   await load(false);
   assert.deepEqual(await run(ui=>ui.data().profiles.map(p=>p.records)),[{...garden,"romaji-recall":3},garden]);
-  console.log("全12語と絵・マスターでの全打の非開示・全19島★57・旧記録維持 OK");
+  console.log("全12語と絵・マスターでの全打の非開示・第19島まで★57・旧記録維持 OK");
 });
