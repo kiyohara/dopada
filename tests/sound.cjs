@@ -107,6 +107,7 @@ async function exercise(source) {
   quiet("祝奏が残る");
 
   cue("start");
+  const missAt = time;
   const startVoices = voices;
   cue("miss");
   const miss = voices;
@@ -259,7 +260,11 @@ async function exercise(source) {
     check(energy(at+.15,at+.24)<.0001 && difference(at,oldFinish,.26,.43)<.0001,
       "MAXが間や祝奏に干渉");
   }
-  for (const [at,duration] of sections) {
+  // 同じ伴奏の冒頭で、誤打音が実際に出力へ届くことを確かめる。
+  check(difference(missAt,sections[0][0],.004,.08)>.002,"誤打音が聞こえない");
+  for (const [index,[at,duration]] of sections.entries()) {
+    // 同じ長さのループでも節目の前後で音が変わる。
+    if (index>0) check(difference(sections[index-1][0],at,.1,1.8)>.03,"隣り合う段階の伴奏が同じ "+at);
     check(difference(at,at+duration,.8,1.8)<.027,"小節の反復 "+at);
     for (let t=at;t<at+duration+1.5;t+=.25)
       check(energy(t,t+.25)>.001,"伴奏の途切れ "+t);
