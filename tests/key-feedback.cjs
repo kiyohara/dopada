@@ -1,0 +1,285 @@
+// node tests/key-feedback.cjs [Chrome実行ファイル]  専用プロファイルで物理キーと表示を照合する。
+"use strict";
+const assert = require("node:assert/strict");
+const {checkInChrome} = require("./results.cjs");
+
+async function exercise({send,run,read,load,key,tap,delay,seeds}) {
+  const ids=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5)
+    .concat("extra-lower","extra-lower-all","extra-pair","extra-lower-pair");
+  // 解放演出の影響を避け、以前の最高★も照合する。
+  seeds.splice(0,seeds.length,{name:"Test0",world:0,style:"A",records:Object.fromEntries(ids.map(id=>[id,2]))});
+  await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:1,mobile:true});
+  await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"no-preference"}]});
+  await load(true);
+  // 外部には接続せず、打鍵中の送信の試みだけを検知する。
+  await send("Network.enable");
+  await send("Network.setBlockedURLs",{urls:["http://*","https://*","ws://*","wss://*"]});
+  await run(()=>{
+    window.sent=false;
+    function block() { window.sent=true;return false; }
+    navigator.sendBeacon=block;
+    window.fetch=async()=>{ block();return new Response(); };
+    XMLHttpRequest.prototype.send=block;
+    window.WebSocket=block;
+  });
+
+  async function start(id,mode=1) {
+    await run((ui,id,mode)=>{
+      const selector='#islands [data-stage="'+id+'"]';
+      if(document.querySelector(selector).getAttribute("aria-pressed")!=="true") ui.click(selector);
+      ui.click("#start");
+      ui.click("#modes button:nth-child("+mode+")");
+    },id,mode);
+    await clean();
+  }
+  const event=(type,code,key,options={})=>send("Input.dispatchKeyEvent",{type,key,code,...options});
+  async function press(code,letter,options={}) {
+    await event("rawKeyDown",code,letter,options);
+    await event("keyUp",code,letter,{modifiers:options.modifiers||0});
+  }
+  const shift=(side,down)=>event(down?"rawKeyDown":"keyUp","Shift"+side,"Shift",
+    {location:side==="Left"?1:2,modifiers:down?8:0});
+  const text=s=>run((ui,s)=>ui.text(s),s);
+  const count=()=>text("#count").then(Number);
+  const prompt=()=>text("#target .current");
+  async function correct(upper=false) {
+    const k=await prompt();
+    await press(k===";"?"Semicolon":"Key"+k.toUpperCase(),upper?k.toUpperCase():k,{modifiers:upper?8:0});
+  }
+  async function marks(expected) {
+    assert.deepEqual(await run(()=>[...document.querySelectorAll("#keyboard .mistyped")].map(b=>b.dataset.key)),
+      expected?[expected]:[],"誤打の位置 "+(expected||"解除"));
+  }
+  async function clean() {
+    await marks();
+    assert.equal(await read('document.querySelector("#keyboard").classList.contains("shifted")'),false,"Shift残留");
+  }
+  let mistakes=0;
+  async function miss(code,k,label) {
+    const before=await count(), current=await prompt();
+    await press(code,k);
+    await marks(label);
+    assert.equal(await count(),before,code+" で進んだ");
+    assert.equal(await prompt(),current,code+" でお題が変わった");
+    mistakes++;
+  }
+
+  // Shiftを離してもID・位置・かな・記号が変わらないこと。表示文字のCSS変換だけでは通さない。
+  async function legends(upper) {
+    return run((ui,upper)=>{
+      const board=document.querySelector("#keyboard"),caps=[...board.querySelectorAll(".key")];
+      if(board.classList.contains("shifted")!==upper) throw Error("Shift表示 "+upper);
+      const letters=caps.filter(b=>/^[A-Z]$/.test(b.dataset.key));
+      if(letters.map(b=>b.dataset.key).sort().join("")!=="ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+        throw Error("英字26キーの固定ID");
+      for(const b of letters) {
+        const label=b.querySelector("b"), expected=upper?b.dataset.key:b.dataset.key.toLowerCase();
+        if(label.textContent!==expected || label.dataset.glyph!==expected ||
+          getComputedStyle(label).textTransform===(upper?"lowercase":"uppercase")) throw Error("英字刻印 "+expected);
+      }
+      for(const g of document.querySelectorAll("#target .glyph")) {
+        if(g.dataset.glyph!==g.textContent || !/^[a-z;]$/.test(g.textContent)) throw Error("お題の表記");
+      }
+      return caps.map(b=>[b.dataset.key,b.style.left,b.style.top,b.querySelector("small")?.textContent,
+        b.querySelector("sup")?.textContent,letters.includes(b)?"":b.querySelector("b").textContent]);
+    },upper);
+  }
+
+  await start("0-0");
+  const baseline=await legends(false), initial=await prompt();
+  assert.match(initial,/^[fj]$/);
+  assert.ok(baseline.every(([id,,,,,literal])=>id && (!literal||id===literal)));
+  assert.equal(await text(".digit.active text"),initial);
+  assert.doesNotMatch(await text("#message"),/[A-Z]/);
+  for(const side of ["Right","Left"]) {
+    await shift(side,true);
+    assert.deepEqual(await legends(true),baseline);
+    await shift(side==="Left"?"Right":"Left",true);
+    await shift(side,false);
+    assert.deepEqual(await legends(true),baseline);
+    await shift(side==="Left"?"Right":"Left",false);
+    assert.deepEqual(await legends(false),baseline);
+  }
+  await shift("Left",true);
+  await read('window.dispatchEvent(new Event("blur"))');
+  assert.deepEqual(await legends(false),baseline);
+  await shift("Left",false);
+  await shift("Right",true);
+  await run(()=>{
+    Object.defineProperty(document,"hidden",{configurable:true,value:true});
+    Object.defineProperty(document,"visibilityState",{configurable:true,value:"hidden"});
+    try { document.dispatchEvent(new Event("visibilitychange")); }
+    finally { delete document.hidden;delete document.visibilityState; }
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  assert.deepEqual(await legends(false),baseline);
+  await shift("Right",false);
+  await shift("Left",true);
+  await correct(true);
+  assert.equal(await count(),1);
+  assert.deepEqual(await legends(true),baseline);
+  await shift("Left",false);
+  console.log("英字26キー・左右Shiftと同時押し・失焦・非表示・大文字入力 OK");
+
+  // 1〜4は既存のガイド切替。IMEの合成中だけは合成フラグを明示して送る。
+  for(const n of [2,3,4,1]) {
+    await press("Digit"+n,String(n));
+    assert.equal(await read('document.querySelector("#styles [aria-pressed=true]").dataset.style'),"ABCD"[n-1]);
+    await marks();
+  }
+  for(const modifiers of [1,2,4]) await press("KeyQ","q",{modifiers});
+  await press("KeyQ","q",{autoRepeat:true});
+  await run(()=>document.body.dispatchEvent(new KeyboardEvent("keydown",{code:"KeyQ",key:"q",bubbles:true,isComposing:true})));
+  await marks();
+  assert.equal(await count(),1);
+  const stored=()=>read("JSON.stringify([Object.entries(localStorage),Object.entries(sessionStorage)])");
+  const before=await stored();
+  const cases=[
+    ["KeyQ","z","Q"],["KeyM","m","M"],["KeyA","a","A"],["Semicolon",":",";"],["Space"," ","Space"],
+    ["Digit8","(","8"],["Minus","-","-"],["Equal","=","^"],["IntlYen","¥","¥"],["BracketLeft","[","@"],
+    ["BracketRight","]","["],["Quote","'",":"],["Backslash","}","]"],["Comma",",",","],
+    ["Period",".","."],["Slash","/","/"],["IntlRo","\\","\\"],["Numpad8","8",null]
+  ];
+  for(const args of cases) await miss(...args);
+  const active=await prompt();
+  await miss("KeyZ",active,"Z"); // key だけなら正解になる入力
+  assert.equal(await text("#keyboard .active b"),active);
+  // キー本体だけでなく、縁と印を描く疑似要素のアニメーションも含める。
+  const glow=()=>run(()=>document.querySelector(".mistyped").getAnimations({subtree:true})
+    .filter(a=>a.animationName && a.effect.getTiming().duration>=500).map(a=>a.currentTime));
+  await delay(410);
+  const elapsed=await glow();
+  await miss("KeyZ","z","Z");
+  const restarted=await glow();
+  assert.ok(elapsed.length && elapsed.length===restarted.length &&
+    Math.max(...restarted)<Math.min(...elapsed),"同じキーの光も再始動");
+  await delay(540);
+  await marks("Z"); // 最初のタイマーで2回目の表示が消えない
+  await delay(330);
+  await marks();
+  assert.equal(await stored(),before,"誤打を保存しない");
+  await miss("KeyQ","q","Q");
+  await correct();
+  await marks();
+  assert.equal(await count(),2);
+  await miss("KeyV","v","V");
+  await shift("Right",true);
+  await key("Escape");
+  await clean();
+  await shift("Right",false);
+  await tap("#start");
+  await tap("#continue");
+  await clean();
+  assert.equal(await count(),2);
+  for(let n=2;n<23;n++) await correct();
+  await miss("KeyG","g","G");
+  await shift("Left",true);
+  await correct(true);
+  await clean();
+  await shift("Left",false);
+  assert.equal(await text("#earned"),"★☆☆");
+  assert.ok((await text("#record")).endsWith("ミス"+mistakes+"回"),"除外キーとミス数");
+  assert.equal(await run(ui=>ui.data().profiles[0].records["0-0"]),2);
+  await delay(450);
+  await tap("#again");
+  await tap("#modes button:first-child");
+  await clean();
+  assert.equal(await count(),0);
+  await key("Escape");
+  console.log("JIS配列・修飾/IME除外・再点灯・訂正・中断・最終打・採点 OK");
+
+  async function marker() {
+    assert.ok(await run(()=>{
+      const cap=document.querySelector("#keyboard .key.mistyped");
+      const style=getComputedStyle(cap),badge=getComputedStyle(cap,"::before");
+      const coral=[...style.boxShadow.matchAll(/rgba?\((\d+), (\d+), (\d+)/g)]
+        .some(([,r,g,b])=>r>200 && g>45 && g<170 && b<160);
+      return coral && badge.content!=="none" && parseFloat(badge.width)>0 && parseFloat(badge.height)>0 &&
+        badge.backgroundImage.includes("gradient") && badge.opacity>0 && cap.querySelector("b").checkVisibility();
+    }),"誤打キーのコーラルの光・色以外の印・刻印");
+  }
+  async function shape(selector,char) {
+    assert.ok(await run((ui,s,c)=>{
+      const b=document.querySelector(s);
+      if(!b || b.textContent!==c || b.dataset.glyph!==c || !b.checkVisibility()) return false;
+      const css=getComputedStyle(b,b.matches(".glyph")?"::before":null);
+      // l の脚は曲線、I は縦棒と上下の横棒。実際の描画レイヤーを確認する。
+      return c==="l" ? css.backgroundImage.includes("radial-gradient") :
+        (css.backgroundImage.match(/linear-gradient/g)||[]).length>=3;
+    },selector,char),"字形 "+selector+" "+char);
+  }
+
+  await start("1-1",2);
+  assert.equal(await text("#finger"),"どの指かな？");
+  assert.equal(await read('document.querySelector("#keyboard .active")===null'),true);
+  await delay(2100);
+  assert.equal(await text("#keyboard .active b"),await prompt());
+  await correct();
+  const next=await prompt();
+  assert.equal(await text("#finger"),"どの指かな？");
+  await miss("KeyL","l","L");
+  await marker();
+  await shape('#keyboard [data-key="L"] b',"l");
+  assert.equal(await text("#keyboard .active b"),next);
+  assert.equal(await text(".digit.active text"),next);
+  assert.doesNotMatch(await text("#message"),/[A-Z]/);
+  await shift("Right",true);
+  await shape('#keyboard [data-key="I"] b',"I");
+  await correct(true);
+  await shift("Right",false);
+  await clean();
+  await key("Escape");
+
+  await send("Emulation.setDeviceMetricsOverride",{width:834,height:1194,deviceScaleFactor:1,mobile:true});
+  await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  await start("0-2");
+  if(await prompt()==="s") await correct();
+  await shape("#target .current","l");
+  await shape("#keyboard .active b","l");
+  await key("Escape");
+
+  await start("extra-lower");
+  assert.equal(await prompt(),"v");
+  await press("Digit3","3");
+  assert.equal(await text("#keyboard .base b"),"f");
+  assert.equal(await text(".digit.active text"),"v");
+  assert.doesNotMatch(await text("#message")+await text("#motion"),/[A-Z]/);
+  await miss("KeyF","f","F");
+  await marker();
+  assert.equal(await read('document.querySelector(".mistyped").getAnimations({subtree:true}).length'),0,
+    "視差低減時は静止");
+  assert.equal(await text("#keyboard .active b"),"v");
+  await correct();
+  await clean();
+  await key("Escape");
+  console.log("2秒後と誤打後のヒント・上段と下段・字形・視差低減 OK");
+
+  await start("extra-pair",3);
+  assert.equal(await text("#target"),"fj");
+  await correct();
+  await miss("KeyF","f","F");
+  await marker();
+  assert.equal(await text("#target .done"),"f");
+  assert.equal(await prompt(),"j");
+  assert.equal(await text("#finger"),"ヒントなし");
+  assert.equal(await read('document.querySelector("#keyboard .active,#keyboard .base,.digit.active")===null'),true);
+  await miss("KeyI","i","I");
+  await correct();
+  await clean();
+  for(let i=2;i<24;i++) {
+    if(i===12) {
+      assert.equal(await text("#target"),"sl");
+      await shape("#target .upcoming","l");
+    }
+    if(i===13) await shape("#target .current","l");
+    if(i===15) await shape("#target .done","l");
+    await correct();
+  }
+  assert.equal(await text("#earned"),"★★★");
+  assert.match(await text("#record"),/正確さ92%/);
+  assert.equal(await run(ui=>ui.data().profiles[0].records["extra-pair"]),3);
+  await clean();
+  assert.equal(await read("window.sent"),false,"打鍵の送信");
+  console.log("ヒントなし・2文字の1打目保持・正確さと自己ベスト OK");
+}
+checkInChrome(exercise);

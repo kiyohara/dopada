@@ -308,11 +308,13 @@ function exercise(test,storage,profiles) {
     const cap=key.toUpperCase(), base=homeFor[key] || cap;
     const fingers={A:"左手の小指",S:"左手の薬指",D:"左手の中指",F:"左手の人さし指",
       J:"右手の人さし指",K:"右手の中指",L:"右手の薬指",";":"右手の小指"};
-    check(text("#finger")===fingers[base] && text("#keyboard .key.active b")===cap,"指とキー "+key);
-    check(el(".digit.active").dataset.key===base,"出発点 "+key);
+    check(text("#finger")===fingers[base] && el("#keyboard .key.active").dataset.key===cap &&
+      text("#keyboard .key.active b")===key,"指とキー "+key);
+    check(el(".digit.active").dataset.key===base && text(".digit.active text")===key,"出発点と指先 "+key);
     if(homeFor[key]) {
       check(document.body.classList.contains("hologram"),"ホログラム選択 "+key);
-      check(text("#keyboard .key.base b")===base,"下段の戻り先 "+key);
+      check(el("#keyboard .key.base").dataset.key===base &&
+        text("#keyboard .key.base b")===base.toLowerCase(),"下段の戻り先 "+key);
       if(test==="stages") check(!el("#glass").hidden && el("#compat").hidden,"ホログラム "+key);
     } else check(!document.querySelector("#keyboard .key.base"),"ホーム復帰 "+key);
   }
