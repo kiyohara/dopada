@@ -242,7 +242,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       });
     })()`,"2行ヘッダの見切れ・地図との重なり");
   }
-  async function repeatTap() {
+  async function repeatTap(duringFlight) {
     await size(844,390);
     await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
     await load(true);
@@ -259,6 +259,13 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       await send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
     };
     await touch();
+    if(duringFlight) {
+      // 出発から420msを越えても、飛行中のタップから350ms以内なら連打の続き。
+      await delay(195);
+      assert.ok(await read('!document.querySelector("#skipTrip").hidden'),"飛行中の2打目");
+      await touch();
+      await delay(245);
+    }
     await waitFor('document.querySelector("#difficulty").open',"視差低減で到着");
     assert.ok(await run((ui,{x,y})=>!!document.elementFromPoint(x,y)?.closest("#modes button"),point),
       "行き先と難易度が重なる位置で試す");
@@ -446,7 +453,8 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
   await size(1194,834);
   await holdEnter(false);
   await holdEnter(true);
-  await repeatTap();
+  await repeatTap(false);
+  await repeatTap(true);
   console.log("狭幅・通常と視差低減のEnter長押し・押し直し・連続タップ OK");
 }
 checkInChrome(exercise);

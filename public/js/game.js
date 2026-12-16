@@ -328,16 +328,26 @@ $("#closeAtlas").onclick = () => atlas.close();
 // 視差低減時は約260msで到着する。行き先と同じ位置への連打だけを遮る。
 function guardArrival({detail,pointerType,clientX,clientY}) {
   if (!detail && !pointerType) return;
-  function block(event) {
-    if (!(event.detail || event.pointerType) || Math.hypot(event.clientX-clientX,event.clientY-clientY)>=36) return;
-    event.preventDefault();
-    event.stopPropagation();
+  // 飛行中は地図が inert で難易度もまだ開いていない。文書側で同位置の押下を追う。
+  const near=event=>Math.hypot(event.clientX-clientX,event.clientY-clientY)<36;
+  function track(event) {
+    if (!near(event)) return;
     clearTimeout(timer);
     timer=setTimeout(release,350);
   }
-  difficulty.addEventListener("click",block,true);
+  function block(event) {
+    if (!(event.detail || event.pointerType) || !near(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    track(event);
+  }
+  function release() {
+    document.removeEventListener("pointerdown",track,true);
+    difficulty.removeEventListener("click",block,true);
+  }
   let timer=setTimeout(release,420);
-  function release() { difficulty.removeEventListener("click",block,true); }
+  document.addEventListener("pointerdown",track,true);
+  difficulty.addEventListener("click",block,true);
 }
 
 function pickMode() {
