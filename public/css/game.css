@@ -176,7 +176,7 @@ header > * { pointer-events: auto }
 .arrow { display:none; fill:var(--mint); stroke: #071829; stroke-width:1.5 }
 .active .arrow { display:block; animation:hover 1s infinite ease-in-out }
 #prompt { position:relative; width:23rem; padding-left:5.6rem; display:grid; place-items:center; gap:1.35rem }
-#target { width:11rem; height:10rem; text-transform:lowercase; font:1000 7rem/1 "Arial Black",Arial,sans-serif }
+#target { position:relative; width:11rem; height:10rem; text-transform:lowercase; font:1000 7rem/1 "Arial Black",Arial,sans-serif }
 #target,#target.pair .glyph { display:grid; place-items:center; border-radius:1.6rem }
 #target:not(.pair),#target.pair .glyph { padding-bottom:.1em }
 #target:not(.pair),#target.pair .current {

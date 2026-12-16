@@ -118,6 +118,12 @@ function exercise(test,storage,original) {
   }
   function map() {
     el("#world > #extraStages");
+    for(const island of islands()) {
+      if(island.disabled) continue;
+      const r=island.getBoundingClientRect();
+      check(island.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
+        "島へのタップ "+island.getAttribute("aria-label"));
+    }
     for(const s of [lower,pair]) {
       const b=el("#extraStages button"+s), r=rect(s);
       check(!b.disabled && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),"地図から選択 "+s);
@@ -140,6 +146,7 @@ function exercise(test,storage,original) {
   }
   function hit(key) {
     const n=count(), nodes=[el("#target"),el("#prompt > span#lastHit")];
+    const group=text("#target");
     // hit が付いたままの連打も検出。クラス変更前に一度 hit が外れていること。
     const observer=new MutationObserver(()=>{});
     for(const node of nodes) observer.observe(node,{attributeFilter:["class"],attributeOldValue:true});
@@ -152,9 +159,13 @@ function exercise(test,storage,original) {
     check(!nodes[1].hidden && text("#lastHit")===key,"直前の正解 "+key);
     if(el("#finish").open) {
       const done=all("#target .glyph.done");
-      check(done.length===(nodes[0].classList.contains("pair")?2:1) &&
-        done.at(-1).textContent===key && !document.querySelector("#target .current,#target .upcoming"),
+      check(done.length===group.length && done.map(g=>g.textContent).join("")===group &&
+        text("#target")===group && !document.querySelector("#target .current,#target .upcoming"),
         "最終打の正解表示");
+      if(group.length===1) {
+        for(const animation of nodes[0].getAnimations()) animation.finish();
+        check(done[0].offsetParent===nodes[0],"単文字の正解印の基準位置");
+      }
     }
     separate("#lastHit","#target");
     separate("#lastHit","#keyboard");
@@ -213,9 +224,14 @@ function exercise(test,storage,original) {
   }
   if(test==="portrait") {
     click("#start"); begin();
-    hit(prompt(false)); press("Escape");
+    hit(prompt(false));
+    const next=prompt(false);
+    press("Escape");
     extra(pair,0,true); click("#return"); total(1); order("10000");
     extra(lower,2,true); click("#return"); total(4); order("10000");
+    click("#start"); begin("resume");
+    check(count()===1 && prompt(false)===next,"追加練習後も通常の島を再開");
+    press("Escape");
     player(1); map();
     click(lower); begin(); hit(prompt(false)); press("Escape");
     return;
