@@ -21,7 +21,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 function lowerLegend(to,x,y,unit) {
   return '<g transform="translate('+x+' '+y+') scale('+unit+')">'+
     '<rect x="-.29" y="-.38" width=".58" height=".58" rx=".12" fill="#fff5b9" stroke="#142642" stroke-width=".032"/>'+
-    '<text text-anchor="middle" y=".055" font-family="Arial" font-weight="bold" font-size=".41" fill="#08182d">'+to+'</text></g>';
+    '<text text-anchor="middle" y=".055" font-family="Arial" font-weight="bold" font-size=".41" fill="#08182d">'+to.toLowerCase()+'</text></g>';
 }
 function animateGlass(from,to,center,unit) {
   canvas.hidden = false;
@@ -38,7 +38,7 @@ function animateGlass(from,to,center,unit) {
   const marker = from === to ? "" :
     '<g transform="translate('+(x+(tx>x ? -.25 : .25))+' '+(y-.175)+')">'+
     '<circle r=".205" fill="#56ffe0" stroke="#052b45" stroke-width=".035"/>'+
-    '<text text-anchor="middle" y=".105" font-family="Arial" font-weight="bold" font-size=".3" fill="#08182d">'+from+'</text></g>';
+    '<text text-anchor="middle" y=".105" font-family="Arial" font-weight="bold" font-size=".3" fill="#08182d">'+from.toLowerCase()+'</text></g>';
   overlay.innerHTML = '<g transform="scale('+unit+')">'+marker+(ty>y ? lowerLegend(to,tx,ty,1) : "")+
     '<circle id="contact" cx="'+tx+'" cy="'+(ty+.32)+'" fill="none" stroke="#fff7a3" stroke-width=".036"/></g>';
   const contact = $("#contact");
@@ -130,7 +130,7 @@ function renderMotion(mode, from, to) {
   // 動く手の上にも出発点を残し、戻るキーの文字を隠さない。
   const label = from === to ? "" :
     '<g transform="translate('+x+' '+y+')"><circle r="'+(.28*unit)+'" fill="#ffe257" stroke="#0c1a30" stroke-width="2"/>'+
-    '<text text-anchor="middle" y="'+(.146*unit)+'" font-family="Arial,sans-serif" font-weight="bold" font-size="'+(.41*unit)+'" fill="#07162d">'+from+'</text></g>';
+    '<text text-anchor="middle" y="'+(.146*unit)+'" font-family="Arial,sans-serif" font-weight="bold" font-size="'+(.41*unit)+'" fill="#07162d">'+from.toLowerCase()+'</text></g>';
   const lower=dy>0;
   overlay.innerHTML = '<g opacity=".62">'+paths.join("")+'</g>'+
     '<g stroke-linecap="round" fill="none">'+

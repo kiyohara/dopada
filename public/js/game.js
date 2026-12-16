@@ -7,17 +7,17 @@ const icon = id => '<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#' + 
 
 // ここで島の名前、練習するキー、手に入る紋章を決める。
 const sky = [
-  { name: "はじまりの島", keys: "FJ", intro: "左右の人さし指で F と J を打とう。", symbol: "summit" },
-  { name: "風の森", keys: "DK", intro: "中指で D と K を打ち、風の紋章を手に入れろ。", symbol: "wind", reward: "風" },
-  { name: "紅蓮の塔", keys: "SL", intro: "薬指で S と L を打ち、炎の紋章を手に入れろ。", symbol: "flame", reward: "炎" },
-  { name: "氷晶の峰", keys: "A;", intro: "小指で A と ; を打ち、氷の紋章を手に入れろ。", symbol: "ice", reward: "氷" },
+  { name: "はじまりの島", keys: "FJ", intro: "左右の人さし指で f と j を打とう。", symbol: "summit" },
+  { name: "風の森", keys: "DK", intro: "中指で d と k を打ち、風の紋章を手に入れろ。", symbol: "wind", reward: "風" },
+  { name: "紅蓮の塔", keys: "SL", intro: "薬指で s と l を打ち、炎の紋章を手に入れろ。", symbol: "flame", reward: "炎" },
+  { name: "氷晶の峰", keys: "A;", intro: "小指で a と ; を打ち、氷の紋章を手に入れろ。", symbol: "ice", reward: "氷" },
   { name: "天空城", keys: "FJDKSLA;", intro: "8本の指を使う最後の試練。32文字で天空城を制覇！", symbol: "crown" },
 ];
 const ruins = [
-  { name:"時空の門", keys:"RUTY", intro:"人さし指を伸ばして R・U、さらに T・Y へ。", symbol:"summit" },
-  { name:"水の庭園", keys:"EI", intro:"中指で E と I を打ち、水の紋章を集めよう。", symbol:"wind", reward:"水" },
-  { name:"紫水晶の神殿", keys:"WO", intro:"薬指で W と O を打ち、光の紋章を集めよう。", symbol:"gem", reward:"光" },
-  { name:"時計の塔", keys:"QP", intro:"小指で Q と P を打ち、時の紋章を集めよう。", symbol:"ice", reward:"時" },
+  { name:"時空の門", keys:"RUTY", intro:"人さし指を伸ばして r・u、さらに t・y へ。", symbol:"summit" },
+  { name:"水の庭園", keys:"EI", intro:"中指で e と i を打ち、水の紋章を集めよう。", symbol:"wind", reward:"水" },
+  { name:"紫水晶の神殿", keys:"WO", intro:"薬指で w と o を打ち、光の紋章を集めよう。", symbol:"gem", reward:"光" },
+  { name:"時計の塔", keys:"QP", intro:"小指で q と p を打ち、時の紋章を集めよう。", symbol:"ice", reward:"時" },
   { name:"星の観測所", keys:"RUEIWOQPTY", intro:"上段の全10キー。30文字で夜空に星を取り戻せ！", symbol:"crown" },
 ];
 
@@ -388,7 +388,7 @@ function drawHand(side) {
     if (mirror) x = 192-x;
     return '<g class="digit" data-key="'+key+'" transform="translate('+x+' '+y+')">' +
       '<rect x="-13" y="0" width="26" height="'+(117-y)+'" rx="11"/>' +
-      '<path class="seam" d="M-11 31H11"/><text y="22">'+key+'</text>' +
+      '<path class="seam" d="M-11 31H11"/><text y="22">'+key.toLowerCase()+'</text>' +
       '<path class="arrow" d="M-15 -23L0 -8L15 -23L8 -29L0 -21L-8 -29Z"/></g>';
   }).join("");
   $("#"+side).innerHTML = '<svg viewBox="0 -8 192 216">'+glove+digits+'</svg>';
@@ -397,6 +397,7 @@ drawHand("left");
 drawHand("right");
 const keyboard = $("#keyboard");
 const keys = buildSanwa(keyboard);
+const feedback = keyboardFeedback(keyboard,keys);
 function play(notes, volumeLevel = .105, duration = .23, wave = "sine") {
   if (sound.getAttribute("aria-pressed") !== "true") return;
   const Context = window.AudioContext || window.webkitAudioContext;
@@ -476,6 +477,7 @@ function pauseClock(nextQuestion = false) {
   if (!nextQuestion) {
     clearInterval(musicTimer);
     resetStrike();
+    feedback.reset();
   }
   if (round?.since != null) {
     round.time += performance.now()-round.since;
@@ -502,6 +504,7 @@ function startStage(trial = false, mode = "always", resume = false) {
     since:null, questionStart:0, shown:false, missed:false, hint:mode,
   };
   if (!trial) attempts().set(key,round);
+  feedback.reset();
   resetStrike();
   hint.value = round.hint;
   $("#world").hidden = $("#brand").hidden = shareGame.hidden = true;
@@ -530,7 +533,7 @@ function drawTarget() {
   for (let i=start; i<start+(pair ? 2 : 1); i++) {
     const glyph = document.createElement("span");
     glyph.className = "glyph "+(i<count ? "done" : i===count ? "current" : "upcoming");
-    glyph.textContent = sequence[i].toLowerCase();
+    setGlyph(glyph,sequence[i].toLowerCase());
     if (i!==count) glyph.setAttribute("aria-hidden","true");
     target.append(glyph);
   }
@@ -558,32 +561,35 @@ function drawHint() {
   $$(".digit").forEach(el => {
     const active = visible && el.dataset.key === from;
     el.classList.toggle("active",active);
-    el.querySelector("text").textContent = active ? key : el.dataset.key;
+    el.querySelector("text").textContent = (active ? key : el.dataset.key).toLowerCase();
   });
   $$("#styles button").forEach(b => b.setAttribute("aria-pressed",style === b.dataset.style));
+  const letter = key.toLowerCase(), base = from.toLowerCase();
   $("#message").textContent = !visible ? "画面を見たまま、自分のペースで打とう" :
-    key !== from ? from+" から "+(lowerOrigin[key] ? "下段の " : "")+key+" を打ち、"+from+" へ戻そう" :
-    lowerOrigin[round.sequence[round.count-1]] === key ? $("#finger").textContent+"を "+key+" に戻して打とう" :
+    key !== from ? base+" から "+(lowerOrigin[key] ? "下段の " : "")+letter+" を打ち、"+base+" へ戻そう" :
+    lowerOrigin[round.sequence[round.count-1]] === key ? $("#finger").textContent+"を "+letter+" に戻して打とう" :
     round.pair && !round.count ? "左から1文字ずつ打とう" :
-    round.count === 0 ? "左の人さし指は F、右は J。ほかの指も横に並べよう" :
-    round.missed ? $("#finger").textContent+"で "+key+" を押そう" :
+    round.count === 0 ? "左の人さし指は f、右は j。ほかの指も横に並べよう" :
+    round.missed ? $("#finger").textContent+"で "+letter+" を押そう" :
     round.count === round.sequence.length-1 ? "ラスト 1 文字！" : "指は元の位置に置いたまま打とう";
   const again = round.sequence[round.count-1] === key;
   const cue = $("#repeatCue");
   cue.hidden = !again || !visible;
   if (again) {
-    $("#message").textContent = (round.missed ? "" : "正解！ ")+"続けてもう1回 "+key+" を打とう";
+    $("#message").textContent = (round.missed ? "" : "正解！ ")+"続けてもう1回 "+letter+" を打とう";
     if (visible) placeOnKey(cue,keys.get(key));
   }
   renderMotion(visible ? style : "A",from,key);
 }
 function changeStyle(value) {
+  feedback.clearMiss();
   style = value;
   save();
   drawHint();
 }
 $$("[data-style]").forEach(btn => btn.onclick = () => changeStyle(btn.dataset.style));
 hint.onchange = () => {
+  feedback.clearMiss();
   round.hint = hint.value;
   hint.blur();
   drawHint();
@@ -691,6 +697,7 @@ finish.onclose = () => {
 function complete() {
   if (round.finished) return;
   round.finished = true;
+  feedback.reset();
   document.body.classList.remove("dragon","whale","crown");
   $("#flight").classList.remove("hit");
   skyShow.stop();
@@ -770,16 +777,18 @@ function complete() {
   burst(64);
   play([392,494,587,784,988,1175]);
 }
-function answer(letter) {
+function answer(letter,event) {
   const key = round.sequence[round.count];
   if (letter !== key) {
     round.mistakes++;
     round.missed = true;
+    feedback.miss(event);
     drawHint();
     const arrow = $(".digit.active .arrow");
     if (arrow) jump(arrow);
     return;
   }
+  feedback.clearMiss();
   pauseClock(true);
   if (!round.shown && !round.missed && (round.hint === "none" || round.time-round.questionStart < 2000)) round.unaided++;
   strikeKey(keys.get(key),round.lv);
@@ -843,16 +852,17 @@ window.addEventListener("keydown", event => {
     } else if (key === "F" && !world && !selected && !won(0) && !attempts().has(id())) {
       event.preventDefault();
       startStage();
-      answer(key);
+      answer(key,event);
     }
     return;
   }
   if (event.key === "Escape") return showMap(selected);
   if (event.key === " " && event.target.matches("button:focus-visible")) return;
-  if (["Tab","Enter","CapsLock","Shift","Control","Alt","Meta"].includes(event.key)) return;
+  if (feedback.shift(event,true)) return;
+  if (["Tab","Enter","CapsLock","Control","Alt","Meta"].includes(event.key)) return;
   event.preventDefault();
   if (/^[1234]$/.test(key)) return changeStyle("ABCD"[Number(key)-1]);
-  if (key?.length === 1) answer(key);
+  if (key?.length === 1) answer(key,event);
 });
 sound.onclick = () => {
   const enabled = sound.getAttribute("aria-pressed") !== "true";
