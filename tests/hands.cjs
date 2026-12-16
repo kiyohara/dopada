@@ -8,24 +8,35 @@ const {createJsHands,createWasmHands} = new Function(
 )();
 
 const anchors = {};
-for (const [row,x,y] of [["ASDFGHJKL;",182,278],["QWERTYUIOP",161,180],["ZXCVBNM",230,376]]) {
+const lowerRow = ["ZXCVBNM","ASDFFJJ"];
+for (const [row,x,y] of [["ASDFGHJKL;",182,278],["QWERTYUIOP",161,180],[lowerRow[0],230,376]]) {
   [...row].forEach((key,i)=>anchors[key]=[(x+40.5+i*95)/98,(y+40.5)/98]);
 }
 
 // 金色の指の先端断面を本番の頂点シェーダーと同じ角度で投影する。
 function checkLowerRow(mesh,from,to) {
-  for (const [reach,press,key] of [[0,0,from],[1,0,to],[1,1,to],[0,0,from]]) {
-    mesh.build(anchors,from,to,reach,0,press);
+  mesh.build(anchors,from,from,0,0,0);
+  const home=mesh.points.slice();
+  let tip=0;
+  while (tip<home.length && home[tip+5]!==1) tip+=8;
+  assert.ok(tip<home.length,from+" の指先が見つからない");
+  assert.ok(Math.abs(home[tip]-anchors[from][0])<.001,from+" の出発位置");
+  // ホームでは印字の下に待機。小指の先はキーの下縁にかかる。
+  const rest=home[tip+1]-.145*home[tip+2]-anchors[from][1];
+  assert.ok(rest>.2 && rest<40.5/98+(from==="A" ? .02 : 0),from+" の待機位置");
+  for (const [reach,press] of [[0,0],[.5,0],[1,0],[1,1],[.5,0],[0,0]]) {
+    mesh.build(anchors,from,to,reach,Math.sin(Math.PI*reach),press);
     const p=mesh.points;
-    let tip=0;
-    while (tip<p.length && p[tip+5]!==1) tip+=8;
-    assert.ok(tip<p.length,from+" の指先が見つからない");
-    const [x,y]=anchors[key];
+    if (!reach) assert.deepEqual(p,home,to+" の出発・復帰姿勢");
+    assert.equal(p[tip+5],1,to+" の指の強調");
+    const [x,y]=anchors[to];
+    const expectedX=home[tip]+(x-home[tip])*reach;
+    assert.ok(Math.abs(p[tip]-expectedX)<.001,to+" の横位置");
+    if (reach!==1) continue;
     const offset=p[tip+1]-.145*p[tip+2]-y;
-    assert.ok(Math.abs(p[tip]-x)<.001,key+" の横位置");
     // キーの中心から下端までが 40.5/98。押下時は接触の光輪と重なる。
-    assert.ok(offset>.2 && offset<40.5/98,key+" の縦位置 "+offset);
-    if (press) assert.ok(Math.abs(offset-.32)<.02,key+" の接触位置");
+    assert.ok(offset>.2 && offset<40.5/98,to+" の縦位置 "+offset);
+    if (press) assert.ok(Math.abs(offset-.32)<.02,to+" の接触位置 "+offset);
   }
 }
 function compare(a,b,key) {
@@ -43,7 +54,7 @@ async function check(sides) {
   const js=createJsHands(sides), wasm=await createWasmHands(sides);
   const jsGPU=createJsHands(sides,true), wasmGPU=await createWasmHands(sides,true);
   let maxError=0,poses=0;
-  for (const [letters,bases] of [["ASDFJKL;","ASDFJKL;"],["QWERTYUIOP","ASDFFJJKL;"],["VM","FJ"]]) {
+  for (const [letters,bases] of [["ASDFJKL;","ASDFJKL;"],["QWERTYUIOP","ASDFFJJKL;"],lowerRow]) {
     for (const [i,to] of [...letters].entries()) {
       for (const [reach,press] of [[0,0],[0.2,0],[0.5,0],[0.8,0],[1,0],[1,0.6],[1,1]]) {
         const args = [anchors,bases[i],to,reach,Math.sin(reach*Math.PI),press];
@@ -56,9 +67,9 @@ async function check(sides) {
       }
     }
   }
-  for (const mesh of [jsGPU,wasmGPU]) {
-    checkLowerRow(mesh,"F","V");
-    checkLowerRow(mesh,"J","M");
+  const [letters,bases]=lowerRow;
+  for (const [i,to] of [...letters].entries()) {
+    for (const mesh of [jsGPU,wasmGPU]) checkLowerRow(mesh,bases[i],to);
   }
   console.log(poses+" poses, "+js.points.length/7+" vertices, "+js.faces.length/3+" triangles, max error "+maxError);
 }

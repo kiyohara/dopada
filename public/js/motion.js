@@ -95,13 +95,14 @@ function renderMotion(mode, from, to) {
   const dx = endX-x, dy = endY-y;
   overlay.setAttribute("viewBox", "0 0 "+keyboard.clientWidth+" "+keyboard.clientHeight);
   if (mode === "B") {
-    // 下段では矢印の先を短くし、文字の手前で止める。
+    // 下段は F→B のように遠くても矢印の幅と、印字までの余白を一定にする。
+    const distance = Math.hypot(dx,dy);
     const shape = from === to ?
       '<path d="M-.25 .95L0 .7L.25 .95 M0 .7V1.3"/>' :
-      dy>0 ? '<path d="M0 .26V.64M-.14 .51L0 .65L.14 .51"/>' :
+      dy>0 ? '<path d="M0 .29V'+(distance/unit-.37)+'m-.15 -.15l.15 .15 .15 -.15"/>' :
       '<path d="M0 .26V.73M-.16 .57L0 .75L.16 .57" />';
     const transform = from === to ? "scale("+unit+")" :
-      "rotate("+(Math.atan2(dy,dx)*180/Math.PI-90)+") scale("+Math.hypot(dx,dy)+")";
+      "rotate("+(Math.atan2(dy,dx)*180/Math.PI-90)+") scale("+(dy>0 ? unit : distance)+")";
     overlay.innerHTML = '<g transform="translate('+x+' '+y+') '+transform+'" stroke-linejoin="round" stroke-linecap="round" fill="none">'+
       '<g stroke="#04152e" stroke-width=".18">'+shape+'</g><g stroke="#ffe04b" stroke-width=".095">'+shape+'</g></g>';
     return;

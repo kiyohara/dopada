@@ -88,22 +88,24 @@ header > * { pointer-events: auto }
   animation: hover 1.25s infinite ease-in-out;
 }
 .island:hover:not(:disabled) { filter: brightness(1.13) drop-shadow(0 .25rem .5rem #05152c) }
-/* 地図の上部左右。ボタンの間は奥にある島を選べる。 */
+/* 左列は下段、右列は2文字。地図の四隅に置き、ボタン以外はタップを通す。 */
 #extraStages {
-  position:absolute; z-index:1; inset:14% 3% auto;
-  display:flex; justify-content:space-between; pointer-events:none;
+  position:absolute; z-index:1; inset:14% 3% 23%;
+  display:grid; grid-template-columns:repeat(2,23rem); grid-auto-flow:dense;
+  place-content:space-between; pointer-events:none;
 }
 .travel #extraStages { visibility:hidden }
 #extraStages button {
   --accent:var(--mint);
   pointer-events:auto; position:relative; display:grid; text-align:left;
-  grid-template-columns:1fr auto; align-items:center; gap:.3rem 1rem;
-  min-width:20rem; padding:1rem 3.1rem 1rem 1.6rem; white-space:nowrap;
+  grid-column:1; grid-template-columns:1fr auto; align-items:center; gap:.2rem .75rem;
+  min-height:min(44px,11dvh); padding:.9rem 3rem .9rem 1.35rem; white-space:nowrap;
   color:white; line-height:1.15; border:.14rem solid var(--accent); border-radius:1.1rem;
   background:linear-gradient(115deg,#164761,#081d38 75%);
   box-shadow:0 .35rem 0 #061631ba,0 .6rem 1.4rem #04132766;
 }
-#extraStages #pairStage {
+#extraStages :is(#pairStage,#lowerPairStage) {
+  grid-column:2;
   --accent:#d5bdff;
   background:linear-gradient(115deg,#443779,#181e49 75%);
 }
@@ -121,11 +123,21 @@ header > * { pointer-events: auto }
 #extraStages button:hover,#extraStages button:focus-visible { filter:brightness(1.22) }
 #extraStages button:focus-visible { outline:.32rem solid white; outline-offset:.3rem; box-shadow:0 0 0 .85rem var(--night) }
 @media(max-aspect-ratio:6/5) {
-  #extraStages { top:15% }
-  #extraStages button { min-width:25rem; padding-block:1.3rem }
-  #extraStages strong { font-size:2.6rem }
-  #extraStages span { font-size:2.1rem }
+  #extraStages { top:15%; grid-template-columns:repeat(2,28rem) }
+  #extraStages strong { font-size:2.35rem }
+  #extraStages span { font-size:2rem }
   #extraStages small { font-size:1.8rem }
+}
+@media(max-aspect-ratio:9/10) {
+  #extraStages { top:13%; bottom:21% }
+  #extraStages button { padding-block:1.1rem }
+}
+@media(max-width:600px) and (max-aspect-ratio:9/10) {
+  #extraStages { grid-template-columns:repeat(2,33vw) }
+  #extraStages button { padding:1rem 3rem 1rem 1.1rem; gap:.3rem }
+  #extraStages strong { font-size:3.4rem }
+  #extraStages span { grid-column:1 / 3; font-size:2.9rem }
+  #extraStages small { grid-row:1; font-size:2.6rem }
 }
 
 #brief {
