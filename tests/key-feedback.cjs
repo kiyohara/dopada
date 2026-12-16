@@ -231,13 +231,22 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   await delay(2100);
   assert.equal(await text("#keyboard .active b"),await prompt());
   await correct();
+  const back=await prompt();
+  assert.equal(back,"d");
+  assert.equal(await text("#target .done"),"e");
+  assert.equal(await text("#finger"),"どの指かな？");
+  await miss("KeyL","l","L");
+  assert.equal(await text("#keyboard .active b"),back);
+  assert.equal(await read('document.querySelector("#keyboard .base")===null'),true);
+  await correct();
   const next=await prompt();
+  assert.equal(next,"i");
   assert.equal(await text("#finger"),"どの指かな？");
   await miss("KeyL","l","L");
   await marker();
   await shape('#keyboard [data-key="L"] b',"l");
   assert.equal(await text("#keyboard .active b"),next);
-  assert.equal(await text("#keyboard .base b"),next==="e"?"d":"k");
+  assert.equal(await text("#keyboard .base b"),"k");
   assert.doesNotMatch(await text("#message"),/[A-Z]/);
   await shift("Right",true);
   await shape('#keyboard [data-key="I"] b',"I");
@@ -280,7 +289,7 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   console.log("2秒後と誤打後のヒント・上段と下段・字形・視差低減 OK");
 
   await start("extra-pair");
-  for(let i=0;i<7;i++) await correct();
+  for(let i=0;i<11;i++) await correct();
   assert.equal(await text("#target"),"ff");
   await miss("KeyR","r","R");
   assert.ok(await run(()=>{
@@ -306,12 +315,14 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   await correct();
   await clean();
   for(let i=2;i<24;i++) {
-    if(i===12) {
+    if(i===14) {
       assert.equal(await text("#target"),"sl");
       await shape("#target .upcoming","l");
     }
-    if(i===13) await shape("#target .current","l");
-    if(i===15) await shape("#target .done","l");
+    if(i===15) {
+      await shape("#target .current","l");
+      assert.equal(await text("#target .done"),"s");
+    }
     await correct();
   }
   assert.equal(await text("#earned"),"★★★");
@@ -321,6 +332,13 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   await clean();
   assert.equal(await read("window.sent"),false,"打鍵の送信");
   console.log("ヒントなし・2文字の1打目保持・正確さと自己ベスト OK");
+
+  // 新しい2文字練習では l は後ろにしか来ない。紅蓮の塔の初回最終打で完了形も確認。
+  seeds[0].records={"0-0":1};
+  await load(true);
+  await start("0-2");
+  await run(ui=>{for(let i=0;i<24;i++) ui.press(ui.text("#target .current"));});
+  await shape("#target .done","l");
 
   // 地図での直接開始と難易度選択からの再開。練習に入る前から保持した左右の Shift も追跡する。
   seeds[0].records={};
