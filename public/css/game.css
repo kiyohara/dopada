@@ -75,17 +75,6 @@ header > * { pointer-events: auto }
 #progress { display:flex; align-items:center; font: 800 1.65rem Arial; color:#c3d7eb; gap:.65rem }
 #count { color:white; font-size:2.4rem; margin-left:.7rem }
 .lesson { display:flex; align-items:center; justify-content:center; gap:1rem; height:16rem }
-.hand { width:14rem }
-.hand svg { display:block; width:100%; overflow:visible; stroke:#a7c9e6; stroke-width:2; stroke-linejoin:round }
-.palm,.digit rect { fill:#183454 }
-.plate,.cuff { fill:#295173 }
-.seam { stroke:#779cb6; stroke-width:2.4 }
-.digit text { fill:#c3d9ee; font:800 18px Arial; text-anchor:middle; stroke:none }
-.digit.active rect { fill:var(--mint); stroke:white; stroke-width:3; filter: drop-shadow(0 0 6px #27ffd9aa) }
-.digit.active text { fill:var(--night); font-weight:1000 }
-.digit.active .seam { stroke:#159e96 }
-.arrow { display:none; fill:var(--mint); stroke: #071829; stroke-width:1.5 }
-.active .arrow { display:block; animation:hover 1s infinite ease-in-out }
 #prompt { width:21rem; display:grid; place-items:center; gap:1.15rem }
 #target {
   position:relative; display:grid; grid-template:1fr / 1fr;
@@ -211,7 +200,6 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 #guide b { color:var(--mint) }
 .options,form { display:flex; margin-top:2.5rem; justify-content:center; gap:2rem; align-items:center }
 .options .slate { font-size:1.75rem; height:5.5rem; padding:0 2.5rem }
-@keyframes hover { 50% { transform:translateY(-.42rem) } }
 @keyframes pop { 50% { transform:scale(1.09) } }
 @keyframes burst { from { transform:translateY(5rem) rotate(0);opacity:0 } 15% { opacity:1 } to { transform:translateY(-22rem) rotate(270deg);opacity:0 } }
 @media(max-aspect-ratio: 6/5) {
@@ -221,7 +209,6 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   .square { width:5.8rem; font-size:3.1rem }
   #brand {font-size:4rem}
   #run { width:94rem; height:min(100%,108rem); padding-top:9rem }
-  .hand { width:23rem }
   .lesson { height:28rem }
   #finger {font-size:2.5rem}
   #message,.status h2 {font-size:2.3rem}
@@ -248,20 +235,19 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 #atlas[open] #regions { animation:discover .45s ease-out }
 @keyframes discover { from { opacity:0; transform:scale(.87) } }
 
-/* 打鍵中でも切り替えられる指ガイド */
+/* 通常は難易度、記録外の体験ではヒントのタイミングを表示する。 */
 .playing #worlds,.playing #lab,.playing #relics { display:none }
 #controlBar { display:none }
-.playing #controlBar { display:flex; gap:1.5rem; margin:0 auto }
-.segments,#timing {
-  display:flex; background:#06172df2; border-radius:1rem;
-  padding:.31rem; box-shadow:0 0 0 .1rem #97c5e387; font-size:1.41rem;
+.playing #controlBar { display:flex; margin:0 auto }
+#timing,#mode {
+  display:flex; align-items:center; justify-content:center; gap:.7em;
+  padding:0 1.25em; min-height:max(44px,4rem); white-space:nowrap;
+  background:#06172de6; border-radius:1em; box-shadow:inset 0 0 0 1px #97c5e387;
+  font-size:clamp(14px,1.55rem,21px); color:var(--sun);
 }
-.segments button { padding:0 1.25rem; gap:.45rem; border-radius:.7rem; height:3.43rem; color:#dcf1ff }
-.segments b { font:bold 1.55rem Arial; color:var(--mint) }
-.segments [aria-pressed=true] { background:var(--mint); color:var(--night) }
-.segments [aria-pressed=true] b { color:inherit }
-#timing { align-items:center; gap:.6rem; padding-left:1.3rem; font-size:1.33rem; color:#d2e6f8 }
-#hint { color:white; font:inherit; background:#20425f; height:100%; border:none; border-radius:.65rem; padding:0 .7rem }
+#timing { padding:0 0 0 .9em; color:#d2e6f8 }
+#hint { color:white; font:inherit; background:#20425f; min-height:max(44px,4rem); border:none; border-radius:.8em; padding:0 .6em }
+#hint:focus-visible { outline:2px solid var(--mint); outline-offset:2px }
 #motion { position:absolute; top:0; left:0; z-index:2; width:100%; height:100%; overflow:visible; pointer-events:none }
 .key.base { color:var(--sun); border-color:var(--sun); background:#2e3d4b }
 #guide { width:56rem }
@@ -272,16 +258,11 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 [data-lv="3"] #aura { box-shadow:inset 0 0 6rem #32ecc875 }
 [data-lv="4"] #aura, [data-lv="5"] #aura { box-shadow:inset 0 0 8rem #c45dffb3,inset 0 0 2.5rem #ffdc5fc2 }
 @media(max-aspect-ratio:6/5) {
-  .segments button { height:5.15rem; font-size:1.75rem }
-  .segments b { font-size:1.94rem }
-  #timing { font-size:1.7rem }
+  #timing,#mode { font-size:clamp(14px,2rem,21px) }
   #guide {width:74rem}
   #guide p {font-size:2rem}
   .status .eyebrow {font-size:1.42rem}
 }
-@media(max-aspect-ratio:9/10) {
-}
-
 .playing #player {display:none}
 #nickname { max-width:12rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .close { position:absolute; top:1.6rem; right:1.6rem }
@@ -302,11 +283,9 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 #profiles button { justify-content:space-between }
 #newName { width:24rem; height:5rem; font:inherit; font-size:1.7rem; padding:1rem; border:none; border-radius:.55rem; user-select:text }
 #addPlayer .primary { min-width:0; font-size:1.68rem; gap:.6rem; height:5rem; padding:0 1.35rem; white-space:nowrap }
-#mode { font-size:1.52rem; color:var(--sun); align-self:center }
 #message { font-size:1.55rem; margin:0 0 .6rem }
 #glass { mask-image:linear-gradient(black 88%,transparent); -webkit-mask-image:linear-gradient(black 88%,transparent); position:absolute; left:0;top:0;width:100%;height:149%;z-index:3;pointer-events:none }
 .hologram #board { margin-bottom:0 }
-.hologram .hand {display:none}
 .hologram .lesson { height:8.6rem }
 .hologram #prompt { display:flex; align-items:center; width:auto; gap:2.2rem }
 .hologram #target { width:8.6rem; height:7.9rem; font-size:5.3rem }
@@ -326,7 +305,6 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   #prompt {width:24rem}
   #run { height:min(100%,90rem) }
   .lesson { height:21rem }
-  .hand { width:16rem }
   #target {width:13rem;height:12rem;font-size:8.2rem}
   .hologram .lesson {height:11rem}
   .hologram #run { padding-bottom:11.8rem }
@@ -338,17 +316,45 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   .key.special {font-size:1.16rem}
   .key small {font-size:1.13rem}
   #difficulty,#players { width:74rem }
-  #difficulty p,#players p,#modes button,#profiles button,#mode {font-size:2rem}
+  #difficulty p,#players p,#modes button,#profiles button {font-size:2rem}
   #modes b,#modes strong {font-size:2.55rem}
   #addPlayer .primary {font-size:2rem;height:6rem}
   #brand {font-size:2.9rem}
   #nickname {max-width:10rem}
-  header .slate,.segments button {padding:0 1rem; font-size:1.7rem}
+  header .slate {padding:0 1rem; font-size:1.7rem}
 }
 @media(max-aspect-ratio:9/10) {
   .status h2 {font-size:2.36rem}
   .status {top:12rem}
   .hologram #run {padding-bottom:15rem}
+}
+@media(max-width:670px), (max-height:560px) {
+  .playing header { left:2%; width:96%; gap:4px; top:min(2dvh,10px) }
+  .playing header .square,.playing #back { height:44px; border-radius:9px }
+  .playing header .square { width:44px; font-size:19px }
+  .playing header .square svg { width:20px; height:20px }
+  .playing #back { padding:0 6px; font-size:13px; white-space:nowrap }
+  .playing #back span {font-size:20px}
+  #timing { padding-left:.5em; gap:.25em; font-size:13px }
+  #hint { padding-inline:.3em }
+  .hologram #run { padding-top:max(56px,9rem) }
+  .hologram .status { top:max(60px,12rem) }
+  .hologram #message,.hologram #compat { font-size:max(11px,1.94rem) }
+  .hologram #finger { font-size:max(12px,2.6rem) }
+}
+/* 縦長のときはステージと正解数を上の行に移し、2文字のお題と指の案内を大きくする。 */
+@media(max-aspect-ratio:4/5) and (min-height:520px) {
+  .hologram #run { height:min(98dvh,110rem) }
+  .hologram .status { position:static }
+  .status .eyebrow {font-size:max(10px,1.5rem)}
+  .status h2 {font-size:max(14px,2.6rem)}
+  #progress {font-size:max(12px,2rem)}
+  #count {font-size:max(16px,2.8rem)}
+  .hologram .lesson {height:15rem}
+  .hologram #target {width:14rem; height:13rem; font-size:8.5rem}
+  .hologram #target.pair {width:27rem; font-size:8rem}
+  .hologram #finger {font-size:max(14px,2.9rem)}
+  .hologram #message {font-size:max(13px,2.15rem)}
 }
 
 /* 更新後の文字の状態と、直前に押した場所を分ける。 */
@@ -941,6 +947,42 @@ body[data-lv="5"] #energy rect {filter:none}
   #resultActions { grid-column:2 }
   #routes .primary { font-size:.9em; padding-inline:.2em }
   #routes svg { display:none }
+}
+
+/* 全島達成は今回の成績と区別し、演出解放時には結果に戻ってから橋を灯す。 */
+#finish.twinComplete:not(.cutin) {
+  border-color:#ffe695;
+  background:radial-gradient(ellipse at 12% 9%,#1466a16b,transparent 49%),
+    radial-gradient(ellipse at 93% 12%,#83428066,transparent 50%),linear-gradient(#121c48,#06162e);
+  box-shadow:inset 0 0 1em #89dfff26,0 0 2em #5ea5ff52,0 1em 5em #00102e;
+}
+#finish.twinComplete #resultChange { border-top:none; padding-top:0 }
+#finish.twinComplete #summary {
+  position:relative; isolation:isolate; overflow:hidden;
+  display:grid; grid-template-columns:32% 1fr; align-items:center; gap:.45em;
+  padding:.35em .65em; border:1px solid #edda9c; border-radius:.85em;
+  font-size:1.16em; font-weight:900; line-height:1.48; color:#fff3bc;
+  word-break:keep-all; text-shadow:0 2px 4px #07142b;
+  background:radial-gradient(ellipse at 17% 48%,#3569b7,transparent 44%),
+    linear-gradient(117deg,#064472,#252654 56%,#542855);
+}
+#finish.twinComplete #summary::before {
+  content:""; width:100%; height:clamp(3.2em,13dvh,5em);
+  background:url(../assets/twin-bridge.svg) center / contain no-repeat;
+}
+#finish.twinComplete #summary::after {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(110deg,transparent 34%,#95faff36 44%,#fffad242 50%,#ffcd6c33 56%,transparent 66%) -100% 0 / 200% 100% no-repeat;
+}
+@media(prefers-reduced-motion:no-preference) {
+  #finish.twinComplete:not(.cutin) #summary::after { animation:bridgeLight 1.15s .2s ease-out both }
+  @keyframes bridgeLight {
+    from { background-position:148% 0 }
+    to { background-position:-48% 0 }
+  }
+}
+@media(max-width:560px), (max-height:560px) {
+  #finish.twinComplete #summary { font-size:1em; padding:.26em .46em }
 }
 
 /* 新しい演出を開いた時だけ、画面全体を結果に進むボタンにする。 */
