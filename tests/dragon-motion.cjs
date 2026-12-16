@@ -127,7 +127,7 @@ async function exercise(gl,reduce,trace) {
       return {...b,x:point.x*.5+.5,y:.5-point.y*.5,z:root.position.z,scale:root.scale.x,width:b.right-b.left};
     });
     check(boxes.length===expected.split(" ").length,"実描画数 "+JSON.stringify(boxes));
-    const guides=$$("#prompt, .hand, #keyboard, #progress, #level, #location, #finger, #message, header").filter(n=>n.checkVisibility());
+    const guides=$$("#prompt, #returnGuide, #keyboard, #progress, #level, #location, #finger, #message, header").filter(n=>n.checkVisibility());
     for (const b of boxes) {
       check(b.left>0 && b.right<1 && b.top>0 && b.bottom<1 && b.width>(sweep ? .035 : .065),
         "大きさ・見切れ "+[innerWidth,innerHeight,sky.time]+" "+JSON.stringify(b));
@@ -191,6 +191,22 @@ async function exercise(gl,reduce,trace) {
     for (const hints of ["always","delay","none"]) {
       practice(4,17,hints);
       path("2文字 "+hints,trio,hints==="always" ? 32 : 10,150);
+      showMap(0);
+    }
+    // 上段と下段の往復を終えた直後、1打目の単打で合流。新しい案内欄も避ける。
+    for (const w of [1,2]) {
+      world=w;
+      showMap(0);
+      startStage(false,"always");
+      for (let i=0;i<15;i++) answer(round.sequence[i]);
+      check($("#target.pair[data-phase=return]") && $("#returnGuide").checkVisibility(),"最後の戻り");
+      sample(0,"dragon",true);
+      answer(round.sequence[15]);
+      check($("#target[data-phase=single]") && $("#returnGuide").checkVisibility(),"単打への切替");
+      sample(0,"dragon",true);
+      answer(round.sequence[16]);
+      check(round.sequence.length-round.count===7,"単打の残り7打");
+      path(w===1 ? "上段単打" : "下段単打",trio,10,150);
       showMap(0);
     }
     openCollection();
