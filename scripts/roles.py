@@ -4,5 +4,6 @@ CHIEFS = {
     "game-design": ("ゲームデザイン", 8792),
     "performance": ("パフォーマンス", 8793),
     "graphic-design": ("グラフィックデザイン", 8794),
+    "sound-design": ("サウンドデザイン", 8795),
 }
 ROLES = ("orchestrator", *CHIEFS)

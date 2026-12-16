@@ -18,16 +18,17 @@
 
 ## 作業場所と統合
 
-- 統合・デプロイ整備は元の作業フォルダの `main`、ゲームデザイン、パフォーマンス、グラフィックデザインは各会話に割り当てた専用 worktree で進める。過去の会話の絶対パスは移行前のものがある。編集、テスト、配信プレビューは現在の worktree を起点にする。
+- 統合・デプロイ整備は元の作業フォルダの `main`、ゲームデザイン、パフォーマンス、グラフィックデザイン、サウンドデザインは各会話に割り当てた専用 worktree で進める。過去の会話の絶対パスは移行前のものがある。編集、テスト、配信プレビューは現在の worktree を起点にする。
 - 作業を始めるときは `git rev-parse --show-toplevel`、`git status -sb`、`git worktree list` で担当・場所・ブランチを照合する。作業中の差分は保持し、コミット前に `git diff` と `git diff --cached` を確認する。
 - worktree は会話ごとに継続利用し、ブランチは作業単位で切り替える。公開 Issue の作業は[領域ごとのブランチ規則](docs/development/WORKFLOW.md)に従い、`feature/123-unlock` のように公開番号と短い説明を使う。前の作業を統合したら、次のブランチは最新の統合先から作る。専用 worktree で `main` をチェックアウトする必要はない。
 - 作業再開時や統合前は `git fetch origin` の上で `git log --oneline HEAD..main` と `git log --oneline HEAD..origin/main` を確認する。特に共通コード・開発ルールの変更を把握する。取り込みが必要な場合は手元の変更と履歴を確認してから進める。
 - ブランチ、タグ、stash、remote 設定は各 worktree で共有する。他の会話が使用中のブランチや退避した変更を操作しない。
-- [iPad プレビュー](docs/DEPLOYMENT.md#ipad-で複数の開発版を比べる) は `./ipad.command --list` で配信中の URL を確認して再利用する。統合版は 8791、ゲームデザインは 8792、パフォーマンスは 8793、グラフィックデザインは 8794。単独起動は担当先の `./ipad.command`、一括起動は `./ipad-all.command`。他の会話の配信を停止しない。
+- [iPad プレビュー](docs/DEPLOYMENT.md#ipad-で複数の開発版を比べる) は `./ipad.command --list` で配信中の URL を確認して再利用する。統合版は 8791、ゲームデザインは 8792、パフォーマンスは 8793、グラフィックデザインは 8794、サウンドデザインは 8795。単独起動は担当先の `./ipad.command`、一括起動は `./ipad-all.command`。他の会話の配信を停止しない。
 - `main` を統合先とする。公開は [タグによるリリース](docs/DEPLOYMENT.md) で行う。`main` の更新とリリースは別の操作。
 
 ## ファイル配置とテスト
 
 - ゲーム本体は `public/` に置く。物理キーボードを接続した iPad の Safari を主対象とし、サブパスでの配信と `public/index.html` の直接起動を保つ。配信用の画像などは `public/assets/` へ置く。制作途中の素材・テスト・資料・ツールは公開ディレクトリの外に置く。
+- 試聴用の音源と制作データは `public/` の外で扱う。利用者本人が別途試聴して採用を決めた音だけをゲームに組み込む。
 - ガラスの手を変更するときは [Rust と JavaScript の一致テスト](hands/README.md) を参照する。`public/wasm/glass.wasm.js` は `hands/build.sh`、`public/vendor/three.min.js` は [vendor/pack.cjs](vendor/README.md) で生成する。
 - 自動テストは `python3 scripts/pages.py`、`python3 tests/preview.py`、`python3 tests/development.py`、`python3 tests/coordination.py`、`node tests/hands.cjs`。WebGL の照合は `tests/hands.html` をブラウザで開く。
