@@ -59,20 +59,25 @@ function exercise(reduce) {
     for (const a of effects(dialog)) a.finish();
     check(alpha()===1 && alpha("::backdrop")===1,"結果が透明なまま");
   }
-  function result() {
+  function result(retry) {
     check(dialog.open && cut.hidden && !panel.hidden && !dialog.classList.contains("cutin"),
       "結果が飛ばされた");
     check(!cut.dataset.effect && !effects(cut).length && !el("#unlockArt").hasAttribute("src"),
       "解放演出の残留");
-    check(document.activeElement===el("#again"),"再挑戦のフォーカス");
+    check(document.activeElement===el(retry?"#again":"#routes button"),"結果のフォーカス");
   }
 
   check(matchMedia("(prefers-reduced-motion: reduce)").matches===reduce,"視差設定");
   if (el("#sound").getAttribute("aria-pressed")==="true") el("#sound").click();
-  // ★1→2、★2→5。各ステージをすぐ再挑戦し、同点時に再演しないことも確認。
+  // 通常の分岐で★1→2、別の旧記録で2文字を更新して★3→5。各ステージをすぐ再挑戦し、同点時に再演しないことも確認。
   for (const pair of [false,true]) {
-    el("#practiceIsles").click();
-    el(pair ? "#pairStage" : "#lowerStage").click();
+    if(pair) {
+      el("#player").click();
+      el("#profiles button:nth-child(2)").click();
+    }
+    const b=el(pair?'[data-stage="extra-pair"]':'[data-stage="0-1"]');
+    if(b.getAttribute("aria-pressed")!=="true") b.click();
+    el("#start").click();
     for (const retry of [false,true]) {
       step = (pair ? "2文字" : "単打")+(retry ? " 再挑戦" : " 初回");
       el(pair ? "#modes button:last-child" : "#modes button:first-child").click();
@@ -98,10 +103,10 @@ function exercise(reduce) {
           tap(el("#again"));
         }
       }
-      result();
+      result(retry || pair);
       settle();
       for (let i=0;i<6;i++) key("j");
-      result();
+      result(retry || pair);
       check(writes===before+1 && el("#count").textContent==="24","終了後の重複処理");
       el(retry ? "#return" : "#again").click();
       check(!dialog.open && !effects(dialog).length,"閉じた結果の演出が継続");
@@ -110,5 +115,8 @@ function exercise(reduce) {
   return "4回完走 保存"+writes+"回 結果の同時演出 最大"+peak+"件";
 }
 
-const seed = {current:0,profiles:[{name:"Test",style:"A",records:{"0-0":1}}]};
+const seed = {current:0,profiles:[
+  {name:"Test",style:"A",records:{"0-0":1}},
+  {name:"Old",style:"A",records:{"0-0":2,"extra-pair":1}}
+]};
 runChrome(exercise,'localStorage.setItem("dopada.profiles.v4",'+JSON.stringify(JSON.stringify(seed))+');');

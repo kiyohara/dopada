@@ -17,8 +17,14 @@ const storage="dopada.profiles.v4";
 const startingStars=prizes.map(([stars])=>stars-1);
 const seeds=[0,...startingStars,...startingStars].map((total,i)=>{
   const records={};
-  for(let n=0;total>0;n++,total-=3) records[Math.floor(n/5)+"-"+n%5]=Math.min(3,total);
-  return {name:"Test"+i,world:0,style:"A",records};
+  // 残す未クリア島はすべて24打。第2世界では入口までの5島を必ずクリアする。
+  const count=total===11?5:Math.ceil(total/3);
+  for(let n=0;n<count;n++) {
+    const score=Math.min(3,total-(count-n-1));
+    records[Math.floor(n/5)+"-"+n%5]=score;
+    total-=score;
+  }
+  return {name:"Test"+i,world:Number(count>=5),style:"A",records};
 });
 
 // ゲームの変数・関数には触れず、表示、フォーカス、保存データを照合する。
@@ -59,7 +65,10 @@ function harness(storage,prizes) {
   }
   let finished;
   function play(button,id,score,n=24,mode=score) {
-    if(id?.startsWith("extra-") && button && button!=="#again") click("#practiceIsles");
+    if(button==="#start") {
+      const b=el('#islands [data-stage="'+id+'"]');
+      if(b.getAttribute("aria-pressed")!=="true") b.click();
+    }
     if(button) click(button);
     if(mode) click("#modes button:nth-child("+mode+")");
     const before=sum(), best=records()[id]||0, gain=Math.max(0,score-best);
@@ -247,16 +256,15 @@ async function journey() {
   console.log("初回の分岐・世界遷移・体験 OK");
 }
 async function thresholds() {
-  const entries=[["#lowerStage","extra-lower",24],["#lowerAllStage","extra-lower-all",28],
-    ["#pairStage","extra-pair",24],["#lowerPairStage","extra-lower-pair",24]];
+  const entries=["0-1","0-2","0-3","1-0","1-0","1-3"];
   const expected=seeds.map(p=>({...p.records}));
   for(const score of [1,3]) {
     for(const [i,[threshold,effect]] of prizes.entries()) {
-      const [button,id,n]=entries[i%entries.length], index=i+1+(score===1?0:prizes.length);
-      await run((ui,index,before,button,id,score,n)=>{
-        ui.player(index); ui.map(before); ui.play(button,id,score,n);
-      },index,threshold-1,button,id,score,n);
-      await reveal(["tap","Enter","Escape"][i%3]);
+      const id=entries[i], n=24, index=i+1+(score===1?0:prizes.length);
+      await run((ui,index,before,id,score,n)=>{
+        ui.player(index); ui.map(before); ui.play("#start",id,score,n);
+      },index,threshold-1,id,score,n);
+      await reveal(["tap","Enter","Escape"][i%3],"#routes button");
       if(["dragon","whale","crown"].includes(effect)) await run((ui,effect)=>{
         ui.click("#prizeResult"); ui.click("#"+effect+"Watch"); ui.click("#"+effect+"Still .close");
         ui.click("#collection .close"); ui.result("#prizeResult");
@@ -289,15 +297,13 @@ async function thresholds() {
   }
   // 最高★1を★3に更新しても、増分は2。既に越えた★2は再通知しない。
   await run(ui=>{
-    ui.player(1); ui.map(2); ui.play("#lowerStage","extra-lower",3); ui.result();
+    ui.player(1); ui.map(2); ui.play("#start","0-1",3); ui.result();
     if(!ui.text("#summary").includes("自己ベスト")) throw Error("記録更新");
   });
   await key("Enter");
   await run(ui=>{ui.click("#difficulty .close");ui.map(4);});
   await send("Emulation.setDeviceMetricsOverride",{width:540,height:900,deviceScaleFactor:1,mobile:true});
   await run(ui=>{
-    const island=document.querySelector('#islands [data-stage="0-0"]');
-    if(island.getAttribute("aria-pressed")!=="true") island.click();
     ui.play("#start","0-0",2);
   });
   await reveal("Enter");
@@ -307,22 +313,22 @@ async function thresholds() {
 }
 async function finalIsland() {
   // 最終島だけ未クリアの記録から全14ステージをそろえ、再挑戦・再起動を確認。
-  const records={"extra-lower":3,"extra-lower-all":3,"extra-pair":3,"extra-lower-pair":3};
-  for(let w=0;w<2;w++) for(let i=0;i<5-w;i++) records[w+"-"+i]=3;
+  const records={"extra-lower":3,"extra-lower-all":3,"extra-pair":3};
+  for(let w=0;w<2;w++) for(let i=0;i<5;i++) records[w+"-"+i]=3;
   const index=seeds.length;
   seeds.push({name:"Test"+index,world:1,style:"A",records});
   await load(true);
   await run((ui,index)=>{
-    ui.player(index); ui.map(39,"1-4");
-    ui.play("#start","1-4",3,30); ui.result("#return");
-    if(!ui.text("#summary").includes("2つの世界") || ui.text("#routes")) throw Error("最終島の初回");
-    ui.play("#again","1-4",3,30); ui.result();
+    ui.player(index); ui.map(39);
+    ui.play("#start","extra-lower-pair",3); ui.result("#return");
+    if(!/全14|14島|すべての島/.test(ui.text("#summary")) || ui.text("#routes")) throw Error("最終島の初回");
+    ui.play("#again","extra-lower-pair",3); ui.result();
     if(!document.querySelector("#summary").hidden || ui.text("#routes")) throw Error("最終島の再挑戦");
-    ui.click("#return"); ui.map(42,"1-4");
+    ui.click("#return"); ui.map(42,"extra-lower-pair");
   },index);
   await load();
-  await run(ui=>ui.map(42,"1-4"));
-  assert.deepEqual((await run(ui=>ui.data())).profiles[index].records,{...records,"1-4":3});
+  await run(ui=>ui.map(42,"extra-lower-pair"));
+  assert.deepEqual((await run(ui=>ui.data())).profiles[index].records,{...records,"extra-lower-pair":3});
   console.log("最後の島・再挑戦・14ステージ再起動 OK");
 }
 async function shortScreen() {

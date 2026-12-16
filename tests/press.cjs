@@ -33,8 +33,9 @@ function exercise(reduce) {
   check(matchMedia("(prefers-reduced-motion: reduce)").matches===reduce,"視差設定");
   if (el("#sound").getAttribute("aria-pressed")==="true") el("#sound").click();
   for (const pair of [false,true]) {
-    el("#practiceIsles").click();
-    el(pair ? "#pairStage" : "#lowerStage").click();
+    const b=el(pair ? '[data-stage="extra-pair"]' : '[data-stage="extra-lower"]');
+    if(b.getAttribute("aria-pressed")!=="true") b.click();
+    el("#start").click();
     el(pair ? "#modes button:last-child" : "#modes button:first-child").click();
     step = pair ? "2文字・ヒントなし" : "単打";
     check(!effects().length && count()===0,"開始時の残留");
@@ -95,7 +96,7 @@ function exercise(reduce) {
     }
     check(sizes.has("1-0") && sizes.has("3-0") && sizes.has("5-0"),"強化段階の未通過");
     if (!reduce) check(waves.get(3)!==waves.get(5),"MAXの波紋がLv.3と同じ");
-    // 2周目は合計★1から★4へ進む。解放画面を通ってから地図へ戻る。
+    // 旧記録の2文字を更新して合計★5へ進む。解放画面を通ってから地図へ戻る。
     if (pair) el("#unlockCutin").click();
     check(el("#finish").open && !el("#resultPanel").hidden,"通常結果への遷移");
     el("#return").click();
@@ -134,5 +135,8 @@ function runModes(root,chrome,exercise,setup) {
     console.log(mode,result);
   }
 }
-if (require.main===module) runChrome(exercise);
+if (require.main===module) {
+  const seed={current:0,profiles:[{name:"Test",style:"A",records:{"extra-lower":3,"extra-pair":1}}]};
+  runChrome(exercise,'localStorage.setItem("dopada.profiles.v4",'+JSON.stringify(JSON.stringify(seed))+');');
+}
 module.exports = {runChrome};

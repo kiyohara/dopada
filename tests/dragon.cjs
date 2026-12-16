@@ -3,7 +3,7 @@
 const {browser} = require("./whale.cjs");
 const chrome = process.argv[2] || process.env.CHROME_BIN || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const totals = [0,5,7,8,11,12,14,15,23,24];
-// ★24 は島だけでは届かない記録にし、追加練習の最高も合算させる。
+// ★24 は未接続の旧記録の最高★も合算して到達する。
 const profiles = totals.map((total,i)=>{
   const records = {};
   if(total===24) {
@@ -158,13 +158,17 @@ async function exercise(gl,reduce) {
     typeTo(20);
     check(get("#finish").open && get("#prizeResult").hidden && get("#unlockCutin").hidden,"体験で解放");
     click("#return");
-    check(JSON.stringify(saved().profiles[index].records)===JSON.stringify(old[index]),"旧記録の変更");
+    const scores=saved().profiles[index].records;
+    check(Object.keys(scores).length===Object.keys(old[index]).length &&
+      Object.entries(old[index]).every(([id,n])=>scores[id]===n),"旧記録の変更");
   }
   // 高い記録から低い記録に切り替え、解放した次の練習で初めて登場。
   for(const [total,score,effect] of [[7,1,"dragon"],[23,3,"crown"]]) {
     player(totals.indexOf(total),total);
-    click("#practiceIsles");
-    click("#lowerStage");
+    const entry=total===7?"0-3":"1-3";
+    const selector='#islands [data-stage="'+entry+'"]';
+    if(get(selector).getAttribute("aria-pressed")!=="true") click(selector);
+    click("#start");
     for(const retry of [false,true]) {
       click("#modes button:nth-child("+score+")");
       const start=retry?total+score:total;

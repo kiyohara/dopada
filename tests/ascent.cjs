@@ -5,10 +5,12 @@ const {checkInChrome}=require("./results.cjs");
 const names=["はじまりの島","風の森","紅蓮の塔","氷晶の峰","天空城",
   "時空の門","水の庭園","紫水晶の神殿","時計の塔","星の観測所"];
 const ids=names.map((_,n)=>Math.floor(n/5)+"-"+n%5);
-const bands=[1,4,5,6,9,10]; // 各高度までに見える島の累計
+const bands=[1,4,5,6,9,10,11,12,13,14]; // 各高度までに見える島の累計
 const island=id=>'#islands > button[data-stage="'+id+'"]';
-const extra=["lower","lowerAll","pair","lowerPair"];
 const extraIds=["extra-lower","extra-lower-all","extra-pair","extra-lower-pair"];
+
+ids.push(...extraIds);
+names.push("下段","下段7キー","2文字","下段2文字");
 
 // DOM の実座標で測る。未来の島を無効なボタンや縮尺の目盛りとして先に置かない。
 function inspect(ui,ids,names,bands,n) {
@@ -25,10 +27,21 @@ function inspect(ui,ids,names,bands,n) {
   check(["scroll","auto"].includes(getComputedStyle(map).overflowY) && map.scrollWidth<=map.clientWidth+1,
     "縦スクロール");
   const bg=sky.getBoundingClientRect();
-  check(Math.abs(bg.bottom+map.scrollTop-box.bottom-limit)<3 && bg.height>=map.scrollHeight-2 &&
-    (n===10 || bg.height>map.scrollHeight+1),"空の下揃えと開放範囲");
+  const orbit=el("#journey > .orbitSky");
+  check(Math.abs(bg.bottom+map.scrollTop-box.bottom-limit)<3 && Math.abs(bg.height-h*5)<3,
+    "下の2世界の背景は固定");
+  check(orbit,"宇宙の背景が必要");
+  const space=orbit.getBoundingClientRect();
+  check(Math.abs(space.bottom-bg.top)<3 && Math.abs(space.height-3.2*h)<3 &&
+    getComputedStyle(orbit).backgroundImage.includes("ascent-orbit.svg"),"宇宙の背景とつなぎ目");
+  check(n>10 || space.bottom<=sky.parentElement.getBoundingClientRect().top+2,"観測所の先の空が見える");
+  check(!el("#practiceIsles,#practiceMap,#extraStages"),"練習諸島の入口が残っている");
   const worldText=el("#world").innerText;
-  check(!names.slice(n).some(name=>worldText.includes(name)),"未解放の島名");
+  // 「32文字」の打数表示を「2文字」の島名と混同しない。
+  for(const name of names.slice(n)) {
+    const visible=name==="2文字" ? /(^|[^0-9])2文字/.test(worldText) : worldText.includes(name);
+    check(!visible,"未解放の島名 "+name);
+  }
   check(["hidden","clip"].includes(getComputedStyle(sky.parentElement).overflowY) &&
     getComputedStyle(sky).backgroundImage.includes("ascent-sky.svg"),"先の背景の切り取り");
   check(rail.getAttribute("role")==="scrollbar" && rail.getAttribute("aria-controls")==="map" &&
@@ -78,10 +91,14 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await touch("touchEnd");
   }
   // 最初の視界、分岐の途中、世界の境目、全制覇からの切替。
-  const counts=[0,1,3,4,5,6,8,9,10];
+  const counts=[0,1,3,4,5,6,8,9,10,11,12,13,14];
   seeds.length=0;
-  for(const n of counts) seeds.push({name:"Test"+seeds.length,style:"A",world:Number(n>=5),
+  for(const n of counts) seeds.push({name:"Test"+seeds.length,style:"A",world:Math.floor(n/5),
     records:Object.fromEntries(ids.slice(0,n).map(id=>[id,1]))});
+  const isolated=seeds.length;
+  seeds.push({name:"Test"+isolated,style:"A",world:0,records:{"extra-pair":1}});
+  const catchUp=seeds.length;
+  seeds.push({name:"Test"+catchUp,style:"A",world:1,records:{...seeds[counts.indexOf(10)].records,"extra-pair":1}});
   async function browse(width,height) {
     await size(width,height);
     await load(true);
@@ -95,7 +112,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     });
     const sizes=new Map();
     let skyHeight;
-    for(const [i,n] of [1,4,4,5,6,9,9,10,10].entries()) {
+    for(const [i,n] of [1,4,4,5,6,9,9,10,11,12,13,14,14].entries()) {
       if(i) await run((ui,i)=>ui.player(i),i);
       const [span,bg]=await checkMap(n);
       skyHeight ??= bg;
@@ -103,11 +120,11 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       if(sizes.has(n)) assert.equal(span,sizes.get(n),"同じ段の途中で地図が増えた");
       else if(n>1) assert.ok(span>sizes.get(bands[bands.indexOf(n)-1]),"地図が伸びない");
       sizes.set(n,span);
-      if(n===10) assert.ok(Math.abs(bg-span)<3,"全解放時の背景");
-      if(n===1 || n===6) {
+      if(n===10) assert.ok(Math.abs(bg-span)<3,"観測所までの背景");
+      if([1,6,10,11].includes(n)) {
         await tap("#worlds");
         assert.deepEqual(await run(()=>Array.from(document.querySelectorAll("#atlas[open] [data-region]:not([hidden]):enabled"),b=>b.dataset.region)),
-          n===1?["0"]:["0","1"],"世界の近道の範囲");
+          n===1?["0"]:n<=10?["0","1"]:["0","1","2"],"世界の近道の範囲");
         if(n===1) assert.ok(await run(()=>{
           const atlas=document.querySelector("#atlas");
           return !atlas.innerText.includes("浮遊遺跡") && !atlas.querySelector('[data-region="1"] [data-isle]');
@@ -116,8 +133,8 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       }
     }
     // 開放された各段で、3つの島すべてに指が届く。左右両端も高度計と重ならない。
-    for(const row of [[9],[6,7,8],[5],[4],[1,2,3],[0]]) {
-      if(row[0]!==9) await key("ArrowDown");
+    for(const row of [[13],[12],[11],[10],[9],[6,7,8],[5],[4],[1,2,3],[0]]) {
+      if(row[0]!==13) await key("ArrowDown");
       for(const i of row) {
         const selector=island(ids[i]);
         assert.ok(await run((ui,s)=>{
@@ -152,6 +169,9 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await tap("#worlds");
     await tap('[data-region="1"]');
     assert.equal(await selected(),"1-4");
+    await tap("#worlds");
+    await tap('[data-region="2"]');
+    assert.equal(await selected(),"extra-lower-pair");
     await run(ui=>ui.player(0));
     await checkMap(1);
     assert.equal(await top(),0,"プレイヤー切替後に高度が残留");
@@ -208,33 +228,89 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await checkMap(6);
     console.log("自由順・同じ島への復帰・移動とスキップ・次世界 OK");
   }
-  async function practice() {
-    for(const [i,button] of extra.entries()) {
-      const before=await state();
-      await tap("#practiceIsles");
-      const s="#"+button+"Stage";
-      assert.equal(await run((ui,s)=>document.querySelector(s+" .isleArt").dataset.isle,s),extraIds[i]);
-      await tap(s);
-      assert.ok(await run(()=>document.querySelector("#difficulty").open && !document.querySelector("#practiceMap").open));
-      await key("Escape");
-      assert.deepEqual(await state(),before,"練習を選ぶだけで本編の位置や記録が変化");
+  async function dismissUnlock() {
+    await waitFor('document.querySelector("#unlockArt").naturalWidth>0',"カットインの画像");
+    await delay(350);
+    await run(ui=>ui.cutin());
+    await key("Enter");
+  }
+  async function toOrbit() {
+    await tap("#start");
+    for(let i=5;i<ids.length;i++) {
+      const n=i===9?30:i===11?28:24;
+      await run((ui,id,n)=>ui.play(null,id,1,n),ids[i],n);
+      if([8,12].includes(i+1)) await dismissUnlock();
+      await delay(430);
+      const last=i===ids.length-1;
+      assert.equal(await run(ui=>/全14島/.test(ui.text("#summary"))),last,"全制覇の判定 "+ids[i]);
+      if(!last) {
+        await route(1,ids[i+1],i===9?null:"tap");
+      } else {
+        assert.equal(await read('document.querySelectorAll("#routes button").length'),0);
+        await tap("#return");
+        await run(ui=>ui.map(14,"extra-lower-pair"));
+        await checkMap(14);
+      }
     }
-    await tap("#practiceIsles");
-    await tap("#pairStage");
-    await run(ui=>ui.play(null,"extra-pair",1));
-    await delay(420);
+    assert.deepEqual((await run(ui=>ui.data())).profiles[0].records,Object.fromEntries(ids.map(id=>[id,1])));
+    console.log("14島の初回攻略・観測所からの移動・全制覇 OK");
+  }
+
+  async function legacy() {
+    const visible=()=>run(()=>Array.from(document.querySelectorAll("#islands > button"),b=>b.dataset.stage));
+    const pair=island("extra-pair");
+    await run((ui,i)=>ui.player(i),isolated);
+    assert.deepEqual(await visible(),["0-0","extra-pair"]);
+    assert.ok(await run(()=>document.querySelector("#islands .replayOnly")?.dataset.stage==="extra-pair" &&
+      !document.querySelector("#roads path") && getComputedStyle(document.querySelector(".ascentSky")).clipPath!=="none"),
+      "飛び地のために未到達の空や経路が表示された");
+    await key("ArrowUp");
+    assert.equal(await selected(),"extra-pair");
+    await tap(pair);
+    await run(ui=>ui.play(null,"extra-pair",3));
+    await dismissUnlock();
+    await delay(430);
+    await run(ui=>ui.result("#again"));
+    assert.equal(await read('document.querySelectorAll("#routes button").length'),0);
     await tap("#return");
-    await run(ui=>ui.map(6,"1-0"));
-    await checkMap(6);
-    console.log("練習諸島4入口・本編の位置保持 OK");
+    await run(ui=>ui.map(3,"extra-pair"));
+    assert.deepEqual(await visible(),["0-0","extra-pair"]);
+    await tap("#worlds");
+    assert.deepEqual(await run(()=>Array.from(document.querySelectorAll("#atlas [data-region]:enabled:not([hidden])"),
+      b=>b.dataset.region)),["0"]);
+    await key("Escape");
+    await load();
+    assert.deepEqual(await visible(),["0-0","extra-pair"]);
+    await run(ui=>ui.map(3));
+    assert.deepEqual((await run(ui=>ui.data())).profiles[isolated].records,{"extra-pair":3});
+    await run((ui,i)=>ui.player(i),catchUp);
+    assert.deepEqual(await visible(),[...ids.slice(0,11),"extra-pair"]);
+    await run(ui=>ui.play("#start","extra-lower",1));
+    await dismissUnlock();
+    await delay(430);
+    await route(1,"extra-lower-all","tap");
+    assert.deepEqual(await visible(),ids.slice(0,13),"記録のある2文字だけでは下段2文字に進めない");
+    await run(ui=>ui.play(null,"extra-lower-all",1,28));
+    await delay(430);
+    assert.equal(await read('document.querySelectorAll("#routes button").length'),1);
+    await route(1,"extra-lower-pair");
+    await key("Escape");
+    await run(ui=>ui.map(13,"extra-lower-pair"));
+    await checkMap(14);
+    assert.equal(await read('document.querySelectorAll("#islands .replayOnly").length'),0);
+    assert.equal((await run(ui=>ui.data())).profiles[catchUp].records["extra-pair"],1);
+    await run(ui=>ui.player(0));
+    await checkMap(1);
+    console.log("旧記録の飛び地・再挑戦・再読込・未クリア島への案内 OK");
   }
 
   // この検査だけは使い捨てのページ内で世界データを増やす。保存はしない。
   async function expansion() {
-    await run(ui=>ui.player(8));
+    await run((ui,i)=>ui.player(i),counts.indexOf(10));
     const before=await run(ui=>ui.data());
     const steps=await run(()=>{
       const map=document.querySelector("#map");
+      worlds.splice(2); // 5島ずつの架空の世界を足す
       return [2,4,6].map(count=>{
         while(worlds.length<count) {
           const w=worlds.length;
@@ -263,7 +339,9 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
 
   await browse(1194,834);
   await journey();
-  await practice();
+  await toOrbit();
+  await load(true);
+  await legacy();
   await browse(834,1194);
   await expansion();
 }
