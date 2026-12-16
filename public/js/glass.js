@@ -249,9 +249,9 @@ function createGlass(canvas) {
 
 // 小指から人さし指まで、ホーム位置での指先のずれ。Rust の hand と共通。
 const fingerRestY = [.48,.44,.405,.44];
-function fingerTravelY(dy,from) {
-  if (dy<=0) return dy;
-  // 下段では指ごとのずれと伸び率を相殺。押下時の投影位置を光輪の中心に合わせる。
+function fingerTravelY(dy,from,to) {
+  if (dy<0 || from===to) return dy;
+  // 横移動と下段では指ごとのずれと伸び率を相殺。押下時の投影位置を光輪の中心に合わせる。
   const index="ASDFJKL;".indexOf(from);
   const rest=fingerRestY[Math.min(index,7-index)];
   return (dy+.32+.145*.13-rest)/1.16;
@@ -387,7 +387,7 @@ function createJsHands(sides=24,gpu=false) {
     crystal(.32,1.69,accent);
   }
   function build(anchors,from,to,reach,lift,press) {
-    const delta = [anchors[to][0]-anchors[from][0],fingerTravelY(anchors[to][1]-anchors[from][1],from)];
+    const delta = [anchors[to][0]-anchors[from][0],fingerTravelY(anchors[to][1]-anchors[from][1],from,to)];
     vertex = index = 0;
     rebuild = from!==lastFinger;
     hand(anchors,false,from,delta,reach,lift,press);
@@ -416,7 +416,7 @@ async function createWasmHands(sides=24,gpu=false) {
       xy[2*i+1] = p[1];
     }
     wasm.build(names.indexOf(from),anchors[to][0]-anchors[from][0],
-      fingerTravelY(anchors[to][1]-anchors[from][1],from),reach,lift,press);
+      fingerTravelY(anchors[to][1]-anchors[from][1],from,to),reach,lift,press);
   }
   return {points,faces,build,sides,gpu};
 }

@@ -129,15 +129,14 @@ const skyShow = (() => {
     document.body.classList.toggle("lightFX",quality===0 && !cinema.open);
     resize(window.innerWidth,window.innerHeight,Math.min(devicePixelRatio,levels[quality].ratio));
   }
-  // ガイドとラベルの間にある空き領域を、切替・回転時にだけ測る。
+  // 平面の手でも鍵盤の位置は共通。移動中のレイアウト計測を避ける。
   function corridors() {
-    const holo=document.body.classList.contains("hologram");
-    if (lanes && lanes.holo===holo) return lanes;
+    if (lanes) return lanes;
     const box=s=>$(s).getBoundingClientRect(), h=innerHeight;
     const label=box(".status");
-    lanes={holo,top:label.bottom/h+.006,bottom:box("#keyboard").top/h-.009,
+    lanes={holo:true,top:label.bottom/h+.006,bottom:box("#keyboard").top/h-.009,
       sky:box("header").bottom/h+.009,horizon:label.top/h-.006,
-      side:holo ? .307 : box("#left").left/innerWidth-.009};
+      side:.307};
     return lanes;
   }
 
@@ -157,7 +156,7 @@ const skyShow = (() => {
       const phase=still ? .32 : solo ? (t-3.6)*Math.PI/4 :
         (t-(royal ? .72 : .99))*2*Math.PI/(royal ? 3.7 : 3.16);
       const turn=Math.sin(phase), far=(1-Math.cos(phase))*.5;
-      let x,y,w,h,narrow=false,stacked=false;
+      let x,y,w,h,narrow=false;
       if (solo || view==="show") {
         x=count===1 ? .5 : .5+side*.245;
         y=count===3 ? .725 : .596;
@@ -168,29 +167,29 @@ const skyShow = (() => {
         x=.5+side*.332; y=(sky+horizon)*.5;
         w=.315; h=(horizon-sky)*.86;
       } else {
-        const {top,bottom,holo,side:margin}=corridors();
+        const {top,bottom,side:margin}=corridors();
         const split=royal && count===3;
-        stacked=split && !holo;
-        w=split && holo ? .143 : margin-.014;
-        h=(bottom-top)*(stacked ? .62 : 1);
+        w=split ? .143 : margin-.014;
+        h=bottom-top;
         y=bottom-h*.5;
         x=.5+side*(.496-w*.5);
         // 横長のホログラムでは、鍵盤の外側で大きく上下する。
-        narrow=holo && aspect>=1.5;
+        narrow=aspect>=1.5;
         if (narrow) {
-          w=Math.min(.14,.099+Math.max(0,aspect-1.6)*.135);
-          x=.5+side*(.498-w*.5-Math.max(0,w-.099)*.32);
+          const edge=.102;
+          w=Math.min(.14,edge+Math.max(0,aspect-1.6)*.135);
+          x=.5+side*(.498-w*.5-(w-edge)*.32);
           y=.245; h=.218;
         }
       }
       // w,h は画面に占める割合。翼の振り幅と旋回分を含む空間を確保する。
-      const size=Math.min(w*width/10.8,h*10/(stacked ? 6.7 : 7.8));
-      const z=1-(solo ? 15 : narrow ? 5 : stacked ? 6 : 9)*far;
+      const size=Math.min(w*width/10.8,h*10/7.8);
+      // 横長の細い通路では遠ざかりすぎず、上下の旋回で奥行きを見せる。
+      const z=1-(solo ? 15 : narrow ? (royal && quality===0 ? 2 : 3) : 9)*far;
       const offset=side*((far-.5)*.23-.135*turn)*(narrow ? .08 : 1);
       const dx=offset*w*width;
       let lift=.118*far-.055-.05*turn;
       if (narrow) lift=.28*far-.14-.085*turn;
-      if (stacked) lift=.063*far-.024-.02*turn;
       const dy=lift*h*10;
       model.root.position.set((x-.5)*width*(12-z)/12+dx,(.5-y)*10*(12-z)/12+dy,z);
       model.root.scale.setScalar(size);
@@ -199,13 +198,23 @@ const skyShow = (() => {
       const bank=side*(.07+.39*Math.cos(phase+.46));
       model.root.rotation.set(pitch,yaw,bank,"YXZ");
     }
-    const beat=view==="card" ? .75*t+(royal ? .41 : .08) : t*(royal ? .936 : .985)+(royal ? .52 : .50);
+    // 横長の練習では翼を畳むタイミングをずらして鍵盤の外を通す。
+    const wing=royal ? .52 : view==="practice" && aspect>=1.5 ? .40 : .50;
+    const beat=view==="card" ? .75*t+(royal ? .41 : .08) : t*(royal ? .936 : .985)+wing;
     model.pose(still ? (royal ? .02 : .17) : beat);
     model.wake.mesh.visible=view!=="card" && !still && quality>0;
     if (model.wake.mesh.visible) model.wake.emit(time);
   }
   function poseWhale(view,time,count) {
-    whale.swim(view,time,camera.aspect,kick,reduced.matches,count,view==="practice" ? corridors() : null);
+    // 横長では2体や軽量時も3体用の横向きの航路を使い、狭い上下幅に収める。
+    const lanes=view==="practice" ? corridors() : null;
+    const slots=lanes && camera.aspect>=1.5 ? 3 : count;
+    whale.swim(view,time,camera.aspect,kick,reduced.matches,slots,lanes);
+    if (lanes && slots===3 && camera.aspect>.9) {
+      // 奥で少し外に膨らみ、手前では中央の文字の手前で折り返す。
+      const p=whale.root.position;
+      p.x-=.01*(1-p.z)/8*(12-p.z)/12*10*camera.aspect;
+    }
   }
   function draw(now,dt) {
     const demo=cinema.open;
@@ -401,7 +410,7 @@ const skyShow = (() => {
     if ($("#collection").open) previewPrizes(starCount());
   };
   window.addEventListener("resize",resume);
-  // 静止画でも、練習中にグローブとホログラムを切り替えたら配置を合わせる。
+  // 静止画でも練習欄の寸法が変わったら配置を合わせる。
   new ResizeObserver(()=>{
     if (active && reduced.matches && !cinema.open) resume();
   }).observe($(".lesson"));

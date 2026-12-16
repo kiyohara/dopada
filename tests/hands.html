@@ -45,7 +45,8 @@ async function check() {
     gl.uniform1i(gl.getUniformLocation(program,"sides"),sides);
     gl.uniform2fv(gl.getUniformLocation(program,"circle[0]"),new Float32Array(handCircle(sides).flat()));
     gl.bufferData(target,output.byteLength,gl.STREAM_READ);
-    for (const [from,to,reach] of [["A","Q",0],["F","T",.5],["J","Y",1],[";","P",.75]]) {
+    for (const [from,to,reach] of [["A","Q",0],["F","T",.5],["J","Y",1],[";","P",.75],
+        ["F","G",.5],["F","G",1],["J","H",.5],["J","H",1]]) {
       const args=[anchors,from,to,reach,Math.sin(Math.PI*reach),reach===1?1:0];
       cpu.build(...args);
       for (const engine of engines) {

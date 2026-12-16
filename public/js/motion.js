@@ -77,7 +77,7 @@ function renderMotion(mode, from, to) {
   $("#compat").hidden = true;
   if (mode === "D") prepareGlass();
   if (mode === "D" && !drawGlass) {
-    mode = "C";
+    mode = "flat";
     $("#compat").hidden = false;
   }
   perfLab.hand(mode === "D");
@@ -94,21 +94,8 @@ function renderMotion(mode, from, to) {
   if (mode === "D") return animateGlass(from,to,center,unit);
   const dx = endX-x, dy = endY-y;
   overlay.setAttribute("viewBox", "0 0 "+keyboard.clientWidth+" "+keyboard.clientHeight);
-  if (mode === "B") {
-    // 下段は F→B のように遠くても矢印の幅と、印字までの余白を一定にする。
-    const distance = Math.hypot(dx,dy);
-    const shape = from === to ?
-      '<path d="M-.25 .95L0 .7L.25 .95 M0 .7V1.3"/>' :
-      dy>0 ? '<path d="M0 .29V'+(distance/unit-.37)+'m-.15 -.15l.15 .15 .15 -.15"/>' :
-      '<path d="M0 .26V.73M-.16 .57L0 .75L.16 .57" />';
-    const transform = from === to ? "scale("+unit+")" :
-      "rotate("+(Math.atan2(dy,dx)*180/Math.PI-90)+") scale("+(dy>0 ? unit : distance)+")";
-    overlay.innerHTML = '<g transform="translate('+x+' '+y+') '+transform+'" stroke-linejoin="round" stroke-linecap="round" fill="none">'+
-      '<g stroke="#04152e" stroke-width=".18">'+shape+'</g><g stroke="#ffe04b" stroke-width=".095">'+shape+'</g></g>';
-    return;
-  }
 
-  // C は左右の手の甲から各指の付け根までを固定し、使う指だけを伸ばす。
+  // WebGL 非対応・喪失時は平面の手で、使う指だけを伸ばす。
   // ホーム位置の文字を隠さないように、指先は印字の少し下に置く。
   const paths = [];
   for (const half of ["ASDF","JKL;"]) {

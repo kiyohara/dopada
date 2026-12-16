@@ -7,8 +7,12 @@ const chrome=process.argv[2] || process.env.CHROME_BIN ||
 const profiles=[7,15,24,8].map((stars,index)=>{
   const records={};
   for (let i=0;stars>0;i++,stars-=3) records[Math.floor(i/5)+"-"+i%5]=Math.min(3,stars);
-  return {name:"Test"+index,style:"A",world:0,records};
+  return {name:"Test"+index,style:"ABCD"[index],world:0,records};
 });
+// 初回の橋へ進める旧記録。合計★24で通常の編隊と同じ条件にする。
+const bridgeScores=Object.fromEntries(Array.from({length:10},(_,i)=>[Math.floor(i/5)+"-"+i%5,2]));
+for (const id of ["lower","lower-all","pair","lower-pair"]) bridgeScores["extra-"+id]=1;
+profiles.push({name:"Bridge",style:"A",world:2,records:bridgeScores});
 
 async function exercise(gl,reduce,trace) {
   const sky=window.skyTest, canvas=$("#show3d"), cinema=$("#cinema");
@@ -17,15 +21,58 @@ async function exercise(gl,reduce,trace) {
     $("#quality").value=String(n);
     $("#quality").dispatchEvent(new Event("change"));
   };
-  const practice=(i,n)=>{
+  const practice=(i,n,hints="always")=>{
     switchPlayer(i);
-    showMap(0);
-    startStage(false,"always");
+    showMap(i===4 ? 4 : 0);
+    startStage(false,hints);
+    check(document.body.classList.contains("hologram") && !$("#styles, [data-style]"),"ガイド固定");
+    if (i===4) check(round.pair && id()==="extra-twin-bridge","橋の2文字");
     for (let j=0;j<n;j++) answer(round.sequence[j]);
     check(round.count===n,"打鍵数");
   };
   if (sound.getAttribute("aria-pressed")==="true") sound.click();
   quality(1);
+  const glass=$("#glass"), motion=$("#motion");
+  function guideAt(from,to,flat) {
+    check($("#finger").textContent===(from==="F" ? "左" : "右")+"手の人さし指","指の左右 "+to);
+    check($(".key.active")===keys.get(to) && $(".key.active b").textContent===to.toLowerCase(),"刻印 "+to);
+    check($(".key.base")===(from===to ? null : keys.get(from)),"ホーム位置 "+from);
+    check(motion.checkVisibility() && glass.hidden===flat && $("#compat").hidden!==flat,"手の表示 "+to);
+    if (from!==to) check($("#motion text")?.textContent===from.toLowerCase(),"出発点 "+from);
+    const point=$(flat ? "#tip" : "#contact");
+    check(point && !$(flat ? "#contact" : "#tip"),"指先の重複 "+to);
+    const cap=keys.get(flat && !reduce ? from : to);
+    const tip=new DOMPoint(point.cx.baseVal.value,point.cy.baseVal.value).matrixTransform(point.getScreenCTM());
+    const r=cap.getBoundingClientRect();
+    check(Math.abs(tip.x-r.left-r.width*.5)<r.width*.08 && tip.y>r.top+r.height*.5 && tip.y<r.bottom,
+      "指先とキー "+to);
+  }
+  if (!trace) {
+    practice(4,0);
+    guideAt("F","G",!gl);
+    if (gl) {
+      const loss=new Event("webglcontextlost",{cancelable:true});
+      glass.dispatchEvent(loss);
+      check(loss.defaultPrevented,"手の描画喪失");
+      guideAt("F","G",true);
+    }
+    answer("G");
+    guideAt("F","F",true);
+    answer("F");
+    guideAt("J","H",true);
+    if (gl) {
+      glass.dispatchEvent(new Event("webglcontextrestored"));
+      guideAt("J","H",false);
+    }
+    answer("H");
+    guideAt("J","J",!gl);
+    showMap(0);
+    practice(4,17,"none");
+    if (gl) for (const event of ["webglcontextlost","webglcontextrestored"]) glass.dispatchEvent(new Event(event));
+    check(glass.hidden && !motion.checkVisibility() && !motion.childElementCount && $("#compat").hidden &&
+      !$(".key.active, .key.base, .key.down"),"ヒントなしでの手の残留");
+    showMap(0);
+  }
   practice(0,17);
   check(!sky.cast && !sky.trails && !skyShow.watchDragon(),"未解放の飛龍");
   showMap(0);
@@ -83,17 +130,17 @@ async function exercise(gl,reduce,trace) {
     const guides=$$("#prompt, .hand, #keyboard, #progress, #level, #location, #finger, #message, header").filter(n=>n.checkVisibility());
     for (const b of boxes) {
       check(b.left>0 && b.right<1 && b.top>0 && b.bottom<1 && b.width>(sweep ? .035 : .065),
-        "大きさ・見切れ "+[innerWidth,innerHeight,style,sky.time]+" "+JSON.stringify(b));
+        "大きさ・見切れ "+[innerWidth,innerHeight,sky.time]+" "+JSON.stringify(b));
       if (cinema.open) check(b.top*innerHeight>$(".cinemaBar").getBoundingClientRect().bottom,"鑑賞ラベル "+b.id);
       else for (const guide of guides) {
         const r=guide.getBoundingClientRect();
         check(b.right*innerWidth<r.left || b.left*innerWidth>r.right ||
-          b.bottom*innerHeight<r.top || b.top*innerHeight>r.bottom,"重なり "+[guide.id,style,sky.time,innerWidth,innerHeight]+" "+JSON.stringify(b));
+          b.bottom*innerHeight<r.top || b.top*innerHeight>r.bottom,"重なり "+[guide.id,sky.time,innerWidth,innerHeight]+" "+JSON.stringify(b));
       }
     }
     for (const a of boxes) for (const b of boxes) {
       if (a!==b) check(a.right<b.left || b.right<a.left || a.bottom<b.top || b.bottom<a.top,
-        "仲間同士の重なり "+[style,sky.time,innerWidth,innerHeight,a.id,b.id]);
+        "仲間同士の重なり "+[sky.time,innerWidth,innerHeight,a.id,b.id]);
     }
     return boxes;
   }
@@ -123,7 +170,7 @@ async function exercise(gl,reduce,trace) {
         arrivals.add(closest);
         const result=[label,id,Math.round(peak*100)+"%",ratio.toFixed(2)+"倍",
           (travel*100).toFixed(1)+"%",closest+"ms"].join(" ");
-        // 旧版の横画面（1194×834、★24、A）の最初の1.5秒は中心移動が全員1%未満。
+        // 旧版の横画面（1194×834、★24）の最初の1.5秒は中心移動が全員1%未満。
         // 飛龍・天冠・クジラの幅比はそれぞれ1.29、1.25、1.01。狭幅でも移動を保つ。
         check(span("scale")<.00001 && span("z")>1 && closest>0 && peak>.065 &&
           ratio>(solo ? 1.8 : 1.2) && travel>.015,"接近・旋回 "+result);
@@ -139,14 +186,11 @@ async function exercise(gl,reduce,trace) {
     for (const [who,n,cast] of [[3,12,"dragon"],[1,17,"dragon whale"],[2,17,trio]]) {
       practice(who,n);
       path("★"+round.stars,cast,who===2 ? 32 : 10,150);
-      if (who===2) {
-        for (const mode of ["B","C","D"]) {
-          changeStyle(mode);
-          skyShow.stop();
-          skyShow.start(5);
-          path(mode,trio,mode==="D" ? 32 : 10,150);
-        }
-      }
+      showMap(0);
+    }
+    for (const hints of ["always","delay","none"]) {
+      practice(4,17,hints);
+      path("2文字 "+hints,trio,hints==="always" ? 32 : 10,150);
       showMap(0);
     }
     openCollection();
@@ -170,9 +214,7 @@ async function exercise(gl,reduce,trace) {
   check(sky.cast==="dragon whale crown","Lv.5 の初回に合流");
   const joined=sample(0,"dragon whale crown").find(b=>b.id==="dragon");
   check(Math.abs(joined.z-before.z)<.0001,"合流で飛龍の飛行を巻き戻さない");
-  changeStyle("D");
   sample(100,"dragon whale crown");
-  changeStyle("A");
   quality(0);
   if (reduce) {
     check(!sky.pending && !sky.trails,"静止時の動き");
@@ -213,7 +255,7 @@ async function exercise(gl,reduce,trace) {
   practice(0,17);
   check(!sky.cast && !sky.trails && !document.body.classList.contains("whale3d"),"切替後に残留");
 }
-for (const [gl,reduce] of [[true,false],[true,true],[false,false]]) {
+for (const [gl,reduce] of [[true,false],[true,true],[false,false],[false,true]]) {
   browser(chrome,gl,exercise,profiles,reduce);
   console.log(gl ? reduce ? "WebGL 2 静止" : "WebGL 2" : "SVG","飛龍の表示・切替 OK");
 }
