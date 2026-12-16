@@ -251,6 +251,8 @@ function exercise(test,storage,profiles) {
   }
   function hit(key) {
     const n=count(), group=text("#target"), index=group.length===2 ? n%2 : 0;
+    const sum=()=>Number(text("#starTotal").replace(/\D/g,""));
+    const previous=sum();
     const before=effects();
     check(group[index]===key,"打鍵前の位置 "+n);
     check(strike(key),"正解ごとの hit 再始動 "+n);
@@ -281,6 +283,12 @@ function exercise(test,storage,profiles) {
     if(el("#finish").open) {
       check(glyphs.every(g=>g.matches(".done") && !g.matches(".current,.upcoming")) &&
         text("#target")===group,"最終打の正解表示");
+      const crossed=[2,5,12,15].some(t=>previous<t && t<=sum());
+      check(el("#finish").classList.contains("cutin")===crossed &&
+        el("#unlockCutin").hidden===!crossed && el("#resultPanel").hidden===crossed,"今回の解放だけを通知");
+      if(crossed) click("#unlockCutin");
+      check(el("#finish").open && !el("#resultPanel").hidden && el("#unlockCutin").hidden,
+        "結果画面を通過しない");
     } else {
       prompt(group.length===2);
       if(group.length===2 && !index) check(text("#target")===group,"1打目の直後も同じ組");

@@ -67,6 +67,16 @@ async function exercise(gl) {
   const check = (ok,name)=>{ if (!ok) throw Error(name); };
   const has = key=>document.body.classList.contains(key);
   const sky=window.skyTest, canvas=$("#show3d");
+  function unlockWhale() {
+    const cutin=$("#unlockCutin");
+    check(finish.open && finish.classList.contains("cutin") && $("#resultPanel").hidden &&
+      !cutin.hidden && cutin.dataset.effect==="whale" && $("#unlockName").textContent==="天空のクジラ",
+      "クジラの新規解放");
+    cutin.click();
+    check(finish.open && cutin.hidden && !$("#resultPanel").hidden &&
+      $("#prizeResult").classList.contains("discovered") && $("#prizeResult").textContent.includes("天空のクジラ"),
+      "解放から今回の結果へ");
+  }
   const typeTo = n=>{
     while (round.count<n) {
       const i = round.count;
@@ -86,7 +96,8 @@ async function exercise(gl) {
   check(has("fireworks") && !has("whale"),"★14 花火");
   const particles=gl && sky.particles;
   typeTo(24);
-  check(starCount()===16 && $("#prizeResult").textContent.includes("天空のクジラ 解放"),"★14→16");
+  check(starCount()===16,"★14→16");
+  unlockWhale();
   $("#prizeResult").click();
   $("#whaleWatch").click();
   check(gl ? $("#cinema").open && $("#showLabel").textContent==="天空のクジラ" :
@@ -110,6 +121,7 @@ async function exercise(gl) {
   check(!viewer.open && $("#collection").open,"一覧へ復帰");
   if (gl) check(!canvas.closest("dialog") && !sky.pending,"鑑賞後の描画先復帰");
   $("#collection").close();
+  check(finish.open && $("#unlockCutin").hidden && !$("#resultPanel").hidden,"鑑賞後は通常の結果へ復帰");
   finish.close();
   switchPlayer(1);
   check(starCount()===15,"既到達");
@@ -136,7 +148,8 @@ async function exercise(gl) {
     check(sky.glow>dim,"正解で発光");
   }
   typeTo(24);
-  check(!has("whale") && !has("whale3d") && !$("#prizeResult").classList.contains("discovered"),"終了・再解放なし");
+  check(!has("whale") && !has("whale3d") && !$("#prizeResult").classList.contains("discovered") &&
+    $("#unlockCutin").hidden && !$("#resultPanel").hidden,"終了・再解放なし");
   $("#again").click();
   $("#modes button").click();
   typeTo(12);
@@ -158,7 +171,8 @@ async function exercise(gl) {
   showMap(0);
   startStage(false,"delay");
   typeTo(24);
-  check(starCount()===15 && $("#prizeResult").classList.contains("discovered"),"★14→15");
+  check(starCount()===15,"★14→15");
+  unlockWhale();
 }
 
 function browser(chrome,gl) {
