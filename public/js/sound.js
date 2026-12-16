@@ -156,12 +156,31 @@
     const dense = t-lastHit < .095;
     lastHit = t;
     const pitch = [74,77,81,84,79,81][(data.count || 0)%6];
-    // 指先の短い芯。かなは高い返し、語は左右に開く和音。
+    // 打鍵の芯は即時。コンボは時間を計らず、受け取った連続正解数だけで鳴らす。
     note(t,pitch,.145,dense ? .078 : .124,"glass",0,.002,1);
-    if (data.kana || data.word) note(t+.038,86,.24,.064,"sine",.23);
-    if (data.word) {
-      note(t,62,.49,.084,"sail",-.33);
-      note(t+.088,81,.46,.061,"glass",.5);
+    const combo = data.combo || 0;
+    const accent = combo > 0 && combo%5 === 0;
+    if (accent || (combo >= 3 && !dense && !data.up && !data.word)) {
+      // 連続するほど低い共鳴が上がり、5打ごとに一瞬だけ上のオクターブへ。
+      const tone = [50,53,57,60,62,65,69][Math.min(6,Math.floor(combo/5))];
+      if (accent) note(t+.019,tone+12,.19,dense ? .035 : .063,"glass",-.24);
+      else note(t,tone,.115,.036,"sine");
+    }
+    // 語の完成は従来と同じ3音枠。3文字は上昇、想起は高い音からの応答。
+    if (data.word && data.romaji === 18) {
+      note(t,62,.32,.078,"sail",-.38);
+      note(t+.055,69,.24,.071,"glass");
+      note(t+.11,86,.33,.064,"glass",.38);
+    } else if (data.word && data.romaji === 19) {
+      note(t,86,.23,.067,"sine",.38);
+      note(t+.048,81,.24,.061,"glass");
+      note(t+.096,74,.37,.073,"sail",-.38);
+    } else {
+      if (data.kana || data.word) note(t+.038,86,.24,.064,"sine",.23);
+      if (data.word) {
+        note(t,62,.49,.084,"sail",-.33);
+        note(t+.088,81,.46,.061,"glass",.5);
+      }
     }
     if (data.up) {
       note(t,38,.38,.115,"drive",0,.006,12);
@@ -175,10 +194,12 @@
     }
   }
 
-  function finish(t) {
+  function finish(t, data) {
     // 打鍵の直後に一瞬空け、短調の旅から長調の祝奏へ解決。
     note(t,81,.083,.134,"glass",0,.002,3);
     note(t,40,.093,.097,"drive",0,.003,18);
+    // MAXの短い返しは最後の打鍵内に収め、語・昇格の音を重ねない。
+    if (data.drive > 0 && data.drive === data.total) note(t+.026,90,.065,.081,"glass",.21,.002);
     const down = t+.225;
     [38,57,62,66].forEach((p,i) => note(down,p,1.65,i ? .06 : .134,
       i ? "sail" : "drive",i ? (i-2)*.48 : 0,.018,0,.42));
@@ -235,7 +256,7 @@
         break;
       case "finish":
         finale = t;
-        finish(t);
+        finish(t,data);
         break;
       case "unlock":
         if (finished && finale != null && !unlocked) {
