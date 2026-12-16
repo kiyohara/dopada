@@ -113,6 +113,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
     flow.start("romaji-trio",3);
     flow.meter(0,0);
     flow.play(words,3,0,24,5);
+    ui.growth(54);
     await flow.gallery(words,false,19);
     if(ui.text("#routes")!=="記憶の星図") throw Error("19島目への進路");
     ui.click("#return");
@@ -140,6 +141,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
   await run(async (ui,words)=>{
     flow.recall(3);
     flow.play(words,3,7,24,19);
+    ui.growth(57);
     await flow.gallery(words,true,19);
     if(ui.text("#routes") || ui.text("#earned")!=="★★★") throw Error("全島到達");
     ui.click("#return");

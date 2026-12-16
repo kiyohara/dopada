@@ -136,7 +136,7 @@ function exercise(gl,reduce) {
       }
       type(k);
       check(round.count===i+1,"入力の進行");
-      if(gl && i===11) check(skyTest.cast==="dragon","12打目の飛龍");
+      if(gl && i===11) check(skyTest.cast==="crown","★24の12打目は天冠");
     }
     phase(false);
     guide(round.sequence[round.count]);
@@ -145,6 +145,7 @@ function exercise(gl,reduce) {
       // ホームへ戻す操作から単打へ移った後も、主役の交代中に案内を保つ。
       if (gl) check(skyTest.cast==="whale","17打目のクジラ");
       while (round.count<20) {
+        if (gl) check(skyTest.cast==="whale","再突進前のクジラ "+round.count);
         type(round.sequence[round.count]);
         phase(false);
         guide(round.sequence[round.count]);
