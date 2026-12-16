@@ -1,6 +1,9 @@
 // node tests/dragon.cjs [Chrome実行ファイル]  架空の旧セーブと一時コピーで検査する。
 "use strict";
-const {browser} = require("./whale.cjs");
+const fs=require("node:fs");
+const path=require("node:path");
+const {checkInChrome}=require("./results.cjs");
+const {browser,instrumentedSite} = require("./whale.cjs");
 const chrome = process.argv[2] || process.env.CHROME_BIN || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const totals = [0,5,7,8,11,12,14,15,23,24];
 // ★24 は未接続の旧記録の最高★も合算して到達する。
@@ -78,7 +81,6 @@ async function exercise(gl,reduce) {
     click(id+" .close");
     // close通知までの間に画面が回転しても、次の鑑賞を壊さない。
     window.dispatchEvent(new Event("resize"));
-    document.title=step+" 3D鑑賞の終了待ち";
     await closed;
   }
   async function collection(total,fromResult=false) {
@@ -201,7 +203,20 @@ async function exercise(gl,reduce) {
   }
 }
 
-for(const [gl,reduce] of [[false,false],[false,true],[true,false]]) {
-  browser(chrome,gl,exercise,profiles,reduce);
-  console.log(gl?"WebGL 2":reduce?"SVG・視差低減":"SVG","旧記録・段階解放・合流・鑑賞・再挑戦 OK");
+for(const reduce of [false,true]) {
+  browser(chrome,false,exercise,profiles,reduce);
+  console.log(reduce?"SVG・視差低減":"SVG","旧記録・段階解放・合流・鑑賞・再挑戦 OK");
 }
+
+// 仮想時間の終了時に DOM を採取すると、鑑賞の close 通知より先に判定することがある。
+// WebGL では実際の通知と検査全体の Promise が完了するまで CDP で待つ。
+const root=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"dopada-dragon-"));
+process.once("exit",()=>fs.rmSync(root,{recursive:true,force:true,maxRetries:3}));
+instrumentedSite(root);
+checkInChrome(async ({send,seeds,load,read})=>{
+  await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:1,mobile:false});
+  seeds.splice(0,seeds.length,...profiles);
+  await load(true);
+  await read("("+exercise.toString()+")(true,false)");
+  console.log("WebGL 2 旧記録・段階解放・合流・鑑賞・再挑戦 OK");
+},true,path.join(root,"index.html"));

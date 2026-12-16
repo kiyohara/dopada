@@ -384,13 +384,13 @@ async function shortScreen() {
   await key("Enter");
   await run(ui=>{ui.click("#skipTrip");ui.click("#difficulty .close");ui.map(1,"0-1")});
 }
-async function connect() {
+async function connect(entry=path.resolve(__dirname,"../public/index.html")) {
   const {targetInfos}=await send("Target.getTargets");
   const targetId=targetInfos.find(t=>t.type==="page").targetId;
   ({sessionId}=await send("Target.attachToTarget",{targetId,flatten:true}));
   await send("Page.enable");
   await send("Emulation.setTouchEmulationEnabled",{enabled:true});
-  await send("Page.navigate",{url:pathToFileURL(path.resolve(__dirname,"../public/index.html")).href});
+  await send("Page.navigate",{url:pathToFileURL(entry).href});
   for(let n=0;n<100 && !await read('document.readyState==="complete" && !!document.querySelector("#nickname")?.textContent');n++)
     await delay(30);
 }
@@ -408,7 +408,7 @@ async function main() {
   await shortScreen();
 }
 // 地図と結果の検査で同じ実ブラウザ操作を使う。読み込みだけでは起動しない。
-function checkInChrome(test,webgl=false) {
+function checkInChrome(test,webgl=false,entry) {
   const graphics=webgl ? ["--use-angle=swiftshader","--enable-unsafe-swiftshader"] : ["--disable-webgl"];
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),"dopada-results-"));
   browser=spawn(chrome,["--headless=new",...graphics,"--mute-audio","--no-first-run",
@@ -432,7 +432,7 @@ function checkInChrome(test,webgl=false) {
     if(pending.size) process.exitCode=1;
     fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});
   });
-  connect().then(()=>test({send,read,run,load,key,tap,delay,seeds})).catch(e=>{console.error(e.message);process.exitCode=1;}).finally(()=>browser.kill());
+  connect(entry).then(()=>test({send,read,run,load,key,tap,delay,seeds})).catch(e=>{console.error(e.message);process.exitCode=1;}).finally(()=>browser.kill());
 }
 module.exports={checkInChrome};
 if(require.main===module) checkInChrome(main);
