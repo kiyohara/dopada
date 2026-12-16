@@ -117,8 +117,6 @@ function buildDragon(T,form="dragon") {
     hull([[-.42,0,.19,.19],[-.22,.03,.39,.34],[.05,.04,.406,.33],
       [.28,.015,.312,.24],[.52,-.05,.24,.145],[.76,-.05,.21,.14],[.87,-.075,.13,.085],
       [.88,-.08,0,0]],steel,ink);
-    hull([[-.19,-.12,.28,.15],[.13,-.169,.35,.15],[.5,-.244,.22,.07],
-      [.76,-.245,.18,.065],[.82,-.23,0,0]],ink,edge,10);
     for (const s of sides) {
       const P=(x,y,z)=>[s*x,y,z];
       // 眼窩、細長い虹彩、瞳、目の上に張り出す眉骨。
@@ -151,6 +149,20 @@ function buildDragon(T,form="dragon") {
     plate([0,.16,.442],[-.092,.28,.312],[0,.41,.185],[.092,.28,.312],[0,.32,.35],gem,silver);
   });
   head.position.set(0,.51,1.57);
+  // 下顎の付け根を蝶番にする。牙は上下に分かれ、口を開いたときだけ内側が見える。
+  const jaw=part("下顎",head,({hull,spine})=>{
+    hull([[-.19,.05,.28,.15],[.13,.001,.35,.15],[.5,-.074,.22,.07],
+      [.76,-.075,.18,.065],[.82,-.06,0,0]],ink,edge,10);
+    hull([[.06,.08,.16,.02],[.37,.034,.185,.045],[.68,.003,.125,.02],[.74,0,0,0]],gem,ink,8);
+    for (const s of sides) for (const z of [.37,.52,.7]) {
+      const x=s*(.29-.15*z);
+      spine([[x,-.04,z,.042,pearl],[x,.095,z-.03,0,silver]],5);
+    }
+  });
+  jaw.position.y=-.17;
+  const mouth=new T.Group();
+  mouth.position.set(0,-.24,.79);
+  head.add(mouth);
 
   // 手首から伸びる指骨と、その間で弧を描く翼膜。副翼は腰から後方へ開く。
   const wrist=[1.49,.47,.49];
@@ -272,21 +284,23 @@ function buildDragon(T,form="dragon") {
     const k=crown?21:19;
     tip.position.set(xs[k],ys[k],zs[k]);
   }
-  function pose(time) {
+  function pose(time,roar=0,flat=false) {
     const phase=time*(crown?3.63:4.03)+(crown ? .66 : .3);
     const beat=phase-.29*cos(phase);
-    const lift=.24+.55*sin(beat);
-    body.rotation.x=.064*sin(beat-.86);
-    head.rotation.x=.083-.052*sin(beat-.62);
-    head.rotation.y=-.14+.14*sin(time*1.52);
+    // 横長の低い航路では翼の上振れを抑え、翼端を後ろに流す。
+    const lift=flat ? .08+.29*sin(beat) : .24+.55*sin(beat)+.16*roar;
+    body.rotation.x=.064*sin(beat-.86)-.085*roar;
+    head.rotation.x=.083-.052*sin(beat-.62)-.12*roar;
+    head.rotation.y=(-.14+.14*sin(time*1.52))*(1-roar);
+    jaw.rotation.x=roar*(crown ? .94 : .55);
     wing.rotation.z=lift;
     other.rotation.z=-lift;
-    flex(-.132+.33*sin(beat-1.08),.077*(1+cos(beat)));
+    flex(-.132+(flat ? .16 : .33)*sin(beat-1.08),(.077+(flat ? .12 : 0))*(1+cos(beat)));
     sway(time,beat);
   }
   pose(0);
   const wake=dragonWake(T,tip,crown);
-  return {root,pose,wake};
+  return {root,pose,wake,mouth,jaw};
 }
 
 // 尾の先が通った空間に火花を残す。旋回後も放たれた粒は機体に追従しない。

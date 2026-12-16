@@ -1,5 +1,5 @@
 // node tests/dragon-motion.cjs [Chrome実行ファイル]
-// 編隊と鑑賞の検査。時計と一時プロファイルはクジラの検査と共有する。
+// 主役の交代と鑑賞の検査。時計と一時プロファイルはクジラの検査と共有する。
 "use strict";
 const {browser}=require("./whale.cjs");
 const chrome=process.argv[2] || process.env.CHROME_BIN ||
@@ -127,7 +127,7 @@ async function exercise(gl,reduce,trace) {
       return {...b,x:point.x*.5+.5,y:.5-point.y*.5,z:root.position.z,scale:root.scale.x,width:b.right-b.left};
     });
     check(boxes.length===expected.split(" ").length,"実描画数 "+JSON.stringify(boxes));
-    const guides=$$("#prompt, #returnGuide, #keyboard, #progress, #level, #location, #finger, #message, header").filter(n=>n.checkVisibility());
+    const guides=$$("#prompt, #returnGuide, #keyboard, #progress, #level, #location, #finger, #message, #romajiReward, header").filter(n=>n.checkVisibility());
     for (const b of boxes) {
       check(b.left>0 && b.right<1 && b.top>0 && b.bottom<1 && b.width>(sweep ? .035 : .065),
         "大きさ・見切れ "+[innerWidth,innerHeight,sky.time]+" "+JSON.stringify(b));
@@ -170,12 +170,16 @@ async function exercise(gl,reduce,trace) {
         arrivals.add(closest);
         const result=[label,id,Math.round(peak*100)+"%",ratio.toFixed(2)+"倍",
           (travel*100).toFixed(1)+"%",closest+"ms"].join(" ");
-        // 旧版の横画面（1194×834、★24）の最初の1.5秒は中心移動が全員1%未満。
-        // 飛龍・天冠・クジラの幅比はそれぞれ1.29、1.25、1.01。狭幅でも移動を保つ。
         check(span("scale")<.00001 && span("z")>1 && closest>0 && peak>.065 &&
           ratio>(solo ? 1.8 : 1.2) && travel>.015,"接近・旋回 "+result);
-        if (label==="★24" && innerWidth/innerHeight>1.35 && innerWidth/innerHeight<1.48) {
-          check(ratio>1.35 && travel>.025,"合流直後の移動量 "+result);
+        if (!cinema.open) {
+          check(closest<=900,"初回接近が遅い "+result);
+          if (innerWidth===1194 && innerHeight===834) {
+            // 同じ表示域での従来の最大幅は飛龍11%、クジラ13%、天冠12%。
+            const old={dragon:.11,whale:.13,crown:.12}[id];
+            check(peak>old*1.45 && ratio>1.35 && travel>.025,"接近の大きさ "+result);
+            report.push("従来比 "+(peak/old).toFixed(2)+"倍");
+          }
         }
         report.push(result);
       }
@@ -183,14 +187,14 @@ async function exercise(gl,reduce,trace) {
       check(calls>0 && calls<=32 && triangles>0 && triangles<=32000,"描画負荷 "+[calls,triangles]);
       report.push(calls+" calls / "+triangles+" triangles");
     }
-    for (const [who,n,cast] of [[3,12,"dragon"],[1,17,"dragon whale"],[2,17,trio]]) {
+    for (const [who,n,cast] of [[3,12,"dragon"],[1,17,"whale"],[2,20,"crown"]]) {
       practice(who,n);
       path("★"+round.stars,cast,who===2 ? 32 : 10,150);
       showMap(0);
     }
     for (const hints of ["always","delay","none"]) {
       practice(4,17,hints);
-      path("2文字 "+hints,trio,hints==="always" ? 32 : 10,150);
+      path("2文字 "+hints,"whale",hints==="always" ? 32 : 10,150);
       showMap(0);
     }
     // 上段と下段の往復を終えた直後、1打目の単打で合流。新しい案内欄も避ける。
@@ -206,7 +210,7 @@ async function exercise(gl,reduce,trace) {
       sample(0,"dragon",true);
       answer(round.sequence[16]);
       check(round.sequence.length-round.count===7,"単打の残り7打");
-      path(w===1 ? "上段単打" : "下段単打",trio,10,150);
+      path(w===1 ? "上段単打" : "下段単打","whale",10,150);
       showMap(0);
     }
     openCollection();
@@ -222,36 +226,33 @@ async function exercise(gl,reduce,trace) {
     return;
   }
   practice(1,17);
-  sample(100,"dragon whale");
+  sample(100,"whale");
   showMap(0);
-  practice(2,12);
-  const before=sample(100,"dragon")[0];
-  for (let i=12;i<17;i++) answer(round.sequence[i]);
-  check(sky.cast==="dragon whale crown","Lv.5 の初回に合流");
-  const joined=sample(0,"dragon whale crown").find(b=>b.id==="dragon");
-  check(Math.abs(joined.z-before.z)<.0001,"合流で飛龍の飛行を巻き戻さない");
-  sample(100,"dragon whale crown");
-  quality(0);
-  if (reduce) {
-    check(!sky.pending && !sky.trails,"静止時の動き");
-  } else {
-    for (const id of ["crown","whale","dragon"]) {
-      const flight=[sample(id==="crown" ? 100 : 150,id)[0]];
-      for (let j=0;j<10;j++) flight.push(sample(150,id)[0]);
+  for (const setting of [1,0]) {
+    quality(setting);
+    practice(2,12);
+    for (const [id,n] of [["dragon",12],["whale",17],["crown",20]]) {
+      while (round.count<n) answer(round.sequence[round.count]);
+      const flight=[sample(0,id,true)[0]];
+      if (reduce) {
+        check(!sky.pending && !sky.trails && !sky.breath,"静止時の動き");
+        continue;
+      }
+      for (let j=0;j<10;j++) flight.push(sample(150,id,true)[0]);
       const z=flight.map(b=>b.z), widths=flight.map(b=>b.width);
-      check(Math.max(...z)-Math.min(...z)>1 && Math.max(...widths)>1.2*Math.min(...widths),"軽量時の接近 "+id);
-      check(!sky.trails,"軽量時の航跡");
-      for (let j=0;j<9;j++) sky.tick(150);
+      check(Math.max(...z)-Math.min(...z)>1 && Math.max(...widths)>.065 && Math.max(...widths)>1.2*Math.min(...widths),"接近 "+id);
+      if (!setting) check(!sky.trails,"軽量時の航跡");
     }
+    if (setting) showMap(0);
   }
   quality(1);
-  sample(120,"dragon whale crown");
+  sample(120,"crown",true);
   const loss=new Event("webglcontextlost",{cancelable:true});
   canvas.dispatchEvent(loss);
   check(loss.defaultPrevented && !sky.pending && canvas.hidden && !sky.cast &&
     !document.body.classList.contains("whale3d") && $("#flight").classList.contains("hit"),"描画喪失");
   canvas.dispatchEvent(new Event("webglcontextrestored"));
-  sample(100,"dragon whale crown");
+  sample(100,"crown");
   check(document.body.classList.contains("whale3d") && !$("#flight").classList.contains("hit"),"描画復帰");
   showMap(0);
   openCollection();

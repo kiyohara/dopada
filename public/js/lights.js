@@ -91,11 +91,11 @@ function buildDisco(T) {
       gl_FragColor=vec4(vec3(.9,1.,1.),a*a+pow(a, .7)*exp(-p.x*p.y*110.));}`
   }));
   root.add(glint);
-  const twin = root.clone();
-  return {balls:[root,twin],spin(t,power,angle){
+  const balls = [root,root.clone(),root.clone(),root.clone()];
+  return {balls,spin(t,power,angle){
     uniforms.time.value=t;
     uniforms.power.value=power;
-    for (const ball of [root,twin]) {
+    for (const ball of balls) {
       ball.children[0].rotation.set(.21*Math.sin(t),angle,.28,"ZXY");
       ball.children[1].rotation.z = angle*.43;
     }

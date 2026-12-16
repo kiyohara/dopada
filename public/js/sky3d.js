@@ -9,21 +9,24 @@ const skyShow = (() => {
     {name:"高",ratio:1.35,count:1600}
   ];
   let renderer,scene,camera,dragon,disco,sparks,failed=false,lost=false;
-  let whale,crown,solo=null,swimTime=0,lanes;
+  let whale,crown,solo=null,swimTime=0,lanes,breath,lead,entryTime=0;
   const duration=8;
   const companions=["crown","whale","dragon"];
   const prizeFor=effect=>prizes.find(p=>p.effect===effect);
   const earned=(effect,total=starCount())=>total>=prizeFor(effect)?.stars;
   let team=[];
-  let frame,active=false,elapsed=0,last=0,angle=0,kick=0,flight=0;
+  let frame,active=false,elapsed=0,last=0,angle=0,kick=0;
   let quality=1,windowStart=0,frames=0,slow=0,fast=0;
   let scale,hasBalls,hasFireworks,sampledRate;
   function stop() {
     cancelAnimationFrame(frame);
     canvas.hidden = true;
     hideTeam();
+    if (sparks) sparks.root.visible=false;
+    if (disco) for (const ball of disco.balls) ball.visible=false;
     document.body.classList.remove("lightFX","whale3d");
     team=[];
+    lead=null;
     solo=null;
     active=false;
     last=0;
@@ -33,6 +36,7 @@ const skyShow = (() => {
     if (dragon) dragon.root.visible=dragon.wake.mesh.visible=false;
     if (crown) crown.root.visible=crown.wake.mesh.visible=false;
     if (whale) whale.root.visible=false;
+    if (breath) breath.mesh.visible=false;
   }
   function prepareWhale(T) {
     if (typeof buildWhale!=="function" || typeof createWhaleMotion!=="function") return;
@@ -82,6 +86,8 @@ const skyShow = (() => {
       crown=buildDragon(T,"crown");
       disco=buildDisco(T);
       sparks=buildFireworks(T);
+      breath=buildBreath(T);
+      scene.add(breath.mesh);
       scene.add(dragon.root,dragon.wake.mesh,crown.root,crown.wake.mesh,...disco.balls,sparks.root);
       const key=new T.DirectionalLight(0xffedce,2.55);
       key.position.set(-4,7,6);
@@ -129,32 +135,26 @@ const skyShow = (() => {
     document.body.classList.toggle("lightFX",quality===0 && !cinema.open);
     resize(window.innerWidth,window.innerHeight,Math.min(devicePixelRatio,levels[quality].ratio));
   }
-  // 平面の手でも鍵盤の位置は共通。移動中のレイアウト計測を避ける。
-  function corridors() {
-    if (lanes) return lanes;
-    const box=s=>$(s).getBoundingClientRect(), h=innerHeight;
-    const label=box(".status");
-    lanes={holo:true,top:label.bottom/h+.006,bottom:box("#keyboard").top/h-.009,
-      sky:box("header").bottom/h+.009,horizon:label.top/h-.006,
-      side:.307,fit:1};
-    // かなと英字を並べると中央が広がる。左右の余白は航路の再計算時だけ測る。
-    if (round?.romaji && camera.aspect>.9) {
-      const prompt=box("#prompt");
-      const room=Math.min(prompt.left,innerWidth-prompt.right)/innerWidth;
-      lanes.fit=Math.min(1,Math.max(0,room-.01)/lanes.side);
+  function routes() {
+    return lanes ??= {left:encounterLane(-1),right:encounterLane(1)};
+  }
+  function subject() {
+    // 20打で終わるガイド体験だけは、最終打で結果が出る前に天冠を見せる。
+    if (team.includes("crown") && round.count>=Math.min(20,round.sequence.length-1)) return "crown";
+    return team.includes("whale") ? "whale" : team[0];
+  }
+  function encounter(id,time) {
+    const lane=id==="whale" ? routes().right : routes().left;
+    const model=id==="whale" ? whale : id==="crown" ? crown : dragon;
+    model.root.visible=true;
+    const power=approach(model,id,time,lane,camera.aspect,kick,reduced.matches);
+    if (model.wake && !reduced.matches && quality>0) {
+      model.wake.mesh.visible=true;
+      model.wake.emit(time);
     }
-    return lanes;
+    if (power && id!=="crown") breath.place(model,id,time,power,lane,scale,quality===0);
   }
-
-  // 画面端を基準に軌道と体を同じ比率で縮め、奥行きによる接近と旋回を残す。
-  function fitLane(root,fit) {
-    if (fit===1) return;
-    const p=root.position;
-    const edge=Math.sign(p.x)*5*camera.aspect*(12-p.z)/12;
-    p.x=edge+(p.x-edge)*fit;
-    root.scale.multiplyScalar(fit);
-  }
-
+  const stage={left:.025,right:.975,top:.2,bottom:.985};
   // 航路の中心だけを画面に固定し、飛龍の寸法は一定にする。
   // カメラからの距離と、旋回時の翼の傾きが投影された大きさを決める。
   function poseDragon(model,view,time,count) {
@@ -171,115 +171,102 @@ const skyShow = (() => {
       const phase=still ? .32 : solo ? (t-3.6)*Math.PI/4 :
         (t-(royal ? .72 : .99))*2*Math.PI/(royal ? 3.7 : 3.16);
       const turn=Math.sin(phase), far=(1-Math.cos(phase))*.5;
-      let x,y,w,h,narrow=false;
-      if (solo || view==="show") {
-        x=count===1 ? .5 : .5+side*.245;
-        y=count===3 ? .725 : .596;
-        w=count===1 ? .94 : .46;
-        h=count===3 ? .43 : .68;
-      } else if (aspect<=.9) {
-        const {sky,horizon}=corridors();
-        x=.5+side*.332; y=(sky+horizon)*.5;
-        w=.315; h=(horizon-sky)*.86;
-      } else {
-        const {top,bottom,sky,side:margin}=corridors();
-        const split=royal && count===3;
-        w=split ? .143 : margin-.014;
-        h=bottom-top;
-        y=bottom-h*.5;
-        x=.5+side*(.496-w*.5);
-        // 横長のホログラムでは、鍵盤の外側で大きく上下する。
-        narrow=aspect>=1.5;
-        if (narrow) {
-          const edge=.102;
-          w=Math.min(.14,edge+Math.max(0,aspect-1.6)*.135);
-          x=.5+side*(.498-w*.5-(w-edge)*.32);
-          // 高さの少ない体験画面でも、旋回時の翼を操作ボタンの下に収める。
-          y=round?.romaji ? Math.max(.245,sky+.14) : .245;
-          h=.218;
-        }
-      }
+      const x=count===1 ? .5 : .5+side*.245;
+      const y=count===3 ? .725 : .596;
+      const w=count===1 ? .94 : .46;
+      const h=count===3 ? .43 : .68;
       // w,h は画面に占める割合。翼の振り幅と旋回分を含む空間を確保する。
       const size=Math.min(w*width/10.8,h*10/7.8);
-      // 横長の細い通路では遠ざかりすぎず、上下の旋回で奥行きを見せる。
-      const z=1-(solo ? 15 : narrow ? (royal && quality===0 ? 2 : 3) : 9)*far;
-      const offset=side*((far-.5)*.23-.135*turn)*(narrow ? .08 : 1);
-      const dx=offset*w*width;
-      let lift=.118*far-.055-.05*turn;
-      if (narrow) lift=.28*far-.14-.085*turn;
+      const z=1-(solo ? 15 : 9)*far;
+      const dx=side*((far-.5)*.23-.135*turn)*w*width;
+      const lift=.118*far-.055-.05*turn;
       const dy=lift*h*10;
       model.root.position.set((x-.5)*width*(12-z)/12+dx,(.5-y)*10*(12-z)/12+dy,z);
       model.root.scale.setScalar(size);
-      if (view==="practice") fitLane(model.root,corridors().fit);
       const yaw=-side*(.52+.39*turn+.17*Math.sin(phase*2));
       const pitch=.14+.15*turn;
       const bank=side*(.07+.39*Math.cos(phase+.46));
       model.root.rotation.set(pitch,yaw,bank,"YXZ");
     }
-    // 横長の練習では翼を畳むタイミングをずらして鍵盤の外を通す。
-    const wing=royal ? .52 : view==="practice" && aspect>=1.5 ? .40 : .50;
-    const beat=view==="card" ? .75*t+(royal ? .41 : .08) : t*(royal ? .936 : .985)+wing;
-    model.pose(still ? (royal ? .02 : .17) : beat);
+    const beat=view==="card" ? .75*t+(royal ? .41 : .08) : t*(royal ? .936 : .985)+(royal ? .52 : .50);
+    const roar=solo && !still ? Math.max(0,1-(t-3.6)**2)**2 : 0;
+    model.pose(still ? (royal ? .02 : .17) : beat,roar);
+    if (roar && !royal) breath.place(model,"dragon",time,roar,stage,scale,quality===0);
     model.wake.mesh.visible=view!=="card" && !still && quality>0;
     if (model.wake.mesh.visible) model.wake.emit(time);
   }
   function poseWhale(view,time,count) {
-    // 横長では2体や軽量時も3体用の横向きの航路を使い、狭い上下幅に収める。
-    const lanes=view==="practice" ? corridors() : null;
-    const slots=lanes && camera.aspect>=1.5 ? 3 : count;
-    whale.swim(view,time,camera.aspect,kick,reduced.matches,slots,lanes);
-    if (lanes && slots===3 && camera.aspect>.9) {
-      // 奥で少し外に膨らみ、手前では中央の文字の手前で折り返す。
-      const p=whale.root.position;
-      p.x-=.01*(1-p.z)/8*(12-p.z)/12*10*camera.aspect;
+    whale.swim(view,time,camera.aspect,kick,reduced.matches,count);
+    if (view==="cinema" && !reduced.matches) {
+      const power=Math.max(0,1-Math.abs(time-3.9)/1.2);
+      breath.place(whale,"whale",time,power,stage,scale,quality===0);
     }
-    if (lanes) fitLane(whale.root,lanes.fit);
+  }
+  function mirrors(t,demo,aspect) {
+    const still=reduced.matches;
+    const hits=demo ? 12 : round.count;
+    const n=demo ? 2 : quality===0 ? (hits>=17 ? 2 : 1) :
+      1+Number(hits>=15)+Number(hits>=17)+Number(hits>=20);
+    disco.spin(t,still ? 0 : kick,still ? 0 : angle);
+    const lane=demo ? null : lead==="whale" ? routes().left : routes().right;
+    for (let i=0;i<disco.balls.length;i++) {
+      const ball=disco.balls[i];
+      ball.visible=hasBalls && i<n;
+      if (!ball.visible) continue;
+      if (demo) {
+        ball.position.set((i?1:-1)*3.65*aspect,2.75+.09*Math.sin(2*t+i),0);
+        ball.scale.setScalar(Math.min(.92,aspect*.78));
+        continue;
+      }
+      // 縦画面は上空の両脇、横長の細い余白では縦一列に配置。
+      const above=lane.left>.06 && lane.right<.94;
+      const span=lane.right-lane.left;
+      const height=lane.bottom-lane.top;
+      const stack=height>aspect*span;
+      const a=(still ? 0 : angle*.7)+i*2.4;
+      const along=(i+.5+.08*Math.sin(a))/n, wave=.5+.18*Math.cos(a);
+      const x=above ? .5+(i%2?1:-1)*(.43+.012*Math.sin(a)) :
+        lane.left+span*(stack ? wave : along);
+      const y=lane.top+height*(above ? .28+Math.floor(i/2)*.44+.04*Math.cos(a) :
+        stack ? along : wave);
+      const z=-3+1.7*Math.sin(a);
+      const radius=above ? Math.min(.16*height,.052*aspect) :
+        Math.min((stack ? .38/n : .27)*height,(stack ? .27 : .38/n)*aspect*span,.065);
+      ball.position.set((x-.5)*10*aspect*(12-z)/12,(.5-y)*10*(12-z)/12,z);
+      ball.scale.setScalar(radius*10*(1+.075*(still ? 0 : kick)));
+    }
   }
   function draw(now,dt) {
     const demo=cinema.open;
     const t=elapsed;
     const aspect=camera.aspect;
     const before=perfLab.measuring ? performance.now() : 0;
-    flight+=dt;
     swimTime=solo ? Math.min(duration,swimTime+dt) : swimTime+dt;
-    // 軽量時は合流したばかりの個体を先頭に交代。視差低減では1枚の静止画。
-    const rotate=quality===0 && !reduced.matches && team.length>1;
-    const index=rotate ? Math.floor(swimTime/3)%team.length : -1;
-    const count=rotate ? 1 : team.length;
-    const view=solo ? "cinema" : demo ? "show" : "practice";
-    // Lv.4の飛龍は合流時にも飛び続ける。交代制では各自の登場から計時。
-    const entry=rotate ? swimTime%3 : swimTime;
     hideTeam();
-    for (let i=0;i<team.length;i++) {
-      if (rotate && i!==index) continue;
+    if (!demo && team.length) {
+      const id=subject();
+      if (id!==lead) { lead=id; entryTime=0; }
+      else entryTime+=dt;
+      encounter(id,entryTime);
+    }
+    const view=solo ? "cinema" : "show", count=team.length;
+    if (demo) for (let i=0;i<count;i++) {
       const member=team[i];
       if (member==="whale") {
         whale.root.visible=true;
-        poseWhale(view,entry,count);
+        poseWhale(view,swimTime,count);
       } else {
         const model=member==="dragon" ? dragon : crown;
         model.root.visible=true;
-        poseDragon(model,view,member==="dragon" && !rotate && !solo ? flight : entry,count);
+        poseDragon(model,view,swimTime,count);
       }
     }
     if (perfLab.measuring && team.length) perfLab.pose(performance.now()-before);
     const joined=team.includes("whale");
     kick*=Math.exp(-dt*4.4);
-    angle+=dt*(1.24+kick*3);
-    if (hasBalls) disco.spin(t,kick,angle);
-    const narrow=aspect<=1.2 && !team.length;
-    for (const [i,ball] of disco.balls.entries()) {
-      ball.visible=hasBalls;
-      if (!hasBalls) continue;
-      const side=i?1:-1;
-      const arrival=reduced.matches || team.length ? 1 : Math.min(1,t/1.3);
-      const z=-12*(1-arrival)**2+.19*Math.sin(t*1.73+i);
-      const x=(demo ? .365 : narrow ? .29 : .447)*10*aspect*side;
-      const y=demo ? 2.75 : narrow ? (aspect<.9 ? 3.32 : 2.46) : team.length ? .51 : .65;
-      ball.position.set(x*(12-z)/12,y+11*(1-arrival)**2+.09*Math.sin(2*t+i),z);
-      const radius=demo ? Math.min(.92,aspect*.78) : Math.min(aspect*.41,team.length ? .54 : .68);
-      ball.scale.setScalar(radius*(1+.075*kick));
-    }
+    angle+=dt*(1.24+kick*3+(demo ? 0 : Math.min(2,(round.count-12)*.22)));
+    if (hasBalls) mirrors(t,demo,aspect);
+    else for (const ball of disco.balls) ball.visible=false;
     sparks.root.visible=hasFireworks;
     const particles=hasFireworks ? levels[quality].count/(joined ? 4 : 1) : 0;
     if (particles) sparks.update(t,aspect,scale,particles,joined ? 0 : kick);
@@ -293,7 +280,7 @@ const skyShow = (() => {
     if (now-windowStart<1250) return;
     const fps=1000*frames/(now-windowStart);
     perfLab.skyFrame(fps,renderer.info.render,levels[quality].name,canvas.width,canvas.height,
-      particles,team.map(effect=>prizeFor(effect).name).join("＋") || "背景");
+      particles,(lead ? [lead] : team).map(effect=>prizeFor(effect).name).join("＋") || "背景");
     frames=0; windowStart=now;
     // 一時的な処理落ちでは切り替えず、回復にはさらに長い安定期間を設ける。
     if ($("#quality").value!=="auto" || reduced.matches || (solo && swimTime>=duration)) return;
@@ -355,7 +342,7 @@ const skyShow = (() => {
     }
     if (!active) {
       elapsed=reduced.matches?1.8:0;
-      flight=kick=0;
+      angle=kick=0;
     }
     team=members;
     solo=subject;
@@ -375,8 +362,7 @@ const skyShow = (() => {
       resize(w,h,1);
       hideTeam();
       sparks.root.visible=effect==="fireworks";
-      disco.balls[0].visible=effect==="disco";
-      disco.balls[1].visible=false;
+      disco.balls.forEach((ball,i)=>{ball.visible=i===0 && effect==="disco";});
       if (effect==="whale") {
         whale.root.visible=true;
         whale.swim("card",t,camera.aspect,0,reduced.matches);
@@ -418,7 +404,7 @@ const skyShow = (() => {
   }
   $("#theater").onclick=()=>watch();
   $("#flyAgain").onclick=()=>{
-    flight=swimTime=kick=0;
+    angle=swimTime=kick=0;
     elapsed=reduced.matches ? 1.8 : 0;
     resume();
   };
@@ -436,10 +422,17 @@ const skyShow = (() => {
   document.addEventListener("visibilitychange",resume);
   guide.addEventListener("close",resume);
   reduced.addEventListener("change",resume);
+  const layout=new ResizeObserver(()=>{lanes=null;});
+  layout.observe($("#prompt"));
+  layout.observe($("#message"));
   // 配信時にもネットワークへの追加リクエストは不要。
   setTimeout(()=>{if (!round && !document.hidden) prepare();},350);
   return {
-    start,stop,preview,pulse(){kick=1;},
+    start,stop,preview,pulse(){
+      kick=1;
+      if (active && !cinema.open && reduced.matches &&
+          (lead!==subject() || round.count===15 || round.count===20)) resume();
+    },
     watchDragon:()=>watch("dragon"),watchWhale:()=>watch("whale"),watchCrown:()=>watch("crown")
   };
 })();

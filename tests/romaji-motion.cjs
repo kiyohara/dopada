@@ -129,7 +129,7 @@ async function exercise(gl,reduce,light) {
     }
     boxes.set(id,b);
   };
-  function sample(ms=0,solo="crown") {
+  function sample(ms=0) {
     boxes.clear();
     const trio=round.stars>=24;
     if (gl) {
@@ -138,8 +138,8 @@ async function exercise(gl,reduce,light) {
       else window.dispatchEvent(new Event("resize"));
       measuring=false;
       check(!sceneCanvas.hidden && !fallback().length && sky.pending===(reduce?0:1),"空の描画予約");
-      const joined=trio ? "dragon whale crown":"dragon whale";
-      check(sky.cast===(round.lv===4?"dragon":light?solo:joined),"合流 "+sky.cast);
+      const lead=trio && round.count>=20 ? "crown" : "whale";
+      check(sky.cast===(round.lv===4?"dragon":lead),"合流 "+sky.cast);
       check(boxes.size===sky.cast.split(" ").length,"実描画数");
     } else {
       check(sceneCanvas.hidden && !sky.pending,"非対応時の停止");
@@ -164,7 +164,7 @@ async function exercise(gl,reduce,light) {
     guideAt(kana[i]);
     check(reading.checkVisibility() && reward.hidden && !sky.cast.includes("crown") &&
       !$("#crownSky").checkVisibility(),"ひらがな・未解放の天冠");
-    if (i===17) sample(0,"whale");
+    if (i===17) sample();
     press(kana,i);
   }
   stopped();
@@ -232,13 +232,7 @@ async function exercise(gl,reduce,light) {
       sample();
       if (i===20 && gl && !reduce) {
         for (let j=0;j<10;j++) sample(150);
-        if (light) {
-          // 描画の時計を進め、交代するクジラと飛龍も同じお題のまま検査。
-          for (const [next,at] of [["whale",3],["dragon",6]]) {
-            for (let j=0;j<20 && sky.time<at;j++) sky.tick(150);
-            sample(150,next);
-          }
-        }
+        if (light) sample(150);
       }
     }
     press(text,i);

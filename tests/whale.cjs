@@ -64,6 +64,9 @@ function instrument(source) {
       identify(root){
         return root===whale?.root ? "whale" : root===dragon.root ? "dragon" : root===crown.root ? "crown" : "";
       },
+      get balls(){return disco.balls.filter(ball=>ball.visible);},
+      get breath(){return breath.mesh.visible ? breath.mesh.geometry.drawRange.count : 0;},
+      get jaw(){return (dragonVisible("dragon") ? dragon : crown).jaw.rotation.x;},
       get camera(){ return camera; },
       get calls(){ return renderer.info.render.calls; },
       get triangles(){ return renderer.info.render.triangles; },
@@ -158,7 +161,7 @@ async function exercise(gl) {
   if (gl) {
     const rect=canvas.getBoundingClientRect();
     check(canvas.isConnected && !canvas.closest("dialog") && rect.width>0 && rect.height>0 &&
-      getComputedStyle(canvas).visibility==="visible" && sky.cast==="dragon whale","練習中の描画領域と合流");
+      getComputedStyle(canvas).visibility==="visible" && sky.cast==="whale","練習中の描画領域と交代");
     check(particles>0 && sky.particles===particles/4,"花火抑制");
     for (let i=0;i<5;i++) sky.tick(150);
     const dim=sky.glow;
