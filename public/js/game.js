@@ -97,9 +97,13 @@ const bridgeKeys = [
 ];
 const bridgeReady = scores => bridgeKeys.every(key => scores[key]);
 function stars(n) { return "★".repeat(n) + "☆".repeat(3-n); }
-function read(key) {
-  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+function readRaw(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
 }
+function parseSave(raw) {
+  try { return JSON.parse(raw); } catch { return null; }
+}
+function read(key) { return parseSave(readRaw(key)); }
 function makePlayer(name, data, old) {
   const records = {};
   for (let w=0; w<worlds.length; w++) {
@@ -115,9 +119,10 @@ function makePlayer(name, data, old) {
   const firstVisit = bridgeReady(records) && orbit.some(s => !records[s.id]);
   return { name, records, world:firstVisit ? 2 : region, style:"D" };
 }
-const saved = read(saveKey);
-let lastSave = JSON.stringify(saved);
-let resetConflict = false;
+let lastSave = readRaw(saveKey);
+const saved = parseSave(lastSave);
+let saveConflict = false;
+const conflictNotice = "別の画面で記録が変わり、保存を停止しました。ページを読み直してください。";
 const profiles = Array.isArray(saved?.profiles) ? saved.profiles
   .filter(p => typeof p?.name === "string").map(p => makePlayer(p.name,p)) : [];
 if (!profiles.length) profiles.push(makePlayer("プレイヤー1",read("dopada.worlds.v3"),read("dopada.sky.v1")));
@@ -128,16 +133,41 @@ function attempts() {
   if (!sessions.has(current)) sessions.set(current,new Map());
   return sessions.get(current);
 }
+// 項目の並びや空白だけが違う再保存は競合にしない。プレイヤーの順番は区別する。
+function sameSave(raw,previous) {
+  if (raw === previous) return true;
+  const ordered = text => JSON.stringify(JSON.parse(text),(_,value)=>{
+    if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+    return Object.fromEntries(Object.keys(value).sort().map(k=>[k,value[k]]));
+  });
+  try { return ordered(raw) === ordered(previous); }
+  catch { return false; }
+}
 function writeProfiles(next) {
+  // 全員分をまとめて保存するので、消去・切替・クリアのどれでも直前に照合する。
+  // 読み書きの失敗と競合は区別し、失敗だけなら次回も保存を試みる。
+  if (saveConflict) return false;
+  if (!sameSave(localStorage.getItem(saveKey),lastSave)) {
+    saveConflict = true;
+    $("#players > p").hidden = true; // 通常の「記録を残して」という案内を隠す。
+    for (const parent of $$("#brief .details, #resultScore, #difficulty, #players")) {
+      const notice = document.createElement("p");
+      notice.setAttribute("role","alert");
+      notice.style.color = "var(--sun)";
+      notice.style.textWrap = "balance";
+      notice.textContent = conflictNotice;
+      parent.append(notice);
+    }
+    return false;
+  }
   const json = JSON.stringify({profiles:next,current});
   localStorage.setItem(saveKey,json);
   lastSave = json;
+  return true;
 }
 function save() {
   // まだ本線が届かない島の再挑戦では、再開する世界を変えない。
   if (onRoute(0)) profiles[current].world = world;
-  // 消去を断った後も、プレイヤー切替などで別タブの更新を上書きしない。
-  if (resetConflict) return;
   try { writeProfiles(profiles); }
   catch { /* 保存できない環境ではこのページ内でのみ記録する */ }
 }
@@ -175,15 +205,12 @@ $("#resetConfirm").onclick = () => {
   const updated = profiles.slice();
   updated[current] = fresh;
   try {
-    // 別のタブでプレイヤーが追加・更新されていたら、古い一覧で上書きしない。
-    if (resetConflict || JSON.stringify(JSON.parse(localStorage.getItem(saveKey))) !== lastSave) {
-      resetConflict = true;
-      $("#resetError").textContent = "別の画面で記録が変わったため、保存を停止しました。ページを読み直してください。";
+    if (!writeProfiles(updated)) {
+      $("#resetError").textContent = conflictNotice;
       $("#resetError").hidden = false;
       $("#resetCancel").focus();
       return;
     }
-    writeProfiles(updated);
   } catch {
     $("#resetError").textContent = "保存できませんでした。記録は消えていません。";
     $("#resetError").hidden = false;
