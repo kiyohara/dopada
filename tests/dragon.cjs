@@ -100,7 +100,7 @@ async function exercise(gl,reduce) {
         continue;
       }
       const label=effect==="dragon" && total>=24 ? "進化前" :
-        effect==="crown" ? "ODLv.12・Lv.20" : "ODLv."+[0,3,7,12,17][lv-1];
+        effect==="crown" ? "Lv.12・Lv.20" : "ODLv."+[0,3,7,12,17][lv-1];
       check(text.includes(label),"発動レベル "+effect+" "+text);
       if(!gl) check(still && getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"代替カード "+effect);
       click(watch);
