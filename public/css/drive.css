@@ -1,34 +1,78 @@
-/* 視線を次の文字から大きく動かさず、キーや指にも重ならない上部の空きに昇格を出す。 */
+/* 左はステージ、右は正解数とコンボ。桁が増えても中央のお題側へ動かさない。 */
+.status { display:grid; grid-template-columns:1fr auto; align-items:start; row-gap:.15rem }
+.status > :first-child { grid-row:1/3; align-self:center; justify-self:start }
+#progress,#combo {
+  justify-self:end; font-variant-numeric:tabular-nums; white-space:nowrap;
+  text-shadow:0 .1em .16em #020d24,0 0 .5em #051531;
+}
+#progress { font-size:1.67rem; gap:.32rem; line-height:1; align-items:baseline }
+#count { margin-left:.26rem; font:italic 1000 3.45rem/.94 "Arial Black",Arial,sans-serif }
+#combo {
+  grid-column:2; color:var(--ray);
+  font:italic 1000 2.08rem/1.12 "Arial Black",Arial,sans-serif;
+  letter-spacing:-.025em; border-bottom:.15rem solid currentColor;
+}
+@media(max-aspect-ratio:6/5) {
+  #progress { font-size:1.92rem }
+  #count { font-size:3.7rem }
+  #combo { font-size:2.35rem }
+}
+@media(max-aspect-ratio:4/5) and (min-height:520px) {
+  #progress { font-size:max(12px,2.6rem) }
+  #count { font-size:max(22px,5rem) }
+  #combo { font-size:max(15px,3.3rem) }
+}
+
+/* キーの上端から英字の列までの帯を横断。軌跡も文字の高さに収める。 */
+#levelLane {
+  position:absolute; z-index:2; pointer-events:none; overflow:hidden;
+  top:0; left:calc(50% - 50vw); width:100vw; height:28%;
+}
 #levelUp {
-  position:fixed; z-index:4; pointer-events:none; opacity:0; top:1.35rem; right:calc(50% + max(8rem,75px));
-  padding:.13em .85em .12em; white-space:nowrap; transform:skew(-10deg);
-  background:linear-gradient(100deg,transparent 0%,#142340 18% 81%,transparent);
-  color:white; font:italic 1000 2.65rem/1.1 "Arial Black",Arial,sans-serif;
-  text-shadow:0 .09em #173259,0 0 .24em var(--ray); letter-spacing:-.025em;
+  position:absolute; opacity:0; top:0; left:50%; height:100%;
+  width:max-content; display:grid; place-items:center; padding-bottom:.1em;
+  white-space:nowrap; letter-spacing:-.033em; word-spacing:.07em; color:#fff;
+  font:italic 1000 6.2rem/.8 "Arial Black",Arial,sans-serif;
+  -webkit-text-stroke:.02em currentColor;
+  text-shadow:0 .04em #063465,0 .075em #071330,-.065em .08em var(--ray),0 0 .17em var(--ray);
+  transform:translateX(-50%) skew(-10deg);
 }
+[data-lv="3"] #levelUp { font-size:7.5rem }
+[data-lv="4"] #levelUp { font-size:8.75rem; color:#fff3ff }
+[data-lv="5"] #levelUp { font-size:10.2rem; color:#fff4ad }
 #levelUp::before,#levelUp::after {
-  content:""; position:absolute; inset:0 0 auto; height:.068em;
-  background:linear-gradient(90deg,transparent,var(--ray) 55%,white 74%,var(--ray) 91%,transparent);
-  box-shadow:0 .18em 0 -.02em var(--ray);
+  content:""; position:absolute; z-index:-1; pointer-events:none;
 }
-#levelUp::after { inset:auto 0 0; transform:rotate(180deg) }
-[data-lv="3"] #levelUp { font-size:2.9rem }
-[data-lv="4"] #levelUp { font-size:3.15rem }
-[data-lv="5"] #levelUp { color:#fff3ad; font-size:3.48rem }
-#levelUp.hit { animation:levelRush .69s cubic-bezier(.18,.64,.28,1) both !important }
+#levelUp::before {
+  inset:3% -23% 3% -56%;
+  background:
+    linear-gradient(100deg,transparent 10%,var(--ray) 52%,white 90%,transparent) top / 100% 2.8% no-repeat,
+    linear-gradient(90deg,transparent,var(--ray) 52%,white 85%,transparent) bottom / 100% 3.6% no-repeat,
+    linear-gradient(95deg,transparent,#091a41e8 31%,#080e2afa 82%,transparent);
+  clip-path:polygon(0 0,100% 0,93% 100%,4% 100%,34% 76%,8% 66%,40% 55%,0 42%,32% 20%);
+}
+#levelUp::after {
+  inset:7% -9% 8% -62%;
+  background:linear-gradient(93deg,transparent,var(--ray) 24%,transparent 38% 92%,var(--ray));
+  clip-path:polygon(0 9%,100% 0,30% 13%,0 38%,16% 65%,100% 97%,0 100%,25% 74%);
+}
+#levelUp.hit { animation:levelRush .78s linear both !important }
 @keyframes levelRush {
-  0% { opacity:0; transform:translateX(-60%) skew(-24deg) }
-  22%,68% { opacity:1; transform:translateX(0) skew(-10deg) }
-  100% { opacity:0; transform:translateX(5%) skew(-18deg) }
+  0% { opacity:0; transform:translateX(calc(-55vw - 100%)) skew(-24deg) }
+  9% { opacity:1 }
+  31% { transform:translateX(-66%) skew(-13deg) }
+  62% { transform:translateX(-34%) skew(-10deg) }
+  90% { opacity:1 }
+  100% { opacity:0; transform:translateX(calc(55vw + 100%)) skew(-21deg) }
 }
+body:has(#finish[open]) #levelUp { visibility:hidden }
 #drive {
-  width:max-content; max-width:100%; display:grid; grid-template-columns:auto auto;
-  gap:.18rem 1rem; align-items:center; font-size:max(10px,1.15rem); font-variant-numeric:tabular-nums;
+  width:max-content; max-width:100%; display:grid; gap:.18rem;
+  font-size:max(10px,1.15rem); font-variant-numeric:tabular-nums;
   background:linear-gradient(115deg,#152847,#030f25 70%); pointer-events:none; white-space:nowrap;
 }
 #drive b { font-size:max(13px,1.9rem); line-height:1.05; margin-left:.52em }
-#drive #combo { grid-area:1/2; color:white; margin:0; padding-left:.6em; border-left:1px solid #93ceff82; font-size:max(11px,1.44rem) }
-#gauge { grid-column:1/-1; margin-top:0; height:max(3px,.58rem) }
+#gauge { margin-top:0; height:max(3px,.58rem) }
 #resultScore #driveSummary { grid-column:1/-1; font:italic 800 .95em/1.22 Arial,sans-serif; color:#81ffeb }
 @media(prefers-reduced-motion:reduce) {
   #levelUp.hit { animation:none !important }
@@ -39,13 +83,5 @@
   #drive>div:first-child { font-size:0 }
   #drive b { margin:0 }
   #drive #lv { font-size:max(12px,2rem) }
-  #levelUp { top:12px }
-  body[data-lv] #levelUp { max-width:calc(50vw - 146px); padding-inline:.35em }
-}
-@media(max-width:520px) and (orientation:portrait) {
-  body[data-lv] #levelUp { top:auto; bottom:3dvh; right:4vw; max-width:none; font-size:min(5vw,4dvh) }
   #drive { padding:3px 5px }
-}
-@media(max-width:520px) and (orientation:landscape) {
-  body[data-lv] #levelUp { right:calc(50% + 65px); font-size:2.7vw; max-width:none }
 }

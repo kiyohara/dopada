@@ -243,10 +243,14 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
     assert.ok(await run((ui,s,c)=>{
       const b=document.querySelector(s);
       if(!b || b.textContent!==c || b.dataset.glyph!==c || !b.checkVisibility()) return false;
-      const css=getComputedStyle(b,b.matches(".glyph")?"::before":null);
-      // l の脚は曲線、I は縦棒と上下の横棒。実際の描画レイヤーを確認する。
-      return c==="l" ? css.backgroundImage.includes("radial-gradient") :
-        (css.backgroundImage.match(/linear-gradient/g)||[]).length>=3;
+      const css=getComputedStyle(b);
+      if (c==="l") {
+        const one=document.querySelector('.key[data-key="1"] b');
+        return css.fontFamily.includes("Trebuchet") && !css.webkitTextFillColor.includes("rgba(0, 0, 0, 0)") &&
+          one.textContent==="1" && getComputedStyle(one).fontFamily!==css.fontFamily;
+      }
+      // I の上下の横棒と縦棒。
+      return (css.backgroundImage.match(/linear-gradient/g)||[]).length>=3;
     },selector,char),"字形 "+selector+" "+char);
   }
 

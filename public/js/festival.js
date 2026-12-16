@@ -1,6 +1,6 @@
 "use strict";
 
-// 共通の光のキャンバスを使い、打鍵が止まれば光と一緒に消える。観客席の手前と奥で振り幅を変える。
+// 画面の奥と鍵盤の縁に同じ一組の粒を振り分ける。★で上限、今回の打数で勢いを決める。
 window.drawFestival = (() => {
   const palette = ["#44f5ff","#ffc753","#f47bff","#68ffc3","#ff838a","#967aff"];
   const flecks = Array.from({length:144},(_,i) => ({
@@ -33,44 +33,76 @@ window.drawFestival = (() => {
     ctx.restore();
   }
 
-  return (ctx,w,h,t,count,total,compact) => {
-    if (count<2) return;
-    const progress = Math.min(1,count/total);
-    const finale = total-count<=4;
-    const rows = compact ? 1 : finale ? 3 : progress>.55 ? 2 : 1;
-    const fans = compact ? 3 : finale ? 8 : 1+Math.floor(progress*5);
-    const amount = compact ? (finale ? 36 : 12) : finale ? 144 : 6+Math.floor(progress*progress*112);
-    const size = Math.min(w,h);
+  const flakeCaps = [0,12,24,44,70,104,144];
+  const pairCaps = [0,2,4,8,15,24];
+
+  function shock(ctx,t) {
+    const {width:w,height:h} = ctx.canvas;
     ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(.5*w,.14*h,(.035+.72*t)*w,(.02+.11*t)*h,0,0,Math.PI*2);
+    ctx.globalAlpha = .76*(1-t);
+    ctx.lineWidth = .009*h;
+    ctx.strokeStyle = "#fffbe1";
+    ctx.stroke();
+    ctx.globalAlpha *= .33;
+    ctx.lineWidth *= 5;
+    ctx.strokeStyle = "#65eeff";
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  return (ctx,w,h,t,count,total,compact,confetti,sticks,front,up) => {
+    if (count<2) return;
+    const progress = Math.min(1,count/Math.max(1,total-4));
+    const finale = total-count<=4;
+    const pairs = Math.min(pairCaps[sticks],compact ? 3 : 24,finale ? 24 : 1+Math.floor(progress*progress*15));
+    const amount = Math.min(flakeCaps[confetti],compact ? 36 : 144,finale ? 144 : 4+Math.floor(progress*progress*108));
+    const sway = Math.min(progress,sticks/5,compact ? .45 : 1);
+    const drift = Math.min(progress,confetti/6,compact ? .45 : 1);
+    const size = Math.min(w,h);
+    const fw = front?.canvas.width, fh = front?.canvas.height;
+    ctx.save();
+    front?.save();
     for (let i=0;i<amount;i++) {
       const f = flecks[i];
       const z = .52+f.x;
-      const turn = count*.29+f.spin+t*6;
-      const x = w*(.5+f.side*(.26+.24*((f.x+count*.047)%1)))+size*.026*Math.sin(turn*.6);
-      const y = h*((f.y+count*.051+t*z*.4)%1);
-      const r = size*.006*z;
-      ctx.save();
-      ctx.translate(x,y);
-      ctx.rotate(turn);
-      ctx.globalAlpha = (.48+.32*f.x)*(1-t*t);
-      ctx.fillStyle = Math.cos(turn)>.73 ? "#fffce2" : f.color;
-      ctx.fillRect(-r,-r*.43,2*r,r*.86*Math.sin(turn));
-      ctx.restore();
+      const turn = count*.29+f.spin+t*(2+4*drift);
+      const u = (f.x+count*.047)%1;
+      const v = (f.y+count*.051+t*z*(.12+.28*drift))%1;
+      // 手前の紙片はファンクション・数字の帯と両端に限定。正解位置は参照しない。
+      const near = front && i%4===0;
+      const pen = near ? front : ctx;
+      const x = near ? fw*(i%8===0 ? u : i%16===4 ? .04 : .96) :
+        w*(.5+f.side*(.26+.24*u))+size*.026*Math.sin(turn*.6);
+      const y = near ? fh*(i%8===0 ? .04+v*.19 : v) : h*v;
+      const r = (near ? fh*.017 : size*.006)*z;
+      pen.save();
+      pen.translate(x,y);
+      pen.rotate(turn);
+      pen.globalAlpha = (.48+.32*f.x)*(1-t*t);
+      pen.fillStyle = Math.cos(turn)>.73 ? "#fffce2" : f.color;
+      pen.fillRect(-r,-r*.43,2*r,r*.86*Math.sin(turn));
+      pen.restore();
     }
-    for (let row=0;row<rows;row++) {
-      for (let i=0;i<fans;i++) {
-        const z = .64+row*.26;
-        const beat = count*1.43+i*.52+row*2+t*(finale ? 6 : 4);
-        const inset = (i+.5+row*.3)/fans*(finale ? .21 : .115);
-        const y = h*(.97+.023*row+.018*Math.sin(i*6+row));
-        const length = size*z*(.1+.028*Math.cos(i*4.2)+.094*progress);
-        ctx.globalAlpha = (.61+.14*row)*(1-t*t);
-        for (const side of [-1,1]) {
-          baton(ctx,w*(.5+side*(.5-inset)),y,length,side*Math.sin(beat)*(.2+.37*progress),
-            size*.009*z,palette[(i+row*2+side+1)%palette.length]);
-        }
+    for (let i=0;i<pairs;i++) {
+      const near = front && i%4===1;
+      const row = i%3;
+      const z = .64+row*.26;
+      const beat = count*1.43+i*.52+row*2+t*(2.4+sway*3.6);
+      const inset = ((i+.5)/pairs)*(finale ? .21 : .115);
+      const y = near ? fh : h*(.97+.023*row+.018*Math.sin(i*6+row));
+      const length = (near ? fh*1.85 : size)*z*(.1+.028*Math.cos(i*4.2)+.094*sway);
+      const pen = near ? front : ctx;
+      pen.globalAlpha = (.61+.14*row)*(1-t*t);
+      for (const side of [-1,1]) {
+        const x = near ? fw*(.5+side*(.482-inset*.32)) : w*(.5+side*(.5-inset));
+        baton(pen,x,y,length,side*Math.sin(beat)*(.13+.44*sway),
+          (near ? fh*.018 : size*.009)*z,palette[(i+row*2+side+1)%palette.length]);
       }
     }
+    front?.restore();
     ctx.restore();
+    if (front && up) shock(front,t);
   };
 })();
