@@ -233,14 +233,19 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       const rail=document.querySelector("#altitudeRail").getBoundingClientRect();
       return labels[0].left>=0 && labels.every((r,i)=>r.width>0 && r.right<=(labels[i+1] || rail).left);
     }),"狭幅で分岐の島名と高度計が重なる");
-    await size(430,375);
-    await waitFor(`(()=>{
-      const top=document.querySelector("#map").getBoundingClientRect().top;
-      return [...document.querySelectorAll("header button")].every(b=>{
-        const r=b.getBoundingClientRect();
-        return r.top>=0 && r.bottom<=top;
-      });
-    })()`,"2行ヘッダの見切れ・地図との重なり");
+    for(const width of [430,450,451,500,560,561]) {
+      await size(width,375);
+      await waitFor(`(()=>{
+        const top=document.querySelector("#map").getBoundingClientRect().top;
+        const buttons=[...document.querySelectorAll("header button")].filter(b=>b.getClientRects().length);
+        return innerWidth===${width} && ["player","help"].every(id=>buttons.some(b=>b.id===id)) &&
+          buttons.every(b=>{
+            const r=b.getBoundingClientRect();
+            return r.top>=0 && r.bottom<=top && r.left>=0 && r.right<=innerWidth &&
+              r.width>=44 && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+          });
+      })()`,"ヘッダの見切れ・操作領域の重なり 幅"+width);
+    }
   }
   async function repeatTap(duringFlight) {
     await size(844,390);
@@ -276,8 +281,8 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
         "行き先への連打で難易度まで決定 "+(i+2));
     }
     await delay(320);
-    await tap("#modes button:nth-child(2)");
-    assert.ok(await read('!document.querySelector("#run").hidden'),"到着後のタップで練習開始");
+    await touch();
+    await waitFor('!document.querySelector("#run").hidden',"連打を止めてから同じ位置で練習開始");
   }
   async function journey() {
     await load(true);
