@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="css/resonance.css">
   <link rel="stylesheet" href="css/drive.css">
   <link rel="stylesheet" href="css/growth.css">
+  <link rel="stylesheet" href="css/boss.css">
   <script defer src="js/keyboard.js"></script>
   <script defer src="js/glass.js"></script>
   <script defer src="js/ascent.js"></script>
@@ -22,6 +23,7 @@
   <script defer src="js/resonance.js"></script>
   <script defer src="js/romaji.js"></script>
   <script defer src="js/drive.js"></script>
+  <script defer src="js/boss.js"></script>
   <script defer src="js/game.js"></script>
   <script defer src="wasm/glass.wasm.js"></script>
   <script defer src="js/performance.js"></script>
@@ -36,6 +38,7 @@
   <script defer src="js/encounter.js"></script>
   <script defer src="js/manta.js"></script>
   <script defer src="js/sky3d.js"></script>
+  <script defer src="js/boss-art.js"></script>
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -90,6 +93,10 @@
         <div class="orbitSky" aria-hidden="true"></div>
         <svg id="roads" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div id="islands"></div>
+        <button id="bossGate" aria-haspopup="dialog" hidden>
+          <img src="assets/eclipse.svg" alt="">
+          <b>星をのむ巨影</b><small>ボス戦</small>
+        </button>
       </div>
     </div>
     <div id="altitudeRail"></div>
@@ -105,6 +112,10 @@
   </main>
   <button id="skipTrip" hidden>スキップ ≫</button>
   <main id="run" hidden>
+    <div id="bossHud" hidden>
+      <b id="bossAct"></b><span id="bossStep"></span>
+      <button id="bossRest" aria-pressed="false">40打で休む</button>
+    </div>
     <div id="mantaSky" aria-hidden="true"></div>
     <div id="whaleSky" aria-hidden="true"></div>
     <div id="crownSky" aria-hidden="true"></div>
@@ -212,7 +223,7 @@
   <dialog id="resetDialog" aria-labelledby="resetTitle" aria-describedby="resetWarning">
     <h2 id="resetTitle">最初からやり直す？</h2>
     <strong id="resetTarget"></strong>
-    <p id="resetWarning">このプレイヤーの★・コレクション・島の進み具合と練習の続きがすべて消えます。名前は残ります。<b>消した記録は元に戻せません。</b></p>
+    <p id="resetWarning">このプレイヤーの★・ボス戦の記録・コレクション・島の進み具合と練習の続きがすべて消えます。名前は残ります。<b>消した記録は元に戻せません。</b></p>
     <p id="resetError" role="alert" hidden></p>
     <div class="options">
       <button type="button" id="resetCancel" autofocus>取り消し</button>
@@ -372,6 +383,37 @@
       </table>
     </section>
   </dialog>
+  <dialog id="bossMenu" class="bossDialog" aria-labelledby="bossTitle">
+    <button class="square close" aria-label="閉じる">×</button>
+    <div class="eyebrow">BOSS　/　40打 × 5幕</div>
+    <h2 id="bossTitle">星をのむ巨影</h2>
+    <p>中段と上段を200打。40打ごとに星座を取り戻そう。時間制限はなく、島の★は変わりません。</p>
+    <button class="primary" id="bossContinue" hidden></button>
+    <div id="bossModes"></div>
+    <p>難易度を選ぶと最初から計時します。正確さと速さで最大10,000点。休憩は「40打で休む」などで予約。途中で中断したりヘルプを開いたりすると参考点になります。</p>
+  </dialog>
+  <dialog id="bossBreak" class="bossDialog" aria-labelledby="breakTitle">
+    <div class="eyebrow">星をのむ巨影</div>
+    <h2 id="breakTitle"></h2>
+    <p id="breakInfo"></p>
+    <div class="options">
+      <button class="slate" id="bossLeave">マップへ</button>
+      <button class="primary" id="bossResume">再開</button>
+    </div>
+  </dialog>
+  <dialog id="bossResult" class="bossDialog" aria-labelledby="bossClear">
+    <div class="eyebrow">星をのむ巨影　/　200打</div>
+    <h2 id="bossClear">5つの星座を取り戻した！</h2>
+    <strong id="bossScore"></strong>
+    <p id="bossBest"></p>
+    <div id="bossStats"></div>
+    <p id="bossReason" hidden></p>
+    <p id="bossTip"></p>
+    <div class="options">
+      <button class="slate" id="bossReturn">マップへ</button>
+      <button class="primary" id="bossAgain">もう一度</button>
+    </div>
+  </dialog>
   <dialog id="finish" aria-labelledby="resultTitle">
     <button id="unlockCutin" type="button" hidden>
       <span id="unlockLabel"></span>
@@ -398,6 +440,7 @@
       <section id="resultActions" aria-label="次の行動">
         <p id="goal"></p>
         <div id="routes"></div>
+        <button id="bossFromResult" aria-haspopup="dialog" hidden>ボス戦　星をのむ巨影</button>
         <div class="options">
           <button id="return" class="slate">マップへ</button>
           <button id="again" class="slate">もう1回</button>
