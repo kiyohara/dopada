@@ -105,8 +105,9 @@ header > * { pointer-events: auto }
 }
 #target .glyph::before {
   content:""; position:absolute; inset:0; z-index:-1; border-radius:inherit;
-  background:linear-gradient(125deg,#fff3 7%,transparent 8% 22%,#fff2 22% 28%,transparent 29%),
+  --reflection:linear-gradient(125deg,#fff3 7%,transparent 8% 22%,#fff2 22% 28%,transparent 29%),
     linear-gradient(165deg,#ffffff38,transparent 39%);
+  background:var(--reflection);
   box-shadow:inset 0 .18rem .2rem #ffffff63,inset 0 -.35rem .52rem #001f465c;
 }
 #target .current {
@@ -117,7 +118,7 @@ header > * { pointer-events: auto }
   background:linear-gradient(150deg,#ebffff,#88ffe6 34%,#4ce7dc 68%,#a0fffa);
 }
 #target .current::before {
-  background:linear-gradient(126deg,#fffa,transparent 23%,#fffa 23% 29%,transparent 30%),
+  --reflection:linear-gradient(126deg,#fffa,transparent 23%,#fffa 23% 29%,transparent 30%),
     linear-gradient(168deg,#fff7,transparent 43%,#ffffff47 43.5%,transparent 67%);
   box-shadow:inset 0 .28rem .2rem white,inset 0 -.36rem .6rem #007e9b91,
     inset 0 0 0 .38rem #ffffff47,inset 0 0 0 .5rem #167c9d40;
@@ -143,6 +144,28 @@ header > * { pointer-events: auto }
   background:linear-gradient(#416285,#263e5c); box-shadow:0 .2rem #021323;
 }
 .key b { transform:translate(-.42rem,-.27rem); font-weight:800 }
+/* テキストはそのまま残し、小文字のエルは丸い脚、大文字のアイは上下の横棒で描く。 */
+#target .glyph[data-glyph="l"], .key b[data-glyph="l"] {
+  --ink:linear-gradient(currentColor,currentColor);
+  --letter:var(--ink) calc(50% - .115em) calc(50% - .11em) / .15em .59em no-repeat,
+    radial-gradient(ellipse 50% 100% at 50% 0,transparent 21%,currentColor 25% 96%,transparent)
+      center calc(50% + .24em) / .38em .16em no-repeat;
+  -webkit-text-fill-color:transparent; text-shadow:none;
+}
+#target .glyph[data-glyph="l"]::before { background:var(--letter),var(--reflection) }
+.key b[data-glyph="I"] {
+  --ink:linear-gradient(currentColor,currentColor);
+  --letter:var(--ink) center / .15em .7em no-repeat,
+    var(--ink) center calc(50% - .29em) / .5em .13em no-repeat,
+    var(--ink) center calc(50% + .29em) / .5em .13em no-repeat;
+  -webkit-text-fill-color:transparent;
+}
+.key b:is([data-glyph="l"],[data-glyph="I"]) {
+  width:.66em; height:1em; background:var(--letter);
+}
+@media (forced-colors:active) {
+  #target .glyph[data-glyph="l"], .key b[data-glyph] { -webkit-text-fill-color:currentColor }
+}
 .key small,.key sup { position:absolute; font-size:.92rem; bottom:.36rem; right:.31rem; color:#c1d1e3 }
 .key sup { right:.44rem;top:.3rem;bottom:auto; font-size:1.1rem }
 .key.special { text-align:center; white-space:pre-line; font-size:1.02rem; line-height:1.18;
@@ -150,7 +173,7 @@ header > * { pointer-events: auto }
 .key.special b {transform:none}
 .key.enter { clip-path:polygon(0 0,100% 0,100% 100%,16% 100%,16% 46%,0 46%) }
 .key.enter b { font-size:1.4rem; padding-left:.8rem }
-.key.home::after { content:""; position:absolute; bottom:.32rem; height:.21rem; left:.53rem; width:1.4rem; background:currentColor }
+.key.home:not(.mistyped)::after { content:""; position:absolute; bottom:.32rem; height:.21rem; left:.53rem; width:1.4rem; background:currentColor }
 .key.active {
   transform:scale(1.07); background:var(--mint); border:.22rem solid white; z-index:1;
   box-shadow:0 0 1.3rem #4cffd999; color:var(--night); transition:transform .09s;
@@ -294,7 +317,7 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 .hologram .key.active b {transform:translateY(-.63rem);font-size:2.16rem}
 .hologram .key.down { transform:scale(.96) translateY(.13rem); background:#fff1a0 }
 #motion.above {z-index:4}
-.hologram:has(#motion.above) .key.base > * {visibility:hidden}
+.hologram:has(#motion.above) .key.base:not(.mistyped) > * {visibility:hidden}
 .hologram .key.base { color:var(--mint); border-color:var(--mint); background:#0f3448 }
 #compat {position:absolute;bottom:1rem;font-size:1.4rem}
 @media(max-aspect-ratio:6/5) {
@@ -413,6 +436,11 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   box-shadow:0 .3rem .6rem #06162e; border-radius:.66rem; font-size:1.5rem; white-space:nowrap
 }
 #repeatCue::after {content:"";position:absolute;left:calc(50% - .6rem);top:100%;border:.6rem solid transparent;border-top-color:var(--mint)}
+/* 上の段を誤打したときも「もう1回」を欠けさせず、案内文の脇に置く。 */
+#keyboard:has(.mistyped) ~ #repeatCue {
+  left:0 !important; top:0 !important; transform:translateY(-115%);
+}
+#keyboard:has(.mistyped) ~ #repeatCue::after { display:none }
 @keyframes tickUp { from { transform:scale(.5) } 30% {transform:scale(1.2)} 74% {opacity:1} to {transform:translateY(-1.1rem);opacity:0} }
 @keyframes circleOut { from { transform:scale(.6) } to {transform:scale(1.65);opacity:0} }
 @keyframes detonate { from { transform:scale(.87) } to {transform:scale(2.5) rotate(38deg); opacity:0} }
@@ -547,7 +575,7 @@ header .square {flex-shrink:0}
 body[data-lv="5"] #energy rect {filter:none}
 .lightFX[data-lv="5"] #energy rect,.lightFX[data-lv="5"] #gauge i {animation:none}
 .rainbow #gauge i {background:linear-gradient(90deg,#ff65a6,#ffc857,#9eff60,#46faff,#8bbaff,#ff89f0)}
-.rainbow #keyboard .key:not(.active,.base) {
+.rainbow #keyboard .key:not(.active,.base,.mistyped) {
   border-color:hsl(var(--hue) 100% 73%);
   box-shadow:0 .19rem hsl(var(--hue) 88% 54%),inset 0 -.5rem 1rem hsl(var(--hue) 100% 60% / .24)
 }
@@ -643,6 +671,50 @@ body[data-lv="5"] #energy rect {filter:none}
 .playing .status,.playing .lesson,.playing #message {z-index:2}
 .playing .status,.playing #finger,.playing #message {text-shadow:0 .14rem .45rem #030b1b,0 0 .8rem #030b1b}
 .key.active,.key.base {z-index:2}
+/* 実際に打ったキーだけをガラスの手・正解の光より前へ。左上の印はかなや記号を避ける。 */
+@property --miss-light {
+  syntax:"<number>";
+  inherits:true;
+  initial-value:1;
+}
+#keyboard .key.mistyped {
+  --miss-light:1;
+  z-index:7; color:white;
+  /* 直前の正解で隣に伝わる光と跳ね返りは、この位置に限って抑える。 */
+  scale:none !important; filter:none !important; border-color:#ffddcd !important;
+  box-shadow:0 0 0 max(1.5px,.17rem) rgb(255 105 93 / var(--miss-light)) !important;
+}
+#keyboard .mistyped::after {
+  content:""; position:absolute; z-index:-1; inset:0; border-radius:inherit; opacity:var(--miss-light);
+  background:linear-gradient(155deg,#963944,#551e3c);
+  box-shadow:0 0 1rem .22rem #ff513cc9,inset 0 0 .7rem #ff785d;
+}
+#keyboard .mistyped.home::after {
+  background:linear-gradient(white,white) left .53rem bottom .32rem / 1.4rem .21rem no-repeat,
+    linear-gradient(155deg,#963944,#551e3c);
+}
+#keyboard .mistyped :is(small,sup) { color:#ffe9e2 }
+#keyboard .mistyped::before {
+  content:""; position:absolute; top:-.52rem; left:-.52rem; opacity:var(--miss-light);
+  width:1.42rem; height:1.42rem; border-radius:50%;
+  background:
+    linear-gradient(45deg,transparent 40%,#48102b 41% 59%,transparent 60%) center / 60% 60% no-repeat,
+    linear-gradient(-45deg,transparent 40%,#48102b 41% 59%,transparent 60%) center / 60% 60% no-repeat,
+    #ffab8c;
+  box-shadow:0 0 0 .12rem #fff4e8,0 .1rem .28rem #46142e;
+}
+@media(prefers-reduced-motion:no-preference) {
+  #keyboard .mistyped { animation:mistypeGlow .72s ease-out both }
+  #keyboard .mistyped::before { animation:mistypeMark .72s ease-out both }
+  @keyframes mistypeMark {
+    from { transform:scale(.72) }
+    16%,100% { transform:scale(1) }
+  }
+  @keyframes mistypeGlow {
+    0%,68% { --miss-light:1 }
+    to { --miss-light:0 }
+  }
+}
 #stats {
   position:fixed;bottom:.5rem;left:.7rem;z-index:12;background:#020d1cee;
   font:700 max(1.18rem,12px) monospace;line-height:1.45;letter-spacing:.01em;padding:.55rem .9rem;color:#87ffdf;
