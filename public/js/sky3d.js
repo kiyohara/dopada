@@ -17,7 +17,7 @@ const skyShow = (() => {
   let team=[];
   let frame,active=false,elapsed=0,last=0,angle=0,kick=0;
   let quality=1,windowStart=0,frames=0,slow=0,fast=0;
-  let scale,hasBalls,hasFireworks,sampledRate;
+  let scale,mirrorLimit,fireworkLimit,sampledRate,fireTime=0;
   function stop() {
     cancelAnimationFrame(frame);
     canvas.hidden = true;
@@ -85,6 +85,8 @@ const skyShow = (() => {
       dragon=buildDragon(T);
       crown=buildDragon(T,"crown");
       disco=buildDisco(T);
+      // 最高段階の追加分も形状・シェーダーを共有し、打鍵中は表示だけ切り替える。
+      disco.balls.push(disco.balls[0].clone(),disco.balls[0].clone());
       sparks=buildFireworks(T);
       breath=buildBreath(T);
       scene.add(breath.mesh);
@@ -115,6 +117,8 @@ const skyShow = (() => {
       renderer.render(scene,camera);
       prepareWhale(T);
       hideTeam();
+      sparks.root.visible=false;
+      for (const ball of disco.balls) ball.visible=false;
       return true;
     } catch(error) {
       failed=true;
@@ -152,29 +156,31 @@ const skyShow = (() => {
       model.wake.mesh.visible=true;
       model.wake.emit(time);
     }
-    if (power && id!=="crown") breath.place(model,id,time,power,lane,scale,quality===0);
+    if (power) breath.place(model,id,time,power,lane,scale,quality===0);
   }
   const stage={left:.025,right:.975,top:.2,bottom:.985};
   // 航路の中心だけを画面に固定し、飛龍の寸法は一定にする。
   // カメラからの距離と、旋回時の翼の傾きが投影された大きさを決める。
   function poseDragon(model,view,time,count) {
-    const royal=model===crown, side=royal ? -1 : 1;
+    const royal=model===crown, side=royal && count===1 ? -1 : 1;
     const aspect=camera.aspect, width=10*aspect;
     const still=reduced.matches, solo=view==="cinema";
     const t=still ? .12 : time;
+    let roar=0;
     if (view==="card") {
       model.root.position.set(.04*width*17/12,-1.1*17/12,-5);
       model.root.scale.setScalar(Math.min(width*.092,1.09)*17/12);
       model.root.rotation.set(.15,.60+.19*Math.sin(.92*t),-.16,"YXZ");
     } else {
-      // 位相0が最接近。天冠と飛龍の周期をずらして、追い越しながら旋回。
+      // 最接近に合わせて、単独鑑賞でもクジラとの集合でも炎を吐く。
       const phase=still ? .32 : solo ? (t-3.6)*Math.PI/4 :
         (t-(royal ? .72 : .99))*2*Math.PI/(royal ? 3.7 : 3.16);
+      if (!still) roar=solo ? Math.max(0,1-(t-3.6)**2)**2 : Math.max(0,Math.cos(phase))**6;
       const turn=Math.sin(phase), far=(1-Math.cos(phase))*.5;
       const x=count===1 ? .5 : .5+side*.245;
-      const y=count===3 ? .725 : .596;
+      const y=.596;
       const w=count===1 ? .94 : .46;
-      const h=count===3 ? .43 : .68;
+      const h=.68;
       // w,h は画面に占める割合。翼の振り幅と旋回分を含む空間を確保する。
       const size=Math.min(w*width/10.8,h*10/7.8);
       const z=1-(solo ? 15 : 9)*far;
@@ -189,9 +195,8 @@ const skyShow = (() => {
       model.root.rotation.set(pitch,yaw,bank,"YXZ");
     }
     const beat=view==="card" ? .75*t+(royal ? .41 : .08) : t*(royal ? .936 : .985)+(royal ? .52 : .50);
-    const roar=solo && !still ? Math.max(0,1-(t-3.6)**2)**2 : 0;
     model.pose(still ? (royal ? .02 : .17) : beat,roar);
-    if (roar && !royal) breath.place(model,"dragon",time,roar,stage,scale,quality===0);
+    if (roar) breath.place(model,royal ? "crown" : "dragon",time,roar,stage,scale,quality===0);
     model.wake.mesh.visible=view!=="card" && !still && quality>0;
     if (model.wake.mesh.visible) model.wake.emit(time);
   }
@@ -202,17 +207,16 @@ const skyShow = (() => {
       breath.place(whale,"whale",time,power,stage,scale,quality===0);
     }
   }
-  function mirrors(t,demo,aspect) {
+  function mirrors(t,demo,aspect,n) {
     const still=reduced.matches;
-    const hits=demo ? 12 : round.count;
-    const n=demo ? 2 : quality===0 ? (hits>=17 ? 2 : 1) :
-      1+Number(hits>=15)+Number(hits>=17)+Number(hits>=20);
     disco.spin(t,still ? 0 : kick,still ? 0 : angle);
     const lane=demo ? null : lead==="whale" ? routes().left : routes().right;
     for (let i=0;i<disco.balls.length;i++) {
       const ball=disco.balls[i];
-      ball.visible=hasBalls && i<n;
+      ball.visible=i<n;
       if (!ball.visible) continue;
+      // 6球では1球が小さい。タイルの反射と光線を残し、独立したきらめきの描画を省く。
+      ball.children[2].visible=n<=4;
       if (demo) {
         ball.position.set((i?1:-1)*3.65*aspect,2.75+.09*Math.sin(2*t+i),0);
         ball.scale.setScalar(Math.min(.92,aspect*.78));
@@ -227,10 +231,11 @@ const skyShow = (() => {
       const along=(i+.5+.08*Math.sin(a))/n, wave=.5+.18*Math.cos(a);
       const x=above ? .5+(i%2?1:-1)*(.43+.012*Math.sin(a)) :
         lane.left+span*(stack ? wave : along);
-      const y=lane.top+height*(above ? .28+Math.floor(i/2)*.44+.04*Math.cos(a) :
+      const rows=Math.ceil(n/2);
+      const y=lane.top+height*(above ? (Math.floor(i/2)+.5+.07*Math.cos(a))/rows :
         stack ? along : wave);
       const z=-3+1.7*Math.sin(a);
-      const radius=above ? Math.min(.16*height,.052*aspect) :
+      const radius=above ? Math.min(.34*height/rows,.052*aspect) :
         Math.min((stack ? .38/n : .27)*height,(stack ? .27 : .38/n)*aspect*span,.065);
       ball.position.set((x-.5)*10*aspect*(12-z)/12,(.5-y)*10*(12-z)/12,z);
       ball.scale.setScalar(radius*10*(1+.075*(still ? 0 : kick)));
@@ -264,14 +269,22 @@ const skyShow = (() => {
     if (perfLab.measuring && team.length) perfLab.pose(performance.now()-before);
     const joined=team.includes("whale");
     kick*=Math.exp(-dt*4.4);
-    angle+=dt*(1.24+kick*3+(demo ? 0 : Math.min(2,(round.count-12)*.22)));
-    if (hasBalls) mirrors(t,demo,aspect);
-    else for (const ball of disco.balls) ball.visible=false;
-    sparks.root.visible=hasFireworks;
-    const particles=hasFireworks ? levels[quality].count/(joined ? 4 : 1) : 0;
-    if (particles) sparks.update(t,aspect,scale,particles,joined ? 0 : kick);
+    // 上限は開始時の★で固定し、打鍵数ではその範囲内だけを成長させる。
+    const hits=demo ? Infinity : round.count;
+    if (mirrorLimit) {
+      const rank=Math.min(mirrorLimit,mirrorStep(hits),demo ? 2 : quality===0 ? (hits>=17 ? 2 : 1) : 5);
+      angle+=dt*(1.24+kick*3+(rank-1)*.5);
+      mirrors(t,demo,aspect,rank===5 ? 6 : rank);
+    } else for (const ball of disco.balls) ball.visible=false;
+    const burst=Math.min(fireworkLimit,fireworkStep(hits));
+    sparks.root.visible=burst>0;
+    const particles=burst ? levels[quality].count * [0,.25,.5,1][burst] : 0;
+    if (particles) {
+      fireTime+=dt*(.64+.12*burst);
+      sparks.update(reduced.matches ? 1.8 : fireTime,aspect,scale,particles,joined ? 0 : kick);
+    }
     renderer.render(scene,camera);
-    document.body.classList.toggle("whale3d",joined && !demo);
+    document.body.classList.toggle("whale3d",!demo && (joined || lead==="crown"));
     if (reduced.matches) perfLab.sky(true);
     else sample(now,particles);
   }
@@ -332,7 +345,10 @@ const skyShow = (() => {
     const total=demo ? starCount() : round?.stars ?? 0;
     const enabled=effect=>earned(effect,total) && (demo ||
       (level>=prizeFor(effect).level && document.body.classList.contains(effect)));
-    const members=companions.filter(effect=>(!subject || subject===effect) && enabled(effect));
+    // 図鑑の個別鑑賞だけは進化前も選べる。集合では同じ飛龍を二重に出さない。
+    const evolved=earned("crown",total);
+    const members=companions.filter(effect=>enabled(effect) &&
+      (subject ? effect===subject : !(effect==="dragon" && evolved)));
     const balls=!subject && enabled("disco"), fireworks=!subject && enabled("fireworks");
     if (!members.length && !balls && !fireworks) { stop(); return false; }
     if (!prepare()) return false;
@@ -343,13 +359,13 @@ const skyShow = (() => {
     }
     if (!active) {
       elapsed=reduced.matches?1.8:0;
-      angle=kick=0;
+      angle=kick=fireTime=0;
     }
     team=members;
     solo=subject;
     swimTime=0;
-    hasBalls=balls;
-    hasFireworks=fireworks;
+    mirrorLimit=balls ? itemLevel("disco",total) : 0;
+    fireworkLimit=fireworks ? itemLevel("fireworks",total) : 0;
     active=true;
     canvas.hidden=false;
     resume();
@@ -373,6 +389,7 @@ const skyShow = (() => {
         poseDragon(model,"card",t,1);
       } else if (sparks.root.visible) sparks.update(t,.74,1,720,0);
       else {
+        disco.balls[0].children[2].visible=true;
         disco.balls[0].position.set(0,0,0);
         disco.balls[0].scale.setScalar(3.45);
         disco.spin(t,0,t);
@@ -405,7 +422,7 @@ const skyShow = (() => {
   }
   $("#theater").onclick=()=>watch();
   $("#flyAgain").onclick=()=>{
-    angle=swimTime=kick=0;
+    angle=swimTime=kick=fireTime=0;
     elapsed=reduced.matches ? 1.8 : 0;
     resume();
   };
@@ -431,8 +448,10 @@ const skyShow = (() => {
   return {
     start,stop,preview,pulse(){
       kick=1;
-      if (active && !cinema.open && reduced.matches &&
-          (lead!==subject() || round.count===15 || round.count===20)) resume();
+      if (!reduced.matches || cinema.open || !round || round.lv<4) return;
+      const step=round.count===15 || round.count===20 || round.count===22;
+      if (active && (lead!==subject() || step)) resume();
+      else if (!active && step) refreshSky();
     },
     watchDragon:()=>watch("dragon"),watchWhale:()=>watch("whale"),watchCrown:()=>watch("crown")
   };

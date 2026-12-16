@@ -6,8 +6,8 @@ const chrome=process.argv[2] || process.env.CHROME_BIN ||
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const ids=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5)
   .concat("extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
-    "romaji-kana","romaji-word","romaji-trio");
-const profiles=[{name:"Sky",world:2,records:Object.fromEntries(ids.map(id=>[id,2]))}];
+    "romaji-kana","romaji-word","romaji-trio","romaji-recall");
+const profiles=[{name:"Sky",world:2,records:Object.fromEntries(ids.map(id=>[id,3]))}];
 
 async function exercise(gl,reduce,light) {
   const sky=window.skyTest;
@@ -37,9 +37,9 @@ async function exercise(gl,reduce,light) {
   };
   const apart=(a,b)=>a.right<=b.left || a.left>=b.right || a.top>=b.bottom || a.bottom<=b.top;
   function sample(n) {
-    const lead=n<17 ? "dragon" : n<20 ? "whale" : "crown";
-    const balls=light ? (n<17?1:2) : n<15 ? 1 : n<17 ? 2 : n<20 ? 3 : 4;
-    const targets=$$("header,#level,#location,#progress,#target,#finger,#recallHint,#romajiReading,#romajiReward,#message,#keyboard,#drive")
+    const lead=n>=17 && n<20 ? "whale" : "crown";
+    const balls=light ? (n<17?1:2) : n<15 ? 1 : n<17 ? 2 : n<20 ? 3 : n<22 ? 4 : 6;
+    const targets=$$("header,#level,#location,#progress,#combo,#target,#finger,#recallHint,#romajiReading,#romajiReward,#message,#keyboard,#drive")
       .filter(node=>node.checkVisibility());
     let start;
     for (let j=0;j<(reduce?1:5);j++) {
@@ -61,8 +61,8 @@ async function exercise(gl,reduce,light) {
       if (reduce) check(!sky.breath && !sky.trails,"低減時の残留");
       if (j===4) {
         check(ball.position.distanceTo(start)>.01,"鏡球の移動");
-        if (lead==="crown") check((n===20 ? sky.jaw>.75 : sky.jaw<.6) && !sky.breath,"天冠の顎 "+sky.jaw);
-        else check(sky.breath===(light?72:192),"炎・潮");
+        if (lead==="crown") check((n===12 || n===20) ? sky.jaw>.75 : sky.jaw<.6,"天冠の顎 "+sky.jaw);
+        check(sky.breath===(light?72:192),"炎・潮");
       }
     }
   }
@@ -76,10 +76,10 @@ async function exercise(gl,reduce,light) {
       answer(round.sequence[i-1]);
       check(round.count===i,"連続入力");
       if (i===11) check(!sky.cast && $("#show3d").hidden,"早期表示");
-      if (![12,15,17,20,21].includes(i)) continue;
+      if (![12,15,17,20,21,22].includes(i)) continue;
       if (lesson===19) check($("#recallHint").checkVisibility() && !$(".key.active"),"想起のヒント漏れ");
       if (gl) sample(i);
-      else check(!sky.pending && $("#show3d").hidden && $("#flight").checkVisibility(),"平面代替");
+      else check(!sky.pending && $("#show3d").hidden && !$("#flight").checkVisibility() && $("#crownSky").checkVisibility(),"平面代替");
       if (i===21) {
         check($("#romajiReward").checkVisibility(),"完成絵");
         $("#help").click();
@@ -97,7 +97,7 @@ async function exercise(gl,reduce,light) {
       $("#romajiReward").hidden && (!gl || (!sky.balls.length && !sky.breath && !sky.particles)),"結果の後始末");
     $("#return").click();
   }
-  if (gl) check(calls>0 && calls<=24 && triangles<=26000,"描画上限 "+calls+"/"+triangles);
+  if (gl) check(calls>0 && calls<=(light ? 18 : 24) && triangles<=26000,"描画上限 "+calls+"/"+triangles);
   document.body.dataset.flight=encodeURIComponent([innerWidth+"×"+innerHeight,
     gl ? reduce?"静止":light?"軽量":"通常" : "SVG",calls+" calls",triangles+" triangles"].join(" "));
 }
@@ -106,3 +106,46 @@ for (const [size,gl,reduce,trace] of [["1194,921",true],["834,1281",true],["500,
   ["844,477",true,false,true],["1024,727",true,true],["500,931",false]]) {
   browser(chrome,gl,exercise,profiles,reduce,{size,trace});
 }
+
+// 閾値前後で実際に描かれた球・光点と回転を調べる。未解放へ切り替えた場合も含む。
+const totals=[57,4,5,11,12,17,18,23,24,29,30,35,36,41,42,47,48,53,54];
+const saves=totals.map((total,i)=>({name:"Sky"+i,world:0,
+  records:Object.fromEntries(ids.slice(0,Math.ceil(total/3)).map((id,n)=>[id,Math.min(3,total-n*3)]))}));
+function limits() {
+  const sky=window.skyTest;
+  $("#quality").value="1";
+  $("#quality").dispatchEvent(new Event("change"));
+  const speeds=[0];
+  for (let i=0;i<profiles.length;i++) {
+    switchPlayer(i);
+    showMap(0);
+    startStage(false,"none");
+    const stars=round.stars;
+    const owned=thresholds=>thresholds.filter(t=>stars>=t).length;
+    const cap=owned([5,18,30,42,54]), fire=owned([12,36,48]);
+    for (let n=1;n<=23;n++) {
+      answer(round.sequence[n-1]);
+      if (n<11) continue;
+      const rank=Math.min(cap,[12,15,17,20,22].filter(t=>n>=t).length);
+      const count=rank===5 ? 6 : rank;
+      const density=Math.min(fire,[17,20,22].filter(t=>n>=t).length);
+      sky.tick(100);
+      const message="★"+stars+" "+n+"打";
+      if (sky.balls.length!==count || sky.particles!==[0,240,480,960][density])
+        throw Error(message+" 鏡球 "+sky.balls.length+" 花火 "+sky.particles);
+      if (!count) continue;
+      const tile=sky.balls[0].children[0];
+      const previous=tile.rotation.y;
+      sky.tick(100);
+      // 全打で同じ間隔とキックを与える。回転速度も段階に連動し、上限を超えない。
+      const speed=(tile.rotation.y-previous)/.1;
+      speeds[rank] ??= speed;
+      if (!(speed>speeds[rank-1]) || Math.abs(speed-speeds[rank])>.001)
+        throw Error(message+" 回転速度 "+speed);
+    }
+    showMap(0);
+    if (sky.balls.length || sky.particles || sky.pending) throw Error("地図に残留");
+  }
+}
+browser(chrome,true,limits,saves);
+console.log("★上限・打数と鏡球数・回転・花火の密度 OK");

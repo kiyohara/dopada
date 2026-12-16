@@ -19,7 +19,7 @@ async function exercise(gl,reduce) {
   const rewards=[
     [2,"rainbow",2,"虹色キーボード"],[5,"disco",4,"ミラーボール"],
     [8,"dragon",4,"天空の飛龍","dragon"],[12,"fireworks",5,"星空の大花火"],
-    [15,"whale",5,"天空のクジラ","whale"],[24,"crown",5,"天冠の飛龍","dragon-crown"]
+    [15,"whale",5,"天空のクジラ","whale"],[24,"crown",4,"天冠の飛龍","dragon-crown"]
   ];
   const visible=node=>!!node?.checkVisibility({visibilityProperty:true,opacityProperty:true});
   const has=name=>document.body.classList.contains(name);
@@ -51,18 +51,18 @@ async function exercise(gl,reduce) {
     typeTo(({3:11,4:12,5:17})[level]);
     check(Number(document.body.dataset.lv)===level && stars()===total,"開始時の合計");
     for(const [need,effect,lv] of rewards)
-      check(has(effect)===(total>=need && level>=lv),effect+" 発動条件");
+      check(has(effect)===(total>=need && level>=lv && (effect!=="dragon" || total<24)),effect+" 発動条件");
     const dragon=has("dragon"), whale=has("whale"), crown=has("crown");
     if(!dragon) check(!get("#flight").classList.contains("hit") && !visible(get("#flight")),"未解放の飛龍");
     if(gl && level>=4 && !get("#show3d").hidden) {
       // 練習では解放済みの主役が交代する。鑑賞の全員表示とは別に照合。
-      const expected=whale ? "whale" : dragon ? "dragon" : "";
+      const expected=whale ? "whale" : crown ? "crown" : dragon ? "dragon" : "";
       check(sky.cast===expected,"3D 主役 "+sky.cast+" / "+expected);
-      check(dragon || !sky.trails,"未解放の航跡");
+      check(dragon || !sky.trails.includes("dragon"),"未解放の航跡");
       check(crown || !sky.trails.includes("crown"),"上位の航跡");
       check(!visible(get("#flight")) && !visible(get("#whaleSky")) && !visible(get("#crownSky")),"SVGの二重表示");
     } else {
-      check(!gl || !dragon,"3D が開始されない");
+      check(!gl || !(dragon || crown),"3D が開始されない");
       if(dragon && level===4 && !reduce)
         check(get("#flight").classList.contains("hit") && get("#flight img")?.src.endsWith("/assets/dragon.svg"),"飛龍の代替表示");
       for(const [id,enabled] of [["whaleSky",whale],["crownSky",crown]])
@@ -99,7 +99,9 @@ async function exercise(gl,reduce) {
         check(!canvas.matches(".dragonStill,.whaleStill,.crownStill") && !getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"未解放の画像 "+effect);
         continue;
       }
-      check(text.includes("Lv."+(effect==="crown"?20:[0,3,7,12,17][lv-1])),"発動レベル "+effect);
+      const label=effect==="dragon" && total>=24 ? "進化前" :
+        effect==="crown" ? "ODLv.12・Lv.20" : "ODLv."+[0,3,7,12,17][lv-1];
+      check(text.includes(label),"発動レベル "+effect+" "+text);
       if(!gl) check(still && getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"代替カード "+effect);
       click(watch);
       const viewer=gl?"#cinema":"#"+effect+"Still";
@@ -124,7 +126,7 @@ async function exercise(gl,reduce) {
       check(!get("#cinema").open,"未解放でショー開始");
     } else if(gl) {
       click("#theater");
-      const team=rewards.filter(([need,,,,file])=>file && total>=need).map(([,effect])=>effect);
+      const team=rewards.filter(([need,id,,,file])=>file && total>=need && (id!=="dragon" || total<24)).map(([,effect])=>effect);
       check(get("#cinema").open && sky.cast===team.join(" "),"ショーの全員表示 "+sky.cast);
       check((sky.particles>0)===(total>=12),"ショーの花火条件");
       await close("#cinema");

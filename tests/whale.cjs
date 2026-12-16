@@ -64,7 +64,7 @@ function instrument(source) {
       identify(root){
         return root===whale?.root ? "whale" : root===dragon.root ? "dragon" : root===crown.root ? "crown" : "";
       },
-      get balls(){return disco.balls.filter(ball=>ball.visible);},
+      get balls(){return disco ? disco.balls.filter(ball=>ball.visible) : [];},
       get breath(){return breath.mesh.visible ? breath.mesh.geometry.drawRange.count : 0;},
       get jaw(){return (dragonVisible("dragon") ? dragon : crown).jaw.rotation.x;},
       get camera(){ return camera; },
@@ -80,7 +80,7 @@ function instrument(source) {
       },
       get trails(){ return ["dragon","crown"].filter(wakeVisible).join(" "); },
       get glow(){ return whale.root.getObjectByName("whale-markings").material.color.r; },
-      get particles(){ return sparks.root.visible ? sparks.root.children[0].geometry.drawRange.count : 0; }
+      get particles(){ return sparks?.root.visible ? sparks.root.children[0].geometry.drawRange.count : 0; }
     };
   `);
 }
@@ -108,6 +108,8 @@ async function exercise(gl) {
       check(round.count===i+1,"キー入力 "+i);
     }
   };
+  $("#quality").value="1";
+  $("#quality").dispatchEvent(new Event("change"));
   check(starCount()===14,"旧セーブ");
   openCollection();
   check($("#dragonWatch") && !$("#whaleWatch") && !$("#crownWatch") && $$("#showcase > *").length===6,"未解放");
@@ -162,7 +164,8 @@ async function exercise(gl) {
     const rect=canvas.getBoundingClientRect();
     check(canvas.isConnected && !canvas.closest("dialog") && rect.width>0 && rect.height>0 &&
       getComputedStyle(canvas).visibility==="visible" && sky.cast==="whale","練習中の描画領域と交代");
-    check(particles>0 && sky.particles===particles/4,"花火抑制");
+    // ★14も★15も花火はLv.1。標準画質では最大960点の1/4を維持する。
+    check(particles===240 && sky.particles===particles,"花火の上限とクジラ合流");
     for (let i=0;i<5;i++) sky.tick(150);
     const dim=sky.glow;
     typeTo(18);
