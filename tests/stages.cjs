@@ -5,10 +5,15 @@ const path = require("node:path");
 const os = require("node:os");
 const {pathToFileURL} = require("node:url");
 const {execFileSync} = require("node:child_process");
+const {createHash} = require("node:crypto");
 
 const chrome = process.argv[2] || process.env.CHROME_BIN ||
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const site = path.resolve(__dirname,"../public");
+// 公開版への完全一致をオフラインで復号確認済み。更新時は付随情報も再点検する。
+const qr = fs.readFileSync(path.join(site,"assets/dopada-qr.png"));
+if(createHash("sha256").update(qr).digest("hex")!=="b1f2892bb797c785f03714d34521f76737cb62141830b8530f89e19ea75c78f4")
+  throw Error("公開版QRの画像またはメタデータが変化");
 const storage = "dopada.profiles.v4";
 const original = Object.fromEntries([3,2,1,1,1,1,1,1,1,1].map((stars,i)=>
   [Math.floor(i/5)+"-"+i%5,stars])); // 既存10島、合計13
@@ -39,8 +44,8 @@ function exercise(test,storage,profiles) {
     button.click();
   };
   const press=(key,repeat=false)=>{
-    const code=key==="Escape" ? key : key===";" ? "Semicolon" : "Key"+key.toUpperCase();
-    document.body.dispatchEvent(new KeyboardEvent("keydown",{key,code,repeat,bubbles:true,cancelable:true}));
+    const code=key.length>1 ? key : key===";" ? "Semicolon" : "Key"+key.toUpperCase();
+    return document.body.dispatchEvent(new KeyboardEvent("keydown",{key,code,repeat,bubbles:true,cancelable:true}));
   };
   const records=i=>JSON.parse(localStorage.getItem(storage)).profiles[i].records;
   const count=()=>Number(text("#count"));
@@ -49,10 +54,22 @@ function exercise(test,storage,profiles) {
   const order=mask=>check(islands().map(b=>Number(!b.disabled)).join("")===mask,"攻略順 "+mask);
   const selected=i=>check(islands()[i].getAttribute("aria-pressed")==="true","島選択 "+i);
   const player=i=>{ click("#player"); click("#profiles button:nth-child("+(i+1)+")"); };
+  const target=el("#target");
+  check(!document.querySelector("#lastHit"),"古い正解欄が残っている");
+  // 共有は画面上の静的画像のみ。送信を試みた場合もテスト中は実行しない。
+  let sent=false;
+  const block=()=>{ sent=true; };
+  window.fetch=window.open=navigator.share=navigator.sendBeacon=XMLHttpRequest.prototype.send=block;
+  function resetCheck() {
+    check(!target.classList.contains("hit") && !target.hasAttribute("data-strike") &&
+      (target.dataset.power??"0")==="0","前の正解の持ち越し");
+  }
   function begin(mode=0) {
     check(el("#difficulty").open && all("#modes button").length===3,"難易度選択");
     click(mode==="resume" ? "#continue" : "#modes button:nth-child("+(mode+1)+")");
     check(!el("#run").hidden && !el("#difficulty").open,"練習開始");
+    check(!el("#shareGame").getClientRects().length,"練習中のQRボタン");
+    resetCheck();
   }
   function completeIsland(n) {
     for(let i=count();i<n;i++) {
@@ -87,7 +104,7 @@ function exercise(test,storage,profiles) {
     click("#islands button:first-child");
     if(!el("#difficulty").open) click("#start");
     begin();
-    press(text("#target").toLowerCase());
+    hit(prompt(false));
     check(count()===1,"再挑戦の1打目");
     press("Escape");
     selected(0);
@@ -124,7 +141,59 @@ function exercise(test,storage,profiles) {
     const r=rect(a), q=rect(b);
     check(r.bottom<=q.top || q.bottom<=r.top || r.right<=q.left || q.right<=r.left,"重なり "+a+" "+b);
   }
+  function reachable(s) {
+    const b=el(s), r=rect(s);
+    check(!b.disabled && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),"タップ不可 "+s);
+  }
+  function share() {
+    const button=el("header > button#shareGame"), dialog=el("body > dialog#shareDialog");
+    const close="#shareDialog button.square.close", image="#shareDialog img";
+    check(button.nextElementSibling===el("#sound") && text("#shareGame")==="QR" &&
+      button.getAttribute("aria-label")==="公開版のQRコード" && button.getAttribute("aria-haspopup")==="dialog",
+      "公開版QRの入口");
+    for(const s of ["#worlds","#lab","#player","#prizes","#sound","#help"]) {
+      reachable(s);
+      separate("#shareGame",s);
+    }
+    separate("#shareGame","#relics");
+    islands().forEach((_,i)=>separate("#shareGame","#islands .island:nth-child("+(i+1)+")"));
+    const state=()=>JSON.stringify([localStorage.getItem(storage),text("#stageNo"),text("#nickname"),
+      text("#starTotal"),text("#start"),islands().map(b=>b.getAttribute("aria-pressed"))]);
+    const before=state();
+    for(const cancel of [false,true]) {
+      reachable("#shareGame");
+      if(cancel) button.focus();
+      else button.blur(); // タップ時にフォーカスが移らない場合も検査
+      click("#shareGame");
+      check(dialog.matches(":modal") && dialog.contains(document.activeElement),"QRをモーダルで開く");
+      reachable(close);
+      rect("#shareDialog h2"); rect("#shareDialog p");
+      const img=el(image), r=rect(image);
+      check(text("#shareDialog h2") && text("#shareDialog p") && dialog.textContent.includes("公開版") &&
+        /QR/i.test(img.alt) && img.complete && img.naturalWidth===688 && img.naturalHeight===688 &&
+        Math.abs(r.width-r.height)<1 && img.getAttribute("src")==="assets/dopada-qr.png" &&
+        img.currentSrc===new URL("assets/dopada-qr.png",location.href).href && getComputedStyle(img).opacity==="1",
+        "公開版QRの説明・静的画像");
+      separate(image,close);
+      check(!dialog.querySelector("a,canvas,iframe,form,[srcset]") && all("#shareDialog img").length===1 &&
+        !/https?:|file:|localhost|dopada\.profiles|★/i.test(dialog.outerHTML) &&
+        !profiles.some(p=>dialog.outerHTML.includes(p.name)),"QRに余計なリンク・記録・接続情報");
+      for(const key of ["f","ArrowRight","Enter"]) {
+        press(key);
+        check(dialog.open && all("dialog[open]").length===1 && el("#run").hidden && state()===before,
+          "QR表示中の誤操作 "+key);
+      }
+      if(cancel) {
+        // 合成キーにはブラウザの既定動作がないので、Esc と同じキャンセル経路も通す。
+        const allowed=press("Escape");
+        if(dialog.open && allowed) dialog.requestClose();
+      } else click(close);
+      check(!sent,"公開版QRからの送信・外部起動");
+      check(!dialog.open && document.activeElement===button && state()===before,"QRを閉じて地図へ復帰");
+    }
+  }
   function map() {
+    share();
     const buttons=all("#world > #extraStages > button");
     check(buttons.map(b=>"#"+b.id).join()===entries.join(),"追加4入口の順序");
     check(text(seven+" strong")==="下段7キー" && text(seven+" span").replace(/\s/g,"")==="zxcvbnm" &&
@@ -136,11 +205,11 @@ function exercise(test,storage,profiles) {
         "島へのタップ "+island.getAttribute("aria-label"));
     }
     for(const [i,s] of entries.entries()) {
-      const b=el("#extraStages button"+s), r=rect(s);
-      check(!b.disabled && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),"地図から選択 "+s);
+      reachable(s);
+      const r=rect(s);
       check(i<2 ? r.right<=innerWidth/2 : r.left>=innerWidth/2,"練習の左右配置 "+s);
       for(const part of ["strong","span","small"]) check(text(s+" "+part),"案内 "+s+" "+part);
-      for(const other of ["#start","#worlds","#player","#prizes","#lab","#sound","#help",...entries.slice(0,i)])
+      for(const other of ["#start","#worlds","#player","#prizes","#lab","#shareGame","#sound","#help",...entries.slice(0,i)])
         separate(s,other);
       islands().forEach((_,i)=>separate(s,"#islands .island:nth-child("+(i+1)+")"));
     }
@@ -156,39 +225,61 @@ function exercise(test,storage,profiles) {
     });
     return text("#target .current");
   }
-  function hit(key) {
-    const n=count(), nodes=[el("#target"),el("#prompt > span#lastHit")];
-    const group=text("#target");
-    const repeat=!nodes[1].hidden && text("#lastHit")===key && matchMedia("(prefers-reduced-motion:no-preference)").matches;
-    const mark=()=>nodes[1].getAnimations().find(a=>a.animationName==="answerMark");
-    const before=repeat && mark();
-    // hit が付いたままの連打も検出。クラス変更前に一度 hit が外れていること。
+  function effects() {
+    return target.getAnimations({subtree:true}).filter(a=>["keyPress","keyWave"].includes(a.animationName));
+  }
+  function strike(key,repeat=false) {
+    // 描画で子要素が置き換わるので、親の hit 再始動も独立して調べる。
     const observer=new MutationObserver(()=>{});
-    for(const node of nodes) observer.observe(node,{attributeFilter:["class"],attributeOldValue:true});
-    press(key);
+    observer.observe(target,{attributeFilter:["class"],attributeOldValue:true});
+    press(key,repeat);
     const changes=observer.takeRecords();
     observer.disconnect();
+    const hasHit=value=>(value||"").split(/\s+/).includes("hit");
+    const states=[...changes.map(c=>hasHit(c.oldValue)),target.classList.contains("hit")];
+    return states.some((on,i)=>i>0 && on && !states[i-1]);
+  }
+  function noHit(key,repeat=false) {
+    const n=count(), group=text("#target"), before=effects();
+    check(!strike(key,repeat) && count()===n && text("#target")===group &&
+      effects().every(a=>before.includes(a)),"ミス・長押しで正解しない "+n);
+  }
+  function hit(key) {
+    const n=count(), group=text("#target"), index=group.length===2 ? n%2 : 0;
+    const before=effects();
+    check(group[index]===key,"打鍵前の位置 "+n);
+    check(strike(key),"正解ごとの hit 再始動 "+n);
     check(count()===n+1,"1打で1文字 "+n);
-    for(const node of nodes) check(node.classList.contains("hit") && changes.some(c=>
-      c.target===node && !/\bhit\b/.test(c.oldValue||"")),"正解の再表示 "+node.id+" "+n);
-    check(!nodes[1].hidden && text("#lastHit")===key,"直前の正解 "+key);
-    if(repeat) check(mark() && mark()!==before,"同字のアニメーション再始動");
-    if(el("#finish").open) {
-      const done=all("#target .glyph.done");
-      check(done.length===group.length && done.map(g=>g.textContent).join("")===group &&
-        text("#target")===group && !document.querySelector("#target .current,#target .upcoming"),
-        "最終打の正解表示");
-      if(group.length===1) {
-        for(const animation of nodes[0].getAnimations()) animation.finish();
-        check(done[0].offsetParent===nodes[0],"単文字の正解印の基準位置");
-        const style=getComputedStyle(done[0],"::after"), box=rect("#target");
-        const [x,y,w,h]=[style.right,style.top,style.width,style.height].map(parseFloat);
-        check(!["none","normal"].includes(style.content) && style.position==="absolute" &&
-          x>=0 && y>=0 && w>0 && h>0 && x+w<=box.width && y+h<=box.height,"正解印が枠内に収まる");
+    const power=[0,3,7,12,17].filter(i=>n+1>=i).length;
+    check(target.classList.contains("hit") && target.dataset.strike===String(index) &&
+      target.dataset.power===String(power) && document.body.dataset.lv===String(power),"押した位置・更新後のレベル "+n);
+    const glyphs=all("#target .glyph");
+    check(glyphs.length===group.length && target.querySelectorAll("*").length===group.length &&
+      target.classList.contains("pair")===(group.length===2),"正解後のキー数 "+n);
+    // 以前のチェックマークは文字ではなく、回転させた左辺と下辺だった。
+    for(const node of [target,...glyphs]) {
+      for(const pseudo of ["::before","::after"]) {
+        const style=getComputedStyle(node,pseudo);
+        check(!/[✓✔]/.test(style.content) && !(style.borderLeftWidth!=="0px" && style.borderBottomWidth!=="0px" &&
+          style.borderTopWidth==="0px" && style.borderRightWidth==="0px" && style.transform!=="none"),"旧正解印の残存");
       }
     }
-    separate("#lastHit","#target");
-    separate("#lastHit","#keyboard");
+    if(matchMedia("(prefers-reduced-motion:no-preference)").matches) {
+      const animations=effects();
+      const down=animations.filter(a=>a.animationName==="keyPress");
+      const wave=animations.filter(a=>a.animationName==="keyWave");
+      check(down.length===1 && animations.every(a=>!before.includes(a)),"押下の再始動 "+n);
+      check((wave.length>0)===(power>=3),"強化時のみ波紋 "+n);
+      check(animations.every(a=>a.effect.target===glyphs[index] || (group.length===1 && a.effect.target===target)),
+        "打った側だけを演出 "+n);
+    }
+    if(el("#finish").open) {
+      check(glyphs.every(g=>g.matches(".done") && !g.matches(".current,.upcoming")) &&
+        text("#target")===group,"最終打の正解表示");
+    } else {
+      prompt(group.length===2);
+      if(group.length===2 && !index) check(text("#target")===group,"1打目の直後も同じ組");
+    }
   }
   function guide(key) {
     const cap=key.toUpperCase(), base=homeFor[key] || cap;
@@ -210,7 +301,7 @@ function exercise(test,storage,profiles) {
     begin(mode);
     check(text("#location")===text(s+" strong"),"選択した練習 "+s);
     check(count()===0 && Number(el("#progress").getAttribute("aria-valuemax"))===length,length+"打で開始 "+s);
-    check(el("#lastHit").hidden,"開始時の正解履歴");
+    if(!mode) { noHit("q"); resetCheck(); }
     let seen="", previous="";
     for(let i=0;i<length;i++) {
       const key=prompt(two), group=text("#target");
@@ -221,20 +312,20 @@ function exercise(test,storage,profiles) {
         if(!mode && (i===1 || group[0]===key)) {
           if(group[0]===key) {
             check(!el("#repeatCue").hidden,"同字の案内");
-            press(key,true);
-            check(count()===i,"長押しで進めない");
+            noHit(key,true);
           }
-          press("q");
-          check(count()===i && text("#target")===group && prompt(true)===key &&
-            text("#lastHit")===group[0],"ミス後に1打目を保持");
+          noHit("q");
+          check(prompt(true)===key && text("#target .done")===group[0],"ミス後に1打目を保持");
         }
       }
       if(interrupt && i===3) {
         press("Escape");
+        resetCheck();
         click(s); begin("resume");
         check(count()===i && text("#target")===group && prompt(two)===key,"中断再開 "+s);
       }
       if(!mode) guide(key);
+      if(mode===2) check(text("#finger")==="ヒントなし" && !document.querySelector("#keyboard .active"),"ヒントなし");
       hit(key);
       check(el("#finish").open===(i===length-1),"終了タイミング "+i);
       previous=group;
@@ -273,6 +364,7 @@ function exercise(test,storage,profiles) {
     for(const [s,n] of [[seven,a],[mixed,b]]) check(text(s+" small")==="★".repeat(n)+"☆".repeat(3-n),"星表示 "+s);
   }
   map();
+  if(test==="narrow") { player(1); map(); return; }
   if(test==="persist") {
     total(16);
     check(text(lower+" small")==="★☆☆" && text(pair+" small")==="★★☆","下段★1と2文字★2の最高記録表示");
@@ -288,6 +380,7 @@ function exercise(test,storage,profiles) {
     return;
   }
   const paused=pauseAll();
+  share();
   player(3); map(); total(13);
   extra(seven); click("#return"); total(14);
   click("#prizes"); check(!document.querySelector("#whaleWatch"),"★14では未解放"); click("#collection .close");
@@ -350,7 +443,8 @@ function exercise(test,storage,profiles) {
 }
 
 // 一時コピーの file URL を実際のブラウザで起動。persist だけは直前のプロファイルを再利用する。
-function run(root,name,portrait=false) {
+function run(root,name) {
+  const size=name==="portrait"?"834,1194":name==="narrow"?"540,900":"1194,834";
   const profile=path.join(root,name==="persist"?"stages":name);
   const index=path.join(root,"public","index.html");
   const setup=name==="persist"?"":'localStorage.setItem('+JSON.stringify(storage)+','+
@@ -364,7 +458,7 @@ function run(root,name,portrait=false) {
   const html=fs.readFileSync(path.join(site,"index.html"),"utf8");
   fs.writeFileSync(index,html.replace("</body>",()=>script+"</body>"));
   const dump=execFileSync(chrome,["--headless=new","--no-first-run","--disable-background-networking",
-    "--user-data-dir="+profile,"--window-size="+(portrait?"834,1194":"1194,834"),
+    "--user-data-dir="+profile,"--window-size="+size,
     "--force-device-scale-factor=1","--mute-audio","--dump-dom",
     ...(name==="stages"?["--use-angle=swiftshader","--enable-unsafe-swiftshader"]:["--disable-webgl"]),
     pathToFileURL(index).href],{encoding:"utf8",timeout:90000,maxBuffer:8*1024*1024,stdio:["ignore","pipe","pipe"]});
@@ -377,12 +471,12 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),"dopada-stages-"));
 try {
   fs.cpSync(site,path.join(root,"public"),{recursive:true});
   let canReload=false;
-  for(const name of ["islands","retry","portrait","stages","persist"]) {
+  for(const name of ["islands","retry","narrow","portrait","stages","persist"]) {
     if(name==="persist" && !canReload) {
       console.error("persist SKIP stages 未完了");
       continue;
     }
-    try { run(root,name,name==="portrait"); }
+    try { run(root,name); }
     catch(e) {
       console.error(name,e.message.split("\n")[0]);
       process.exitCode=1;
