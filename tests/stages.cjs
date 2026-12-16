@@ -15,11 +15,16 @@ const original = Object.fromEntries([3,2,1,1,1,1,1,1,1,1].map((stars,i)=>
 const seed = {current:0,profiles:[
   {name:"New",world:0,style:"A",records:{}},
   {name:"Old",world:1,style:"D",records:original},
-  {name:"Retry",world:0,style:"A",records:{"0-0":1}}
+  {name:"Retry",world:0,style:"A",records:{"0-0":1}},
+  // 追加前の全12ステージをクリア済み。★13 と ★36 からの加算を別々に検査する。
+  {name:"Near",world:1,style:"D",records:{
+    ...Object.fromEntries(Object.keys(original).map(id=>[id,1])),"extra-lower":1,"extra-pair":2}},
+  {name:"Full",world:0,style:"D",records:{
+    ...Object.fromEntries(Object.keys(original).map(id=>[id,3])),"extra-lower":3,"extra-pair":3}}
 ]};
 
 // ゲーム内部の出題配列や採点関数には触れず、表示された文字で操作する。
-function exercise(test,storage,original) {
+function exercise(test,storage,profiles) {
   const check=(condition,why)=>{ if (!condition) throw Error(why); };
   const all=s=>Array.from(document.querySelectorAll(s));
   const el=s=>{
@@ -33,9 +38,9 @@ function exercise(test,storage,original) {
     check(!button.disabled && button.getClientRects().length,"操作不可 "+s);
     button.click();
   };
-  const press=key=>{
+  const press=(key,repeat=false)=>{
     const code=key==="Escape" ? key : key===";" ? "Semicolon" : "Key"+key.toUpperCase();
-    document.body.dispatchEvent(new KeyboardEvent("keydown",{key,code,bubbles:true,cancelable:true}));
+    document.body.dispatchEvent(new KeyboardEvent("keydown",{key,code,repeat,bubbles:true,cancelable:true}));
   };
   const records=i=>JSON.parse(localStorage.getItem(storage)).profiles[i].records;
   const count=()=>Number(text("#count"));
@@ -104,7 +109,10 @@ function exercise(test,storage,original) {
     return;
   }
 
-  const lower="#lowerStage", pair="#pairStage";
+  const lower="#lowerStage", seven="#lowerAllStage", pair="#pairStage", mixed="#lowerPairStage";
+  const entries=[lower,seven,pair,mixed];
+  const homeFor={z:"A",x:"S",c:"D",v:"F",b:"F",n:"J",m:"J"};
+  const isPair=s=>s===pair || s===mixed;
   function rect(s) {
     const node=el(s), r=node.getBoundingClientRect();
     check(r.width>0 && r.height>0 && r.left>=-1 && r.top>=-1 &&
@@ -117,21 +125,25 @@ function exercise(test,storage,original) {
     check(r.bottom<=q.top || q.bottom<=r.top || r.right<=q.left || q.right<=r.left,"重なり "+a+" "+b);
   }
   function map() {
-    el("#world > #extraStages");
+    const buttons=all("#world > #extraStages > button");
+    check(buttons.map(b=>"#"+b.id).join()===entries.join(),"追加4入口の順序");
+    check(text(seven+" strong")==="下段7キー" && text(seven+" span").replace(/\s/g,"")==="zxcvbnm" &&
+      text(mixed+" strong")==="下段2文字" && text(mixed+" span").replace(/\s/g,"")==="vmnz","追加練習の案内");
     for(const island of islands()) {
       if(island.disabled) continue;
       const r=island.getBoundingClientRect();
       check(island.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
         "島へのタップ "+island.getAttribute("aria-label"));
     }
-    for(const s of [lower,pair]) {
+    for(const [i,s] of entries.entries()) {
       const b=el("#extraStages button"+s), r=rect(s);
       check(!b.disabled && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),"地図から選択 "+s);
+      check(i<2 ? r.right<=innerWidth/2 : r.left>=innerWidth/2,"練習の左右配置 "+s);
       for(const part of ["strong","span","small"]) check(text(s+" "+part),"案内 "+s+" "+part);
-      for(const other of ["#start","#worlds","#player","#prizes"]) separate(s,other);
+      for(const other of ["#start","#worlds","#player","#prizes","#lab","#sound","#help",...entries.slice(0,i)])
+        separate(s,other);
       islands().forEach((_,i)=>separate(s,"#islands .island:nth-child("+(i+1)+")"));
     }
-    separate(lower,pair);
   }
   function prompt(isPair) {
     const g=all("#target span.glyph"), second=isPair && count()%2===1;
@@ -147,6 +159,9 @@ function exercise(test,storage,original) {
   function hit(key) {
     const n=count(), nodes=[el("#target"),el("#prompt > span#lastHit")];
     const group=text("#target");
+    const repeat=!nodes[1].hidden && text("#lastHit")===key && matchMedia("(prefers-reduced-motion:no-preference)").matches;
+    const mark=()=>nodes[1].getAnimations().find(a=>a.animationName==="answerMark");
+    const before=repeat && mark();
     // hit が付いたままの連打も検出。クラス変更前に一度 hit が外れていること。
     const observer=new MutationObserver(()=>{});
     for(const node of nodes) observer.observe(node,{attributeFilter:["class"],attributeOldValue:true});
@@ -157,6 +172,7 @@ function exercise(test,storage,original) {
     for(const node of nodes) check(node.classList.contains("hit") && changes.some(c=>
       c.target===node && !/\bhit\b/.test(c.oldValue||"")),"正解の再表示 "+node.id+" "+n);
     check(!nodes[1].hidden && text("#lastHit")===key,"直前の正解 "+key);
+    if(repeat) check(mark() && mark()!==before,"同字のアニメーション再始動");
     if(el("#finish").open) {
       const done=all("#target .glyph.done");
       check(done.length===group.length && done.map(g=>g.textContent).join("")===group &&
@@ -165,25 +181,51 @@ function exercise(test,storage,original) {
       if(group.length===1) {
         for(const animation of nodes[0].getAnimations()) animation.finish();
         check(done[0].offsetParent===nodes[0],"単文字の正解印の基準位置");
+        const style=getComputedStyle(done[0],"::after"), box=rect("#target");
+        const [x,y,w,h]=[style.right,style.top,style.width,style.height].map(parseFloat);
+        check(!["none","normal"].includes(style.content) && style.position==="absolute" &&
+          x>=0 && y>=0 && w>0 && h>0 && x+w<=box.width && y+h<=box.height,"正解印が枠内に収まる");
       }
     }
     separate("#lastHit","#target");
     separate("#lastHit","#keyboard");
   }
-  function extra(s,mode=0,interrupt=false) {
-    const two=s===pair;
-    click(s); begin(mode);
-    check(count()===0 && el("#progress").getAttribute("aria-valuemax")==="24","24打で開始 "+s);
+  function guide(key) {
+    const cap=key.toUpperCase(), base=homeFor[key] || cap;
+    const fingers={A:"左手の小指",S:"左手の薬指",D:"左手の中指",F:"左手の人さし指",
+      J:"右手の人さし指",K:"右手の中指",L:"右手の薬指",";":"右手の小指"};
+    check(text("#finger")===fingers[base] && text("#keyboard .key.active b")===cap,"指とキー "+key);
+    check(el(".digit.active").dataset.key===base,"出発点 "+key);
+    if(homeFor[key]) {
+      check(document.body.classList.contains("hologram"),"ホログラム選択 "+key);
+      check(text("#keyboard .key.base b")===base,"下段の戻り先 "+key);
+      if(test==="stages") check(!el("#glass").hidden && el("#compat").hidden,"ホログラム "+key);
+    } else check(!document.querySelector("#keyboard .key.base"),"ホーム復帰 "+key);
+  }
+  function extra(s,mode=0,{interrupt=false,retry=false}={}) {
+    const two=isPair(s), length=s===seven?28:24;
+    click(retry?"#again":s);
+    // 同時に4つ中断したのは先頭のプレイヤーだけ。クリア後も再開は出ない。
+    if(retry || text("#nickname")!==profiles[0].name) check(el("#continue").hidden,"中断記録の混入 "+s);
+    begin(mode);
+    check(text("#location")===text(s+" strong"),"選択した練習 "+s);
+    check(count()===0 && Number(el("#progress").getAttribute("aria-valuemax"))===length,length+"打で開始 "+s);
     check(el("#lastHit").hidden,"開始時の正解履歴");
     let seen="", previous="";
-    for(let i=0;i<24;i++) {
+    for(let i=0;i<length;i++) {
       const key=prompt(two), group=text("#target");
-      check((two?/^[asdfjkl;]{2}$/:/^[vmfj]$/).test(group),"出題範囲 "+group);
+      if(s===pair) check(/^[asdfjkl;]{2}$/.test(group),"ホーム段の組 "+group);
+      if(s===mixed) check(/^[zxcvbnmasdfjkl;]{2}$/.test(group) && /[zxcvbnm]/.test(group),"下段を含む組 "+group);
       if(two && i%2) {
         check(group===previous,"2打目も同じ組");
-        if(i===1) {
-          press("z");
-          check(count()===1 && text("#target")===group && prompt(true)===key &&
+        if(!mode && (i===1 || group[0]===key)) {
+          if(group[0]===key) {
+            check(!el("#repeatCue").hidden,"同字の案内");
+            press(key,true);
+            check(count()===i,"長押しで進めない");
+          }
+          press("q");
+          check(count()===i && text("#target")===group && prompt(true)===key &&
             text("#lastHit")===group[0],"ミス後に1打目を保持");
         }
       }
@@ -192,22 +234,43 @@ function exercise(test,storage,original) {
         click(s); begin("resume");
         check(count()===i && text("#target")===group && prompt(two)===key,"中断再開 "+s);
       }
-      if(!mode && (key==="v" || key==="m")) {
-        const base=key==="v"?"F":"J";
-        check(text("#keyboard .key.active b")===key.toUpperCase() && text("#keyboard .key.base b")===base,
-          "下段キーと戻り先 "+key);
-        check(text("#finger").includes(key==="v"?"左手":"右手") && text("#finger").includes("人さし指"),"担当指 "+key);
-        check(document.body.classList.contains("hologram") && !el("#glass").hidden && el("#compat").hidden,
-          "ホログラム "+key);
-      }
-      if(!mode) check(text("#keyboard .key.active b")===key.toUpperCase(),"キー案内 "+key);
+      if(!mode) guide(key);
       hit(key);
-      check(el("#finish").open===(i===23),"終了タイミング "+i);
+      check(el("#finish").open===(i===length-1),"終了タイミング "+i);
       previous=group;
       seen+=key;
     }
-    if(two) check(seen.match(/../g).some(p=>p[0]===p[1]),"同一文字の組");
+    const groups=seen.match(/../g);
+    if(s===seven) {
+      for(const start of [0,7]) {
+        const lap=groups.slice(start,start+7);
+        for(const [key,base] of Object.entries(homeFor))
+          check(lap.includes(key+base.toLowerCase()),"下段7キーの往復 "+key+" "+lap);
+      }
+    } else if(s===mixed) {
+      for(const key of Object.keys(homeFor)) check(seen.includes(key),"未出題 "+key);
+      check(groups.includes("vm") && groups.includes("nz") && groups.some(p=>p[0]===p[1]) &&
+        groups.some(p=>/[asdfjkl;]/.test(p)),"下段2文字の組み合わせ "+groups);
+    } else if(two) check(groups.some(p=>p[0]===p[1]),"同一文字の組");
     else check(/^(vf|mj)+$/.test(seen) && ["fv","jm"].every(p=>seen.includes(p)),"下段往復 "+seen);
+  }
+  function pauseAll() {
+    // 4つとも未完了のままにして、別プレイヤーの練習後に照合する。
+    return entries.map((s,i)=>{
+      click(s); begin();
+      const n=[1,4,3,7][i];
+      for(let j=0;j<n;j++) hit(prompt(isPair(s)));
+      const state={s,n,group:text("#target"),key:prompt(isPair(s))};
+      press("Escape");
+      return state;
+    });
+  }
+  function savedScores(i,a,b) {
+    const expected={...profiles[i].records,"extra-lower-all":a,"extra-lower-pair":b};
+    const saved=records(i);
+    for(const [id,n] of Object.entries(expected)) check(saved[id]===n,"最高記録 "+i+" "+id);
+    total(Object.values(expected).reduce((sum,n)=>sum+n,0));
+    for(const [s,n] of [[seven,a],[mixed,b]]) check(text(s+" small")==="★".repeat(n)+"☆".repeat(3-n),"星表示 "+s);
   }
   map();
   if(test==="persist") {
@@ -219,16 +282,43 @@ function exercise(test,storage,original) {
     player(0); total(1); order("10000");
     check(records(0)["extra-pair"]===1 && !records(0)["extra-lower"],"別プレイヤーの記録");
     player(1); total(16);
-    for(const [id,stars] of Object.entries(original)) check(records(1)[id]===stars,"既存記録 "+id);
+    for(const [id,stars] of Object.entries(profiles[1].records)) check(records(1)[id]===stars,"既存記録 "+id);
+    player(3); savedScores(3,1,2);
+    player(4); savedScores(4,3,3);
     return;
+  }
+  const paused=pauseAll();
+  player(3); map(); total(13);
+  extra(seven); click("#return"); total(14);
+  click("#prizes"); check(!document.querySelector("#whaleWatch"),"★14では未解放"); click("#collection .close");
+  extra(mixed);
+  check(text("#prizeResult").includes("天空のクジラ"),"下段2文字で★15");
+  click("#prizeResult"); el("#whaleWatch"); click("#collection .close");
+  extra(mixed,1,{retry:true}); click("#return"); savedScores(3,1,2);
+  player(4); map(); total(36);
+  extra(seven,2); total(39);
+  extra(seven,0,{retry:true}); click("#return"); total(39);
+  extra(mixed,2); click("#return"); total(42);
+  savedScores(4,3,3);
+  player(0); total(0); order("10000");
+  for(const {s,n,group,key} of paused) {
+    click(s);
+    check(!el("#continue").hidden,"中断記録の消失 "+s);
+    begin("resume");
+    check(count()===n && text("#target")===group && prompt(isPair(s))===key,"独立した中断記録 "+s);
+    hit(key); press("Escape");
   }
   if(test==="portrait") {
     click("#start"); begin();
     hit(prompt(false));
     const next=prompt(false);
     press("Escape");
-    extra(pair,0,true); click("#return"); total(1); order("10000");
-    extra(lower,2,true); click("#return"); total(4); order("10000");
+    extra(pair,0,{interrupt:true}); click("#return"); total(1); order("10000");
+    extra(lower,2,{interrupt:true}); click("#return"); total(4); order("10000");
+    extra(seven,2); click("#return"); total(7); order("10000");
+    extra(mixed,2); click("#return"); total(10); order("10000");
+    click("#worlds"); check(el('[data-region="1"]').disabled,"下段練習では次世界を開かない");
+    click("#closeAtlas");
     click("#start"); begin("resume");
     check(count()===1 && prompt(false)===next,"追加練習後も通常の島を再開");
     press("Escape");
@@ -238,10 +328,10 @@ function exercise(test,storage,original) {
   }
   player(1); map(); total(13);
   click("#prizes"); check(!document.querySelector("#whaleWatch"),"★13では未解放"); click("#collection .close");
-  extra(lower,0,true);
+  extra(lower,0,{interrupt:true});
   check(records(1)["extra-lower"]===1,"下段★1");
   click("#return"); total(14);
-  extra(pair,0,true);
+  extra(pair,0,{interrupt:true});
   check(records(1)["extra-pair"]===1 && text("#prizeResult").includes("天空のクジラ"),"2文字で★15");
   click("#prizeResult"); el("#whaleWatch"); click("#collection .close");
   click("#again"); begin(1);
@@ -268,7 +358,7 @@ function run(root,name,portrait=false) {
   const script='<script>'+setup+
     'window.addEventListener("error",e=>document.title="ERROR "+e.message);'+
     'window.addEventListener("load",()=>{try{('+exercise.toString()+')('+
-    [name,storage,original].map(x=>JSON.stringify(x)).join(",")+
+    [name,storage,seed.profiles].map(x=>JSON.stringify(x)).join(",")+
     ');if(!document.title.startsWith("ERROR "))document.title="PASS"}'+
     'catch(e){document.title="FAIL "+e.message}});</script>';
   const html=fs.readFileSync(path.join(site,"index.html"),"utf8");
