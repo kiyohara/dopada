@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 440" width="820" height="440">
+  <title>星空の大花火</title>
+  <defs>
+    <radialGradient id="bloom">
+      <stop stop-color="white"/><stop offset=".16" stop-color="white" stop-opacity=".4"/>
+      <stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <g id="ember">
+      <circle r="12" fill="url(#bloom)"/>
+      <circle r="3.2" fill="white" stroke="currentColor" stroke-width="1.5"/>
+    </g>
+    <g id="spoke" stroke-linecap="round">
+      <path d="M0-15Q-3-112 15-169M2-5Q27-109 55-143" fill="none" stroke="currentColor" stroke-width="8" opacity=".22"/>
+      <path d="M0-15Q-3-112 15-169" fill="none" stroke="currentColor" stroke-width="4" stroke-dasharray="52 6 28 7 12 6 3 7 2 9"/>
+      <path d="M2-5Q27-109 55-143M30-130l4-12" fill="none" stroke="white" stroke-width="2" stroke-dasharray="39 6 22 6 8 4 2 7"/>
+      <use href="#ember" x="15" y="-169"/><use href="#ember" x="55" y="-143"/>
+      <path d="M10-184l3-7M36-163l5-8" stroke="currentColor" stroke-width="3"/>
+    </g>
+    <g id="quarter"><use href="#spoke"/><use href="#spoke" transform="rotate(30)"/><use href="#spoke" transform="rotate(60)"/></g>
+    <g id="shell">
+      <use href="#quarter"/><use href="#quarter" transform="rotate(90)"/>
+      <use href="#quarter" transform="rotate(180)"/><use href="#quarter" transform="rotate(270)"/>
+    </g>
+    <path id="glint" fill="#fffce4" d="M0-32Q4-3 22 0Q4 3 0 32Q-4 3-22 0Q-4-3 0-32"/>
+    <g id="burst">
+      <circle r="152" opacity=".14" fill="currentColor"/>
+      <use href="#shell"/><use href="#shell" transform="rotate(12) scale(.57)" color="#fffecd"/>
+      <circle r="116" fill="url(#bloom)"/><use href="#glint" transform="scale(1.9)"/>
+    </g>
+  </defs>
+  <g fill="none" stroke-linecap="round">
+    <path d="M375 424Q352 286 152 194M459 411Q526 273 665 259" stroke="#97fdff" stroke-dasharray="14 8 2 7" stroke-width="3"/>
+    <path d="M424 422Q372 314 413 197M407 399Q376 342 399 279" stroke="#ffd15b" stroke-dasharray="3 8 16 9 43 6" stroke-width="5"/>
+  </g>
+  <use href="#burst" transform="translate(159 197) scale(.77) rotate(-21)" color="#45fff5"/>
+  <use href="#burst" transform="translate(637 140) scale(.6) rotate(16)" color="#a580ff"/>
+  <use href="#burst" transform="translate(664 277) scale(.8) rotate(-12)" color="#ff539c"/>
+  <use href="#burst" transform="translate(413 197)" color="#ffbe30"/>
+  <use href="#glint" x="245" y="59"/><use href="#glint" x="573" y="346"/><use href="#glint" x="97" y="368"/>
+  <use href="#glint" transform="translate(751 79) scale(.64)"/><use href="#glint" transform="translate(274 390) scale(.5)"/>
+</svg>
