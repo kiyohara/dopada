@@ -160,9 +160,6 @@ function breakLock(button,index) {
   shatter.innerHTML = '<b>'+icon("lock")+'</b><b>'+icon("lock")+'</b>';
   scatter(shatter,16,9);
   button.append(shatter);
-  shatter.addEventListener("animationstart",event=>{
-    if (event.animationName === "unlockFlash") play([988+index*220,1976+index*220],.056,.22,"triangle");
-  });
   shatter.addEventListener("animationend",event=>{
     if (event.animationName === "unlockFlash") shatter.remove();
   });
@@ -176,7 +173,7 @@ function travelTo(fromKey,toKey,arrive) {
     arrive();
   });
   if (started && !reduced.matches && !$("#skipTrip").hidden) {
-    play(opened ? [494,740,988,1480] : [659,988],.07,.34,"triangle");
+    emitCue("travel",{opened:!!opened});
   }
   return started;
 }

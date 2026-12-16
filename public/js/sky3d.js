@@ -136,8 +136,23 @@ const skyShow = (() => {
     const label=box(".status");
     lanes={holo:true,top:label.bottom/h+.006,bottom:box("#keyboard").top/h-.009,
       sky:box("header").bottom/h+.009,horizon:label.top/h-.006,
-      side:.307};
+      side:.307,fit:1};
+    // かなと英字を並べると中央が広がる。左右の余白は航路の再計算時だけ測る。
+    if (round?.romaji && camera.aspect>.9) {
+      const prompt=box("#prompt");
+      const room=Math.min(prompt.left,innerWidth-prompt.right)/innerWidth;
+      lanes.fit=Math.min(1,Math.max(0,room-.01)/lanes.side);
+    }
     return lanes;
+  }
+
+  // 画面端を基準に軌道と体を同じ比率で縮め、奥行きによる接近と旋回を残す。
+  function fitLane(root,fit) {
+    if (fit===1) return;
+    const p=root.position;
+    const edge=Math.sign(p.x)*5*camera.aspect*(12-p.z)/12;
+    p.x=edge+(p.x-edge)*fit;
+    root.scale.multiplyScalar(fit);
   }
 
   // 航路の中心だけを画面に固定し、飛龍の寸法は一定にする。
@@ -167,7 +182,7 @@ const skyShow = (() => {
         x=.5+side*.332; y=(sky+horizon)*.5;
         w=.315; h=(horizon-sky)*.86;
       } else {
-        const {top,bottom,side:margin}=corridors();
+        const {top,bottom,sky,side:margin}=corridors();
         const split=royal && count===3;
         w=split ? .143 : margin-.014;
         h=bottom-top;
@@ -179,7 +194,9 @@ const skyShow = (() => {
           const edge=.102;
           w=Math.min(.14,edge+Math.max(0,aspect-1.6)*.135);
           x=.5+side*(.498-w*.5-(w-edge)*.32);
-          y=.245; h=.218;
+          // 高さの少ない体験画面でも、旋回時の翼を操作ボタンの下に収める。
+          y=round?.romaji ? Math.max(.245,sky+.14) : .245;
+          h=.218;
         }
       }
       // w,h は画面に占める割合。翼の振り幅と旋回分を含む空間を確保する。
@@ -193,6 +210,7 @@ const skyShow = (() => {
       const dy=lift*h*10;
       model.root.position.set((x-.5)*width*(12-z)/12+dx,(.5-y)*10*(12-z)/12+dy,z);
       model.root.scale.setScalar(size);
+      if (view==="practice") fitLane(model.root,corridors().fit);
       const yaw=-side*(.52+.39*turn+.17*Math.sin(phase*2));
       const pitch=.14+.15*turn;
       const bank=side*(.07+.39*Math.cos(phase+.46));
@@ -215,6 +233,7 @@ const skyShow = (() => {
       const p=whale.root.position;
       p.x-=.01*(1-p.z)/8*(12-p.z)/12*10*camera.aspect;
     }
+    if (lanes) fitLane(whale.root,lanes.fit);
   }
   function draw(now,dt) {
     const demo=cinema.open;

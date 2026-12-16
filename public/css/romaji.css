@@ -1,0 +1,146 @@
+/* 読み、綴り、指を定位置に保つ。現在のかなには下線、完成かなには星。 */
+.romaji #prompt { display:grid; grid-template-columns:17.6rem 16.6rem 17.6rem; gap:2rem; align-items:center }
+#romajiReading {
+  display:flex; gap:.11em; font-size:6.95rem; line-height:1.07; font-weight:800;
+  -webkit-text-stroke:.06rem; padding-bottom:.13em; color:#c8d8eb; text-shadow:0 2px 5px #041225;
+}
+#romajiReading span { position:relative }
+#romajiReading .current { color:white }
+#romajiReading :is(.current,.done)::after {
+  content:""; position:absolute; left:9%; right:9%; height:.055em; bottom:-.12em;
+  border-radius:5px; background:#ffdf75; box-shadow:0 0 .16em #ffbe3788;
+}
+#romajiReading .done { color:#80fff0; text-shadow:0 0 .2em #19ffed80,0 2px 5px #03142a }
+#romajiReading .done::after { background:linear-gradient(90deg,transparent,#6bffed,transparent); height:.026em; box-shadow:none }
+#romajiReading .done::before {
+  content:""; position:absolute; width:.23em; height:.23em; bottom:-.22em; left:calc(50% - .115em);
+  background:#ccfff8; clip-path:polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%);
+}
+.romaji #target.pair { width:100%; height:7.65rem; font-size:4.85rem }
+.romaji #target .done { transform:translateY(.5rem); box-shadow:0 .14rem #2e546d,inset 0 .4rem .85rem #0005 }
+.romaji #target .current::after {
+  content:""; position:absolute; bottom:-2.23rem;
+  border-inline:.68rem solid transparent; border-bottom:.85rem solid #b8fff5;
+}
+.romaji #finger { font-size:max(12px,2.15rem); text-align:center; line-height:1.3; text-wrap:balance }
+.romaji #message { max-width:100%; font-size:max(12px,1.65rem); text-wrap:balance }
+.romaji #level { font-size:max(10px,1.2rem) }
+#romajiReward {
+  pointer-events:none; position:fixed; top:.48rem; left:calc(50% + max(64px,7rem)); z-index:3;
+  display:flex; align-items:center; gap:.4rem; color:#ffea9f; font-size:max(15px,2rem);
+  text-shadow:0 2px 5px #051120; white-space:nowrap;
+}
+#romajiReward img { width:10rem; aspect-ratio:3/2; object-fit:contain }
+/* WebGL非対応時。左右の余白に飛龍とクジラ、縦画面では上部に一列。 */
+.playing.romaji #flight,.playing.romaji #crownSky,.playing.romaji #whaleSky {
+  top:24dvh; height:7.5dvh; width:8vw;
+}
+.playing.romaji #crownSky { left:10vw }
+.playing.romaji #whaleSky { width:15vw }
+@media(max-aspect-ratio:1/1) {
+  .playing.romaji #flight,.playing.romaji #crownSky,.playing.romaji #whaleSky { top:30dvh; height:6.5dvh }
+}
+@media not all and (max-aspect-ratio:6/5) {
+  .playing.romaji #flight,.playing.romaji #crownSky,.playing.romaji #whaleSky {
+    top:23dvh; height:10dvh; width:calc(49vw - 40rem);
+  }
+  .playing.romaji #flight,.playing.romaji #crownSky { left:.5vw }
+  .playing.romaji #crownSky { top:35dvh }
+  .playing.romaji #whaleSky { top:28dvh; right:.5vw }
+}
+@media(max-aspect-ratio:9/10) {
+  .playing.romaji #flight,.playing.romaji #crownSky,.playing.romaji #whaleSky {
+    width:30vw; height:min(7dvh,12vw); top:max(60px,9dvh);
+  }
+  .playing.romaji #crownSky { left:35vw }
+}
+@media(max-aspect-ratio:6/5) {
+  .romaji #prompt { grid-template-columns:20rem 21rem 20rem }
+  .romaji #target.pair { height:9.7rem; font-size:6.4rem }
+  #romajiReading { font-size:8rem }
+  .romaji #finger { font-size:max(13px,2.45rem) }
+  .romaji #message { font-size:max(13px,2rem) }
+  #romajiReward { top:1.25rem }
+}
+@media(max-aspect-ratio:4/5) and (min-height:520px) {
+  .romaji #prompt { grid-template-columns:26rem 25rem 26rem; gap:3rem }
+  #romajiReading { font-size:10.9rem }
+  .romaji #target.pair { height:11.5rem; font-size:7.7rem }
+  .romaji #target .current::after { bottom:-2.8rem; border-inline-width:1rem; border-bottom-width:1.25rem }
+  .romaji #finger { font-size:max(14px,3rem) }
+  .romaji #message { font-size:max(14px,2.5rem) }
+}
+@media(max-height:400px) {
+  .romaji #target.pair { height:6.9rem; font-size:4.5rem }
+  .romaji #target .current::after { bottom:-2rem }
+}
+@media(max-width:560px) and (orientation:landscape) {
+  #romajiReward { left:calc(50% + 39px); top:7px; font-size:13px; flex-direction:column; gap:0; line-height:1 }
+  #romajiReward img { width:min(12vw,48px) }
+}
+@media(max-width:560px) and (orientation:portrait) {
+  #romajiReward { left:3vw; top:auto; bottom:2dvh }
+  #romajiReward img { width:16vw }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #romajiReading .done { animation:kanaGlow .4s ease-out }
+  @keyframes kanaGlow { from { text-shadow:0 0 .27em white,0 0 .42em #10ffc7 } }
+}
+
+/* ことばの航路図鑑。成績と操作を分断せず、解放カットイン時は元の全幅に戻す。 */
+#finish.romajiResult:not(.cutin):has(#romajiGallery:not([hidden])) {
+  width:min(95vw,54em); font-size:clamp(14px,min(2vw,2.55dvh),24px);
+  background:radial-gradient(ellipse at 75% -25%,#24558a,transparent 62%),#07152e;
+}
+#romajiGallery { display:grid; grid-template-columns:repeat(3,1fr); gap:.55em; margin-top:.85em }
+#romajiGallery figure {
+  margin:0; min-width:0; padding:.2em .16em .38em;
+  border:1px solid #477495; border-radius:.68em;
+  background:radial-gradient(ellipse at 50% 48%,#204a72,#091f40 66%,#061530);
+}
+#romajiGallery img { display:block; width:100%; height:min(16dvh,17vw); object-fit:contain }
+#romajiGallery figcaption { font-size:1em; letter-spacing:.14em }
+#finish.allComplete #summary {
+  color:#ffed9d; font-weight:800; letter-spacing:.05em;
+  background:linear-gradient(90deg,transparent,#81533385,transparent);
+  text-shadow:0 0 .7em #ffb53880;
+}
+@media(min-width:520px) and (min-aspect-ratio:9/10) {
+  #finish.romajiResult #resultPanel:has(#romajiGallery:not([hidden])) {
+    display:grid; grid-template-columns:44% 1fr; column-gap:1.1em;
+    align-content:center; padding:1em;
+  }
+  #finish.romajiResult #resultPanel:has(#romajiGallery:not([hidden])) #resultScore {
+    grid-row:1; align-content:center; padding:0; border:0;
+  }
+  #romajiGallery {
+    grid-column:2; grid-row:1/4; grid-template-columns:repeat(2,1fr);
+    align-content:center; margin:0;
+  }
+  #romajiGallery img { height:min(18dvh,13vw) }
+  #finish.romajiResult #resultPanel:has(#romajiGallery:not([hidden])) #resultActions { grid-column:1 }
+}
+@media(max-height:640px), (max-width:560px) {
+  #finish.romajiResult #resultPanel:has(#romajiGallery:not([hidden])) {
+    padding:.7em; column-gap:.7em;
+  }
+  #finish.romajiResult #resultPanel section { gap:.24em }
+  #finish.romajiResult #resultPanel p { line-height:1.28 }
+  #finish.romajiResult #earned { font-size:2em }
+  #finish.romajiResult :is(#resultChange,#resultActions) { padding-top:.4em; margin-top:.4em }
+  #romajiGallery { gap:.32em }
+  #romajiGallery img { height:min(13dvh,16vw) }
+  #romajiGallery figcaption { line-height:1.13 }
+}
+@media(min-width:520px) and (max-height:380px) {
+  #finish.romajiResult #resultPanel:has(#romajiGallery:not([hidden])) {
+    grid-template-columns:50% 1fr; padding:.58em .8em;
+  }
+  #finish.romajiResult #resultPanel:has(#romajiGallery:not([hidden])) #resultScore {
+    grid-template-columns:1fr 1fr; align-items:center;
+  }
+  #finish.romajiResult #resultScore :is(#earned,#record,#resultBest) { grid-column:1/-1 }
+  #finish.romajiResult :is(#resultChange,#resultActions) { margin:0; padding:.22em 0; border:none }
+  #finish.romajiResult #prizeResult { padding:.2em .4em }
+  #finish.romajiResult #resultActions .slate { padding-inline:.25em }
+}

@@ -34,6 +34,7 @@ const fingers = ["小指", "薬指", "中指", "人さし指"];
 const lab = { name:"指ガイド体験", keys:"RTYUEIWOQP" };
 // 星の航路へ移した島も、以前の記録と同じIDを使う。
 const bridgeId = "extra-twin-bridge";
+const romaji = createRomaji();
 const orbit = [
   { id:"extra-lower", example:"vf　mj　bf　nj", name:"下段", symbol:"wind",
     steps:["VF","MJ","BF","NJ","VF","MJ","BF","NJ"], solo:"VMBNNVBM" },
@@ -48,11 +49,12 @@ const orbit = [
   { id:bridgeId, example:"gf　hj　gh　ru　ne　za", name:"双子星の橋", symbol:"crown",
     tip:"左右の人さし指で g と h を打とう。後半は上・中・下の3段を使って総仕上げ！",
     steps:["GF","HJ","FG","JH","GH","HG","RU","IK","SO","NE","VM","ZA"] },
+  romaji.lessons[16], romaji.lessons[17],
 ];
 const worlds = [
   { name:"天空の試練", stages:sky, colors:["#75ffe9","#62ffc9","#ff9169","#87daff","#ffde65"] },
   { name:"浮遊遺跡", stages:ruins, colors:["#75ffe9","#68cbff","#dc9cff","#ffac50","#ffde65"] },
-  { name:"星の航路", stages:orbit, linear:true, colors:["#75ffe9","#ffca54","#9dccff","#ff9169","#ffde65"] },
+  { name:"星の航路", stages:orbit, linear:true, colors:["#75ffe9","#ffca54","#9dccff","#ff9169","#ffde65","#59efff","#d3a0ff"] },
 ];
 const atlas = $("#atlas");
 const hint = $("#hint");
@@ -71,14 +73,17 @@ const prizes = [
 const dragonPrize = prizes.find(p => p.effect === "dragon");
 const starCount = (scores = records) => Object.values(scores).reduce((a,b)=>a+b,0);
 const modes = {
-  always: { title:"ノーマル", goal:n => "指ガイドを見ながら "+n+" 文字打とう" },
-  delay: { title:"ハード", goal:n => "2秒後のヒントが出る前に "+Math.ceil(.6*n)+" 文字以上を一発正解" },
+  always: { title:"ノーマル", goal:(n,s) => "指ガイドを見ながら "+(s.romaji ? n+" 打に挑戦" : n+" 文字打とう") },
+  delay: { title:"ハード", goal:(n,s) => "2秒後のヒントが出る前に "+Math.ceil(.6*n)+(s.romaji ? " 打" : " 文字")+"以上を一発正解" },
   none: { title:"マスター", goal:() => "ヒントなしで正確さ90%以上・平均2秒以内" },
 };
-let audio, round = null, selected = 0;
+let round = null, selected = 0;
 function id(i = selected, w = world) { return worlds[w].stages[i].id ?? w+"-"+i; }
-// 最後の島は、飛び地の記録や★の合計だけでは開かない。
-const bridgeKeys = worlds.flatMap(({stages},w) => stages.map((_,i) => id(i,w))).filter(key => key !== bridgeId);
+// 橋より先に島を追加しても、前提は元の14島に固定する。
+const bridgeKeys = [
+  "0-0","0-1","0-2","0-3","0-4","1-0","1-1","1-2","1-3","1-4",
+  "extra-lower","extra-lower-all","extra-pair","extra-lower-pair",
+];
 const bridgeReady = scores => bridgeKeys.every(key => scores[key]);
 function stars(n) { return "★".repeat(n) + "☆".repeat(3-n); }
 function read(key) {
@@ -96,8 +101,8 @@ function makePlayer(name, data, old) {
   }
   // 旧版で観測所まで進んだプレイヤーも、次の未クリア島から始められる。
   const region = !records["0-4"] || data?.world === 0 ? 0 : records["1-4"] ? 2 : 1;
-  const firstBridge = bridgeReady(records) && !records[bridgeId];
-  return { name, records, world:firstBridge ? 2 : region, style:"D" };
+  const firstVisit = bridgeReady(records) && (!records[bridgeId] || !records[romaji.lessons[16].id]);
+  return { name, records, world:firstVisit ? 2 : region, style:"D" };
 }
 const saved = read(saveKey);
 const profiles = Array.isArray(saved?.profiles) ? saved.profiles
@@ -165,7 +170,12 @@ const marks = i => worlds[world].colors[i];
 const branches = [1,2,3];
 // 本線の解放と、以前にクリアした島への再挑戦は分けて判定する。
 function onRoute(i,w = world) {
-  if (id(i,w) === bridgeId) return bridgeReady(records);
+  const s = worlds[w].stages[i];
+  if (s.id === bridgeId) return bridgeReady(records);
+  if (s.romaji) {
+    return bridgeReady(records) && !!records[bridgeId] &&
+      (s.romaji === 16 || !!records[romaji.lessons[16].id]);
+  }
   const previous = worlds[w-1];
   if (previous && !records[id(previous.stages.length-1,w-1)]) return false;
   const {linear,stages} = worlds[w];
@@ -175,7 +185,7 @@ function onRoute(i,w = world) {
 }
 function unlocked(i,w = world) {
   const key = id(i,w);
-  return onRoute(i,w) || !!(worlds[w].linear && key !== bridgeId && records[key]);
+  return onRoute(i,w) || !!(worlds[w].linear && bridgeKeys.includes(key) && records[key]);
 }
 function nextStage() {
   const stages = worlds[world].stages;
@@ -289,7 +299,12 @@ function showMap(i, opened = [], from = null) {
   updatePrizes();
   $("#nickname").textContent = profiles[current].name;
   $("#player").setAttribute("aria-label","プレイヤー切り替え　"+profiles[current].name);
-  if (round) { pauseClock(); renderMotion("A"); skyShow.stop(); }
+  if (round) {
+    pauseClock("stop");
+    if (round.romaji) romaji.reset();
+    renderMotion("A");
+    skyShow.stop();
+  }
   $("#starscape").hidden = true;
   $("#strikes").replaceChildren();
   $("#repeatCue").hidden = true;
@@ -366,6 +381,7 @@ function guardArrival({detail,pointerType,clientX,clientY}) {
 
 function pickMode() {
   const s = stage(), n = lengthOf(s);
+  if (s.romaji === 17) romaji.preload();
   const key = id(), goalIndex = records[key] || 0;
   $("#mission").textContent = s.name+"　/　最高 "+stars(goalIndex);
   $("#missionTip").textContent = s.solo ?
@@ -380,7 +396,7 @@ function pickMode() {
   $("#modes").replaceChildren();
   Object.entries(modes).forEach(([mode,m],i) => {
     const b = document.createElement("button");
-    b.innerHTML = '<strong>'+stars(i+1)+'</strong><span><b>'+m.title+'</b>'+m.goal(n)+'</span>'+icon("go");
+    b.innerHTML = '<strong>'+stars(i+1)+'</strong><span><b>'+m.title+'</b>'+m.goal(n,s)+'</span>'+icon("go");
     b.classList.toggle("recommended",goalIndex === i);
     b.onclick = () => { difficulty.close(); startStage(false,mode); };
     $("#modes").append(b);
@@ -396,40 +412,21 @@ $("#back").onclick = () => showMap(selected);
 const keyboard = $("#keyboard");
 const keys = buildSanwa(keyboard);
 const feedback = keyboardFeedback(keyboard,keys);
-function play(notes, volumeLevel = .105, duration = .23, wave = "sine") {
-  if (sound.getAttribute("aria-pressed") !== "true") return;
-  const Context = window.AudioContext || window.webkitAudioContext;
-  if (!Context) return;
-  audio ??= new Context();
-  if (audio.state !== "running") audio.resume().catch(() => {});
-  notes.forEach((pitch, i) => {
-    const start = audio.currentTime + .105 * i;
-    const oscillator = audio.createOscillator();
-    oscillator.type = wave;
-    const volume = audio.createGain();
-    oscillator.frequency.value = pitch;
-    volume.gain.setValueAtTime(.001, start);
-    volume.gain.exponentialRampToValueAtTime(volumeLevel, start + .01);
-    volume.gain.exponentialRampToValueAtTime(.001, start + duration);
-    oscillator.connect(volume).connect(audio.destination);
-    oscillator.start(start);
-    oscillator.stop(start + duration + .01);
-  });
-}
-// Lv.3 から旋律を重ね、飛龍の登場で低音を足す。
-let musicTimer;
-function updateMusic() {
-  clearInterval(musicTimer);
-  if (!round || round.lv < 3 || finish.open || guide.open || document.hidden ||
-      sound.getAttribute("aria-pressed") !== "true") return;
-  const melody = world ? [330,494,587,659,784,587,494,370] : [392,494,587,784,740,587,440,494];
-  let beat = 0;
-  musicTimer = setInterval(() => {
-    play([melody[beat%8]], .032, .44, "triangle");
-    if (round.lv >= 4 && beat%2 === 0) play([melody[beat%8]/4], .05, .53);
-    if (round.lv === 5 && beat%2 === 1) play([melody[beat%8]*1.5,melody[beat%8]*2],.018,.22);
-    beat++;
-  }, round.lv === 5 ? 230 : 310);
+// どちらかの演出が使えなくても、もう一方の演出と次の入力は続ける。
+function emitCue(type,details = {}) {
+  const count = round?.count ?? 0, lesson = round?.romaji || 0;
+  const correct = type === "hit" || type === "finish";
+  const data = {
+    level:round?.lv || 1, count, total:round?.sequence.length ?? 0,
+    key:correct ? round.sequence[count-1] : "", up:false,
+    kana:correct && !!lesson && count%2 === 0, word:correct && lesson === 17 && count%4 === 0,
+    romaji:lesson, active:round?.since != null && !document.hidden && !guide.open && !finish.open,
+    ...details,
+  };
+  for (const name of ["dopadaSound","dopadaLight"]) {
+    try { window[name]?.(type,{...data}); }
+    catch { /* 採点と表示を優先 */ }
+  }
 }
 function jump(el) {
   el.classList.remove("hit");
@@ -474,7 +471,7 @@ function resetStrike() {
 function pauseClock(reason = "pause") {
   clearTimeout(hintTimer);
   if (reason !== "next") {
-    clearInterval(musicTimer);
+    if (round?.romaji) romaji.clearReward();
     resetStrike();
     if (reason === "guide") feedback.clearMiss();
     else feedback.reset();
@@ -482,13 +479,15 @@ function pauseClock(reason = "pause") {
   if (round?.since != null) {
     round.time += performance.now()-round.since;
     round.since = null;
+    if (reason !== "next" && reason !== "stop") emitCue("pause");
   }
+  if (reason === "stop") emitCue("stop");
 }
-function resumeClock(nextQuestion = false) {
-  if (!round || round.since != null || document.hidden || guide.open || finish.open) return;
+function resumeClock(cue = "resume") {
+  if (!round || round.finished || round.since != null || document.hidden || guide.open || finish.open) return;
   round.since = performance.now();
-  if (nextQuestion !== true) updateMusic();
   drawHint();
+  if (cue) emitCue(cue);
 }
 document.addEventListener("visibilitychange", () => document.hidden ? pauseClock() : resumeClock());
 
@@ -496,11 +495,12 @@ function startStage(trial = false, mode = "always", resume = false) {
   if (!trial && !unlocked(selected)) return;
   $("#flight").classList.remove("hit");
   const s = trial ? lab : stage(), key = id();
+  if (s.romaji === 17) romaji.preload();
   $("#timing").hidden = !trial;
   $("#mode").hidden = trial;
   $("#mode").textContent = modes[mode].title;
   round = (resume && attempts().get(key)) || {
-    trial, stars:starCount(), sequence:questions(s), count:0, unaided:0, mistakes:0, time:0,
+    trial, romaji:s.romaji || 0, stars:starCount(), sequence:questions(s), count:0, unaided:0, mistakes:0, time:0,
     pairUntil:(s.steps?.length || 0)*2,
     get phase() { return s.solo ? (this.pair ? "return" : "single") : null; },
     get pair() { return Math.min(this.count,this.sequence.length-1) < this.pairUntil; },
@@ -513,7 +513,8 @@ function startStage(trial = false, mode = "always", resume = false) {
   $("#world").hidden = $("#brand").hidden = shareGame.hidden = true;
   $("#run").hidden = $("#back").hidden = false;
   document.body.classList.add("playing","hologram");
-  $("#level").textContent = trial ? "TRAINING" : !onRoute(selected) ? "再挑戦" :
+  document.body.classList.toggle("romaji",!!round.romaji);
+  $("#level").textContent = round.romaji ? "第"+round.romaji+"島" : trial ? "TRAINING" : !onRoute(selected) ? "再挑戦" :
     "WORLD 0"+(world+1)+" / 0"+(selected+1);
   $("#location").textContent = s.name;
   $("#progress").setAttribute("aria-valuemax",round.sequence.length);
@@ -521,12 +522,12 @@ function startStage(trial = false, mode = "always", resume = false) {
   round.lv = null;
   updateMeter();
   drawTarget();
-  resumeClock();
-  play([330,494,659]);
+  resumeClock(resume ? "resume" : "start");
 }
 
 function drawTarget(strike) {
   const { sequence, count, pair, phase } = round;
+  if (round.romaji) romaji.draw(round,strike != null);
   const target = $("#target");
   // 最終打鍵でも最後の組を残し、すべて正解済みとして描く。
   const index = Math.min(count,sequence.length-1);
@@ -580,6 +581,8 @@ function drawHint() {
   const previous = round.sequence[round.count-1];
   const switchToSingle = round.phase === "single" && round.count === round.pairUntil;
   $("#message").textContent = switchToSingle ? "ここからは、お題の1文字だけを打とう" :
+    round.romaji && !visible ? "英字を左から順に入力" :
+    round.romaji ? (key === from ? letter+" を打つ" : letter+" を打ったら、"+base+" に指を置くだけ") :
     !visible ? "画面を見たまま、自分のペースで打とう" :
     round.phase === "return" && round.count%2 ? "同じ指で "+letter+" に戻って打とう" :
     round.phase === "return" ? letter+" を打って、同じ指で "+base+" を打とう" :
@@ -713,7 +716,6 @@ function complete() {
   document.body.classList.remove("dragon","whale","crown");
   $("#flight").classList.remove("hit");
   skyShow.stop();
-  clearInterval(musicTimer);
   const { trial,sequence,unaided,mistakes,time,hint:mode } = round;
   const s = trial ? lab : stage(), n = sequence.length;
   const key = id(), score = rating(round);
@@ -742,8 +744,9 @@ function complete() {
   $("#earned").textContent = trial ? "" : stars(score);
   $("#earned").setAttribute("aria-label",trial ? "" : "今回の星 "+score+"個");
   $("#resultBest").textContent = trial ? "" : "自己ベスト ★"+best;
+  const unit = s.romaji ? " 打" : " 文字";
   const detail = mode === "none" ? "正確さ "+Math.floor(100*n/(n+mistakes))+"%　平均 "+(Math.ceil(time/n/10)/100).toFixed(2)+"秒" :
-    mode === "delay" ? "ヒント前に一発正解 "+unaided+" / "+n+" 文字" : n+" 文字　ミス "+mistakes+" 回";
+    mode === "delay" ? "ヒント前に一発正解 "+unaided+" / "+n+unit : n+unit+"　ミス "+mistakes+" 回";
   $("#record").textContent = trial ? "体験の成績は記録されません" : modes[mode].title+"　"+detail;
   const routes = $("#routes");
   routes.replaceChildren();
@@ -752,9 +755,13 @@ function complete() {
   if (previous && gain) changes.push("自己ベスト更新");
   if (round.advance && s.reward) changes.push(s.reward+"の紋章を獲得");
   const twinComplete = round.advance && key === bridgeId && bridgeReady(records);
+  const allComplete = round.advance && s.romaji === 17;
   finish.classList.toggle("twinComplete",twinComplete);
+  finish.classList.toggle("allComplete",allComplete);
   if (twinComplete) {
-    changes.push("全15島クリア！ 英字26キー達成！");
+    changes.push("英字26キー達成！ ひらがなへの道が開いた");
+  } else if (allComplete) {
+    changes.push("全17島クリア！");
   } else if (round.advance && selected === worlds[world].stages.length-1 && worlds[world+1]) {
     changes.push("新しい世界「"+worlds[world+1].name+"」を解放");
   } else if (opened.length) {
@@ -763,8 +770,8 @@ function complete() {
   $("#summary").textContent = changes.join("　");
   $("#summary").hidden = !changes.length;
   $("#goal").textContent = trial ? "ヒントの出るタイミングを変えて試そう" :
-    best === 1 ? "★2 ハード　"+modes.delay.goal(n) :
-    best === 2 ? "★3 マスター　"+modes.none.goal(n) :
+    best === 1 ? "★2 ハード　"+modes.delay.goal(n,s) :
+    best === 2 ? "★3 マスター　"+modes.none.goal(n,s) :
     choices.length ? "次のステージへ進むか、もう一度練習" : "もう一度練習するか、マップへ";
   for (const {i,w} of choices) {
     const b = document.createElement("button");
@@ -782,6 +789,7 @@ function complete() {
     routes.append(b);
   }
   $("#again").textContent = trial || best === 3 ? "もう1回" : "★"+(best+1)+" に再挑戦";
+  if (s.romaji) romaji.result(round);
   $("#message").textContent = "CLEAR";
   renderMotion("A");
   ignoreTapUntil = 0;
@@ -789,7 +797,8 @@ function complete() {
   finish.showModal();
   focusResult();
   burst(64);
-  play([392,494,587,784,988,1175]);
+  emitCue("finish");
+  if (prize) emitCue("unlock");
 }
 function answer(letter,event) {
   const key = round.sequence[round.count];
@@ -798,6 +807,7 @@ function answer(letter,event) {
     round.missed = true;
     feedback.miss(event);
     drawHint();
+    emitCue("miss");
     return;
   }
   feedback.clearMiss();
@@ -821,11 +831,9 @@ function answer(letter,event) {
     $("#repeatCue").hidden = true;
     return complete();
   }
-  if (round.lv !== previous) updateMusic();
-  resumeClock(true);
+  resumeClock(null);
+  emitCue("hit",{up:round.lv > previous});
   if (round.lv >= 3) burst(round.lv*3);
-  const note = [392,440,494,523,587,659,784,880][home.indexOf(origin[key] || key)];
-  play(round.lv > previous ? [note,784,988,1175] : round.lv >= 3 ? [note,880] : [note]);
 }
 
 window.addEventListener("keydown", event => {
@@ -881,14 +889,13 @@ sound.onclick = () => {
   const enabled = sound.getAttribute("aria-pressed") !== "true";
   sound.setAttribute("aria-pressed", enabled);
   sound.innerHTML = icon(enabled ? "soundIcon" : "muteIcon");
-  updateMusic();
-  if (enabled) play([659,880]);
+  emitCue(enabled ? "enable" : "disable");
 };
 $("#help").onclick = () => { pauseClock("guide"); guide.showModal(); };
-guide.onclose = resumeClock;
+guide.onclose = () => resumeClock();
 function closeResult() {
   finish.close();
-  finish.classList.remove("twinComplete");
+  finish.classList.remove("twinComplete","allComplete");
   $("#summary").textContent = "";
 }
 function returnToMap() {
@@ -904,7 +911,7 @@ finish.oncancel = event => {
 $("#again").onclick = () => {
   const {trial} = round;
   closeResult();
-  if (trial) startStage(true);
+  if (trial) { emitCue("stop"); startStage(true); }
   else { showMap(selected); pickMode(); }
 };
 showMap(nextStage());

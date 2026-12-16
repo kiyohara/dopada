@@ -1,0 +1,17 @@
+#resonance {
+  position:fixed; inset:0; width:100%; height:100%; pointer-events:none;
+}
+@media(prefers-reduced-motion:reduce) {
+  #resonance { box-shadow:inset 0 0 0 3px var(--ray) }
+  #resonance[data-pulse="finish"],#resonance[data-pulse="up"] { border-inline:4px double var(--ray) }
+}
+/* 最終打は背景から結果の縁へつなぐ。ダイアログの登場と解放の光はそのまま。 */
+@media(prefers-reduced-motion:no-preference) {
+  body:has(#resonance[data-pulse="finish"]) #finish[open]:not(.cutin) #resultPanel {
+    animation:arrivalGlow .58s .18s ease-out;
+  }
+  @keyframes arrivalGlow {
+    from { box-shadow:inset 0 0 0 .13em #fff8ce,inset 0 0 2.5em #ffbc50a6 }
+    to { box-shadow:inset 0 0 0 0 transparent,inset 0 0 0 transparent }
+  }
+}

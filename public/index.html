@@ -9,10 +9,15 @@
   <link rel="stylesheet" href="css/ascent-art.css">
   <link rel="stylesheet" href="css/map.css">
   <link rel="stylesheet" href="css/altitude.css">
+  <link rel="stylesheet" href="css/romaji.css">
+  <link rel="stylesheet" href="css/resonance.css">
   <script defer src="js/keyboard.js"></script>
   <script defer src="js/glass.js"></script>
   <script defer src="js/ascent.js"></script>
   <script defer src="js/map.js"></script>
+  <script defer src="js/sound.js"></script>
+  <script defer src="js/resonance.js"></script>
+  <script defer src="js/romaji.js"></script>
   <script defer src="js/game.js"></script>
   <script defer src="wasm/glass.wasm.js"></script>
   <script defer src="js/performance.js"></script>
@@ -69,7 +74,7 @@
     <button id="prizes" class="slate" aria-haspopup="dialog"><b id="starTotal"></b> ごほうび</button>
     <div id="relics" aria-label="集めた紋章"><svg viewBox="0 0 24 24"><use href="#gem"/></svg><div id="badges"></div>紋章 <b id="total">0</b><span>/ 3</span></div>
     <button id="shareGame" class="square" aria-label="公開版のQRコード" aria-haspopup="dialog">QR</button>
-    <button id="sound" class="square" aria-label="音" aria-pressed="true"><svg viewBox="0 0 24 24"><use href="#soundIcon"/></svg></button>
+    <button id="sound" class="square" aria-label="音" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#muteIcon"/></svg></button>
     <button id="help" class="square" aria-label="遊び方" aria-haspopup="dialog">?</button>
   </header>
   <main id="world" aria-label="ステージ選択">
@@ -103,6 +108,7 @@
     </div>
     <div class="lesson">
       <div id="prompt" aria-live="polite" aria-atomic="true">
+        <div id="romajiReading" hidden></div>
         <div id="target" data-power="0"></div>
         <div class="fingerGuide">
           <div id="returnGuide" hidden></div>
@@ -111,6 +117,7 @@
       </div>
     </div>
     <div id="message"></div>
+    <div id="romajiReward" hidden aria-hidden="true"><img alt=""><span></span></div>
     <div id="board">
       <div id="keyboard" aria-hidden="true"></div>
       <svg id="energy" aria-hidden="true">
@@ -142,7 +149,7 @@
     <h2 id="collectionTitle">星のごほうび</h2>
     <p id="starGoal"></p>
     <div id="showcase"></div>
-    <p id="starRule">15の島で集めた最高の★を合計するよ。★1 から ★2 で1つ増えるよ。全部で★45！</p>
+    <p id="starRule">17の島で集めた最高の★を合計するよ。★1 から ★2 で1つ増えるよ。全部で★51！</p>
     <div class="showOptions">
       <button class="slate" id="theater" hidden>3Dショーを見る</button>
       <button class="primary" id="challenge"></button>
@@ -205,6 +212,7 @@
   <dialog id="guide" aria-labelledby="guideTitle">
     <div class="eyebrow">FIELD GUIDE</div>
     <h2 id="guideTitle">飛龍と光の大空</h2>
+    <p id="romajiHelp" hidden>ローマ字は英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。</p>
     <p>左の人さし指を <b>f</b>、右を <b>j</b> に置こう。お題が2文字なら、左から順に打とう。</p>
     <p><b>戻って打つ</b> ときは、同じ指で2文字目も打つよ。<b>戻すだけ</b> に変わったら、お題の1文字だけ打って指を元の位置に置こう。</p>
     <p>小文字は Shift を押さずに打とう。押したキーに × がついたら、お題の文字をもう一度打とう。</p>
@@ -351,6 +359,7 @@
         <p id="record"></p>
         <p id="resultBest"></p>
       </section>
+      <div id="romajiGallery" hidden></div>
       <section id="resultChange" aria-label="今回の変化">
         <p id="summary"></p>
         <button id="prizeResult" aria-haspopup="dialog"></button>
