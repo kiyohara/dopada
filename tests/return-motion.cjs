@@ -136,12 +136,24 @@ function exercise(gl,reduce) {
       }
       type(k);
       check(round.count===i+1,"入力の進行");
+      if(gl && i===11) check(skyTest.cast==="dragon","12打目の飛龍");
     }
     phase(false);
     guide(round.sequence[round.count]);
     if (number===6 || number===11) {
       check(round.sequence.length-round.count===7 && round.lv===5,"残り7打");
-      if (gl) check(skyTest.cast==="dragon whale crown","合流");
+      // ホームへ戻す操作から単打へ移った後も、主役の交代中に案内を保つ。
+      if (gl) check(skyTest.cast==="whale","17打目のクジラ");
+      while (round.count<20) {
+        type(round.sequence[round.count]);
+        phase(false);
+        guide(round.sequence[round.count]);
+      }
+      if (gl) {
+        skyTest.tick(100);
+        skyTest.tick(100);
+        check(skyTest.cast==="crown","20打目の天冠");
+      }
     }
   }
   check(Object.keys(bases).every(k=>seen.has(k)),"未確認の往復");

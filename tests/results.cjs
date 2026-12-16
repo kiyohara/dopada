@@ -8,9 +8,9 @@ const {spawn} = require("node:child_process");
 const assert = require("node:assert/strict");
 
 const prizes = [
-  [2,"rainbow","虹色キーボード",2], [5,"disco","ミラーボール",4],
-  [8,"dragon","天空の飛龍",4], [12,"fireworks","星空の大花火",5],
-  [15,"whale","天空のクジラ",5], [24,"crown","天冠の飛龍",5]
+  [2,"rainbow","虹色キーボード",3], [5,"disco","ミラーボール",12],
+  [8,"dragon","天空の飛龍",12], [12,"fireworks","星空の大花火",17],
+  [15,"whale","天空のクジラ",17], [24,"crown","天冠の飛龍",20]
 ];
 const storage="dopada.profiles.v4";
 // 各閾値の直前から、別々のプレイヤーで +1 と +3 を試す。
@@ -55,6 +55,14 @@ function harness(storage,prizes) {
   const press=key=>document.body.dispatchEvent(new KeyboardEvent("keydown",{
     key,code:key===";"?"Semicolon":"Key"+key.toUpperCase(),bubbles:true,cancelable:true
   }));
+  // 想起練習は隠した綴りやゲームの内部配列を参照せず、表示中のかなを読む。
+  function nextKey() {
+    if(!document.body.classList.contains("recall")) return text("#target .current");
+    const syllables={か:"ka",こ:"ko",く:"ku",な:"na",ね:"ne",ま:"ma",み:"mi",も:"mo",は:"ha",ぎ:"gi",ご:"go",せ:"se"};
+    const kana=text("#romajiReading .current");
+    check(Object.hasOwn(syllables,kana),"未習のかな "+kana);
+    return syllables[kana][Number(text("#count"))%2];
+  }
   function map(total,island) {
     check(!el("dialog[open]") && !el("#world").hidden && sum()===total && text("#starTotal")==="★"+total,"地図・合計★"+total);
     if(island!=null) check(el('#islands [aria-pressed="true"]')?.dataset.stage===island,"戻り先 "+island);
@@ -76,11 +84,11 @@ function harness(storage,prizes) {
     check(!el("#finish").open && !el("#run").hidden,"練習開始");
     for(let i=0;i<n;i++) {
       if((i===1 && score===1) || (mode===3 && score===2 && i<3)) {
-        press(text("#target .current")==="g"?"h":"g");
+        press(nextKey()==="g"?"h":"g");
         check(+text("#count")===i,"誤打で進んだ");
       }
       check(writes===start && localStorage.getItem(storage)===saved && !el("#finish").open,"最終打前の確定");
-      press(text("#target .current"));
+      press(nextKey());
       check(+text("#count")===i+1,"打数 "+i);
     }
     check(el("#finish").matches(":modal") && el("#target.hit") &&
@@ -152,7 +160,7 @@ function harness(storage,prizes) {
     if(score<best) check(!/★3達成/.test(text("#resultPanel")),"過去の記録で誤祝い");
   }
   if(el("#sound").getAttribute("aria-pressed")==="true") click("#sound");
-  return {click,press,text,player,play,map,cutin,result,focus,data};
+  return {click,press,nextKey,text,player,play,map,cutin,result,focus,data};
 }
 
 // CDPのパイプ経由でブラウザの既定動作を含むEnter・Escとタップを送る。

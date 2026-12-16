@@ -1,4 +1,4 @@
-// node tests/romaji.cjs [Chrome実行ファイル]  専用プロファイルで正式な2島の進行・入力・記録を検査。
+// node tests/romaji.cjs [Chrome実行ファイル]  専用プロファイルで16・17島の進行・入力・記録を検査。
 "use strict";
 const assert=require("node:assert/strict");
 const {checkInChrome}=require("./results.cjs");
@@ -54,10 +54,9 @@ function install(ui,kana,spellings,words) {
     prompt(stage,i,mode,mode!==3);
   }
   function finish(stage,mode,mistakes,first) {
-    const last=first && stage===17;
     const record=ui.text("#record");
     check(el("#finish.romajiResult:modal") && !el("#finish.cutin,#finish.twinComplete") &&
-      el("#finish").matches(".allComplete")===last && ui.text("#summary").includes("全17島クリア")===last &&
+      !el("#finish").matches(".allComplete") && !/全\d+島クリア/.test(ui.text("#summary")) &&
       !ui.text("#summary").includes("英字26") && !el("#romajiReward").checkVisibility() &&
       !/体験|記録されません/.test(el("#finish").innerText),stage+"島 達成の区別");
     check(el("#record").checkVisibility() && record.includes(levels[mode]) &&
@@ -65,8 +64,10 @@ function install(ui,kana,spellings,words) {
       el("#resultBest").checkVisibility() && el("#prizeResult").checkVisibility(),stage+"島 難易度と星");
     if(mode===1) check(record.includes("ミス"+mistakes+"回"),"ミス数");
     if(mode===3) check(record.includes(Math.floor(2400/(24+mistakes))+"%"),"正確さ");
-    check(ui.text("#routes")===(first && stage===16?"ことばの星都":""),"次の行き先");
-    ui.focus(first ? (stage===16?"#routes button":"#return") : "#again");
+    const {profiles,current}=ui.data();
+    const records=profiles[current].records;
+    check(ui.text("#routes")===(records["romaji-word"]?"星結びの庭":"ことばの星都"),"次の行き先");
+    ui.focus(first ? "#routes button" : "#again");
     check(el("#romajiGallery").checkVisibility()===(stage===17),"結果と完成絵の分離");
   }
   function play(stage,mode,start=0,stop=24,mistakes=0,first=false) {
@@ -322,7 +323,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await run(ui=>{
     ui.map(51,"romaji-word");
     ui.click("#worlds");
-    if(ui.text('#atlas [data-region="2"] span')!=="★21/21") throw Error("星の航路の最高記録");
+    if(ui.text('#atlas [data-region="2"] span')!=="★21/27") throw Error("星の航路の最高記録");
     ui.click("#closeAtlas");
     ui.play("#start","romaji-word",1);
     if(!ui.text("#prizeResult").includes("合計★51（+0）") || !ui.text("#resultBest").includes("★3") ||
@@ -330,9 +331,9 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     ui.click("#return");
   });
   await setup();
-  await run(ui=>ui.map(51,"romaji-word"));
+  await run(ui=>ui.map(51,"romaji-trio"));
   assert.deepEqual(await saved(),[full]);
-  console.log("ヘルプを除く計時・最大★51・自己ベスト維持と再読込 OK");
+  console.log("ヘルプを除く計時・旧17島の★51・自己ベスト維持と再読込 OK");
 
   // 難度を選んだだけでは上限の星を得られない。初回の保存値まで検査。
   await setup(profile(0,old));
@@ -351,7 +352,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   assert.deepEqual(await saved(),[{...old,"romaji-kana":1,"romaji-word":2}]);
   console.log("ハード・マスターの基準未達と保存 OK");
 
-  // ことばの初回クリアと同時に★24を越える。解放の後で全島達成を一度だけ表示。
+  // ことばの初回クリアと同時に★24を越える。解放の後も次の島へ進める。
   const prior=Object.fromEntries([...previous,"romaji-kana"].map((id,i)=>[id,i<6?2:1]));
   await setup(profile(0,prior));
   await run(ui=>{ui.map(22,"romaji-word"); ui.play("#start","romaji-word",3);});
@@ -360,15 +361,15 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await key("Enter");
   await delay(400);
   await run(async ui=>{
-    ui.result("#return");
-    if(!document.querySelector("#finish.allComplete") || !ui.text("#summary").includes("全17島クリア"))
-      throw Error("解放後の全島達成");
+    ui.result("#routes button");
+    if(document.querySelector("#finish.allComplete") || /全\d+島クリア/.test(ui.text("#summary")) ||
+       ui.text("#routes")!=="星結びの庭") throw Error("解放後の次の島");
     await lesson.gallery();
   });
   await key("Escape");
   await run(ui=>ui.map(25,"romaji-word"));
   assert.deepEqual(await saved(),[{...prior,"romaji-word":3}]);
-  console.log("★24の飛び越し解放と17島達成の両立 OK");
+  console.log("★24の飛び越し解放と18島目への導線 OK");
 
   // 旧版の飛び地を再挑戦しても、途中に穴がある間は橋にもローマ字にも進めない。
   const gap={...old};

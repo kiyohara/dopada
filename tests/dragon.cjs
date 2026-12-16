@@ -55,9 +55,9 @@ async function exercise(gl,reduce) {
     const dragon=has("dragon"), whale=has("whale"), crown=has("crown");
     if(!dragon) check(!get("#flight").classList.contains("hit") && !visible(get("#flight")),"未解放の飛龍");
     if(gl && level>=4 && !get("#show3d").hidden) {
-      // 標準画質では Lv.5 到達直後から同時に描画する。鑑賞時とは別に照合。
-      const expected=["dragon","whale","crown"].filter(has).join(" ");
-      check(sky.cast===expected,"3D 合流 "+sky.cast+" / "+expected);
+      // 練習では解放済みの主役が交代する。鑑賞の全員表示とは別に照合。
+      const expected=whale ? "whale" : dragon ? "dragon" : "";
+      check(sky.cast===expected,"3D 主役 "+sky.cast+" / "+expected);
       check(dragon || !sky.trails,"未解放の航跡");
       check(crown || !sky.trails.includes("crown"),"上位の航跡");
       check(!visible(get("#flight")) && !visible(get("#whaleSky")) && !visible(get("#crownSky")),"SVGの二重表示");
@@ -97,7 +97,7 @@ async function exercise(gl,reduce) {
         check(!canvas.matches(".dragonStill,.whaleStill,.crownStill") && !getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"未解放の画像 "+effect);
         continue;
       }
-      check(text.includes("Lv."+lv),"発動レベル "+effect);
+      check(text.includes("Lv."+(effect==="crown"?20:[0,3,7,12,17][lv-1])),"発動レベル "+effect);
       if(!gl) check(still && getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"代替カード "+effect);
       click(watch);
       const viewer=gl?"#cinema":"#"+effect+"Still";

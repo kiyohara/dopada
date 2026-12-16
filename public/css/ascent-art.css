@@ -9,16 +9,24 @@
   background-image: linear-gradient(#080f2d 1px, #080f2d00 2.3%), url(../assets/ascent-sky.svg);
 }
 .orbitSky {
-  /* 従来の4段は下揃えのまま。上の3段も地図の開放範囲で一緒に切り取る。 */
-  background-image: linear-gradient(to top, #080f2d 1px, #080f2d00 3%, #060d2900 55%, #060d29 57.143%),
+  /* 従来の4段は下揃えのまま。上の5段も地図の開放範囲で一緒に切り取る。 */
+  background-image:
+    radial-gradient(circle at 20% 5%,#fff 1px,#91eaff 2px,transparent 6px),
+    radial-gradient(circle at 43% 2%,#dffaff 1px,#93ceff 2px,transparent 5px),
+    radial-gradient(circle at 67% 8%,#fff 1px,#ffd396 2px,transparent 5px),
+    radial-gradient(ellipse 62% 5% at 40% 5%,transparent 69%,#bd9dff87 70%,transparent 71%),
+    radial-gradient(ellipse 90% 7% at 53% 5%,#5c38a9,transparent),
+    radial-gradient(ellipse 64% 6% at 20% 16%,#026364,transparent),
+    radial-gradient(ellipse 69% 6% at 83% 17%,#8c2966,transparent),
+    linear-gradient(to top, #080f2d 1px, #080f2d00 3%, #060d2900 43%, #060d29 44.444%),
     url(../assets/ascent-orbit.svg);
-  background-size:100% 100%,100% 57.143%;
+  background-size:cover,cover,cover,cover,cover,cover,cover,cover,100% 44.444%;
   background-position:bottom;
 }
 .orbitSky::before {
   -webkit-mask-image:linear-gradient(transparent,#000 13%,#000 87%,transparent);
   mask-image:linear-gradient(transparent,#000 13%,#000 87%,transparent);
-  content:""; position:absolute; inset:28.571% 0 57.143%; pointer-events:none;
+  content:""; position:absolute; inset:44.444% 0 44.444%; pointer-events:none;
   background:
     radial-gradient(circle at 16% 53%,#fff 1px,#6beaff 2px,transparent 5px),
     radial-gradient(circle at 84% 29%,#fff 1px,#ffd599 2px,transparent 5px),
@@ -31,18 +39,18 @@
     radial-gradient(ellipse 87% 60% at 50% 40%,#352782,transparent);
 }
 .orbitSky::after {
-  content:""; position:absolute; inset:0 0 57.143%; pointer-events:none;
+  content:""; position:absolute; inset:0 0 44.444%; pointer-events:none;
   background:
     radial-gradient(circle at 24% 19%,#a3efff 1px,transparent 1.5px) 0 0 / 163px 113px,
     radial-gradient(circle at 70% 76%,#ffddbb 1px,transparent 1.4px) 0 0 / 107px 137px,
     radial-gradient(circle at 45% 32%,#b0c8ff 1px,transparent 1.3px) 0 0 / 83px 71px,
-    radial-gradient(circle at 76% 12%,#311943 0 6vmin,#ff7454 7vmin,#ffebaf 7.3vmin,#fa895980 7.6vmin,transparent 12vmin),
-    radial-gradient(ellipse 68% 13% at 67% 17%,transparent 54%,#ffd2b284 55%,transparent 56%),
-    radial-gradient(ellipse 80% 22% at 71% 14%,#d75f56,transparent),
-    radial-gradient(ellipse 75% 24% at 38% 26%,#763cbd,transparent),
-    radial-gradient(ellipse 74% 14% at 23% 44%,transparent 52%,#83fffc74 53%,transparent 54%),
-    radial-gradient(ellipse 72% 17% at 16% 47%,#00b1c8,transparent),
-    radial-gradient(ellipse 80% 17% at 77% 49%,#1452df,transparent);
+    radial-gradient(circle at 76% 47.2%,#311943 0 6vmin,#ff7454 7vmin,#ffebaf 7.3vmin,#fa895980 7.6vmin,transparent 12vmin),
+    radial-gradient(ellipse 68% 7.8% at 67% 50.2%,transparent 54%,#ffd2b284 55%,transparent 56%),
+    radial-gradient(ellipse 80% 13.2% at 71% 48.4%,#d75f56,transparent),
+    radial-gradient(ellipse 75% 14.4% at 38% 55.6%,#763cbd,transparent),
+    radial-gradient(ellipse 74% 8.4% at 23% 66.4%,transparent 52%,#83fffc74 53%,transparent 54%),
+    radial-gradient(ellipse 72% 10.2% at 16% 68.2%,#00b1c8,transparent),
+    radial-gradient(ellipse 80% 10.2% at 77% 69.4%,#1452df,transparent);
   opacity:.64;
 }
 
@@ -76,6 +84,8 @@
 .isleArt[data-isle="extra-lower-pair"] { background-position: 100% 100% }
 .isleArt[data-isle="extra-twin-bridge"] { background-image:url(../assets/twin-bridge.svg) }
 .isleArt[data-isle="romaji-kana"] { background-image:url(../assets/romaji-kana-island.svg) }
+.isleArt[data-isle="romaji-trio"] { background-image:url(../assets/romaji-trio-island.svg) }
+.isleArt[data-isle="romaji-recall"] { background-image:url(../assets/romaji-recall-island.svg) }
 .isleArt[data-isle="romaji-word"] { background-image:url(../assets/romaji-word-island.svg) }
 .isleArt:is([data-isle="extra-twin-bridge"],[data-isle^="romaji-"]) {
   background-size:contain;

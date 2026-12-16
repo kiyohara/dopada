@@ -4,7 +4,7 @@
 const {checkInChrome}=require("./results.cjs");
 const stages=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5)
   .concat("extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
-    "romaji-kana","romaji-word");
+    "romaji-kana","romaji-word","romaji-trio","romaji-recall");
 
 function observe(ui) {
   const el=s=>document.querySelector(s);
@@ -82,6 +82,8 @@ function observe(ui) {
     const a=log.sound.at(-1), b=log.light.at(-1);
     check(a?.type===type && b?.type===type && log.sound.length===log.light.length &&
       JSON.stringify(a)===JSON.stringify(b),type+" 音と光の同期 "+[a?.type,b?.type]);
+    if (["pause","resume","miss","hit","finish"].includes(type))
+      check(a.drive===+ui.text("#count") && a.combo+"COMBO"===ui.text("#combo"),type+" 表示と通知");
     if (["start","miss","pause","resume","stop"].includes(type))
       check(surface.hidden && !frames.size,type+" 光の停止");
     return a;
@@ -94,16 +96,16 @@ function observe(ui) {
     check(event("start").active,"開始 "+id);
   }
   function hit(lesson=0) {
-    const key=ui.text("#target .current"), count=Number(ui.text("#count"))+1;
+    const key=ui.nextKey(), count=Number(ui.text("#count"))+1;
     const total=Number(el("#progress").getAttribute("aria-valuemax"));
     const before=log.sound.length, last=count===total;
     ui.press(key);
     const e=event(last?"finish":"hit");
     const levels=[3,7,12,17];
-    check(log.sound.length===before+1 && e.count===count && e.total===total &&
+    check(log.sound.length===before+1 && e.count===count && e.drive===count && e.total===total &&
       e.key===key.toUpperCase() && e.active===!last && e.romaji===lesson &&
       e.level===1+levels.filter(n=>n<=count).length && e.up===levels.includes(count) &&
-      e.kana===(lesson!==0 && count%2===0) && e.word===(lesson===17 && count%4===0),
+      e.kana===(lesson!==0 && count%2===0) && e.word===(lesson===18 ? count%6===0 : [17,19].includes(lesson) && count%4===0),
       "打鍵情報 "+JSON.stringify(e));
     check(+ui.text("#count")===count && el("#finish").open===last,"即時反映 "+count);
     const pulse=last?"finish":e.up?"up":e.word?"word":e.kana?"kana":"hit";
@@ -113,11 +115,12 @@ function observe(ui) {
     if (!last) check(el("#target .current")?.checkVisibility(),"次の文字 "+count);
   }
   function miss() {
-    const n=ui.text("#count"), key=ui.text("#target .current");
+    const n=ui.text("#count"), key=ui.nextKey();
     const before=log.sound.length;
     ui.press(key==="q"?"x":"q");
-    event("miss");
-    check(log.sound.length===before+1 && n===ui.text("#count") && key===ui.text("#target .current") &&
+    const e=event("miss");
+    check(e.combo===0 && e.drive===+n,"誤打後のコンボと正解数");
+    check(log.sound.length===before+1 && n===ui.text("#count") && key===ui.nextKey() &&
       el(".key.mistyped")?.checkVisibility(),"誤打");
   }
   function stop() {
@@ -140,7 +143,7 @@ async function audio({run,tap}) {
   });
   await tap("#sound");
   await run(async ui=>{
-    const {event,output,hit,check}=window.probe;
+    const {event,output,hit,miss,check}=window.probe;
     event("enable");
     for (let i=1;i<7;i++) hit();
     await output(true,"練習中ON");
@@ -152,6 +155,8 @@ async function audio({run,tap}) {
     await closed;
     check(event("resume").level===3,"復帰Lv");
     await output(true,"ヘルプから復帰");
+    miss();
+    check(event("miss").bestCombo===7,"誤打後の最高コンボ");
 
     // close 通知の前に次のキーが届いても、時計と音を一度だけ再開する。
     ui.click("#help");
@@ -247,7 +252,11 @@ function sweep(ui,ids) {
     play(id,3);
     miss();
     const total=+document.querySelector("#progress").getAttribute("aria-valuemax");
-    for (let j=0;j<total;j++) hit(i>=15?i+1:0);
+    for (let j=0;j<total;j++) {
+      hit(i>=15?i+1:0);
+      const e=log.light.at(-1);
+      check(e.combo===j+1 && e.bestCombo===j+1 && e.stars===57,"コンボと開始時の★ "+id);
+    }
     const length=log.light.length;
     ui.press("f");
     check(length===log.light.length,"完走の重複 "+id);
@@ -255,7 +264,7 @@ function sweep(ui,ids) {
     ui.click("#return");
   }
   check(JSON.stringify(log.sound)===JSON.stringify(log.light),"全イベントの不一致");
-  check(count===426,"全島の打数 "+count);
+  check(count===474,"全島の打数 "+count);
   return count;
 }
 

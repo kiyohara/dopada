@@ -52,5 +52,17 @@ function createWhaleMotion(model) {
     pose.glow=.29+.09*Math.sin(phase*.5)+.62*(still ? 0 : pulse);
     model.setPose(pose);
   }
-  return {root,duration,swim};
+  // 手前でロールし、尾と胸びれは胴体の回転に少し遅れて追従する。
+  function bank(time,turn,pulse,flat) {
+    const phase=time*2.9;
+    const roll=flat ? .42 : 1;
+    root.rotation.set((-.12+.22*turn)*roll,-1.23-(flat ? .55 : .89)*turn,
+      (.32*turn+.18*Math.sin(phase))*roll,"YXZ");
+    pose.bend=.22*Math.sin(phase);
+    pose.tail=.52*Math.sin(phase-1.23);
+    pose.fin=.36*Math.sin(phase*.71-.8)-.2*turn;
+    pose.glow=.38+.58*pulse;
+    model.setPose(pose);
+  }
+  return {root,duration,swim,bank};
 }

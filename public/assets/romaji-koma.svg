@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" stroke-linejoin="round" stroke-linecap="round">
+<title>こま</title>
+<defs>
+<linearGradient id="carbon" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#6284ae"/><stop offset="0.33" stop-color="#213554"/><stop offset="0.67" stop-color="#0b142e"/><stop offset="1" stop-color="#03091b"/></linearGradient>
+<linearGradient id="ice" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.25" stop-color="#c4faff"/><stop offset="0.5" stop-color="#24f3ff"/><stop offset="0.75" stop-color="#0787e6"/><stop offset="1" stop-color="#142260"/></linearGradient>
+<linearGradient id="amber" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#ffffdf"/><stop offset="0.33" stop-color="#ffd763"/><stop offset="0.67" stop-color="#ff8d13"/><stop offset="1" stop-color="#b32b22"/></linearGradient>
+<radialGradient id="mist" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1cfdec"/><stop offset="0.5" stop-color="#0b73fa"/><stop offset="1" stop-color="#2049ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="rim" x2="1" y2=".3"><stop offset="0" stop-color="#1073be"/><stop offset="0.25" stop-color="#d9fcff"/><stop offset="0.5" stop-color="#9de9ff"/><stop offset="0.75" stop-color="#5485bc"/><stop offset="1" stop-color="#0b4488"/></linearGradient>
+<linearGradient id="rose" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#fffbaa"/><stop offset="0.25" stop-color="#ffb7e3"/><stop offset="0.5" stop-color="#ff57a1"/><stop offset="0.75" stop-color="#c21779"/><stop offset="1" stop-color="#550f65"/></linearGradient>
+<linearGradient id="aqua" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#f3ffff"/><stop offset="0.25" stop-color="#71ffef"/><stop offset="0.5" stop-color="#16bea2"/><stop offset="0.75" stop-color="#00637a"/><stop offset="1" stop-color="#132f56"/></linearGradient>
+<linearGradient id="brass" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#ffffdc"/><stop offset="0.25" stop-color="#ffd477"/><stop offset="0.5" stop-color="#bf612a"/><stop offset="0.75" stop-color="#631d24"/><stop offset="1" stop-color="#240e28"/></linearGradient>
+</defs>
+<ellipse cx="180" cy="208" rx="146" ry="17" fill="url(#mist)" opacity="0.37"/>
+<path d="M46 208H282M136 215H244M279 214h21M79 202h18" fill="none" stroke="#42faff" stroke-width="1" opacity="0.6"/>
+<g transform="translate(177 115) rotate(18)">
+<path d="M-15-93Q0-107 15-93L8 88 0 109-9 88Z" fill="url(#rim)" stroke="#42faff" stroke-width="2"/>
+<ellipse cx="0" cy="-91" rx="15" ry="6" fill="url(#amber)" stroke="#fff1b7" stroke-width="2"/>
+<path d="M-118-26Q-106 29-26 68L0 76 24 69Q104 31 118-26Z" fill="url(#carbon)" stroke="url(#rim)" stroke-width="3"/>
+<path d="M-110 -4Q0 60 110 -4" fill="none" stroke="url(#amber)" stroke-width="7"/>
+<path d="M-92 13Q0 77 92 13" fill="none" stroke="url(#ice)" stroke-width="7"/>
+<path d="M-74 30Q0 94 74 30" fill="none" stroke="url(#amber)" stroke-width="7"/>
+<ellipse cx="0" cy="-27" rx="119" ry="41" fill="url(#brass)" stroke="#fff1b7" stroke-width="3"/>
+<ellipse cx="0" cy="-30" rx="108" ry="36" fill="url(#carbon)" stroke="#f5ffff" stroke-width="1.5"/>
+<ellipse cx="0" cy="-30" rx="89" ry="30" fill="url(#rose)" stroke="#f5ffff" stroke-width="1.5"/>
+<ellipse cx="0" cy="-30" rx="70" ry="24" fill="url(#amber)" stroke="#f5ffff" stroke-width="1.5"/>
+<ellipse cx="0" cy="-30" rx="51" ry="18" fill="url(#aqua)" stroke="#f5ffff" stroke-width="1.5"/>
+<ellipse cx="0" cy="-30" rx="32" ry="12" fill="url(#carbon)" stroke="#f5ffff" stroke-width="1.5"/>
+<path d="M-12-29-15-93Q1-84 15-93L12-29Q2-17-12-29" fill="url(#rim)" stroke="#070e24" stroke-width="2"/>
+<path d="M-6-82-5-35" fill="none" stroke="#f5ffff" stroke-width="3"/>
+<path d="M-143-18C-208 52 173 62 147-17M-111 41Q-16 94 130 31" fill="none" stroke="#42faff" stroke-width="3"/>
+<path d="M-126-48Q-193 17-30 19M29 44Q168 42 153-12" fill="none" stroke="#f5ffff" stroke-width="2"/>
+<g transform="translate(-121 14) scale(13)">
+<path d="M0-1Q.07-.07.88 0Q.07.07 0 1Q-.07.07-.88 0Q-.07-.07 0-1" fill="#efffff"/>
+</g>
+<g transform="translate(128 24) scale(20)">
+<path d="M0-1Q.07-.07.88 0Q.07.07 0 1Q-.07.07-.88 0Q-.07-.07 0-1" fill="#efffff"/>
+</g>
+</g>
+</svg>

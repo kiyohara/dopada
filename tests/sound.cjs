@@ -10,7 +10,7 @@ async function exercise(source) {
   function check(ok,message) { if (!ok) throw Error(message); }
   const install = new Function("window","document","setInterval","clearInterval",source);
   const rate = 44100;
-  const length = 28;
+  const length = 36;
   const context = new OfflineAudioContext(2,length*rate,rate);
   const doc = new EventTarget(), win = new EventTarget();
   const active = new Set(), timers = new Map();
@@ -88,7 +88,7 @@ async function exercise(source) {
     const up = [3,7,12,17];
     const level = 1+up.filter(x => count>=x).length;
     const before = voices;
-    const data = {count,total:24,level,up:up.includes(count),kana:count%2===0,
+    const data = {count,drive:count,combo:count,total:24,level,up:up.includes(count),kana:count%2===0,
       word:count%4===0,romaji:17,active:count<24};
     cue(count===24 ? "finish" : "hit",data);
     check([...active].some(v => v.at===time),"打鍵の遅延 "+count);
@@ -138,7 +138,8 @@ async function exercise(source) {
   check(timers.size===1 && active.size>0,"練習中に再度ON");
   for (let i=0; i<100; i++) {
     advance(25.1+i*.012);
-    cue("hit",{level:5,count:i+1,kana:true,word:true});
+    cue("hit",{level:5,count:i+1,combo:i+1,romaji:i%2 ? 18 : 19,kana:true,word:true});
+    check([...active].some(v => v.at===time),"連打中の打鍵音消失");
   }
   check(peak<=24,"同時発音超過 "+peak);
   cue("finish"); cue("start");
@@ -149,6 +150,32 @@ async function exercise(source) {
   check(active.size>0 && !timers.size,"移動");
   win.dispatchEvent(new Event("pagehide"));
   quiet("ページ離脱");
+
+  // 同じ拍・同じ打鍵で条件だけ変える。後で合成済みの左右の波形を比較する。
+  let next = 28;
+  function sample(type, data) {
+    // 発振開始の位相をそろえるため、128フレームの処理境界から開始。
+    const at = Math.round(next*rate/128)*128/rate;
+    next += .5;
+    advance(at);
+    cue("resume",{active:true,level:1});
+    const before = voices;
+    cue(type,data);
+    check([...active].some(v => v.at===at),"打鍵・MAXの遅延");
+    if (data.word && type==="hit") check(voices-before===4,"語完成音の重複");
+    advance(at+.45);
+    cue("stop");
+    quiet("比較区間の停止");
+    return at;
+  }
+  const combos = [1,4,5,14,20].map(combo =>
+    sample("hit",{count:21,drive:21,combo,bestCombo:20,level:5}));
+  const words = [17,18,19].map(romaji =>
+    sample("hit",{count:12,drive:12,level:4,kana:true,word:true,romaji}));
+  const oldFinish = sample("finish",{count:24,total:24});
+  const maxima = [24,28,30,32].map(total =>
+    sample("finish",{count:total,total,drive:total,combo:total,level:5}));
+  check(peak<=24 && next<=length,"予約上限・検査区間");
   check(opened===1 && !late && !duplicate,"Contextの作り直し・過去の発音・BGM重複");
   for (const Context of [undefined,function(){throw Error("Unavailable");}]) {
     const unsupported = new EventTarget();
@@ -177,6 +204,24 @@ async function exercise(source) {
   check(energy(21.24,21.32)<.0001 && energy(21.35,21.6)>.01,"完走の間と決め");
   check(energy(23.4,23.7)>.0001 && energy(24,24.08)<.0001,"余韻と終止");
   check(energy(26.7,27.99)<.0001,"停止後の残音");
+  function difference(a,b,from,to) {
+    const startA = Math.round(a*rate), startB = Math.round(b*rate);
+    let sum = 0;
+    for (let i=Math.round(from*rate);i<Math.round(to*rate);i++) {
+      for (const ch of [l,r]) sum += (ch[startA+i]-ch[startB+i])**2;
+    }
+    return Math.sqrt(sum/(2*(to-from)*rate));
+  }
+  for (const group of [combos,words]) {
+    for (const a of group) for (const b of group) if (b>a) {
+      check(difference(a,b,0,.15)>.002,"コンボ・語の音が同一 "+a+" "+b);
+    }
+  }
+  for (const at of maxima) {
+    check(difference(at,oldFinish,.026,.09)>.003,"MAXの返し");
+    check(energy(at+.1,at+.22)<.0001 && difference(at,oldFinish,.23,.43)<.0001,
+      "MAXが間や祝奏に干渉");
+  }
   const db = x => (20*Math.log10(x)).toFixed(1);
   return {normalPeak,peak,voices,db:db(max),levels:levels.map(db)};
 }
