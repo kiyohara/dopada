@@ -10,7 +10,7 @@ const island=id=>'#islands > button[data-stage="'+id+'"]';
 const extraIds=["extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge","romaji-kana","romaji-word"];
 
 ids.push(...extraIds);
-names.push("下段","下段7キー","2文字","下段2文字","双子星の橋","ひらがな","ことば");
+names.push("星風の駅","七星の階段","月影の灯台","流星の滝","双子星の橋","星を描く島","ことばの星都");
 
 // DOM の実座標で測る。未来の島を無効なボタンや縮尺の目盛りとして先に置かない。
 function inspect(ui,ids,names,bands,n) {
@@ -37,11 +37,7 @@ function inspect(ui,ids,names,bands,n) {
   check(n>10 || space.bottom<=sky.parentElement.getBoundingClientRect().top+2,"観測所の先の空が見える");
   check(!el("#practiceIsles,#practiceMap,#extraStages"),"練習諸島の入口が残っている");
   const worldText=el("#world").innerText;
-  // 「32文字」の打数表示を「2文字」の島名と混同しない。
-  for(const name of names.slice(n)) {
-    const visible=name==="2文字" ? /(^|[^0-9])2文字/.test(worldText) : worldText.includes(name);
-    check(!visible,"未解放の島名 "+name);
-  }
+  for(const name of names.slice(n)) check(!worldText.includes(name),"未解放の島名 "+name);
   check(["hidden","clip"].includes(getComputedStyle(sky.parentElement).overflowY) &&
     getComputedStyle(sky).backgroundImage.includes("ascent-sky.svg"),"先の背景の切り取り");
   check(rail.getAttribute("role")==="scrollbar" && rail.getAttribute("aria-controls")==="map" &&
@@ -335,6 +331,10 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       if([8,12,15].includes(step+6)) await dismissUnlock();
       await delay(430);
       const last=i===ids.length-1;
+      if(i>=10) {
+        assert.deepEqual(await run(ui=>[ui.text("#location"),ui.text("#resultTitle"),ui.text("#routes")]),
+          [names[i],names[i],last?"":names[i+1]],"練習・結果・行き先の島名 "+ids[i]);
+      }
       assert.deepEqual(await run(ui=>[!!document.querySelector("#finish.twinComplete"),
         !!document.querySelector("#finish.allComplete"),ui.text("#summary").includes("全17島クリア"),
         ui.text("#summary").includes("英字26キー達成")]),

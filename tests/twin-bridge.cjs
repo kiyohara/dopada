@@ -106,7 +106,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
       ui.focus("#routes button");
       if(!document.querySelector("#finish.twinComplete[open] #summary")?.checkVisibility() ||
         !ui.text("#summary").includes("英字26キー達成") || /全\d+島クリア/.test(ui.text("#summary")) ||
-        ui.text("#routes")!=="ひらがな")
+        ui.text("#routes")!=="星を描く島")
         throw Error("解放後に英字達成と次の島を表示");
     });
     await run(bridgeArt,true);

@@ -65,7 +65,7 @@ function install(ui,kana,spellings,words) {
       el("#resultBest").checkVisibility() && el("#prizeResult").checkVisibility(),stage+"島 難易度と星");
     if(mode===1) check(record.includes("ミス"+mistakes+"回"),"ミス数");
     if(mode===3) check(record.includes(Math.floor(2400/(24+mistakes))+"%"),"正確さ");
-    check(ui.text("#routes")===(first && stage===16?"ことば":""),"次の行き先");
+    check(ui.text("#routes")===(first && stage===16?"ことばの星都":""),"次の行き先");
     ui.focus(first ? (stage===16?"#routes button":"#return") : "#again");
     check(el("#romajiGallery").checkVisibility()===(stage===17),"結果と完成絵の分離");
   }
@@ -137,6 +137,9 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
       if(b.ariaPressed!=="true") ui.click(s);
       ui.click("#start");
     },selector(stage));
+    const [name,keys]=stage===16?["星を描く島","ひらがなかkaねneぎgi"]:["ことばの星都","ひらがな2文字ねこnekoはなhana"];
+    assert.deepEqual(await run(ui=>[ui.text("#name"),ui.text("#mission").split("/")[0]]),[name,name],"地図と難易度の島名");
+    assert.equal(await run(ui=>ui.text("#desc")),keys,"練習内容とローマ字のキー例");
     assert.equal(await run(()=>document.querySelector("#continue").checkVisibility()),!!offset,"中断の有無 "+stage);
     await tap(offset?"#continue":"#modes button:nth-child("+mode+")");
     await run((ui,s,m,i)=>lesson.prompt(s,i,m),stage,mode,offset);

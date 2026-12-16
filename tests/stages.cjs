@@ -44,7 +44,8 @@ function exercise(test,storage,profiles) {
   };
   const text=s=>el(s).textContent.trim();
   const orbit=["extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge"];
-  const names=["下段","下段7キー","2文字","下段2文字","双子星の橋"];
+  const names=["星風の駅","七星の階段","月影の灯台","流星の滝","双子星の橋"];
+  const practice=["下段4キー","下段7キー","中段・上段の2文字","下段も使う2文字","キー例"];
   const examples=["vfmjbfnj","cdxszavfmjbfnj","fjdkkisote","vmnemonaku","gfhjghruneza"];
   const entries=orbit.map(id=>'#islands [data-stage="'+id+'"]');
   const [lower,seven,pair,mixed,twin]=entries;
@@ -55,7 +56,7 @@ function exercise(test,storage,profiles) {
     if(i<0) return button.click();
     if(button.getAttribute("aria-pressed")!=="true") button.click();
     check(button.getAttribute("aria-pressed")==="true" && text("#name")===names[i] &&
-      text("#desc").replace(/\s/g,"").includes(examples[i]),"島の選択とキー例 "+s);
+      text("#desc").replace(/\s/g,"")===practice[i]+examples[i],"島の選択・練習内容とキー例 "+s);
     click("#start");
   };
   const press=(key,repeat=false)=>{

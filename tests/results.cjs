@@ -322,15 +322,15 @@ async function bridgeMilestone() {
     ui.player(index); ui.map(42,"extra-twin-bridge");
     ui.play("#start","extra-twin-bridge",3); ui.result("#routes button");
     if(!document.querySelector("#finish.twinComplete") || !ui.text("#summary").includes("英字26キー達成") ||
-      /全\d+島クリア/.test(ui.text("#summary")) || ui.text("#routes")!=="ひらがな") throw Error("橋の初回");
+      !ui.text("#summary").includes("星を描く島") || /全\d+島クリア/.test(ui.text("#summary")) || ui.text("#routes")!=="星を描く島") throw Error("橋の初回");
     ui.play("#again","extra-twin-bridge",3); ui.result();
-    if(document.querySelector("#finish.twinComplete") || !document.querySelector("#summary").hidden || ui.text("#routes")!=="ひらがな") throw Error("橋の再挑戦");
+    if(document.querySelector("#finish.twinComplete") || !document.querySelector("#summary").hidden || ui.text("#routes")!=="星を描く島") throw Error("橋の再挑戦");
     ui.click("#return"); ui.map(45,"extra-twin-bridge");
   },index);
   await load();
   await run(ui=>ui.map(45,"romaji-kana"));
   assert.deepEqual((await run(ui=>ui.data())).profiles[index].records,{...records,"extra-twin-bridge":3});
-  console.log("橋・再挑戦・15島後の再起動とひらがなへの案内 OK");
+  console.log("橋・再挑戦・15島後の再起動と星を描く島への案内 OK");
 }
 async function shortScreen() {
   await send("Emulation.setDeviceMetricsOverride",{width:500,height:320,deviceScaleFactor:1,mobile:true});
