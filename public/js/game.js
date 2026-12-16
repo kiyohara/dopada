@@ -36,14 +36,14 @@ const lab = { name:"指ガイド体験", keys:"RTYUEIWOQP" };
 const bridgeId = "extra-twin-bridge";
 const romaji = createRomaji();
 const orbit = [
-  { id:"extra-lower", example:"vf　mj　bf　nj", name:"下段", symbol:"wind",
+  { id:"extra-lower", example:"vf　mj　bf　nj", name:"星風の駅", practice:"下段4キー", symbol:"wind",
     steps:["VF","MJ","BF","NJ","VF","MJ","BF","NJ"], solo:"VMBNNVBM" },
-  { id:"extra-lower-all", example:"cd　xs　za　vf　mj　bf　nj", name:"下段7キー", symbol:"summit",
+  { id:"extra-lower-all", example:"cd　xs　za　vf　mj　bf　nj", name:"七星の階段", practice:"下段7キー", symbol:"summit",
     steps:["CD","XS","ZA","VF","MJ","BF","NJ"], solo:"ZXCVBNMMCNXVZB" },
-  { id:"extra-pair", example:"fj　dk　ki　so　te", name:"2文字", symbol:"gem",
+  { id:"extra-pair", example:"fj　dk　ki　so　te", name:"月影の灯台", practice:"中段・上段の2文字", symbol:"gem",
     tip:"中段と上段を行き来しよう。左から1文字ずつ、まちがえたらその文字から続けよう。",
     steps:["FJ","DK","KI","SO","TE","FF","RU","SL","HI","WE","JA","GG"] },
-  { id:"extra-lower-pair", example:"vm　ne　mo　na　ku", name:"下段2文字", symbol:"flame",
+  { id:"extra-lower-pair", example:"vm　ne　mo　na　ku", name:"流星の滝", practice:"下段も使う2文字", symbol:"flame",
     tip:"下段からほかの段にもジャンプ！ 同じ文字が並んだら、指をいったん離してもう1回。",
     steps:["VM","NE","MO","NA","KU","VV","ZA","BI","XE","CO","NY","MJ"] },
   { id:bridgeId, example:"gf　hj　gh　ru　ne　za", name:"双子星の橋", symbol:"crown",
@@ -288,7 +288,7 @@ function choose(i,w = world,center = true) {
   $("#stageNo").textContent = onRoute(i) ? "WORLD 0"+(world+1)+"   /   STAGE 0"+(i+1) : "クリア済みの島　／　再挑戦";
   $("#name").textContent = s.name;
   $("#best").textContent = stars(records[id()] || 0);
-  $("#desc").textContent = s.example ? "キー例　"+s.example : s.intro;
+  $("#desc").textContent = s.example ? (s.practice || "キー例")+"　"+s.example : s.intro;
   const start = $("#start");
   const text = attempts().has(id()) ? "つづきから" : won(i) ? "再挑戦" : "挑戦する";
   start.innerHTML = text + icon("go");
@@ -759,7 +759,7 @@ function complete() {
   finish.classList.toggle("twinComplete",twinComplete);
   finish.classList.toggle("allComplete",allComplete);
   if (twinComplete) {
-    changes.push("英字26キー達成！ ひらがなへの道が開いた");
+    changes.push("英字26キー達成！ "+romaji.lessons[16].name+"への道が開いた");
   } else if (allComplete) {
     changes.push("全17島クリア！");
   } else if (round.advance && selected === worlds[world].stages.length-1 && worlds[world+1]) {

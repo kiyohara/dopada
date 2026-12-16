@@ -9,9 +9,9 @@ function createRomaji() {
   const words = ["ねこ","はな","くも","かぎ","ごま","みせ"];
   const steps = list => list.flatMap(word => Array.from(word,c => spellings[c]));
   const lessons = {
-    16:{id:"romaji-kana", romaji:16, name:"ひらがな", example:"か ka　ね ne　ぎ gi",
-      tip:"英字2つで、かな1文字。左から順に入力し、指は元のキーに置くだけ。", readings:Object.keys(spellings), steps:Object.values(spellings)},
-    17:{id:"romaji-word", romaji:17, name:"ことば", example:"ねこ neko　はな hana",
+    16:{id:"romaji-kana", romaji:16, name:"星を描く島", practice:"ひらがな", example:"か ka　ね ne　ぎ gi",
+      tip:"英字2つで、ひらがな1文字。左から順に入力し、指は元のキーに置くだけ。", readings:Object.keys(spellings), steps:Object.values(spellings)},
+    17:{id:"romaji-word", romaji:17, name:"ことばの星都", practice:"ひらがな2文字", example:"ねこ neko　はな hana",
       tip:"かな2文字で1語。下線のかなを英字で打とう。スペースや Enter は不要。", readings:words, steps:steps(words)},
   };
   const art = word => "assets/romaji-"+steps([word]).join("").toLowerCase()+".svg";
