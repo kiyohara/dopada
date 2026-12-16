@@ -120,7 +120,7 @@ function makePlayer(name, data, old) {
   // 旧版で観測所まで進んだプレイヤーも、次の未クリア島から始められる。
   const region = !records["0-4"] || data?.world === 0 ? 0 : records["1-4"] ? 2 : 1;
   const firstVisit = bridgeReady(records) && orbit.some(s => !records[s.id]);
-  return { name, records, world:firstVisit ? 2 : region, style:"D" };
+  return { name, records, bossBest:bossRecords(data?.bossBest), world:firstVisit ? 2 : region, style:"D" };
 }
 let lastSave = readRaw(saveKey);
 const saved = parseSave(lastSave);
@@ -447,6 +447,8 @@ function showMap(i, opened = [], from = null) {
   $("#run").hidden = $("#back").hidden = true;
   $("#particles").replaceChildren();
   drawAscent(opened);
+  battle.placeGate();
+  $("#bossHud").hidden = $("#bossFromResult").hidden = true;
   choose(i,world,false);
   if (!from && opened.length && !stage().example) {
     $("#desc").textContent = opened.length === 3 ? "上に3つの島が出現！ 好きな順に挑戦しよう。" :
@@ -537,7 +539,7 @@ function pickMode() {
 }
 $("#start").onclick = () => pickMode();
 $("#lab").onclick = () => startStage(true);
-$("#back").onclick = () => showMap(selected);
+$("#back").onclick = () => round?.boss ? battle.pause("途中で中断した") : showMap(selected);
 
 const keyboard = $("#keyboard");
 const keys = buildSanwa(keyboard);
@@ -548,7 +550,8 @@ function emitCue(type,details = {}) {
   const correct = type === "hit" || type === "finish";
   const data = {
     level:round?.lv || 1, count, total:round?.sequence.length ?? 0,
-    drive:count, combo:round?.combo ?? 0, bestCombo:round?.bestCombo ?? 0,
+    drive:round?.boss ? bossBeat(count) : count, boss:!!round?.boss,
+    combo:round?.combo ?? 0, bestCombo:round?.bestCombo ?? 0,
     stars:round?.stars ?? starCount(),
     key:correct ? round.sequence[count-1] : "", up:false,
     kana:correct && !!lesson && count%2 === 0,
@@ -556,6 +559,10 @@ function emitCue(type,details = {}) {
     romaji:lesson, active:round?.since != null && !document.hidden && !guide.open && !finish.open,
     ...details,
   };
+  if (round?.boss && ["start","hit","miss","pause","resume","finish","stop"].includes(type)) {
+    try { window.bossArt?.(type,{count,combo:data.combo,stars:data.stars}); }
+    catch { /* 背景が描けなくてもプレイを続ける */ }
+  }
   for (const name of ["dopadaSound","dopadaLight"]) {
     try { window[name]?.(type,{...data}); }
     catch { /* 採点と表示を優先 */ }
@@ -602,7 +609,7 @@ function resetStrike() {
   delete target.dataset.strike;
   target.dataset.power = "0";
 }
-function pauseClock(reason = "pause") {
+function pauseClock(reason = "pause", now = performance.now()) {
   clearTimeout(hintTimer);
   if (reason !== "next") {
     $("#levelUp").classList.remove("hit");
@@ -612,33 +619,39 @@ function pauseClock(reason = "pause") {
     else feedback.reset();
   }
   if (round?.since != null) {
-    round.time += performance.now()-round.since;
+    round.time += now-round.since;
     round.since = null;
     if (reason !== "next" && reason !== "stop") emitCue("pause");
   }
   if (reason === "stop") emitCue("stop");
 }
-function resumeClock(cue = "resume") {
-  if (!round || round.finished || round.since != null || document.hidden || guide.open || finish.open) return;
-  round.since = performance.now();
+function resumeClock(cue = "resume", now = performance.now()) {
+  if (!round || round.finished || round.since != null || document.hidden || guide.open || finish.open || $("#bossBreak").open) return;
+  round.since = now;
   drawHint();
   if (cue) emitCue(cue);
 }
-document.addEventListener("visibilitychange", () => document.hidden ? pauseClock() : resumeClock());
+document.addEventListener("visibilitychange", () => {
+  if (round?.boss) {
+    if (document.hidden) battle.pause("画面を離れた");
+    else if (!guide.open && !$("#bossBreak").open) battle.resume();
+  } else if (document.hidden) pauseClock();
+  else resumeClock();
+});
 
-function startStage(trial = false, mode = "always", resume = false) {
-  if (!trial && !unlocked(selected)) return;
+function startStage(trial = false, mode = "always", resume = false, boss = false) {
+  if (boss ? !bossReady() : !trial && !unlocked(selected)) return;
   $("#flight").classList.remove("hit");
-  const key = id(), previous = resume && attempts().get(key);
-  let s = trial ? lab : stage();
+  const key = boss ? bossKey : id(), previous = resume && attempts().get(key);
+  let s = boss ? {name:"星をのむ巨影"} : trial ? lab : stage();
   if (s.pool && !previous) s = romaji.recall(profiles[current],s);
   if (s.romaji >= 17) romaji.preload(s.romaji);
   $("#timing").hidden = !trial;
   $("#mode").hidden = trial;
   $("#mode").textContent = modes[mode].title;
   round = previous || {
-    readings:s.readings, combo:0, bestCombo:0,
-    trial, romaji:s.romaji || 0, recall:!!s.pool, stars:starCount(), sequence:questions(s), count:0, unaided:0, mistakes:0, time:0,
+    boss, readings:s.readings, combo:0, bestCombo:0,
+    trial, romaji:s.romaji || 0, recall:!!s.pool, stars:starCount(), sequence:boss ? bossQuestions() : questions(s), count:0, unaided:0, mistakes:0, time:0,
     pairUntil:(s.steps?.length || 0)*2,
     get phase() { return s.solo ? (this.pair ? "return" : "single") : null; },
     get pair() { return Math.min(this.count,this.sequence.length-1) < this.pairUntil; },
@@ -651,6 +664,9 @@ function startStage(trial = false, mode = "always", resume = false) {
   $("#world").hidden = $("#brand").hidden = shareGame.hidden = true;
   $("#run").hidden = $("#back").hidden = false;
   document.body.classList.add("playing","hologram");
+  $("#back").lastChild.textContent = boss ? " 中断" : " マップ";
+  document.body.classList.toggle("bossBattle",boss);
+  $("#bossHud").hidden = !boss;
   document.body.classList.toggle("romaji",!!round.romaji);
   document.body.classList.toggle("recall",round.recall);
   if (round.romaji) document.body.dataset.lesson = round.romaji;
@@ -658,7 +674,7 @@ function startStage(trial = false, mode = "always", resume = false) {
     "下線のかなをローマ字で入力。"+(round.hint === "none" ? "マスターはヒントなし。" :
     "2秒後かミスしたときに、次の英字が見えます。ヒントボタンかスペースキーでも確認できます。") :
     "英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。";
-  $("#level").textContent = round.romaji ? "第"+round.romaji+"島" : trial ? "TRAINING" : !onRoute(selected) ? "再挑戦" :
+  $("#level").textContent = boss ? "BOSS" : round.romaji ? "第"+round.romaji+"島" : trial ? "TRAINING" : !onRoute(selected) ? "再挑戦" :
     "WORLD 0"+(world+1)+" / 0"+(selected+1);
   $("#location").textContent = s.name;
   $("#progress").setAttribute("aria-valuemax",round.sequence.length);
@@ -707,6 +723,7 @@ function drawTarget(strike) {
 }
 
 function drawHint() {
+  if (!round || round.finished || (round.boss && round.since == null)) return;
   clearTimeout(hintTimer);
   const key = round.sequence[round.count];
   if (!key) return;
@@ -779,6 +796,7 @@ hint.onchange = () => {
 };
 
 function updateMeter() {
+  if (round.boss) battle.progress();
   const level = drawDrive(round);
   if (level !== round.lv) {
     for (const prize of prizes) {
@@ -876,6 +894,11 @@ function complete() {
   document.body.classList.remove("dragon","whale","crown","manta");
   $("#flight").classList.remove("hit");
   skyShow.stop();
+  if (round.boss) {
+    renderMotion("A");
+    setSky(0,false);
+    return battle.complete();
+  }
   const { trial,sequence,unaided,mistakes,time,hint:mode } = round;
   const s = trial ? lab : stage(), n = sequence.length;
   const key = id(), score = rating(round);
@@ -888,6 +911,7 @@ function complete() {
     save();
     updatePrizes();
   }
+  $("#bossFromResult").hidden = trial || key !== "1-4" || !bossReady();
   const total = starCount(), gain = total-before;
   const passed = milestones.filter(p => before < p.stars && p.stars <= total);
   // 同時に条件を満たしたときは、新しい演出を主役にして1画面でまとめて祝う。
@@ -965,6 +989,7 @@ function complete() {
 }
 function answer(letter,event) {
   // ヘルプを閉じた直後は close 通知よりキー入力が先に届くことがある。
+  if (round.finished || (round.boss && (round.since == null || document.hidden))) return;
   if (round.since == null) {
     resumeClock();
     if (round.since == null) return;
@@ -981,7 +1006,8 @@ function answer(letter,event) {
     return;
   }
   feedback.clearMiss();
-  pauseClock("next");
+  const acceptedAt = performance.now();
+  pauseClock("next",acceptedAt);
   if (round.hint !== "always" && !round.shown && !round.missed && (round.hint === "none" || round.time-round.questionStart < 2000)) round.unaided++;
   strikeKey(keys.get(key),round.lv);
   // 次の組に進む前に、実際に打った側を記録する。
@@ -994,6 +1020,11 @@ function answer(letter,event) {
   const previous = round.lv;
   updateMeter();
   skyShow.pulse();
+  if (round.boss && round.rest && round.count%actLength === 0 && round.count < bossLength) {
+    emitCue("hit",{up:round.lv > previous});
+    battle.pause();
+    return;
+  }
   drawTarget(strike);
   const target = $("#target");
   target.dataset.strike = strike;
@@ -1003,7 +1034,8 @@ function answer(letter,event) {
     $("#repeatCue").hidden = $("#recallHint").hidden = true;
     return complete();
   }
-  resumeClock(null);
+  // ボス戦では打鍵に伴う表示更新の時間も含めて連続で計る。
+  resumeClock(null,round.boss ? acceptedAt : performance.now());
   emitCue("hit",{up:round.lv > previous});
   if (round.lv >= 3) burst(round.lv*3);
 }
@@ -1014,7 +1046,7 @@ window.addEventListener("keydown", event => {
   if (!event.repeat && !finish.open && feedback.shift(event,true)) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
   // キーの長押しで、次の画面の操作まで決定しない。
-  if ((difficulty.open || players.open) && event.repeat && ["Enter"," ","Escape"].includes(event.key)) {
+  if (event.repeat && (difficulty.open || players.open || $(".bossDialog[open]")) && ["Enter"," ","Escape"].includes(event.key)) {
     event.preventDefault();
     return;
   }
@@ -1051,7 +1083,10 @@ window.addEventListener("keydown", event => {
     }
     return;
   }
-  if (event.key === "Escape") return showMap(selected);
+  if (event.key === "Escape") {
+    event.preventDefault();
+    return $("#back").click();
+  }
   if (event.key === " " && event.target.matches("button:focus-visible")) return;
   if (round.recall && event.key === " " && round.hint !== "none") {
     event.preventDefault();
@@ -1086,8 +1121,12 @@ sound.onclick = () => {
   try { localStorage.setItem(soundKey,JSON.stringify(enabled)); }
   catch { /* このページでは切り替えた状態を保つ */ }
 };
-$("#help").onclick = () => { pauseClock("guide"); guide.showModal(); };
-guide.onclose = () => resumeClock();
+$("#help").onclick = () => {
+  guide.showModal();
+  if (round?.boss) battle.pause("途中でヘルプを開いた");
+  else pauseClock("guide");
+};
+guide.onclose = () => round?.boss ? battle.resume() : resumeClock();
 function closeResult() {
   finish.close();
   finish.classList.remove("twinComplete","allComplete");
@@ -1109,4 +1148,5 @@ $("#again").onclick = () => {
   if (trial) { emitCue("stop"); startStage(true); }
   else { showMap(selected); pickMode(); }
 };
+const battle = createBossBattle();
 showMap(nextStage());

@@ -30,7 +30,8 @@ function drawDrive(r) {
   $("#gauge").setAttribute("aria-valuenow",count);
   $("#gauge i").style.width = (count/max*100)+"%";
   drawCombo(r);
-  const strength = driveSteps.filter(n => count >= n).length;
+  const beat = r.boss ? bossBeat(count) : count;
+  const strength = driveSteps.filter(n => beat >= n).length;
   document.body.dataset.lv = strength;
   if (r.lv && strength > r.lv) {
     jump($("#drive"));

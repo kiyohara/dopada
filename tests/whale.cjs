@@ -203,12 +203,16 @@ async function exercise(gl) {
   unlockWhale();
 }
 
+function instrumentedSite(root) {
+  fs.cpSync(site,root,{recursive:true});
+  fs.writeFileSync(path.join(root,"js/sky3d.js"),instrument(read("js/sky3d.js")));
+}
+
 function browser(chrome,gl,exercise,profiles,reduce=false,{size="1194,834",trace=false}={}) {
   const dir=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"dopada-whale-"));
   try {
     const root=path.join(dir,"public");
-    fs.cpSync(site,root,{recursive:true});
-    fs.writeFileSync(path.join(root,"js/sky3d.js"),instrument(read("js/sky3d.js")));
+    instrumentedSite(root);
     const index=path.join(root,"index.html");
     const script='<script>localStorage.setItem("dopada.profiles.v4",'+
       JSON.stringify(JSON.stringify({profiles,current:0}))+');'+
@@ -227,7 +231,7 @@ function browser(chrome,gl,exercise,profiles,reduce=false,{size="1194,834",trace
     fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});
   }
 }
-module.exports={browser};
+module.exports={browser,instrumentedSite};
 if (require.main===module) {
   checkModel();
   if (process.argv[2]) {

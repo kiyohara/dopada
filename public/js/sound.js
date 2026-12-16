@@ -199,7 +199,7 @@
     note(t,81,.083,.134,"glass",0,.002,3);
     note(t,40,.093,.097,"drive",0,.003,18);
     // MAXの短い返しは最後の打鍵内に収め、語・昇格の音を重ねない。
-    if (data.drive > 0 && data.drive === data.total) note(t+.026,90,.065,.081,"glass",.21,.002);
+    if (data.drive > 0 && (data.boss ? data.count : data.drive) === data.total) note(t+.026,90,.065,.081,"glass",.21,.002);
     const down = t+.225;
     [38,57,62,66].forEach((p,i) => note(down,p,1.65,i ? .06 : .134,
       i ? "sail" : "drive",i ? (i-2)*.48 : 0,.018,0,.42));

@@ -50,6 +50,16 @@ const skyCanvas = $("#starscape");
 const skyPen = skyCanvas.getContext("2d");
 const starPoints = Array.from({length:170},()=>[Math.random(),Math.random(),Math.random()]);
 // 3Dと平面表示で共通の、正解打数による演出段階。
+function skyHits() {
+  return round.boss ? window.bossBeat(round.count) : round.count;
+}
+function skyAct() {
+  return round.boss ? Math.floor(Math.max(0,round.count-1)/40) : 0;
+}
+const skyBreak = $("#bossBreak");
+function skyPaused() {
+  return document.hidden || guide.open || skyBreak?.open;
+}
 function mirrorStep(hits) {
   return hits>=22 ? 5 : hits>=20 ? 4 : hits>=17 ? 3 : hits>=15 ? 2 : hits>=12 ? 1 : 0;
 }
@@ -65,10 +75,12 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
   const disco = !use3d && document.body.classList.contains("disco");
   const balls = disco ? itemLevel("disco",round.stars) : 0;
   const bursts = disco && document.body.classList.contains("fireworks") ? itemLevel("fireworks",round.stars) : 0;
+  // 幕ごとに星の色を変える。静止表示でも幕が変わったことを伝える。
+  const accent = round?.boss && ["#82faff","#90ffc9","#c9adff","#ffadcd","#ffdc74"][skyAct()];
   let last = -Infinity;
   function frame(now) {
-    if (skyCanvas.hidden) return;
-    if (!reduced.matches && !finish.open && !guide.open && !document.hidden) skyFrame = requestAnimationFrame(frame);
+    if (skyCanvas.hidden || !round || round.finished || skyPaused()) return;
+    if (!reduced.matches && !finish.open) skyFrame = requestAnimationFrame(frame);
     if (now-last < (use3d?64:40)) return;
     last = now;
     const w = skyCanvas.clientWidth, h = skyCanvas.clientHeight;
@@ -79,7 +91,7 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
     const t = reduced.matches ? 0 : now/1000;
     ctx.clearRect(0,0,w,h);
     const gold = lv === 5;
-    const ink = gold ? "#ffe480" : lv === 4 ? "#e0abff" : "#7cfff0";
+    const ink = accent || (gold ? "#ffe480" : lv === 4 ? "#e0abff" : "#7cfff0");
     const r = Math.min(w,h);
     ctx.save();
     ctx.translate(w*.5,h*.55);
@@ -91,7 +103,7 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
       for (const scale of [1,.96,.77]) {
         ctx.beginPath();
         ctx.arc(0,0,orbit*scale,0,2*Math.PI);
-        ctx.strokeStyle = "#ffed9277";
+        ctx.strokeStyle = accent ? accent+"77" : "#ffed9277";
         ctx.lineWidth = 1.4;
         ctx.stroke();
       }
@@ -134,20 +146,20 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
       const x = side ? w*.21 : w*.053;
       const y = side ? (w/h < .9 ? h*.17 : h*.255) : h*.43;
       // 平面表示は鏡球を最大2個に抑え、花火は仲間を避けて足元へ。
-      const burst=Math.min(bursts,fireworkStep(round.count));
+      const burst=Math.min(bursts,fireworkStep(skyHits()));
       if (burst) {
         const size=r*(.06+.02*burst),phase=t*(.26+.06*burst);
         fireworks(ctx,w*.105,h*.73,size,phase+.23,205);
         if (burst>=2) fireworks(ctx,w*.9,h*.76,size,phase+.73,35);
       }
       mirrorBall(ctx,x,y,radius,t);
-      if (Math.min(balls,mirrorStep(round.count))>=2) mirrorBall(ctx,w-x,y,radius,t);
+      if (Math.min(balls,mirrorStep(skyHits()))>=2) mirrorBall(ctx,w-x,y,radius,t);
     }
   }
   frame(performance.now());
 }
 function refreshSky() {
-  if (round?.lv >= 3 && !finish.open) setSky(round.lv);
+  if (round?.lv >= 3 && !round.finished && !finish.open && !skyPaused()) setSky(round.lv);
 }
 window.addEventListener("resize",refreshSky);
 document.addEventListener("visibilitychange",refreshSky);

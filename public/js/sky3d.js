@@ -121,7 +121,7 @@ const skyShow = (() => {
         $("#theater").disabled=false;
         $("#theater").textContent="3Dショーを見る";
         if ($("#collection").open) previewPrizes(starCount());
-        else if (round && !finish.open && round.lv>=3) {
+        else if (round && !round.finished && !skyPaused() && !finish.open && round.lv>=3) {
           $("#flight").classList.remove("hit");
           start(round.lv);
           refreshSky();
@@ -158,14 +158,22 @@ const skyShow = (() => {
   function routes() {
     return lanes ??= {left:encounterLane(-1),right:encounterLane(1)};
   }
-  const returning=()=>round.count>=Math.min(20,round.sequence.length-1);
-  function subject() {
+  // 幕の後半にも援軍を入れ替え、飛龍だけのときも新しい進入を見せる。
+  let pass=0;
+  const reverse=()=>!reduced.matches && skyAct()%2===1;
+  const returning=()=>skyHits()>=Math.min(20,round.sequence.length-1);
+  function subject(n=skyHits()) {
+    if (round.boss) {
+      if (team.includes("whale") && ((n>=17 && n<20) || (n>=27 && n<33))) return "whale";
+      return team.includes("dragon") ? "dragon" : team[0];
+    }
     // 20打で終わるガイド体験だけは、最終打で結果が出る前に天冠を見せる。
     if (team.includes("crown") && returning()) return "crown";
     return team.includes("whale") ? "whale" : team[0];
   }
   function poseManta(view,time,group=false) {
     manta.root.visible=true;
+    manta.root.scale.x=view==="practice" && reverse() ? -1 : 1;
     manta.glide(view,time,camera.aspect,kick,reduced.matches,quality===0,group);
     if (view==="practice" && reduced.matches) fitStill(manta.root,routes().left,camera.aspect);
   }
@@ -174,10 +182,11 @@ const skyShow = (() => {
       poseManta("practice",time);
       return;
     }
-    const lane=id==="whale" ? routes().right : routes().left;
+    const flipped=reverse();
+    const lane=(id==="whale")!==flipped ? routes().right : routes().left;
     const model=id==="whale" ? whale : id==="crown" ? crown : dragon;
     model.root.visible=true;
-    const power=approach(model,id,time,lane,camera.aspect,kick,reduced.matches,quality===0,id==="crown" && returning());
+    const power=approach(model,id,time,lane,camera.aspect,kick,reduced.matches,quality===0,id==="crown" && returning(),flipped);
     if (model.wake && !reduced.matches && quality>0) {
       model.wake.mesh.visible=true;
       model.wake.emit(time);
@@ -236,7 +245,8 @@ const skyShow = (() => {
   function mirrors(t,demo,aspect,n) {
     const still=reduced.matches;
     disco.spin(t,still ? 0 : kick,still ? 0 : angle);
-    const lane=demo ? null : lead==="whale" ? routes().left : routes().right;
+    const left=!demo && (lead==="whale")!==reverse();
+    const lane=demo ? null : left ? routes().left : routes().right;
     for (let i=0;i<disco.balls.length;i++) {
       const ball=disco.balls[i];
       ball.visible=i<n;
@@ -255,7 +265,9 @@ const skyShow = (() => {
       const stack=height>aspect*span;
       const a=(still ? 0 : angle*.7)+i*2.4;
       const along=(i+.5+.08*Math.sin(a))/n, wave=.5+.18*Math.cos(a);
-      const x=above ? .5+(i%2?1:-1)*(.43+.012*Math.sin(a)) :
+      // 縦長で1球だけのときも飛龍と反対の側に置く。
+      const side=round.boss && n===1 ? (left ? -1 : 1) : (i%2 ? 1 : -1);
+      const x=above ? .5+side*(.43+.012*Math.sin(a)) :
         lane.left+span*(stack ? wave : along);
       const rows=Math.ceil(n/2);
       const y=lane.top+height*(above ? (Math.floor(i/2)+.5+.07*Math.cos(a))/rows :
@@ -271,13 +283,15 @@ const skyShow = (() => {
     const demo=cinema.open;
     const t=elapsed;
     const aspect=camera.aspect;
+    const hits=demo ? Infinity : skyHits();
     const before=perfLab.measuring ? performance.now() : 0;
     swimTime=solo ? Math.min(duration,swimTime+dt) : swimTime+dt;
     hideTeam();
     if (!demo && team.length) {
-      const id=subject();
-      if (id!==lead) { lead=id; entryTime=0; }
-      else entryTime+=dt;
+      const id=subject(hits);
+      const nextPass=round.boss ? (hits>=33 ? 2 : hits>=20 ? 1 : 0) : 0;
+      if (id!==lead || pass!==nextPass) { lead=id; pass=nextPass; entryTime=0; }
+      else entryTime+=dt*(1+.065*skyAct());
       encounter(id,entryTime);
     }
     const view=solo ? "cinema" : "show", count=team.length;
@@ -297,7 +311,6 @@ const skyShow = (() => {
     const joined=team.includes("whale");
     kick*=Math.exp(-dt*4.4);
     // 上限は開始時の★で固定し、打鍵数ではその範囲内だけを成長させる。
-    const hits=demo ? Infinity : round.count;
     if (mirrorLimit) {
       const rank=Math.min(mirrorLimit,mirrorStep(hits),demo ? 2 : quality===0 ? (hits>=17 ? 2 : 1) : 5);
       angle+=dt*(1.24+kick*3+(rank-1)*.5);
@@ -337,7 +350,7 @@ const skyShow = (() => {
   }
   function loop(now) {
     // 鑑賞を閉じてから close 通知が届くまでの間も resize が発生する。
-    if (!active || document.hidden || guide.open || (!cinema.open && (!round || finish.open))) return;
+    if (!active || skyPaused() || (!cinema.open && (!round || round.finished || finish.open))) return;
     if (sampledRate!==perfLab.rate) {
       sampledRate=perfLab.rate;
       frames=slow=fast=0;
@@ -361,7 +374,7 @@ const skyShow = (() => {
   }
   function resume() {
     cancelAnimationFrame(frame);
-    if (!active || document.hidden || guide.open) return;
+    if (!active || skyPaused()) return;
     last=frames=slow=fast=0;
     windowStart=performance.now();
     perfLab.sky(true);
@@ -370,14 +383,17 @@ const skyShow = (() => {
   }
   function start(level,subject=null) {
     const demo=cinema.open;
-    if (!demo && level<3) return false;
+    if (!demo && level<3) {
+      if (active) stop();
+      return false;
+    }
     const total=demo ? starCount() : round?.stars ?? 0;
     const enabled=effect=>earned(effect,total) && (demo ||
       (level>=prizeFor(effect).level && document.body.classList.contains(effect)));
     // 図鑑の個別鑑賞だけは進化前も選べる。集合では同じ飛龍を二重に出さない。
     const evolved=earned("crown",total);
     const members=companions.filter(effect=>enabled(effect) &&
-      (demo || effect!=="manta" || (level===3 && round.count>=7 && round.count<12)) &&
+      (demo || effect!=="manta" || (level===3 && skyHits()>=7 && skyHits()<12)) &&
       (subject ? effect===subject : !(effect==="dragon" && evolved)));
     const balls=!subject && enabled("disco"), fireworks=!subject && enabled("fireworks");
     if (!members.length && !balls && !fireworks) { stop(); return false; }
@@ -487,7 +503,8 @@ const skyShow = (() => {
     start,stop,preview,pulse(){
       kick=1;
       if (!reduced.matches || cinema.open || !round || round.lv<4) return;
-      const step=round.count===15 || round.count===20 || round.count===22;
+      const hits=skyHits();
+      const step=hits===15 || hits===20 || hits===22;
       if (active && (lead!==subject() || step)) resume();
       else if (!active && step) refreshSky();
     },
