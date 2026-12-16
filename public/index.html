@@ -87,6 +87,10 @@
       <div id="fog"></div>
       <div id="islands"></div>
     </div>
+    <section id="extraStages" aria-label="どちらの世界でも遊べるステージ">
+      <button id="lowerStage" aria-haspopup="dialog"><strong>下段</strong><span>v f　m j</span><small></small></button>
+      <button id="pairStage" aria-haspopup="dialog"><strong>2文字</strong><span>fj　jf</span><small></small></button>
+    </section>
     <section id="brief" aria-live="polite">
       <div class="details">
         <div class="eyebrow" id="stageNo"></div>
@@ -109,6 +113,7 @@
       <div id="left" class="hand" aria-hidden="true"></div>
       <div id="prompt" aria-live="polite" aria-atomic="true">
         <div id="target"></div>
+        <span id="lastHit" aria-hidden="true" hidden></span>
         <div id="finger"></div>
       </div>
       <div id="right" class="hand" aria-hidden="true"></div>
@@ -139,7 +144,7 @@
     <h2 id="collectionTitle">星のごほうび</h2>
     <p id="starGoal"></p>
     <div id="showcase"></div>
-    <p id="starRule">島ごとの最高の★を合計するよ。★1 から ★2 に上げると、合計が1つ増える！</p>
+    <p id="starRule">各島と「下段」「2文字」の最高の★を合計するよ。★1 から ★2 に上げると、合計が1つ増える！</p>
     <div class="showOptions">
       <button class="slate" id="theater">3Dショーを見る</button>
       <button class="primary" id="challenge"></button>
@@ -174,7 +179,7 @@
     <h2 id="difficultyTitle">どの星をねらう？</h2>
     <button id="continue" class="slate"></button>
     <div id="modes"></div>
-    <p>★ 1つで次へ進めるよ。最高の星は残るよ。</p>
+    <p id="missionTip"></p>
   </dialog>
   <dialog id="atlas" aria-labelledby="atlasTitle">
     <button id="closeAtlas" class="square" aria-label="地図を閉じる">×</button>
@@ -189,7 +194,8 @@
   <dialog id="guide" aria-labelledby="guideTitle">
     <div class="eyebrow">FIELD GUIDE</div>
     <h2 id="guideTitle">飛龍と光の大空</h2>
-    <p>左の人さし指を <b>F</b>、右を <b>J</b> に置こう。上の段のキーを打ったら指を元の位置に戻す。</p>
+    <p>左の人さし指を <b>F</b>、右を <b>J</b> に置こう。上の段や下の段を打ったら指を元の位置に戻そう。</p>
+    <p>小文字は Shift を押さずに打とう。「2文字」は左から1文字ずつ。まちがえてもその文字から続けられるよ。</p>
     <p>指ガイドは数字キー <b>1〜4</b> で切り替え。<b>4</b> のホログラムは、光る指がキーを押して戻るよ。</p>
     <p>光る島を選んで挑戦。★ 1つで次へ進める。もっと星を集めるならハードやマスターを選ぼう。</p>
     <p>正解するとキーから光が飛ぶ。<b>もう1回</b> が出たら、同じキーをもう一度！ 右下のメーターがたまるとレベルアップ。Lv.5 の空を見てみよう。</p>
