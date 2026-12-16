@@ -25,8 +25,18 @@ body:not(.playing) header svg { min-width:1.2em; min-height:1.2em }
   container-type:size; isolation:isolate;
 }
 #map::-webkit-scrollbar { display:none }
-#journey { position:relative; overflow:hidden; isolation:isolate }
-.ascentSky { position:absolute; bottom:0; width:100% }
+#journey {
+  position:relative; overflow:hidden; isolation:isolate;
+  background:repeating-linear-gradient(125deg,#122d49,#203d5b 25cqh,#122d49 50cqh);
+}
+.ascentSky,.orbitSky { position:absolute; width:100%; pointer-events:none }
+#journey.hasReplay::after {
+  content:""; position:absolute; inset:var(--replay-edge) 0 auto; height:32cqh;
+  transform:translateY(-50%); pointer-events:none;
+  background:radial-gradient(ellipse at center,#c1faff66,transparent 67%),
+    linear-gradient(transparent,#568db4 48%,#568db4 52%,transparent);
+}
+.island.replayOnly .label::before { content:"再挑戦"; font-size:.78em; letter-spacing:.15em }
 .frontier::before {
   content:""; position:absolute; inset:0 0 auto; height:21cqh; z-index:1; pointer-events:none;
   background:radial-gradient(ellipse 68% 85% at 50% -26%,#fffde8 12%,#b0fcff80 54%,transparent),
@@ -35,6 +45,7 @@ body:not(.playing) header svg { min-width:1.2em; min-height:1.2em }
 #roads,#islands {
   position:absolute; inset:0 var(--rail); width:calc(100% - 2 * var(--rail)); height:100%;
 }
+#islands { z-index:1 }
 #roads { fill:none; stroke:#eaffff; stroke-width:3; stroke-linecap:round; stroke-dasharray:3 11;
   filter:drop-shadow(0 1px 2px #04214d); pointer-events:none }
 #roads .lit { stroke:#fff4a0; stroke-dasharray:none }
@@ -78,7 +89,7 @@ button.island:active:not(:disabled) { scale:1 }
 }
 .island .shatter { top:50% }
 @media (hover:hover) {
-  body:not(.travel) .island:hover .isleArt,#extraStages button:hover .isleArt { transform:translateY(-3%) scale(1.05) }
+  body:not(.travel) .island:hover .isleArt { transform:translateY(-3%) scale(1.05) }
 }
 #brief {
   display:flex; align-items:center; gap:2.3vw; border-top:1px solid #90e8ff66;
@@ -92,43 +103,26 @@ button.island:active:not(:disabled) { scale:1 }
 .mapName h2 { font-size:1.57em; line-height:1.35; white-space:nowrap }
 #desc { color:#def1ff; line-height:1.5 }
 #start { min-width:9em; height:3em; font-size:1.26em; border-radius:10px }
-#practiceIsles {
-  order:-1; flex-direction:column; gap:0; height:auto; padding:.1em 1.1em .48em;
-  border:1px solid #75eaff; background:linear-gradient(135deg,#1b5976,#10345b);
-  border-radius:13px; font-size:1em;
-}
-#practiceIsles .isleArt { width:5em }
-#practiceMap,#atlas {
+#atlas {
   width:min(94vw,920px); max-height:94dvh; padding:clamp(16px,2.7dvh,32px);
   background:radial-gradient(ellipse at top,#21567e,transparent 70%),linear-gradient(140deg,#113454,#08162f);
   border:1px solid #82e9ff; border-radius:20px; font-size:clamp(14px,1.7vw,20px);
 }
-:is(#practiceMap,#atlas) h2 { font-size:1.6em; margin:.25em 0 }
-:is(#practiceMap,#atlas) p { font-size:.95em; margin:.6em 0 1em }
-:is(#practiceMap,#atlas) .square { width:44px; height:44px; font-size:24px }
+#atlas h2 { font-size:1.6em; margin:.25em 0 }
+#atlas p { font-size:.95em; margin:.6em 0 1em }
+#atlas .square { width:44px; height:44px; font-size:24px }
 #regions { display:flex; gap:1em; justify-content:center; margin:1.4em 0 }
 #regions button {
-  width:45%; padding:1em; flex-direction:column; gap:.35em; border-radius:15px;
+  width:45%; min-width:0; padding:1em; flex-direction:column; gap:.35em; border-radius:15px;
   border:2px solid var(--mint); background:linear-gradient(125deg,#164767,#061734);
 }
 #regions button:hover { border-color:var(--sun) }
-#regions button:last-child { background:linear-gradient(125deg,#392b74,#0a1434) }
+#regions button:nth-child(2) { background:linear-gradient(125deg,#392b74,#0a1434) }
+#regions button:last-child { background:linear-gradient(125deg,#2e3567,#200d38); border-color:#ffd866 }
 #regions span { color:var(--sun) }
 #regions .isleArt { width:min(82%,32dvh) }
 #regions strong { font-size:1.45em }
 #regions small,#regions span { font-size:.95em }
-#extraStages { display:grid; grid-template-columns:repeat(2,1fr); gap:clamp(9px,1.6vw,18px) }
-#extraStages button {
-  display:grid; grid-template-columns:50% 1fr; align-content:center; justify-items:center;
-  padding:.7em .35em; row-gap:.25em; border-radius:16px; border:1px solid #83cffa99;
-  background:radial-gradient(ellipse at 20% 60%,#237b93,transparent 64%),#081d38;
-}
-#extraStages button:nth-child(n+3) { background:radial-gradient(ellipse at 20% 60%,#544993,transparent 64%),#101b42 }
-#extraStages .isleArt { width:100%; grid-row:1/4; transition:transform .2s }
-#extraStages strong { font-size:1.24em }
-#extraStages span:not(.isleArt) { color:#bcefff; white-space:nowrap; font-size:1em }
-#extraStages small { color:var(--sun); font-size:1em; letter-spacing:.12em }
-
 @media(max-width:950px) {
   #badges,#relics > svg { display:none }
   #nickname { max-width:8em }
@@ -137,7 +131,6 @@ button.island:active:not(:disabled) { scale:1 }
   #brief { font-size:14px }
   #desc { min-height:3em }
   #start { min-width:8em; padding-inline:1em }
-  #practiceIsles { padding-inline:.6em }
 }
 @media(max-width:735px) {
   body:not(.playing) { --bar:106px }
@@ -156,21 +149,18 @@ button.island:active:not(:disabled) { scale:1 }
   #shareGame { grid-area:qr }
   #sound { grid-area:sound }
   #help { grid-area:help }
-  #brief { display:grid; grid-template-columns:auto 1fr; padding-block:9px 14px; gap:8px 14px }
+  #brief { display:grid; grid-template-columns:1fr; padding-block:9px 14px; gap:8px 14px }
   .details { grid-column:1/-1 }
   .mapName h2 { font-size:1.34em }
   #best { font-size:1em }
-  #practiceIsles { flex-direction:row; order:0; padding:.2em .72em }
-  #practiceIsles .isleArt { width:4em }
-  #start { order:1; height:44px }
-  #extraStages button { grid-template-columns:100%; padding:.4em }
-  #extraStages .isleArt { grid-row:auto; width:min(88%,20dvh) }
+  #start { height:44px }
   #world { --rail:44px }
   #islands,#roads { left:5px; width:calc(100% - var(--rail) - 5px) }
   .island .label { padding:.35em .45em }
   #regions { flex-direction:column; align-items:center }
-  #regions button { width:92% }
-  #regions .isleArt { width:min(65%,22dvh) }
+  #regions button { width:96%; display:grid; grid-template-columns:42% 1fr; padding:.6em }
+  #regions .isleArt { grid-row:1/4; width:100%; max-width:19dvh; justify-self:center }
+  #regions strong { font-size:1.1em }
   #atlas .eyebrow { font-size:12px }
 }
 @media(max-width:450px) {
@@ -184,20 +174,16 @@ button.island:active:not(:disabled) { scale:1 }
   .mapName h2 { font-size:1.17em }
   .island { font-size:12px }
   #nextBand { margin-left:auto }
-  #extraStages span:not(.isleArt) { font-size:12px }
 }
 @media(max-height:550px) and (orientation:landscape) {
   body:not(.playing) { --bar:52px }
   #brief { display:flex; min-height:0; font-size:12px; padding-block:6px 10px }
-  #practiceIsles { order:-1; flex-direction:column }
-  #practiceIsles .isleArt { width:4em }
   #stageNo { display:none }
   .mapName { min-height:32px }
   #desc { min-height:0 }
   #nextBand { min-height:32px; font-size:12px }
   .island { width:min(30%,35cqh) }
   .island:only-child { width:min(58%,54cqh) }
-  #extraStages .isleArt { max-width:33dvh }
 }
 @media(max-height:550px) and (min-width:451px) and (max-width:735px) {
   body:not(.playing) header {

@@ -82,6 +82,7 @@
     <div id="map" role="region" aria-label="空の地図" tabindex="-1">
       <div id="journey">
         <div class="ascentSky" aria-hidden="true"></div>
+        <div class="orbitSky" aria-hidden="true"></div>
         <svg id="roads" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div id="islands"></div>
       </div>
@@ -94,9 +95,6 @@
         <p id="desc"></p>
       </div>
       <button class="primary" id="start" aria-haspopup="dialog"></button>
-      <button id="practiceIsles" class="slate" aria-haspopup="dialog">
-        <span class="isleArt" data-isle="extra-lower" aria-hidden="true"></span>練習諸島
-      </button>
     </section>
   </main>
   <button id="skipTrip" hidden>スキップ ≫</button>
@@ -149,7 +147,7 @@
     <h2 id="collectionTitle">星のごほうび</h2>
     <p id="starGoal"></p>
     <div id="showcase"></div>
-    <p id="starRule">島と追加ステージの最高の★を合計するよ。★1 から ★2 で1つ増えるよ。全部で★42！</p>
+    <p id="starRule">14の島で集めた最高の★を合計するよ。★1 から ★2 で1つ増えるよ。全部で★42！</p>
     <div class="showOptions">
       <button class="slate" id="theater" hidden>3Dショーを見る</button>
       <button class="primary" id="challenge"></button>
@@ -190,17 +188,6 @@
       <button class="primary">追加して遊ぶ</button>
     </form>
   </dialog>
-  <dialog id="practiceMap" aria-labelledby="practiceTitle">
-    <button class="square close" aria-label="練習諸島を閉じる">×</button>
-    <h2 id="practiceTitle">練習諸島</h2>
-    <p>どの島からでも、好きな練習を選べるよ。</p>
-    <section id="extraStages" aria-label="練習したい島を選ぶ">
-      <button id="lowerStage" aria-haspopup="dialog"><span class="isleArt" data-isle="extra-lower" aria-hidden="true"></span><strong>下段</strong><span>v f　m j</span><small></small></button>
-      <button id="lowerAllStage" aria-haspopup="dialog"><span class="isleArt" data-isle="extra-lower-all" aria-hidden="true"></span><strong>下段7キー</strong><span>z x c v b n m</span><small></small></button>
-      <button id="pairStage" aria-haspopup="dialog"><span class="isleArt" data-isle="extra-pair" aria-hidden="true"></span><strong>2文字</strong><span>fj　jf</span><small></small></button>
-      <button id="lowerPairStage" aria-haspopup="dialog"><span class="isleArt" data-isle="extra-lower-pair" aria-hidden="true"></span><strong>下段2文字</strong><span>vm　nz</span><small></small></button>
-    </section>
-  </dialog>
   <dialog id="difficulty" aria-labelledby="difficultyTitle">
     <button class="square close" aria-label="閉じる">×</button>
     <div class="eyebrow" id="mission"></div>
@@ -216,6 +203,7 @@
     <div id="regions">
       <button data-region="0" hidden><i class="isleArt" aria-hidden="true"></i><small>WORLD 01</small><strong></strong><span></span></button>
       <button data-region="1" hidden><i class="isleArt" aria-hidden="true"></i><small>WORLD 02</small><strong></strong><span></span></button>
+      <button data-region="2" hidden><i class="isleArt" aria-hidden="true"></i><small>WORLD 03</small><strong></strong><span></span></button>
     </div>
     <p id="destination"></p>
   </dialog>
@@ -225,7 +213,7 @@
     <p>左の人さし指を <b>F</b>、右を <b>J</b> に置こう。上の段や下の段を打ったら指を元の位置に戻そう。</p>
     <p>小文字は Shift を押さずに打とう。「2文字」は左から1文字ずつ。まちがえてもその文字から続けられるよ。</p>
     <p>指ガイドは数字キー <b>1〜4</b> で切り替え。<b>4</b> のホログラムは、光る指がキーを押して戻るよ。</p>
-    <p>地図を上下に動かして、島を選ぼう。選んだ島をもう一度押すと挑戦。★ 1つでクリア！ 同じ高さの3島はどの順でもOK。「練習諸島」で下段や2文字も練習できるよ。</p>
+    <p>地図を上下に動かして、島を選ぼう。選んだ島をもう一度押すと挑戦。★ 1つでクリア！ 同じ高さの3島はどの順でもOK。高いところでは、下段や2文字にも挑戦できるよ。</p>
     <p>正解するとキーから光が飛ぶ。<b>もう1回</b> が出たら、同じキーをもう一度！ 右下のメーターがたまるとレベルアップ。Lv.5 の空を見てみよう。</p>
     <p><b>★8</b> で Lv.4 に天空の飛龍が登場。Lv.5 では <b>★15</b> でクジラ、<b>★24</b> で天冠の飛龍も合流するよ。地図の「★ ごほうび」から仲間を選んで見てみよう。</p>
     <div id="renderSettings">

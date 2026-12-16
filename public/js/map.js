@@ -2,29 +2,45 @@
 
 // 1段の間隔は地図の窓の8割。背景の縮尺は進行度にかかわらず一定。
 function ascentBands(regions) {
-  return regions.flatMap(({ stages }, w) => [
-    [0], branches, [stages.length-1]
-  ].map(row => row.map((i,n) => ({
-    w, i, key:id(i,w), x:row.length === 1 ? 50 : (n+.5)*100/row.length
-  }))));
+  return regions.flatMap(({stages,linear},w) => {
+    const rows = linear ? stages.map((_,i) => [i]) : [[0],branches,[stages.length-1]];
+    return rows.map(row => row.map((i,n) => ({
+      w, i, key:id(i,w), x:(n+.5)*100/row.length
+    })));
+  });
 }
 
 function drawAscent(opened) {
   const bands = ascentBands(worlds);
-  const visible = bands.filter(row => unlocked(row[0].i,row[0].w));
+  const visible = bands.filter(([{i,w}]) => unlocked(i,w));
   const gap = 80;
   const height = rows => 100 + (rows.length-1)*gap;
+  const span = height(visible);
   const journey = $("#journey"), roads = $("#roads"), islands = $("#islands");
-  journey.style.height = height(visible)+"%";
-  $(".ascentSky").style.height = height(bands)/height(visible)*100+"%";
-  journey.classList.toggle("frontier",visible.length < bands.length);
-  roads.setAttribute("viewBox","0 0 100 "+height(visible));
+  journey.style.height = span+"%";
+  // 下の2世界の縮尺は変えず、上に宇宙の空を足す。飛び地には本線の空を出さない。
+  const base = height(ascentBands(worlds.slice(0,2)));
+  const reached = height(visible.filter(([{i,w}]) => onRoute(i,w)));
+  function sky(layer,bottom,size) {
+    layer.style.bottom = bottom/span*100+"%";
+    layer.style.height = size/span*100+"%";
+    const hidden = size ? Math.min(1,Math.max(0,(bottom+size-reached)/size)) : 1;
+    layer.style.clipPath = hidden ? "inset("+hidden*100+"% 0 0)" : "";
+  }
+  sky($(".ascentSky"),0,base);
+  sky($(".orbitSky"),base,height(bands)-base);
+  journey.classList.toggle("hasReplay",reached < span);
+  journey.style.setProperty("--replay-edge",(span-reached)/span*100+"%");
+  journey.classList.toggle("frontier",reached < height(bands));
+  roads.setAttribute("viewBox","0 0 100 "+span);
   roads.replaceChildren();
   islands.replaceChildren();
   visible.forEach((row,band) => {
-    const y = height(visible)-50-band*gap;
+    const y = span-50-band*gap;
     for (const {w,i,key,x} of row) {
-      for (const prev of visible[band-1] || []) {
+      const connected = onRoute(i,w);
+      const sources = connected && band ? visible[band-1] : [];
+      for (const prev of sources) {
         const path = document.createElementNS("http://www.w3.org/2000/svg","path");
         path.setAttribute("d","M"+prev.x+" "+(y+gap)+" Q"+prev.x+" "+(y+33)+" "+x+" "+y);
         path.setAttribute("vector-effect","non-scaling-stroke");
@@ -37,9 +53,10 @@ function drawAscent(opened) {
       node.dataset.stage = key;
       node.dataset.band = band;
       node.style.left = x+"%";
-      node.style.top = y/height(visible)*100+"%";
+      node.style.top = y/span*100+"%";
+      node.classList.toggle("replayOnly",!connected);
       node.classList.toggle("cleared",!!best);
-      node.setAttribute("aria-label",s.name+" "+(best ? "星"+best+"個" : "挑戦可能"));
+      node.setAttribute("aria-label",s.name+(connected ? " " : " 再挑戦 ")+(best ? "星"+best+"個" : "挑戦可能"));
       node.innerHTML = '<span class="isleArt" aria-hidden="true" data-isle="'+key+'"></span>'+
         '<span class="label">'+s.name+(best ? '<span class="mapStars">'+stars(best)+'</span>' : '')+'</span>';
       node.onclick = () => {
@@ -64,14 +81,15 @@ function navigateAscent(direction) {
   const row = $$('.island[data-band="'+(vertical ? band+step : band)+'"]');
   if (!row.length) return;
   const n = vertical ? Math.floor(row.length/2) : (row.indexOf(active)+step+row.length)%row.length;
-  const [w,i] = row[n].dataset.stage.split("-").map(Number);
+  const {w,i} = ascentBands(worlds).flat().find(s => s.key === row[n].dataset.stage);
   choose(i,w);
   row[n].focus({preventScroll:true});
 }
 
 // クリア済みの島からも、いま挑戦できる未クリアの島を案内する。
 function destinations() {
-  return ascentBands(worlds).flat().filter(({i,w,key}) => unlocked(i,w) && !records[key]);
+  if (!onRoute(selected)) return [];
+  return ascentBands(worlds).flat().filter(({i,w,key}) => onRoute(i,w) && !records[key]);
 }
 
 function updateMapLink() {
@@ -84,7 +102,7 @@ function updateMapLink() {
     link.onclick = null;
     return;
   }
-  const same = world === next.w && branches.includes(selected) && branches.includes(next.i);
+  const same = !worlds[world].linear && world === next.w && branches.includes(selected) && branches.includes(next.i);
   const label = choices.length === 3 ? "3島へ" : worlds[next.w].stages[next.i].name;
   link.textContent = (same ? "次へ　" : "↑　")+label;
   link.onclick = () => {
