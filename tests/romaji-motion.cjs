@@ -46,7 +46,7 @@ async function exercise(gl,reduce,light) {
   function stopped() {
     quiet();
     check(reward.hidden && !sky.cast && !sky.pending && sceneCanvas.hidden && !fallback().length &&
-      !document.body.classList.contains("whale3d"),"完成絵・編隊の残留");
+      !document.body.matches(".whale3d,.swoop"),"完成絵・編隊の残留");
   }
 
   // 入力間に描画を待たず、古い指の予約が毎回取り消されることも確認する。
@@ -109,7 +109,8 @@ async function exercise(gl,reduce,light) {
   }
 
   // 実際に描いた仲間の頂点だけを画面座標へ投影する。非対応時は代替画像を測る。
-  let measuring=false, samples=0;
+  let measuring=false, samples=0, board;
+  const passes=new Set();
   const boxes=new Map(), point=new THREE.Vector3();
   THREE.Mesh.prototype.onAfterRender=function(renderer,scene,camera,geometry) {
     if (!measuring || renderer.domElement!==sceneCanvas) return;
@@ -122,6 +123,7 @@ async function exercise(gl,reduce,light) {
     for (let i=0;i<positions.count;i++) {
       point.fromBufferAttribute(positions,i).applyMatrix4(this.matrixWorld).project(camera);
       const x=(.5+.5*point.x)*innerWidth, y=(.5-.5*point.y)*innerHeight;
+      if (x>=board.left && x<=board.right && y>=board.top && y<=board.bottom) b.behindKeys=true;
       b.left=Math.min(b.left,x);
       b.right=Math.max(b.right,x);
       b.top=Math.min(b.top,y);
@@ -129,10 +131,19 @@ async function exercise(gl,reduce,light) {
     }
     boxes.set(id,b);
   };
+  // pointer-events:none の背景も一時的にヒットテストへ含めて実際の重なり順を調べる。
+  function behind(node) {
+    const r=node.getBoundingClientRect();
+    check(r.width>0 && r.height>0,"寸法 "+node.id);
+    const stack=document.elementsFromPoint(r.x+r.width/2,r.y+r.height/2);
+    const front=stack.indexOf(node);
+    check(front>=0 && front<stack.indexOf(sceneCanvas),"3Dより手前 "+node.id);
+  }
   function sample(ms=0) {
     boxes.clear();
     const evolved=round.stars>=24;
     if (gl) {
+      board=$("#keyboard").getBoundingClientRect();
       measuring=true;
       if (ms) sky.tick(ms);
       else window.dispatchEvent(new Event("resize"));
@@ -147,7 +158,26 @@ async function exercise(gl,reduce,light) {
       check(boxes.size===(round.lv===4?1:2) && boxes.has(evolved?"crownSky":"flight") &&
         boxes.has("whaleSky")===(round.lv===5),"代替の仲間と進化");
     }
+    // 接近時だけは画面外への飛び出しと、鍵盤・お題の背面への進入を許す。
+    const swoop=gl && !reduce;
+    check(document.body.classList.contains("swoop")===swoop,"接近表示の切替");
+    if (swoop) {
+      check(getComputedStyle(sceneCanvas).pointerEvents==="none","3Dが操作を奪う");
+      const probe=document.createElement("style");
+      probe.textContent="#show3d,#keyboard,#target,#romajiReading,#romajiReward {pointer-events:auto!important}";
+      document.head.append(probe);
+      try {
+        for (const node of [reading,target,$("#keyboard"),reward]) if (node.checkVisibility()) behind(node);
+      } finally { probe.remove(); }
+    }
     for (const [name,b] of boxes) {
+      if (swoop) {
+        const w=Math.min(innerWidth,b.right)-Math.max(0,b.left);
+        const h=Math.min(innerHeight,b.bottom)-Math.max(0,b.top);
+        check(w>innerWidth*.025 && h>0,"画面内にいる主役 "+name);
+        if (b.behindKeys && w>=innerWidth*.45) passes.add(name);
+        continue;
+      }
       check(b.left>=0 && b.top>=0 && b.right<=innerWidth && b.bottom<=innerHeight &&
         b.right-b.left>innerWidth*.025,"見切れ・寸法 "+name);
       for (const [other,r] of boxes) if (name!==other) separate(b,r,name+" "+other);
@@ -231,12 +261,16 @@ async function exercise(gl,reduce,light) {
     if (i===12 || i===16 || i===17 || i===19 || i===20) {
       check(round.lv===(i<17?4:5),"オーバードライブ");
       sample();
-      if (i===20 && gl && !reduce) {
-        for (let j=0;j<10;j++) sample(150);
-        if (light) sample(150);
+      if ((i===17 || i===20) && gl && !reduce) {
+        for (let j=0;j<(i===17?4:10);j++) sample(150);
+        if (light && i===20) sample(150);
       }
     }
     press(text,i);
+  }
+  // 横向きの通常画質では、両方が大きく映る瞬間に実際の頂点が鍵盤の裏を通る。
+  if (gl && !reduce && !light && innerWidth>=1100) {
+    for (const name of ["whale","crown"]) check(passes.has(name),"鍵盤越しの接近 "+name);
   }
   type("e");
   check(finish.open && round.count===24 && $$("#romajiGallery figure").length===6,"24打で終了");
