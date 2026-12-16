@@ -33,6 +33,7 @@ function exercise(reduce) {
   check(matchMedia("(prefers-reduced-motion: reduce)").matches===reduce,"視差設定");
   if (el("#sound").getAttribute("aria-pressed")==="true") el("#sound").click();
   for (const pair of [false,true]) {
+    el("#practiceIsles").click();
     el(pair ? "#pairStage" : "#lowerStage").click();
     el(pair ? "#modes button:last-child" : "#modes button:first-child").click();
     step = pair ? "2文字・ヒントなし" : "単打";

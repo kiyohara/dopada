@@ -40,6 +40,10 @@ function exercise(test,storage,profiles) {
   const text=s=>el(s).textContent.trim();
   const click=s=>{
     const button=el(s);
+    if(button.closest("#extraStages")) {
+      click("#practiceIsles");
+      check(el("#practiceMap").matches(":modal"),"練習諸島");
+    }
     check(!button.disabled && button.getClientRects().length,"操作不可 "+s);
     button.click();
   };
@@ -51,8 +55,20 @@ function exercise(test,storage,profiles) {
   const count=()=>Number(text("#count"));
   const total=n=>check(text("#starTotal").replace(/\s/g,"")==="★"+n,"合計★"+n);
   const islands=()=>all("#islands .island");
-  const order=mask=>check(islands().map(b=>Number(!b.disabled)).join("")===mask,"攻略順 "+mask);
-  const selected=i=>check(islands()[i].getAttribute("aria-pressed")==="true","島選択 "+i);
+  const order=n=>{
+    const ids=Array.from({length:n},(_,i)=>Math.floor(i/5)+"-"+i%5);
+    check(islands().map(b=>b.dataset.stage).join()===ids.join() && islands().every(b=>!b.disabled),
+      "解放済みの島 "+ids);
+  };
+  const selected=(i,w=0)=>{
+    const active=islands().filter(b=>b.getAttribute("aria-pressed")==="true");
+    check(active.length===1 && active[0].dataset.stage===w+"-"+i,"島選択 "+w+"-"+i);
+  };
+  function select(i,w=0) {
+    const selector='#islands [data-stage="'+w+'-'+i+'"]';
+    if(el(selector).getAttribute("aria-pressed")!=="true") click(selector);
+    selected(i,w);
+  }
   const player=i=>{ click("#player"); click("#profiles button:nth-child("+(i+1)+")"); };
   const target=el("#target");
   check(!document.querySelector("#lastHit"),"古い正解欄が残っている");
@@ -83,18 +99,18 @@ function exercise(test,storage,profiles) {
 
   if(test==="islands") {
     // 初回攻略。最初の島→3分岐→最終島、世界移動の順序を両世界で確認。
+    const after=[4,4,4,5,6,9,9,9,10,10];
     for(const [world,lengths] of [[0,[24,24,24,24,32]],[1,[24,24,24,24,30]]]) {
       for(let i=0;i<5;i++) {
-        order(i===0?"10000":i===4?"11111":"11110");
-        selected(i);
+        order(after[world*5+i-1] ?? 1);
+        select(i,world);
         click("#start"); begin();
         completeIsland(lengths[i]);
         check(records(0)[world+"-"+i]===1,"既存の島の記録 "+world+"-"+i);
-        if(!world && i===4) {
-          click("#return");
-          check(el("#atlas").open,"次の世界を発見");
-          click('[data-region="1"]');
-        } else click("#return");
+        click("#return");
+        check(!document.querySelector("dialog[open]"),"マップへ戻るときに自動遷移");
+        selected(i,world);
+        order(after[world*5+i]);
       }
     }
     total(10);
@@ -118,7 +134,7 @@ function exercise(test,storage,profiles) {
     // 世界を制覇済みでも再挑戦で世界地図を自動的に開かない。
     player(1);
     click("#worlds"); click('[data-region="0"]');
-    selected(4);
+    select(4);
     click("#start"); begin(); completeIsland(32);
     click("#return");
     check(!el("#atlas").open,"再挑戦後の世界地図");
@@ -157,7 +173,8 @@ function exercise(test,storage,profiles) {
       separate("#shareGame",s);
     }
     separate("#shareGame","#relics");
-    islands().forEach((_,i)=>separate("#shareGame","#islands .island:nth-child("+(i+1)+")"));
+    separate("#shareGame","#map");
+    separate("#shareGame","#practiceIsles");
     const state=()=>JSON.stringify([localStorage.getItem(storage),text("#stageNo"),text("#nickname"),
       text("#starTotal"),text("#start"),islands().map(b=>b.getAttribute("aria-pressed"))]);
     const before=state();
@@ -199,25 +216,23 @@ function exercise(test,storage,profiles) {
   }
   function map() {
     share();
-    const buttons=all("#world > #extraStages > button");
-    check(buttons.map(b=>"#"+b.id).join()===entries.join(),"追加4入口の順序");
-    check(text(seven+" strong")==="下段7キー" && text(seven+" span").replace(/\s/g,"")==="zxcvbnm" &&
-      text(mixed+" strong")==="下段2文字" && text(mixed+" span").replace(/\s/g,"")==="vmnz","追加練習の案内");
-    for(const island of islands()) {
-      if(island.disabled) continue;
-      const r=island.getBoundingClientRect();
-      check(island.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
-        "島へのタップ "+island.getAttribute("aria-label"));
-    }
+    const current='#islands .island[aria-pressed="true"]';
+    reachable(current);
+    reachable("#practiceIsles");
+    click("#practiceIsles");
+    check(el("#practiceMap").matches(":modal"),"練習諸島を開く");
+    const buttons=all("#practiceMap #extraStages > button");
+    check(buttons.map(b=>"#"+b.id).join()===entries.join(),"追加4島の順序");
+    const names=["下段","下段7キー","2文字","下段2文字"];
     for(const [i,s] of entries.entries()) {
       reachable(s);
-      const r=rect(s);
-      check(i<2 ? r.right<=innerWidth/2 : r.left>=innerWidth/2,"練習の左右配置 "+s);
-      for(const part of ["strong","span","small"]) check(text(s+" "+part),"案内 "+s+" "+part);
-      for(const other of ["#start","#worlds","#player","#prizes","#lab","#shareGame","#sound","#help",...entries.slice(0,i)])
-        separate(s,other);
-      islands().forEach((_,i)=>separate(s,"#islands .island:nth-child("+(i+1)+")"));
+      const example=text(s+" span:not(.isleArt)");
+      check(text(s+" strong")===names[i] && example && text(s+" small"),"練習名・例・最高記録 "+s);
+      if(i===1 || i===3) check(example.replace(/\s/g,"")===(i===1?"zxcvbnm":"vmnz"),"キー例 "+s);
+      for(const other of entries.slice(0,i)) separate(s,other);
     }
+    click("#practiceMap .close");
+    reachable(current);
   }
   function prompt(isPair) {
     const g=all("#target span.glyph"), second=isPair && count()%2===1;
@@ -384,7 +399,7 @@ function exercise(test,storage,profiles) {
     const saved=records(1);
     check(saved["extra-lower"]===1 && saved["extra-pair"]===2,"再起動後の最高記録");
     click("#prizes"); el("#whaleWatch"); click("#collection .close");
-    player(0); total(1); order("10000");
+    player(0); total(1); order(1);
     check(records(0)["extra-pair"]===1 && !records(0)["extra-lower"],"別プレイヤーの記録");
     player(1); total(16);
     for(const [id,stars] of Object.entries(profiles[1].records)) check(records(1)[id]===stars,"既存記録 "+id);
@@ -406,7 +421,7 @@ function exercise(test,storage,profiles) {
   extra(seven,0,{retry:true}); click("#return"); total(39);
   extra(mixed,2); click("#return"); total(42);
   savedScores(4,3,3);
-  player(0); total(0); order("10000");
+  player(0); total(0); order(1);
   for(const {s,n,group,key} of paused) {
     click(s);
     check(!el("#continue").hidden,"中断記録の消失 "+s);
@@ -419,11 +434,11 @@ function exercise(test,storage,profiles) {
     hit(prompt(false));
     const next=prompt(false);
     press("Escape");
-    extra(pair,0,{interrupt:true}); click("#return"); total(1); order("10000");
-    extra(lower,2,{interrupt:true}); click("#return"); total(4); order("10000");
-    extra(seven,2); click("#return"); total(7); order("10000");
-    extra(mixed,2); click("#return"); total(10); order("10000");
-    click("#worlds"); check(el('[data-region="1"]').disabled,"下段練習では次世界を開かない");
+    extra(pair,0,{interrupt:true}); click("#return"); total(1); order(1);
+    extra(lower,2,{interrupt:true}); click("#return"); total(4); order(1);
+    extra(seven,2); click("#return"); total(7); order(1);
+    extra(mixed,2); click("#return"); total(10); order(1);
+    click("#worlds"); check(!document.querySelector('[data-region="1"]:not([hidden]),[data-region="1"]:enabled'),"下段練習では次世界を開かない");
     click("#closeAtlas");
     click("#start"); begin("resume");
     check(count()===1 && prompt(false)===next,"追加練習後も通常の島を再開");
@@ -453,11 +468,11 @@ function exercise(test,storage,profiles) {
   extra(pair);
   check(records(1)["extra-pair"]===2,"自己ベスト維持");
   click("#return"); total(16);
-  player(0); total(0); order("10000");
+  player(0); total(0); order(1);
   click(pair); begin();
   for(let i=0;i<24;i++) hit(prompt(true));
-  click("#return"); total(1); order("10000");
-  click("#worlds"); check(el('[data-region="1"]').disabled,"追加ステージでは次世界を開かない");
+  click("#return"); total(1); order(1);
+  click("#worlds"); check(!document.querySelector('[data-region="1"]:not([hidden]),[data-region="1"]:enabled'),"追加ステージでは次世界を開かない");
   click("#closeAtlas"); player(1); total(16);
 }
 

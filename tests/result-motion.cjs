@@ -71,6 +71,7 @@ function exercise(reduce) {
   if (el("#sound").getAttribute("aria-pressed")==="true") el("#sound").click();
   // ★1→2、★2→5。各ステージをすぐ再挑戦し、同点時に再演しないことも確認。
   for (const pair of [false,true]) {
+    el("#practiceIsles").click();
     el(pair ? "#pairStage" : "#lowerStage").click();
     for (const retry of [false,true]) {
       step = (pair ? "2文字" : "単打")+(retry ? " 再挑戦" : " 初回");

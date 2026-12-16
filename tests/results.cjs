@@ -51,7 +51,7 @@ function harness(storage,prizes) {
   }));
   function map(total,island) {
     check(!el("dialog[open]") && !el("#world").hidden && sum()===total && text("#starTotal")==="★"+total,"地図・合計★"+total);
-    if(island!=null) check(el("#islands").children[island].getAttribute("aria-pressed")==="true","戻り先 "+island);
+    if(island!=null) check(el('#islands [aria-pressed="true"]')?.dataset.stage===island,"戻り先 "+island);
   }
   function player(i) {
     click("#player"); click("#profiles button:nth-child("+(i+1)+")");
@@ -59,6 +59,7 @@ function harness(storage,prizes) {
   }
   let finished;
   function play(button,id,score,n=24,mode=score) {
+    if(id?.startsWith("extra-") && button && button!=="#again") click("#practiceIsles");
     if(button) click(button);
     if(mode) click("#modes button:nth-child("+mode+")");
     const before=sum(), best=records()[id]||0, gain=Math.max(0,score-best);
@@ -147,23 +148,9 @@ function harness(storage,prizes) {
 
 // CDPのパイプ経由でブラウザの既定動作を含むEnter・Escとタップを送る。
 const chrome=process.argv[2] || process.env.CHROME_BIN || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),"dopada-results-"));
-const browser=spawn(chrome,["--headless=new","--disable-webgl","--mute-audio","--no-first-run",
-  "--disable-background-networking","--remote-debugging-pipe","--user-data-dir="+dir,"about:blank"],
-  {stdio:["ignore","ignore","ignore","pipe","pipe"]});
+let browser;
 let serial=0, sessionId, buffer="";
 const pending=new Map();
-browser.stdio[4].setEncoding("utf8").on("data",chunk=>{
-  const messages=(buffer+chunk).split("\0");
-  buffer=messages.pop();
-  for(const message of messages) {
-    const {id,result,error}=JSON.parse(message);
-    const job=pending.get(id);
-    if(!job) continue;
-    pending.delete(id);
-    if(error) job.reject(Error(error.message)); else job.resolve(result);
-  }
-});
 function send(method,params={}) {
   return new Promise((resolve,reject)=>{
     const id=++serial;
@@ -195,7 +182,8 @@ async function load(seed=false) {
   throw Error("起動待ち");
 }
 async function key(key,repeat=false) {
-  const params={key,code:key,windowsVirtualKeyCode:key==="Enter"?13:27};
+  const codes={Enter:13,Escape:27," ":32,PageUp:33,End:35,Home:36,ArrowLeft:37,ArrowUp:38,ArrowRight:39,ArrowDown:40};
+  const params={key,code:key===" "?"Space":key,windowsVirtualKeyCode:codes[key]};
   const down=key==="Enter"?{...params,type:"keyDown",text:"\r"}:{...params,type:"rawKeyDown"};
   await send("Input.dispatchKeyEvent",down);
   if(repeat) await send("Input.dispatchKeyEvent",{...down,autoRepeat:true});
@@ -224,7 +212,7 @@ async function reveal(method,focus="#again") {
 }
 async function journey() {
   await run(ui=>{
-    ui.map(0,0);
+    ui.map(0,"0-0");
     ui.play("#start","0-0",1);
     ui.result("#routes button");
     for(const name of ["風の森","紅蓮の塔","氷晶の峰"])
@@ -237,12 +225,14 @@ async function journey() {
   await reveal("Enter","#routes button");
   await key("Escape");
   await run(ui=>{
-    ui.map(2,2);
+    ui.map(2,"0-1");
     for(const i of [2,3]) {
+      ui.click('#islands [data-stage="0-'+i+'"]');
       ui.play("#start","0-"+i,1); ui.result("#routes button");
       if(i===3 && !ui.text("#summary").includes("天空城")) throw Error("最終島");
-      ui.click("#return"); ui.map(i+1,i+1);
+      ui.click("#return"); ui.map(i+1,"0-"+i);
     }
+    ui.click('#islands [data-stage="0-4"]');
     ui.play("#start","0-4",1,32);
   });
   await reveal("Escape","#routes button");
@@ -251,8 +241,8 @@ async function journey() {
   await run(ui=>{
     ui.click("#skipTrip");
     if(!ui.text("#mission").includes("時空の門")) throw Error("次世界の入口");
-    ui.click("#difficulty .close"); ui.map(5,0);
-    ui.play("#lab",null,0,20); ui.result(); ui.click("#return"); ui.map(5,0);
+    ui.click("#difficulty .close"); ui.map(5,"1-0");
+    ui.play("#lab",null,0,20); ui.result(); ui.click("#return"); ui.map(5,"1-0");
   });
   console.log("初回の分岐・世界遷移・体験 OK");
 }
@@ -306,12 +296,13 @@ async function thresholds() {
   await run(ui=>{ui.click("#difficulty .close");ui.map(4);});
   await send("Emulation.setDeviceMetricsOverride",{width:540,height:900,deviceScaleFactor:1,mobile:true});
   await run(ui=>{
-    ui.click("#islands button:first-child");
+    const island=document.querySelector('#islands [data-stage="0-0"]');
+    if(island.getAttribute("aria-pressed")!=="true") island.click();
     ui.play("#start","0-0",2);
   });
   await reveal("Enter");
   await key("Escape");
-  await run(ui=>ui.map(5,0));
+  await run(ui=>ui.map(5,"0-0"));
   console.log("再起動・個人別記録・純増・再挑戦のEnter OK");
 }
 async function finalIsland() {
@@ -322,15 +313,15 @@ async function finalIsland() {
   seeds.push({name:"Test"+index,world:1,style:"A",records});
   await load(true);
   await run((ui,index)=>{
-    ui.player(index); ui.map(39,4);
+    ui.player(index); ui.map(39,"1-4");
     ui.play("#start","1-4",3,30); ui.result("#return");
     if(!ui.text("#summary").includes("2つの世界") || ui.text("#routes")) throw Error("最終島の初回");
     ui.play("#again","1-4",3,30); ui.result();
     if(!document.querySelector("#summary").hidden || ui.text("#routes")) throw Error("最終島の再挑戦");
-    ui.click("#return"); ui.map(42,4);
+    ui.click("#return"); ui.map(42,"1-4");
   },index);
   await load();
-  await run(ui=>ui.map(42,4));
+  await run(ui=>ui.map(42,"1-4"));
   assert.deepEqual((await run(ui=>ui.data())).profiles[index].records,{...records,"1-4":3});
   console.log("最後の島・再挑戦・14ステージ再起動 OK");
 }
@@ -345,9 +336,9 @@ async function shortScreen() {
     return document.activeElement===b && r.top>=d.top && r.bottom<=d.bottom && d.bottom<=innerHeight;
   })()`),"小さい画面のEnterの対象");
   await key("Enter");
-  await run(ui=>{ui.click("#skipTrip");ui.click("#difficulty .close");ui.map(1,1)});
+  await run(ui=>{ui.click("#skipTrip");ui.click("#difficulty .close");ui.map(1,"0-1")});
 }
-async function main() {
+async function connect() {
   const {targetInfos}=await send("Target.getTargets");
   const targetId=targetInfos.find(t=>t.type==="page").targetId;
   ({sessionId}=await send("Target.attachToTarget",{targetId,flatten:true}));
@@ -356,6 +347,8 @@ async function main() {
   await send("Page.navigate",{url:pathToFileURL(path.resolve(__dirname,"../public/index.html")).href});
   for(let n=0;n<100 && !await read('document.readyState==="complete" && !!document.querySelector("#nickname")?.textContent');n++)
     await delay(30);
+}
+async function main() {
   await load(true);
   await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:1,mobile:true});
   await journey();
@@ -368,11 +361,31 @@ async function main() {
   await finalIsland();
   await shortScreen();
 }
-const timeout=setTimeout(()=>{console.error("検査時間超過");process.exitCode=1;browser.kill();},90000);
-browser.on("error",()=>{console.error("Chrome起動失敗");process.exitCode=1;});
-browser.on("close",()=>{
-  clearTimeout(timeout);
-  if(pending.size) process.exitCode=1;
-  fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});
-});
-main().catch(e=>{console.error(e.message);process.exitCode=1;}).finally(()=>browser.kill());
+// 地図と結果の検査で同じ実ブラウザ操作を使う。読み込みだけでは起動しない。
+function checkInChrome(test) {
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"dopada-results-"));
+  browser=spawn(chrome,["--headless=new","--disable-webgl","--mute-audio","--no-first-run",
+    "--disable-background-networking","--remote-debugging-pipe","--user-data-dir="+dir,"about:blank"],
+    {stdio:["ignore","ignore","ignore","pipe","pipe"]});
+  browser.stdio[4].setEncoding("utf8").on("data",chunk=>{
+    const messages=(buffer+chunk).split("\0");
+    buffer=messages.pop();
+    for(const message of messages) {
+      const {id,result,error}=JSON.parse(message);
+      const job=pending.get(id);
+      if(!job) continue;
+      pending.delete(id);
+      if(error) job.reject(Error(error.message)); else job.resolve(result);
+    }
+  });
+  const timeout=setTimeout(()=>{console.error("検査時間超過");process.exitCode=1;browser.kill();},90000);
+  browser.on("error",()=>{console.error("Chrome起動失敗");process.exitCode=1;});
+  browser.on("close",()=>{
+    clearTimeout(timeout);
+    if(pending.size) process.exitCode=1;
+    fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});
+  });
+  connect().then(()=>test({send,read,run,load,key,tap,delay,seeds})).catch(e=>{console.error(e.message);process.exitCode=1;}).finally(()=>browser.kill());
+}
+module.exports={checkInChrome};
+if(require.main===module) checkInChrome(main);

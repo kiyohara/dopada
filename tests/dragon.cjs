@@ -163,6 +163,7 @@ async function exercise(gl,reduce) {
   // 高い記録から低い記録に切り替え、解放した次の練習で初めて登場。
   for(const [total,score,effect] of [[7,1,"dragon"],[23,3,"crown"]]) {
     player(totals.indexOf(total),total);
+    click("#practiceIsles");
     click("#lowerStage");
     for(const retry of [false,true]) {
       click("#modes button:nth-child("+score+")");
