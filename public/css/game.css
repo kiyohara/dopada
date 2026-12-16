@@ -21,17 +21,7 @@ button {
 button:focus-visible { outline: .28rem solid white; outline-offset: .45rem }
 button:active:not(:disabled) { scale: .97 }
 button svg, #relics svg { width: 2.1rem; height: 2.1rem }
-#scenery, #world, #map, #roads, #particles { position: absolute; inset: 0; width:100%; height:100% }
-#scenery {
-  background: url(../assets/islands.png) center / 100% 100% no-repeat;
-}
-#world {
-  background: linear-gradient(180deg, #041737bb, #09244300 18%, transparent 67%, #04152e40 76%, #041327ed 94%, #041323);
-}
-#map { isolation: isolate }
-#roads { fill: none; stroke: white; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 5 12;
-  filter: drop-shadow(0 1px 2px #001939); opacity:.86 }
-#roads .lit { stroke: var(--mint); stroke-width: 5 }
+#scenery, #particles { position: absolute; inset: 0; width:100%; height:100% }
 header {
   display: flex; position: absolute; left: 3.8%; top: 2.3rem; width: 92.4%; z-index: 2; gap: .8rem;
   align-items: center; pointer-events:none;
@@ -56,98 +46,7 @@ header > * { pointer-events: auto }
 #badges svg { display:block; fill:none; stroke:currentColor; stroke-width:2 }
 .square { width:4rem; padding:0; font: bold 2.2rem Arial }
 #back span { font: 3rem/1 Arial; margin-top: -.22rem }
-.island {
-  position:absolute; transform: translate(-50%,-50%);
-  filter:drop-shadow(0 .35rem .32rem #061b3699); transition: filter .2s;
-  min-height: 4.8rem; padding-left: .8rem;
-}
-.island::after {
-  content:""; position:absolute; left:50%; transform:translateX(-50%);
-  width:24vw; height:18vh; bottom:0;
-}
-.label {
-  white-space: nowrap; background: #091d37f5; border: .15rem solid #abcce8;
-  border-left: none; padding: .68rem 1.55rem .68rem 2.25rem; margin-left: -1rem;
-  border-radius: 0 .65rem .65rem 0; font-size: 1.65rem; letter-spacing:.06em;
-}
-.seal {
-  width: 3.8rem; height: 3.8rem; border: .21rem solid currentColor; color:var(--mark);
-  display:grid; place-items:center; transform: rotate(45deg);
-  border-radius: .46rem; background:#102844; box-shadow: inset 0 0 0 .27rem #102844,inset 0 0 0 .36rem #ffffff60;
-}
-.seal svg { transform: rotate(-45deg); width: 2.3rem; height: 2.3rem; fill:none; stroke:currentColor; stroke-width:2; stroke-linejoin: round }
-.locked .seal { color: #d6e3ee }
-.locked .seal svg { stroke:none; width:1.94rem }
-.locked .label { color: #e1edfc; background:#192d49ed }
-.cleared .label { color: var(--mint) }
-.island[aria-pressed=true] .label { color: var(--night); background: var(--sun); border-color: var(--sun) }
-.island[aria-pressed=true] .seal { color:var(--sun); border-color:var(--sun) }
-.island[aria-pressed=true]::before {
-  content:""; position:absolute; top:-2.2rem; left:1.38rem; width:2.7rem; height:1.7rem;
-  background:var(--sun); clip-path: polygon(0 0,50% 42%,100% 0,50% 100%);
-  animation: hover 1.25s infinite ease-in-out;
-}
-.island:hover:not(:disabled) { filter: brightness(1.13) drop-shadow(0 .25rem .5rem #05152c) }
-/* 左列は下段、右列は2文字。地図の四隅に置き、ボタン以外はタップを通す。 */
-#extraStages {
-  position:absolute; z-index:1; inset:14% 3% 23%;
-  display:grid; grid-template-columns:repeat(2,23rem); grid-auto-flow:dense;
-  place-content:space-between; pointer-events:none;
-}
-.travel #extraStages { visibility:hidden }
-#extraStages button {
-  --accent:var(--mint);
-  pointer-events:auto; position:relative; display:grid; text-align:left;
-  grid-column:1; grid-template-columns:1fr auto; align-items:center; gap:.2rem .75rem;
-  min-height:min(44px,11dvh); padding:.9rem 3rem .9rem 1.35rem; white-space:nowrap;
-  color:white; line-height:1.15; border:.14rem solid var(--accent); border-radius:1.1rem;
-  background:linear-gradient(115deg,#164761,#081d38 75%);
-  box-shadow:0 .35rem 0 #061631ba,0 .6rem 1.4rem #04132766;
-}
-#extraStages :is(#pairStage,#lowerPairStage) {
-  grid-column:2;
-  --accent:#d5bdff;
-  background:linear-gradient(115deg,#443779,#181e49 75%);
-}
-#extraStages strong { font-size:2.05rem; letter-spacing:.05em }
-#extraStages span {
-  grid-row:2; font:bold 1.65rem/1.2 Arial,sans-serif; color:var(--accent); letter-spacing:.09em;
-}
-#extraStages small {
-  grid-row:1 / 3; grid-column:2; color:var(--sun); font-size:1.42rem; letter-spacing:.06em;
-}
-#extraStages button::after {
-  content:""; position:absolute; right:1.4rem; width:.88rem; height:.88rem;
-  border:solid var(--accent); border-width:.24rem .24rem 0 0; transform:rotate(45deg);
-}
-#extraStages button:hover,#extraStages button:focus-visible { filter:brightness(1.22) }
-#extraStages button:focus-visible { outline:.32rem solid white; outline-offset:.3rem; box-shadow:0 0 0 .85rem var(--night) }
-@media(max-aspect-ratio:6/5) {
-  #extraStages { top:15%; grid-template-columns:repeat(2,28rem) }
-  #extraStages strong { font-size:2.35rem }
-  #extraStages span { font-size:2rem }
-  #extraStages small { font-size:1.8rem }
-}
-@media(max-aspect-ratio:9/10) {
-  #extraStages { top:13%; bottom:21% }
-  #extraStages button { padding-block:1.1rem }
-}
-@media(max-width:600px) and (max-aspect-ratio:9/10) {
-  #extraStages { grid-template-columns:repeat(2,33vw) }
-  #extraStages button { padding:1rem 3rem 1rem 1.1rem; gap:.3rem }
-  #extraStages strong { font-size:3.4rem }
-  #extraStages span { grid-column:1 / 3; font-size:2.9rem }
-  #extraStages small { grid-row:1; font-size:2.6rem }
-}
-
-#brief {
-  position:absolute; bottom: 3.7%; left:4.6%; right:4.6%; display:flex;
-  align-items:center; justify-content:space-between; gap:2rem; pointer-events:none;
-}
-.details { text-shadow: 0 .15rem .4rem #05162c }
 .eyebrow { color: var(--mint); font: 900 1.25rem/1.3 Arial,sans-serif; letter-spacing:.18em }
-.details h2 { font-size: 3.35rem; letter-spacing:.04em; line-height: 1.4; font-weight: 900 }
-.details p { font-size: 1.47rem; line-height: 1.65 }
 .primary {
   pointer-events:auto; font-size:2.12rem; font-weight:900; letter-spacing:.05em;
   color:#0b1a31; background:linear-gradient(120deg,#fff375,#ffd133);
@@ -160,7 +59,7 @@ header > * { pointer-events: auto }
 .primary:disabled svg { width:1.7rem }
 #particles { overflow: hidden; pointer-events: none }
 #particles i { position:absolute; width:.58rem; height:1.1rem; animation: burst 1s both ease-out }
-.playing #scenery { background-size: 200% auto; background-color:#10324f }
+.playing #scenery { background:radial-gradient(ellipse at 50% 80%,#69bbe5,#144474 58%,#0a1836) }
 .playing #scenery::after {
   content: ""; position:absolute; inset:0;
   background:radial-gradient(ellipse at 50% 38%, #051531f9 3%, #041831ad 65%, #04152be0);
@@ -293,13 +192,7 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 @keyframes pop { 50% { transform:scale(1.09) } }
 @keyframes burst { from { transform:translateY(5rem) rotate(0);opacity:0 } 15% { opacity:1 } to { transform:translateY(-22rem) rotate(270deg);opacity:0 } }
 @media(max-aspect-ratio: 6/5) {
-  #map, body:not(.playing) #scenery { height:87%; top:2% }
-  body:not(.playing) #scenery { mask-image:linear-gradient(transparent,#000 12%,#000 91%,transparent);-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 91%,transparent) }
-  #world { background:linear-gradient(#07183199,transparent 19%,transparent 62%,#06142afc 93%) }
-  .label { font-size:2rem }
   .primary { font-size:2.6rem; min-width:23rem; height:7.3rem }
-  .details h2 {font-size:4.1rem}
-  .details p {font-size:1.86rem}
   header {top:2.6rem}
   .square,#relics,.slate { height:5.8rem; font-size:2rem }
   .square { width:5.8rem; font-size:3.1rem }
@@ -313,17 +206,8 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   dialog p {font-size:2.3rem}
 }
 @media(max-aspect-ratio: 9/10) {
-  #map, body:not(.playing) #scenery {height:76%; top:7%}
-  .playing #scenery {background-size:auto 155%}
-  .island {flex-direction:column;gap:.75rem}
-  .island::after { height:13vh }
-  .label { margin:0; padding:.6rem 1.65rem; border:.18rem solid #abcce8; border-radius:.55rem; font-size:2.28rem }
-  .seal {width:5rem;height:5rem}
-  .island[aria-pressed=true]::before {left:calc(50% - 1rem)}
-  #brief {bottom:6%}
   .eyebrow {font-size:1.75rem}
   .status h2 {font-size:3rem}
-  .details p {max-width:56rem;font-size:2.1rem}
   .primary {height:8.5rem;font-size:3rem}
   .primary:disabled {font-size:2rem}
 }
@@ -336,36 +220,8 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 #worlds { margin-left:1rem }
 #worlds svg { color:var(--mint) }
 #lab { color:#c5fff4 }
-.mapName { display:flex; align-items:center; gap:1.2rem }
 #best, #earned, .mapStars { color:#ffe157; letter-spacing:.08em }
-#best { font-size:1.8rem }
-.mapStars {
-  position:absolute; left:55%; top:89%; transform:translateX(-50%);
-  background:#0d1e37; border-radius:2rem; font-size:1.35rem; padding:0 .7rem .14rem;
-}
-#atlas {
-  width:min(94vw,94rem); height:auto; padding:4rem 3rem;
-  background:radial-gradient(ellipse at 52% 28%,#274573 0%,#102842e6 38%,#06152afa 70%), url(../assets/ruins.png) center/cover;
-}
-#atlas h2 { font-size:3.4rem; letter-spacing:.1em }
 #closeAtlas { position:absolute; top:1.6rem; right:1.6rem }
-#regions { display:flex; gap:4%; justify-content:center; margin:2.6rem 0; align-items:center }
-#regions button {
-  position:relative; width:45%; height:26rem; flex-direction:column; gap:.25rem;
-  align-items:flex-start; justify-content:flex-end; padding:1.65rem 2.1rem;
-  border-radius:1.35rem; border:.22rem solid var(--mint);
-  background:linear-gradient(transparent 26%,#081c36ef),url(../assets/islands.png) center/cover;
-  text-shadow:0 .25rem .45rem #06152a; transition:transform .24s;
-}
-#regions button:last-child {
-  border-color:#fdc864;
-  background:linear-gradient(transparent 26%,#190b39ef),url(../assets/ruins.png) center/cover;
-}
-#regions button:disabled { filter:grayscale(.8) brightness(.72); cursor:default }
-#regions button:hover:not(:disabled) { transform:translateY(-.5rem) }
-#regions small { color:#dcfff8; font:bold 1.36rem Arial; letter-spacing:.15em }
-#regions strong { font-size:2.95rem }
-#regions span { color:var(--sun); font-size:1.65rem }
 #atlas[open] #regions { animation:discover .45s ease-out }
 @keyframes discover { from { opacity:0; transform:scale(.87) } }
 
@@ -398,40 +254,11 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   #timing { font-size:1.7rem }
   #guide {width:74rem}
   #guide p {font-size:2rem}
-  .mapStars {font-size:1.65rem}
-  #best {font-size:2.3rem}
   .status .eyebrow {font-size:1.42rem}
 }
 @media(max-aspect-ratio:9/10) {
-  #regions { flex-direction:column; gap:3rem }
-  #regions button { width:88%; height:34rem; padding:2.5rem }
-  #regions strong { font-size:4rem }
-  #regions small, #regions span {font-size:2.3rem}
-  #atlas {padding:5rem 3rem}
-  #atlas h2 {font-size:4.5rem}
-  .mapStars {font-size:1.85rem;top:96%}
 }
 
-/* 遊べる島と未開放の島 */
-#fog i {
-  position:absolute; transform:translate(-50%,-50%); width:36%; height:32%;
-  background:radial-gradient(ellipse,#03132eed 5%,#06162cb8 45%,transparent 72%);
-  backdrop-filter:grayscale(1); -webkit-backdrop-filter:grayscale(1);
-  mask-image:radial-gradient(ellipse,black 46%,transparent 72%);
-  -webkit-mask-image:radial-gradient(ellipse,black 46%,transparent 72%);
-}
-.locked { filter:grayscale(.9); opacity:.78; cursor:default; scale:.88; transform-origin:0 0 }
-.locked .label { border-color:#7c90a5 }
-.beacon { position:absolute; pointer-events:none; z-index:-1; left:50%; bottom:50%; width:5rem; height:13vh;
-  transform:translateX(-50%); background:linear-gradient(90deg,transparent,#58ffe352,white,#58ffe352,transparent);
-  mask-image:linear-gradient(transparent,#000); -webkit-mask-image:linear-gradient(transparent,#000) }
-.beacon::before { content:""; position:absolute; top:32%; left:50%; transform:translateX(-50%); width:12rem;
-  height:3rem; border-radius:50%; border:.25rem solid white; box-shadow:0 0 1.4rem cyan,inset 0 0 1rem cyan }
-.ready { position:absolute; left:52%; top:91%; transform:translateX(-50%); white-space:nowrap;
-  color:#071e2c; background:var(--mint); font-size:1.24rem; border-radius:2rem; padding:.2rem 1.1rem }
-.island[aria-pressed=true] .ready { background:var(--sun) }
-.opened .beacon { animation:unlock 1s ease-out }
-@keyframes unlock { from { height:0; opacity:.5 } 50% { height:24vh; filter:brightness(2) } }
 .playing #player {display:none}
 #nickname { max-width:12rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .close { position:absolute; top:1.6rem; right:1.6rem }
@@ -494,10 +321,8 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   #brand {font-size:2.9rem}
   #nickname {max-width:10rem}
   header .slate,.segments button {padding:0 1rem; font-size:1.7rem}
-  .ready {font-size:1.68rem}
 }
 @media(max-aspect-ratio:9/10) {
-  .ready {top:98%;font-size:1.85rem}
   .status h2 {font-size:2.36rem}
   .status {top:12rem}
   .hologram #run {padding-bottom:15rem}
@@ -627,14 +452,6 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   100% {transform:translate(calc(var(--side) * 6rem),4rem) rotate(calc(var(--side) * 65deg));opacity:0}
 }
 @keyframes unlockFlash {0% {filter:brightness(1)} 18% {filter:brightness(2)} to {filter:none}}
-.travel {overflow:clip}
-.travel header,.travel #brief {opacity:0}
-.travel #roads {opacity:1}
-#trail { stroke:#ffeb7a; stroke-dasharray:1;stroke-width:7;animation:chart .6s var(--wait) ease-out both }
-@keyframes chart { from {stroke-dashoffset:1} to {stroke-dashoffset:0} }
-.travel .island[aria-pressed=true] { z-index:2 }
-.travel .island[aria-pressed=false] {animation:recede .5s calc(var(--wait) + .24s) ease-in both}
-@keyframes recede {to {opacity:.28}}
 #skipTrip {position:fixed;bottom:4%;right:4%;z-index:10;color:white;background:#07182ee8;
   border:.12rem solid #c4ecff80;border-radius:.8rem;font-size:1.65rem;padding:1rem 1.6rem}
 @media (max-aspect-ratio:6/5) {
@@ -643,8 +460,8 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   #repeatCue {font-size:1.8rem;transform:translate(-50%,calc(-100% - 3.2rem))}
 }
 @media (prefers-reduced-motion:reduce) {
-  .strike::before,.shatter,.opened .beacon {display:none}
-  #energy rect,#gauge i,.travel .island,.strike span,#trail {animation:none !important}
+  .strike::before,.shatter {display:none}
+  #energy rect,#gauge i,.strike span {animation:none !important}
 }
 
 /* 島の最高記録を集めて手に入る演出 */
