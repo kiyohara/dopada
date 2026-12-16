@@ -2,6 +2,7 @@
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
 const guide = $("#guide"), finish = $("#finish"), sound = $("#sound");
+const shareGame = $("#shareGame"), shareDialog = $("#shareDialog");
 const icon = id => '<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#' + id + '"/></svg>';
 
 // ここで島の名前、練習するキー、手に入る紋章を決める。
@@ -137,6 +138,12 @@ $("#addPlayer").onsubmit = event => {
   switchPlayer(profiles.length-1);
 };
 $$(".close").forEach(b => b.onclick = () => b.closest("dialog").close());
+shareGame.onclick = () => {
+  if (round || $("#world").inert || $("dialog[open]")) return;
+  // タップでも、ダイアログを閉じたときのフォーカス復帰先をそろえる。
+  shareGame.focus({preventScroll:true});
+  shareDialog.showModal();
+};
 const won = i => !!records[id(i)];
 const stage = () => worlds[world].stages[selected];
 const marks = i => worlds[world].colors[i];
@@ -236,13 +243,12 @@ function showMap(i, opened = []) {
   $("#starscape").hidden = true;
   $("#strikes").replaceChildren();
   $("#repeatCue").hidden = true;
-  $("#lastHit").hidden = true;
   delete document.body.dataset.lv;
   round = null;
   clearTimeout(hintTimer);
   document.body.className = "";
   $("#flight").classList.remove("hit");
-  $("#world").hidden = $("#brand").hidden = false;
+  $("#world").hidden = $("#brand").hidden = shareGame.hidden = false;
   $("#run").hidden = $("#back").hidden = true;
   $("#scenery").style.backgroundImage = "url("+worlds[world].art+")";
   $("#scenery").style.backgroundPosition = "center";
@@ -421,9 +427,18 @@ function questions(s) {
 }
 
 let hintTimer;
+function resetStrike() {
+  const target = $("#target");
+  target.classList.remove("hit");
+  delete target.dataset.strike;
+  target.dataset.power = "0";
+}
 function pauseClock(nextQuestion = false) {
   clearTimeout(hintTimer);
-  if (!nextQuestion) clearInterval(musicTimer);
+  if (!nextQuestion) {
+    clearInterval(musicTimer);
+    resetStrike();
+  }
   if (round?.since != null) {
     round.time += performance.now()-round.since;
     round.since = null;
@@ -449,10 +464,9 @@ function startStage(trial = false, mode = "always", resume = false, extra = null
     since:null, questionStart:0, shown:false, missed:false, hint:mode,
   };
   if (!trial) attempts().set(key,round);
-  $("#lastHit").hidden = true;
-  $("#target").classList.remove("hit");
+  resetStrike();
   hint.value = round.hint;
-  $("#world").hidden = $("#brand").hidden = true;
+  $("#world").hidden = $("#brand").hidden = shareGame.hidden = true;
   $("#run").hidden = $("#back").hidden = false;
   document.body.classList.add("playing");
   $("#scenery").style.backgroundPosition = extra ? "center" : s.x+"% "+s.y+"%";
@@ -675,18 +689,18 @@ function answer(letter) {
   if (!round.shown && !round.missed && (round.hint === "none" || round.time-round.questionStart < 2000)) round.unaided++;
   strikeKey(keys.get(key),round.lv);
   skyShow.pulse();
+  // 次の組に進む前に、実際に打った側を記録する。
+  const strike = round.extra?.pair ? round.count%2 : 0;
   round.count++;
   round.missed = round.shown = false;
   round.questionStart = round.time;
   const previous = round.lv;
   updateMeter();
   drawTarget();
-  const last = $("#lastHit");
-  last.textContent = key.toLowerCase();
-  last.hidden = false;
-  last.classList.remove("hit");
-  jump($("#target"));
-  last.classList.add("hit");
+  const target = $("#target");
+  target.dataset.strike = strike;
+  target.dataset.power = round.lv;
+  jump(target);
   if (round.count === round.sequence.length) {
     $("#repeatCue").hidden = true;
     return complete();
