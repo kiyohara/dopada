@@ -325,6 +325,18 @@ $("#worlds").onclick = () => {
   atlas.showModal();
 };
 $("#closeAtlas").onclick = () => atlas.close();
+// 視差低減時は約260msで到着する。行き先と同じ位置への連打だけを遮る。
+function guardArrival({detail,pointerType,clientX,clientY}) {
+  if (!detail && !pointerType) return;
+  function block(event) {
+    if (!(event.detail || event.pointerType) || Math.hypot(event.clientX-clientX,event.clientY-clientY)>=36) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+  difficulty.addEventListener("click",block,true);
+  setTimeout(()=>difficulty.removeEventListener("click",block,true),420);
+}
+
 function pickMode() {
   const s = stage(), n = lengthOf(s);
   const key = id(), goalIndex = records[key] || 0;
@@ -725,8 +737,9 @@ function complete() {
     const destination = worlds[w].stages[i];
     b.className = "primary";
     b.innerHTML = destination.name + icon("go");
-    b.onclick = () => {
+    b.onclick = event => {
       if (!finish.open || !unlocked(i,w)) return;
+      guardArrival(event);
       const from = id();
       finish.close();
       if (w !== world) { world = w; save(); }

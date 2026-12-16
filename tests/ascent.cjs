@@ -222,6 +222,44 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await key("Escape");
     await run(ui=>ui.map(1,"0-1"));
   }
+  async function narrow() {
+    await size(540,900);
+    await load(true);
+    await run((ui,i)=>ui.player(i),counts.indexOf(6));
+    await checkMap(9);
+    assert.ok(await run(()=>{
+      const labels=["1-1","1-2","1-3"].map(id=>
+        document.querySelector('[data-stage="'+id+'"] .label').getBoundingClientRect());
+      const rail=document.querySelector("#altitudeRail").getBoundingClientRect();
+      return labels[0].left>=0 && labels.every((r,i)=>r.width>0 && r.right<=(labels[i+1] || rail).left);
+    }),"狭幅で分岐の島名と高度計が重なる");
+  }
+  async function repeatTap() {
+    await size(844,390);
+    await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+    await load(true);
+    await run(ui=>ui.play("#start","0-0",1));
+    await delay(430);
+    const point=await run(()=>{
+      const b=document.querySelector("#routes button");
+      b.scrollIntoView({block:"center"});
+      const r=b.getBoundingClientRect();
+      return {x:r.x+r.width/2,y:r.y+r.height/2};
+    });
+    const touch=async()=>{
+      await send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[point]});
+      await send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    };
+    await touch();
+    await waitFor('document.querySelector("#difficulty").open',"視差低減で到着");
+    await touch();
+    await delay(160);
+    assert.ok(await read('document.querySelector("#difficulty").open && document.querySelector("#run").hidden'),
+      "行き先への連打で難易度まで決定");
+    await delay(320);
+    await tap("#modes button:nth-child(2)");
+    assert.ok(await read('!document.querySelector("#run").hidden'),"到着後のタップで練習開始");
+  }
   async function journey() {
     await load(true);
     await tap("#start");
@@ -266,15 +304,20 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
   }
   async function toOrbit() {
     await tap("#start");
-    for(let i=5;i<ids.length;i++) {
+    const path=[5,7,6,8,9,10,11,12,13];
+    for(const [step,i] of path.entries()) {
       const n=i===9?30:i===11?28:24;
       await run((ui,id,n)=>ui.play(null,id,1,n),ids[i],n);
-      if([8,12].includes(i+1)) await dismissUnlock();
+      if([8,12].includes(step+6)) await dismissUnlock();
       await delay(430);
       const last=i===ids.length-1;
       assert.equal(await run(ui=>/全14島/.test(ui.text("#summary"))),last,"全制覇の判定 "+ids[i]);
       if(!last) {
-        await route(1,ids[i+1],i===9?null:"tap");
+        if(i===5 || i===7) {
+          const choices=await run(()=>Array.from(document.querySelectorAll("#routes button"),b=>b.innerText.trim()));
+          assert.deepEqual(choices,(i===5?[6,7,8]:[6,8]).map(n=>names[n]));
+        }
+        await route(i===5?2:1,ids[path[step+1]],i===9?null:"tap");
       } else {
         assert.equal(await read('document.querySelectorAll("#routes button").length'),0);
         await tap("#return");
@@ -383,8 +426,11 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
   await legacy();
   await browse(834,1194);
   await expansion();
+  await narrow();
+  await size(1194,834);
   await holdEnter(false);
   await holdEnter(true);
-  console.log("通常・視差低減のEnter長押しと押し直し OK");
+  await repeatTap();
+  console.log("狭幅・通常と視差低減のEnter長押し・押し直し・連続タップ OK");
 }
 checkInChrome(exercise);
