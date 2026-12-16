@@ -4,13 +4,13 @@
 const {browser}=require("./whale.cjs");
 const chrome=process.argv[2] || process.env.CHROME_BIN ||
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const profiles=[7,15,24].map((stars,index)=>{
+const profiles=[7,15,24,8].map((stars,index)=>{
   const records={};
   for (let i=0;stars>0;i++,stars-=3) records[Math.floor(i/5)+"-"+i%5]=Math.min(3,stars);
   return {name:"Test"+index,style:"A",world:0,records};
 });
 
-async function exercise(gl,reduce) {
+async function exercise(gl,reduce,trace) {
   const sky=window.skyTest, canvas=$("#show3d"), cinema=$("#cinema");
   const check=(ok,why)=>{ if (!ok) throw Error(why); };
   const quality=n=>{
@@ -56,7 +56,7 @@ async function exercise(gl,reduce) {
     if (!observe || renderer.domElement!==canvas || this.material.isShaderMaterial) return;
     let root=this;
     while (root.parent && root.parent!==scene) root=root.parent;
-    const box=drawn.get(root) || {left:1,right:0,top:1,bottom:0};
+    const box=drawn.get(root) || {id:sky.identify(root),left:1,right:0,top:1,bottom:0};
     const pos=geometry.attributes.position;
     for (let j=0;j<pos.count;j++) {
       point.fromBufferAttribute(pos,j).applyMatrix4(this.matrixWorld).project(camera);
@@ -67,26 +67,99 @@ async function exercise(gl,reduce) {
     }
     drawn.set(root,box);
   };
-  function sample(ms,expected) {
+  function sample(ms,expected,sweep=false) {
     drawn.clear();
     observe=true;
-    if (reduce) window.dispatchEvent(new Event("resize"));
+    if (reduce || !ms) window.dispatchEvent(new Event("resize"));
     else sky.tick(ms);
     observe=false;
     check(!canvas.hidden && sky.cast===expected,"編隊 "+sky.cast+" / "+expected);
-    check(sky.pending===(reduce || sky.time>=8 && cinema.open ? 0 : 1),"描画ループ数");
-    const boxes=[...drawn.values()];
+    check(sky.pending===(reduce || sky.time>=8 && cinema.open && !sweep ? 0 : 1),"描画ループ数");
+    const boxes=[...drawn].map(([root,b])=>{
+      point.copy(root.position).project(sky.camera);
+      return {...b,x:point.x*.5+.5,y:.5-point.y*.5,z:root.position.z,scale:root.scale.x,width:b.right-b.left};
+    });
     check(boxes.length===expected.split(" ").length,"実描画数 "+JSON.stringify(boxes));
-    const guides=$$("#prompt, .hand, #keyboard").filter(n=>n.checkVisibility());
+    const guides=$$("#prompt, .hand, #keyboard, #progress, #level, #location, #finger, #message, header").filter(n=>n.checkVisibility());
     for (const b of boxes) {
-      check(b.left>0 && b.right<1 && b.top>0 && b.bottom<1 && b.right-b.left>.065,
-        "大きさ・見切れ "+JSON.stringify(b));
-      if (!cinema.open) for (const guide of guides) {
+      check(b.left>0 && b.right<1 && b.top>0 && b.bottom<1 && b.width>(sweep ? .035 : .065),
+        "大きさ・見切れ "+[innerWidth,innerHeight,style,sky.time]+" "+JSON.stringify(b));
+      if (cinema.open) check(b.top*innerHeight>$(".cinemaBar").getBoundingClientRect().bottom,"鑑賞ラベル "+b.id);
+      else for (const guide of guides) {
         const r=guide.getBoundingClientRect();
         check(b.right*innerWidth<r.left || b.left*innerWidth>r.right ||
-          b.bottom*innerHeight<r.top || b.top*innerHeight>r.bottom,"重なり "+guide.id);
+          b.bottom*innerHeight<r.top || b.top*innerHeight>r.bottom,"重なり "+[guide.id,style,sky.time,innerWidth,innerHeight]+" "+JSON.stringify(b));
       }
     }
+    for (const a of boxes) for (const b of boxes) {
+      if (a!==b) check(a.right<b.left || b.right<a.left || a.bottom<b.top || b.bottom<a.top,
+        "仲間同士の重なり "+[style,sky.time,innerWidth,innerHeight,a.id,b.id]);
+    }
+    return boxes;
+  }
+  if (trace) {
+    const report=[innerWidth+"×"+innerHeight+" 最大幅・幅比・中心の移動範囲・最接近時刻"];
+    const trio="dragon whale crown";
+    function path(label,cast,steps,ms) {
+      const samples=[];
+      const solo=cinema.open && !cast.includes(" ");
+      let calls=0,triangles=0;
+      for (let i=0;i<=steps;i++) {
+        samples.push(sample(i ? ms : 0,cast,true));
+        calls=Math.max(calls,sky.calls);
+        triangles=Math.max(triangles,sky.triangles);
+      }
+      // 表示幅は全頂点、位置は胴体の原点。羽ばたきだけを接近と数えない。
+      const arrivals=new Set();
+      for (const id of cast.split(" ")) {
+        const series=samples.map(row=>row.find(b=>b.id===id));
+        const start=solo ? series : series.slice(0,11);
+        const values=key=>start.map(b=>b[key]);
+        const span=key=>Math.max(...values(key))-Math.min(...values(key));
+        const widths=values("width"), peak=Math.max(...widths);
+        const travel=Math.hypot(span("x"),span("y"));
+        const ratio=peak/Math.min(...widths);
+        const closest=values("z").indexOf(Math.max(...values("z")))*ms;
+        arrivals.add(closest);
+        const result=[label,id,Math.round(peak*100)+"%",ratio.toFixed(2)+"倍",
+          (travel*100).toFixed(1)+"%",closest+"ms"].join(" ");
+        // 旧版の横画面（1194×834、★24、A）の最初の1.5秒は中心移動が全員1%未満。
+        // 飛龍・天冠・クジラの幅比はそれぞれ1.29、1.25、1.01。狭幅でも移動を保つ。
+        check(span("scale")<.00001 && span("z")>1 && closest>0 && peak>.065 &&
+          ratio>(solo ? 1.8 : 1.2) && travel>.015,"接近・旋回 "+result);
+        if (label==="★24" && innerWidth/innerHeight>1.35 && innerWidth/innerHeight<1.48) {
+          check(ratio>1.35 && travel>.025,"合流直後の移動量 "+result);
+        }
+        report.push(result);
+      }
+      if (cast===trio) check(arrivals.size===3,"3体の接近時刻が重複 "+label);
+      check(calls>0 && calls<=32 && triangles>0 && triangles<=32000,"描画負荷 "+[calls,triangles]);
+      report.push(calls+" calls / "+triangles+" triangles");
+    }
+    for (const [who,n,cast] of [[3,12,"dragon"],[1,17,"dragon whale"],[2,17,trio]]) {
+      practice(who,n);
+      path("★"+round.stars,cast,who===2 ? 32 : 10,150);
+      if (who===2) {
+        for (const mode of ["B","C","D"]) {
+          changeStyle(mode);
+          skyShow.stop();
+          skyShow.start(5);
+          path(mode,trio,mode==="D" ? 32 : 10,150);
+        }
+      }
+      showMap(0);
+    }
+    openCollection();
+    for (const id of ["dragon","crown","whale","theater"]) {
+      $("#"+(id==="theater" ? id : id+"Watch")).click();
+      const show=id==="theater";
+      path(id,show ? trio : id,show ? 32 : 31,show ? 150 : 250);
+      const closed=new Promise(resolve=>cinema.addEventListener("close",resolve,{once:true}));
+      cinema.close();
+      await closed;
+    }
+    document.body.dataset.flight=encodeURIComponent(report.join("\n"));
+    return;
   }
   practice(1,17);
   sample(100,"dragon whale");
@@ -140,4 +213,9 @@ async function exercise(gl,reduce) {
 for (const [gl,reduce] of [[true,false],[true,true],[false,false]]) {
   browser(chrome,gl,exercise,profiles,reduce);
   console.log(gl ? reduce ? "WebGL 2 静止" : "WebGL 2" : "SVG","飛龍の表示・切替 OK");
+}
+
+// 各画面で開始から1.5秒間の変化を比較。最接近を過ぎて戻る区間も検査する。
+for (const size of ["1194,921","834,1281","1024,727","390,931"]) {
+  browser(chrome,true,exercise,profiles,false,{size,trace:true});
 }
