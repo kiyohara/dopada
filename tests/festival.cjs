@@ -41,15 +41,27 @@ async function play(ui,stage,reduce) {
     ui.click("#recallHint");
     check(!el("#target .current.masked") && el("#target .upcoming.masked"),"現在の1打だけ開示");
   }
-  for (let n=1;n<=20;n++) {
-    ui.press(ui.nextKey());
-    if ([3,7,12,17].includes(n)) {
-      const style=getComputedStyle(el("#levelUp"));
-      check(style.animationName===(reduce ? "none" : "levelRush"),"昇格 "+n);
-      check(canvas.dataset.pulse==="up","昇格の光 "+n);
+  const draw=window.drawFestival, counts=[];
+  window.drawFestival=(...args)=>{
+    counts.push([args[4],args[5]]);
+    return draw(...args);
+  };
+  try {
+    await reachPeak();
+  } finally { window.drawFestival=draw; }
+  check(reduce ? counts.length===0 : counts.some(([n,total])=>n===20 && total===24),"終盤の光と打数の接続");
+
+  async function reachPeak() {
+    for (let n=1;n<=20;n++) {
+      ui.press(ui.nextKey());
+      if ([3,7,12,17].includes(n)) {
+        const style=getComputedStyle(el("#levelUp"));
+        check(style.animationName===(reduce ? "none" : "levelRush"),"昇格 "+n);
+        check(canvas.dataset.pulse==="up","昇格の光 "+n);
+      }
     }
+    await new Promise(resolve=>requestAnimationFrame(resolve));
   }
-  await new Promise(resolve=>requestAnimationFrame(resolve));
   check(ui.text("#lv")==="Lv.20" && ui.text("#combo")==="20COMBO","打数");
   check(canvas.checkVisibility() && getComputedStyle(canvas).pointerEvents==="none","入力の透過");
   for (const name of ["#lv","#combo","#drive","#target","#romajiReading","#message","#keyboard",

@@ -75,6 +75,8 @@ async function exercise(gl,reduce) {
     const dialog=get(id);
     const closed=new Promise(resolve=>dialog.addEventListener("close",resolve,{once:true}));
     click(id+" .close");
+    // close通知までの間に画面が回転しても、次の鑑賞を壊さない。
+    window.dispatchEvent(new Event("resize"));
     document.title=step+" 3D鑑賞の終了待ち";
     await closed;
   }
@@ -155,6 +157,14 @@ async function exercise(gl,reduce) {
     await collection(total);
     click("#lab");
     for(const lv of [3,4,5]) practice(total,lv);
+    if(gl && total>=24) {
+      for(const [n,lead] of [[18,"whale"],[19,"crown"]]) {
+        typeTo(n);
+        sky.tick(100);
+        sky.tick(100);
+        check(sky.cast===lead,"体験 "+n+"打の主役 "+sky.cast);
+      }
+    }
     typeTo(20);
     check(get("#finish").open && get("#prizeResult").hidden && get("#unlockCutin").hidden,"体験で解放");
     click("#return");

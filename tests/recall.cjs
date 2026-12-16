@@ -85,6 +85,28 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
   await run(ui=>{ui.click("#return");ui.map(54,"romaji-trio");});
   console.log("新規・飛び地・旧★51・3文字目の訂正と復帰・4語24打 OK");
 
+  // 表示を更新する時刻を固定し、遅延ヒントの境界と各打での再計時を確かめる。
+  for(const mode of [1,2]) {
+    await setup(garden);
+    await run((ui,mode)=>{
+      let now=performance.now();
+      const clock=performance.now;
+      try {
+        performance.now=()=>now;
+        ui.click("#start");ui.click("#modes button:nth-child("+mode+")");
+        for(let i=0;i<2;i++) {
+          now+=1999;
+          drawHint();
+          lesson.masked();
+          now++;
+          drawHint();
+          lesson.revealed();
+          lesson.play(i+1);
+          lesson.masked();
+        }
+      } finally { performance.now=clock; }
+    },mode);
+  }
   await setup(garden,garden);
   await run(ui=>{
     // 同じ抽選が繰り返されても直前の並びを避ける。

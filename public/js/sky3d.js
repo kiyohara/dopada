@@ -294,7 +294,8 @@ const skyShow = (() => {
     }
   }
   function loop(now) {
-    if (!active || document.hidden || guide.open || (finish.open && !cinema.open)) return;
+    // 鑑賞を閉じてから close 通知が届くまでの間も resize が発生する。
+    if (!active || document.hidden || guide.open || (!cinema.open && (!round || finish.open))) return;
     if (sampledRate!==perfLab.rate) {
       sampledRate=perfLab.rate;
       frames=slow=fast=0;
