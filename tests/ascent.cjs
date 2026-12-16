@@ -169,6 +169,17 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await tap("#worlds");
     await tap('[data-region="1"]');
     assert.equal(await selected(),"1-4");
+    for(const [w,h] of [[height,width],[width,height]]) {
+      await size(w,h);
+      await waitFor(`(()=>{
+        const b=document.querySelector('#islands [aria-pressed=true]');
+        const map=document.querySelector('#map').getBoundingClientRect();
+        return innerWidth===${w} && b.dataset.stage==="1-4" && [b,b.querySelector('.label')].every(node=>{
+          const r=node.getBoundingClientRect();
+          return r.top>=map.top && r.bottom<=map.bottom && r.left>=map.left && r.right<=map.right;
+        });
+      })()`,"回転後の現在地とラベル");
+    }
     await tap("#worlds");
     await tap('[data-region="2"]');
     assert.equal(await selected(),"extra-lower-pair");
@@ -191,6 +202,25 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     assert.ok(await run(()=>!document.querySelector("#world").inert &&
       document.querySelector("#skipTrip").hidden && document.querySelectorAll("dialog[open]").length===1),
       "到着後の操作復帰");
+  }
+  // 結果で押したEnterを離さず、到着後もキーリピートが届く状態を再現する。
+  async function holdEnter(reduce) {
+    await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:reduce?"reduce":"no-preference"}]});
+    await load(true);
+    await run(ui=>ui.play("#start","0-0",1));
+    await delay(430);
+    const enter={key:"Enter",code:"Enter",windowsVirtualKeyCode:13};
+    const down=autoRepeat=>send("Input.dispatchKeyEvent",{...enter,type:"keyDown",text:"\r",autoRepeat});
+    await down(false);
+    await waitFor('document.querySelector("#difficulty").open',"Enterで到着");
+    await down(true);
+    await send("Input.dispatchKeyEvent",{...enter,type:"keyUp"});
+    assert.ok(await read('document.querySelector("#difficulty").open && document.querySelector("#run").hidden'),
+      "結果からのEnter長押しで難易度まで決定");
+    await key("Enter");
+    assert.ok(await read('!document.querySelector("#run").hidden'),"離して押し直したEnterで練習開始");
+    await key("Escape");
+    await run(ui=>ui.map(1,"0-1"));
   }
   async function journey() {
     await load(true);
@@ -285,6 +315,15 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     assert.deepEqual((await run(ui=>ui.data())).profiles[isolated].records,{"extra-pair":3});
     await run((ui,i)=>ui.player(i),catchUp);
     assert.deepEqual(await visible(),[...ids.slice(0,11),"extra-pair"]);
+    // 観測所の次まで開いた状態。飛び地に当たる1段分は中立背景のまま。
+    assert.ok(await run(()=>{
+      const sky=document.querySelector(".orbitSky");
+      const clip=getComputedStyle(sky).clipPath.match(/^inset\(([.0-9]+)%/);
+      if(!clip) return false;
+      const edge=sky.getBoundingClientRect().top+sky.clientHeight*Number(clip[1])/100;
+      const start=document.querySelector("#journey").getBoundingClientRect().top;
+      return Math.abs(edge-start-document.querySelector("#map").clientHeight*.8)<3;
+    }),"飛び地の下で未到達の宇宙が見える");
     await run(ui=>ui.play("#start","extra-lower",1));
     await dismissUnlock();
     await delay(430);
@@ -344,5 +383,8 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
   await legacy();
   await browse(834,1194);
   await expansion();
+  await holdEnter(false);
+  await holdEnter(true);
+  console.log("通常・視差低減のEnter長押しと押し直し OK");
 }
 checkInChrome(exercise);

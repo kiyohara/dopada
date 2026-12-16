@@ -783,6 +783,11 @@ function answer(letter) {
 
 window.addEventListener("keydown", event => {
   if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+  // 結果で押したままのキーで、到着直後の難易度や再開を決定しない。
+  if (difficulty.open && event.repeat && ["Enter"," ","Escape"].includes(event.key)) {
+    event.preventDefault();
+    return;
+  }
   if (finish.open && ["Enter","Escape"," "].includes(event.key)) {
     if (event.repeat || !cutin.hidden) {
       event.preventDefault();
