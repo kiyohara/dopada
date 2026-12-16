@@ -2,7 +2,7 @@
 
 // 地図を組み直した直後に呼ぶ。島の順番や、到着後に開く画面はゲーム側が決める。
 (() => {
-  let moving=false;
+  let moving=false, altitude;
   const clamp=(x,max=1)=>Math.max(0,Math.min(max,x));
   const mix=(a,b,t)=>a+(b-a)*t;
   const island=(map,key)=>Array.from(map.querySelectorAll("#islands > .island[data-stage]"))
@@ -25,6 +25,7 @@
     const left=clamp(x-view.w/2,view.maxX), top=clamp(y-view.h/2,view.maxY);
     if (left===view.left && top===view.top) return;
     map.scrollTo({left,top,behavior:"instant"});
+    altitude?.paint(top);
     view.left=left;
     view.top=top;
   }
@@ -35,6 +36,125 @@
     const p=point(node,map,map.getBoundingClientRect());
     place(map,viewport(map),p.x,p.y);
     return true;
+  };
+
+  // 地図の再構築時にだけ接続する。選択中の島や記録には触れない。
+  window.syncAltitude=function syncAltitude() {
+    altitude?.dispose();
+    altitude=null;
+    const rail=document.getElementById("altitudeRail");
+    const map=document.getElementById("map"), journey=document.getElementById("journey");
+    if (!rail || !map || !journey) return;
+    const events=new AbortController();
+    const {signal}=events;
+    rail.setAttribute("role","scrollbar");
+    rail.setAttribute("aria-label","高度計　地図の表示位置");
+    rail.setAttribute("aria-controls","map");
+    rail.setAttribute("aria-orientation","vertical");
+    rail.setAttribute("aria-valuemin","0");
+    rail.innerHTML='<span class="altitudeScale" aria-hidden="true"><i></i></span>'+
+      '<span class="altitudeThumb" aria-hidden="true"></span>';
+    const scale=rail.firstElementChild, fill=scale.firstElementChild, thumb=rail.lastElementChild;
+    let limit=0, track=0, height=0, pointer=null, origin=0, lastTop=-1;
+    function paint(top) {
+      const value=Math.round(clamp(top,limit));
+      if (value===lastTop) return;
+      lastTop=value;
+      const ratio=limit ? value/limit : 1;
+      thumb.style.transform="translate3d(-50%,"+track*ratio+"px,0)";
+      fill.style.transform="scaleY("+(1-ratio)+")";
+      rail.setAttribute("aria-valuenow",value);
+      rail.setAttribute("aria-valuetext",limit ? "開いた範囲の下から "+Math.round((1-ratio)*100)+"%" : "地図全体");
+    }
+    function release() {
+      if (pointer!==null && rail.hasPointerCapture(pointer)) rail.releasePointerCapture(pointer);
+      pointer=null;
+    }
+    function lock() {
+      const disabled=moving || !limit;
+      if (disabled) release();
+      rail.setAttribute("aria-disabled",String(disabled));
+      rail.tabIndex=disabled ? -1 : 0;
+    }
+    function measure() {
+      const nodes=journey.querySelectorAll("#islands > .island[data-stage]");
+      const view=viewport(map), nextTrack=scale.clientHeight;
+      if (view.h!==height || nextTrack!==track) release();
+      height=view.h;
+      track=nextTrack;
+      limit=height && track && nodes.length>1 ? Math.max(0,view.maxY) : 0;
+      rail.setAttribute("aria-valuemax",limit);
+      lock();
+      lastTop=-1;
+      paint(map.scrollTop);
+      // 同じ高さの分岐は一つの目盛りにまとめる。島の位置はスクロール中に再計測しない。
+      const marks=[fill];
+      if (limit) {
+        const rect=map.getBoundingClientRect();
+        const positions=Array.from(nodes,node=>clamp(point(node,map,rect).y-height/2,limit)/limit*track);
+        let previous=-Infinity;
+        for (const y of positions.sort((a,b)=>a-b)) {
+          if (y-previous<9) continue;
+          const mark=document.createElement("span");
+          mark.className="altitudeMark";
+          mark.style.top=y+"px";
+          marks.push(mark);
+          previous=y;
+        }
+      }
+      scale.replaceChildren(...marks);
+    }
+    function scroll(top) {
+      if (moving || !limit) return;
+      top=clamp(top,limit);
+      map.scrollTo({top,behavior:"instant"});
+      paint(top);
+    }
+    function seek(y) {
+      scroll((y-origin)/track*limit);
+    }
+    rail.addEventListener("pointerdown",event=>{
+      if (moving || !limit || pointer!==null || event.button!==0 || !event.isPrimary) return;
+      event.preventDefault();
+      rail.focus({preventScroll:true});
+      pointer=event.pointerId;
+      rail.setPointerCapture(pointer);
+      const box=thumb.getBoundingClientRect();
+      const grab=event.clientY>=box.top && event.clientY<=box.bottom ? event.clientY-box.top-box.height/2 : 0;
+      origin=scale.getBoundingClientRect().top+grab;
+      seek(event.clientY);
+    },{signal});
+    rail.addEventListener("pointermove",event=>{
+      if (event.pointerId===pointer) seek(event.clientY);
+    },{signal});
+    for (const name of ["pointerup","pointercancel","lostpointercapture"]) {
+      rail.addEventListener(name,event=>{if (event.pointerId===pointer) release();},{signal});
+    }
+    rail.addEventListener("wheel",event=>{
+      if (moving || !limit || event.ctrlKey || !event.deltaY) return;
+      event.preventDefault();
+      const unit=event.deltaMode===2 ? height : event.deltaMode===1 ? 18 : 1;
+      scroll(map.scrollTop+event.deltaY*unit);
+    },{passive:false,signal});
+    rail.addEventListener("keydown",event=>{
+      if (moving || event.ctrlKey || event.metaKey || event.altKey) return;
+      event.stopPropagation();
+      const line=height*.15, page=height*.85;
+      const delta={ArrowDown:line,ArrowUp:-line,ArrowRight:line,ArrowLeft:-line,
+        PageDown:page,PageUp:-page,Home:-limit,End:limit," ":event.shiftKey ? -page : page}[event.key];
+      if (typeof delta!=="number") return;
+      event.preventDefault();
+      scroll(map.scrollTop+delta);
+    },{signal});
+    map.addEventListener("scroll",()=>paint(map.scrollTop),{passive:true,signal});
+    const observer=new ResizeObserver(measure);
+    for (const node of [map,journey,rail]) observer.observe(node);
+    altitude={paint,measure,lock,dispose(){
+      release();
+      observer.disconnect();
+      events.abort();
+    }};
+    measure();
   };
 
   // 地図の上を走る光。全景サイズの描画バッファを作らず、小さな要素だけを動かす。
@@ -72,6 +192,22 @@
     setTimeout(()=>document.removeEventListener("click",guard,true),320);
   }
 
+  // 最初のキーはゲーム側でスキップに使う。押し続けても次の画面を操作しない。
+  function guardRepeat(event) {
+    if (event.repeat || !["Escape","Enter"," "].includes(event.key)) return;
+    const held=new AbortController();
+    const options={signal:held.signal,capture:true};
+    const stop=()=>held.abort();
+    window.addEventListener("keydown",next=>{
+      if (next.key!==event.key) return;
+      if (!next.repeat) return stop();
+      next.preventDefault();
+      next.stopImmediatePropagation();
+    },options);
+    window.addEventListener("keyup",next=>{if (next.key===event.key) stop();},options);
+    window.addEventListener("blur",stop,{signal:held.signal});
+  }
+
   window.flyAscent=function flyAscent(fromKey,toKey,arrive) {
     if (moving) return false;
     const map=document.getElementById("map"), world=document.getElementById("world");
@@ -85,6 +221,7 @@
     }
 
     moving=true;
+    altitude?.lock();
     const motion=matchMedia("(prefers-reduced-motion: reduce)");
     const controls=[header,world].filter(Boolean).map(el=>[el,el.inert]);
     const previous=document.activeElement;
@@ -157,12 +294,14 @@
       window.removeEventListener("resize",resize);
       motion.removeEventListener("change",finishMotion);
       skip.removeEventListener("click",finish);
+      skip.removeEventListener("keydown",guardRepeat);
       light.layer.remove();
       skip.hidden=true;
       document.body.classList.remove("travel");
       for (const [name,value,priority] of overflow) map.style.setProperty(name,value,priority);
       for (const [el,inert] of controls) el.inert=inert;
       moving=false;
+      altitude?.measure();
       // 移動用の窓と通常時の窓は高さが違うことがある。通常の寸法で最後に合わせる。
       window.centerAscent(toKey);
       const target=island(map,toKey);
@@ -192,6 +331,7 @@
     document.addEventListener("visibilitychange",visibility);
     motion.addEventListener("change",finishMotion);
     skip.addEventListener("click",finish);
+    skip.addEventListener("keydown",guardRepeat);
     draw();
     skip.focus({preventScroll:true});
     if (!done && !document.hidden) raf=requestAnimationFrame(tick);

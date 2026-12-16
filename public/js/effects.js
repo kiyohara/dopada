@@ -168,50 +168,17 @@ function breakLock(button,index) {
   });
 }
 
-// 結果から直接進んでも、地図で出発地と行き先が見えるようにする。
-function travelTo(destination,newIslands,crossWorld) {
-  const from = selected;
-  showMap(destination,newIslands);
-  const map = $("#map"), scenery = $("#scenery"), skip = $("#skipTrip");
-  const end = stage();
-  const path = document.createElementNS("http://www.w3.org/2000/svg","path");
-  const start = crossWorld ? {x:50,y:100} : worlds[world].stages[from];
-  path.setAttribute("d","M"+start.x*10+" "+start.y*10+" Q"+(start.x+end.x)*5+" "+(Math.min(start.y,end.y)*10-110)+" "+end.x*10+" "+end.y*10);
-  path.setAttribute("pathLength","1");
-  path.id = "trail";
-  $("#roads").append(path);
-  const wait = reduced.matches ? 0 : newIslands.length ? 1150 : 220;
-  const duration = reduced.matches ? 650 : 1350;
-  document.body.classList.add("travel");
-  document.body.style.setProperty("--wait",wait+"ms");
-  $("header").inert = $("#world").inert = true;
-  skip.hidden = false;
-  skip.focus({preventScroll:true});
-  const animations = [];
-  if (!reduced.matches) {
-    play(newIslands.length ? [494,740,988,1480] : [659,988],.07,.34,"triangle");
-    // 地図と島を同じカメラで拡大する。縦画面でも座標系をそろえる。
-    const x = (50-end.x)*1.28, y = (54-end.y)*1.28;
-    for (const el of [map,scenery]) {
-      animations.push(el.animate([
-        {transform:"translate(0,0) scale(1)",offset:0},
-        {transform:"translate("+x+"%,"+y+"%) scale(1.9)",offset:1}
-      ],{delay:wait+280,duration:920,easing:"cubic-bezier(.5,0,.18,1)",fill:"forwards"}));
-    }
+// 地図は選択済みの状態で受け取る。操作の復帰後にだけ次の画面を開く。
+function travelTo(fromKey,toKey,arrive) {
+  const opened=$("#islands .opened, #islands .shatter");
+  const started=flyAscent(fromKey,toKey,()=>{
+    $$("#islands .shatter").forEach(lock=>lock.remove());
+    arrive();
+  });
+  if (started && !reduced.matches && !$("#skipTrip").hidden) {
+    play(opened ? [494,740,988,1480] : [659,988],.07,.34,"triangle");
   }
-  const timer = setTimeout(arrive,wait+duration);
-  function arrive() {
-    clearTimeout(timer);
-    skip.hidden = true;
-    skip.onclick = null;
-    $("header").inert = $("#world").inert = false;
-    document.body.classList.remove("travel");
-    animations.forEach(a => a.cancel());
-    path.remove();
-    $$(".shatter").forEach(lock => lock.remove());
-    pickMode();
-  }
-  skip.onclick = arrive;
+  return started;
 }
 
 // ごほうびの見本と練習中の空で、同じ描画を使う。

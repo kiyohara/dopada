@@ -11,6 +11,7 @@ const chrome=process.argv[2] || process.env.CHROME_BIN ||
 const fixture=`<!doctype html><meta charset="utf-8">
 <style>
 body {margin:0}
+#altitudeRail {position:absolute;right:0;top:10%;height:65%;width:48px}
 #map {position:absolute;left:6%;top:10%;width:84%;height:65%;border:4px solid navy;
       overflow:auto;scroll-behavior:smooth}
 .travel #map {height:76%}
@@ -18,7 +19,15 @@ body {margin:0}
 .island {position:absolute;width:80px;height:54px;transform:translate(-50%,-50%)}
 #skipTrip {position:fixed;bottom:0;right:0}
 </style>
+<link rel="stylesheet" href="altitude.css">
 <script defer src="ascent.js"></script>
+<script defer src="effects.js"></script>
+<canvas hidden id="starscape"></canvas><dialog id="guide"></dialog>
+<script>
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+const reduced=matchMedia("(prefers-reduced-motion: reduce)"), guide=$("#guide"), round=null;
+const notes=[], play=sequence=>notes.push(sequence.join(","));
+</script>
 <header><button>地図</button></header>
 <main id="world"><div id="map"><div id="journey">
 <div class="ascentSky"></div><svg id="roads"></svg>
@@ -28,12 +37,16 @@ body {margin:0}
 <button class="island" data-stage="1-2" style="left:73%;top:24%">C</button>
 <button class="island" data-stage="1-3" style="left:68%;top:26%">D</button>
 <button class="island" data-stage="1-4" style="left:44%;top:4%">E</button>
-</div></div></div></main>
+</div></div></div><div id="altitudeRail"></div></main>
 <button id="skipTrip" hidden>スキップ</button>`;
 
 function exercise(reduce) {
   const el=s=>document.querySelector(s);
   const map=el("#map"), world=el("#world"), skip=el("#skipTrip"), header=el("header");
+  const rail=el("#altitudeRail");
+  const keydown=key=>rail.dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true,cancelable:true}));
+  const wheel=deltaY=>rail.dispatchEvent(new WheelEvent("wheel",{deltaY,cancelable:true}));
+  syncAltitude();
   const dest=key=>el('[data-stage="'+key+'"]');
   const A="0-4", B="1-0", C="1-2", D="1-3", E="1-4";
   const check=(ok,message)=>{ if (!ok) throw Error(message); };
@@ -66,7 +79,8 @@ function exercise(reduce) {
   }
   function go(from,to) {
     calls++;
-    check(flyAscent(from,to,()=>{
+    const sounds=notes.length;
+    check(travelTo(from,to,()=>{
       arrivals++;
       check(arrivals===calls && !frames.size,"終了回数・予約");
       check(!world.inert && !header.inert && !document.body.classList.contains("travel"),"操作の復帰");
@@ -75,7 +89,12 @@ function exercise(reduce) {
     }),"移動受付");
     check(world.inert && header.inert && !skip.hidden && document.activeElement===skip,"移動中の操作制限");
     check(aligned(reduce ? to : from),"初期位置");
-    check(!flyAscent(to,from,()=>{throw Error("二重発火");}) && !centerAscent(from),"重複受付");
+    const pos=map.scrollTop;
+    wheel(123);
+    keydown("End");
+    check(rail.getAttribute("aria-disabled")==="true" && map.scrollTop===pos,"移動中に高度計が反応");
+    check(!travelTo(to,from,()=>{throw Error("二重発火");}) && !centerAscent(from),"重複受付");
+    check(notes.length===sounds+Number(!reduce),"効果音の重複");
     step(0);
   }
   function complete() {
@@ -84,7 +103,11 @@ function exercise(reduce) {
   }
 
   check(centerAscent(A) && aligned(A) && !centerAscent("missing"),"即時配置");
+  check(rail.querySelectorAll(".altitudeMark").length===4,"同じ高さの目盛り");
+  dest(B).classList.add("opened");
   go(A,B);
+  if (!reduce) check(notes.at(-1)==="494,740,988,1480","解放時の音");
+  dest(B).classList.remove("opened");
   const source=map.scrollTop, samples=[];
   let reads=0;
   const rect=Element.prototype.getBoundingClientRect;
@@ -109,6 +132,7 @@ function exercise(reduce) {
   check(map.scrollTop===37,"終了後の巻き戻り");
 
   go(B,C);
+  if (!reduce) check(notes.at(-1)==="659,988","通常移動の音");
   if (!reduce) {
     const light=el(".ascentBeacon").lastElementChild;
     const [x,y]=center(dest(B));
@@ -152,6 +176,10 @@ function exercise(reduce) {
     skip.dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true,repeat:true}));
     check(!skip.hidden,"リピートでスキップ");
     skip.dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true}));
+    const held=()=>dest(B).dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true,repeat:true,cancelable:true}));
+    check(skip.hidden && !held(),"長押しが到着先に貫通");
+    dest(B).dispatchEvent(new KeyboardEvent("keyup",{key,bubbles:true}));
+    check(held(),"キーを離しても操作が戻らない");
     skip.click();
     complete();
   }
@@ -175,13 +203,97 @@ function exercise(reduce) {
   skip.click();
   check(header.inert && !world.inert && map.style.overflowY==="scroll" &&
     map.style.getPropertyPriority("overflow-y")==="important" && immediate===3,"既存状態の保護");
+  header.inert=false;
+  map.removeAttribute("style");
+  map.style.height=Math.floor(innerHeight*.65)+"px";
+  map.style.overflowX="hidden";
+  el("#journey").style.overflow="hidden";
+
+  // 先の島を仮定せず、同じ間隔でスクロール範囲を伸ばす。
+  const stage=i=>"test-"+i;
+  function rebuild(n) {
+    el("#journey").style.height=n*480+"px";
+    el("#islands").replaceChildren();
+    for (let i=0;i<n;i++) {
+      const button=document.createElement("button");
+      button.className="island";
+      button.dataset.stage=stage(i);
+      button.style.bottom=(210+i*480)+"px";
+      button.style.left="45%";
+      button.setAttribute("aria-pressed",String(!i));
+      el("#islands").append(button);
+    }
+    syncAltitude();
+  }
+  function thumbPosition() {
+    const track=el(".altitudeScale").getBoundingClientRect();
+    return (center(el(".altitudeThumb"))[1]-track.top)/track.height;
+  }
+  // dispatchEvent で作ったポインターにはブラウザのキャプチャがないため、取得・解放も記録。
+  let captured=null;
+  rail.setPointerCapture=id=>{captured=id;};
+  rail.hasPointerCapture=id=>captured===id;
+  rail.releasePointerCapture=()=>{captured=null;};
+  function pointer(type,ratio) {
+    const box=el(".altitudeScale").getBoundingClientRect();
+    rail.dispatchEvent(new PointerEvent(type,{pointerId:7,pointerType:"touch",isPrimary:true,
+      clientY:box.top+box.height*ratio,button:0,bubbles:true,cancelable:true}));
+  }
+  let lastHeight=0;
+  for (const n of [20,30]) {
+    rebuild(n);
+    syncAltitude();
+    const max=map.scrollHeight-map.clientHeight;
+    const limit=Number(rail.getAttribute("aria-valuemax"));
+    check(max>lastHeight && limit===max,n+"島の高さ "+max+" / 高度計 "+limit);
+    lastHeight=max;
+    check(rail.tabIndex===0 && rail.querySelectorAll(".altitudeThumb").length===1,"高度計の重複");
+    const mid=stage(n/2);
+    go(stage(0),mid);
+    complete();
+    check(Math.abs(thumbPosition()-map.scrollTop/max)<.003,"中間到着後のつまみ");
+    keydown("Home");
+    check(map.scrollTop===0 && thumbPosition()<.001,"上端");
+    wheel(112);
+    check(map.scrollTop===112,"ホイールの重複");
+    keydown("PageDown");
+    check(Math.abs(map.scrollTop-112-map.clientHeight*.85)<2,"ページ送り");
+    keydown("End");
+    check(map.scrollTop===max && thumbPosition()>.999,"下端");
+    keydown("ArrowUp");
+    check(map.scrollTop<max,"上向き");
+    pointer("pointerdown",.5);
+    check(captured===7 && Math.abs(map.scrollTop/max-.5)<.005,"中央タップ");
+    pointer("pointermove",-.2);
+    check(map.scrollTop===0,"上限");
+    pointer("pointermove",1.1);
+    pointer("pointerup",1.1);
+    pointer("pointermove",0);
+    check(!captured && map.scrollTop===max,"下限とドラッグ終了");
+    map.scrollTo({top:max*.31,behavior:"instant"});
+    map.dispatchEvent(new Event("scroll"));
+    check(Math.abs(thumbPosition()-.31)<.003,"手動スクロール連動");
+    check(el('[aria-pressed="true"]')===dest(stage(0)),"閲覧で島の選択が変わった");
+    pointer("pointerdown",.3);
+    pointer("pointercancel",.3);
+    check(!captured,"タッチ中断時にキャプチャが残った");
+    pointer("pointerdown",.3);
+  }
+  rebuild(1);
+  const original=map.scrollTop;
+  keydown("Home");
+  wheel(300);
+  check(!captured && map.scrollTop===original && rail.tabIndex===-1 &&
+    rail.getAttribute("aria-disabled")==="true" && !el(".altitudeMark"),"切替後の高度・操作の残留");
 }
 
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),"dopada-ascent-"));
 try {
-  fs.copyFileSync(path.resolve(__dirname,"../public/js/ascent.js"),path.join(dir,"ascent.js"));
+  for (const file of ["js/ascent.js","js/effects.js","css/altitude.css"]) {
+    fs.copyFileSync(path.resolve(__dirname,"../public",file),path.join(dir,path.basename(file)));
+  }
   const index=path.join(dir,"index.html");
-  for (const [size,reduce] of [["1194,834",false],["834,1194",false],["834,1194",true]]) {
+  for (const [size,reduce] of [["1194,834",false],["834,1194",false],["1194,834",true],["834,1194",true]]) {
     const script='<script>window.addEventListener("load",()=>{try{('+exercise.toString()+')('+reduce+
       ');document.title="PASS"}catch(e){document.title="FAIL "+e.message}})</script>';
     fs.writeFileSync(index,fixture+script);
@@ -190,7 +302,7 @@ try {
       ...(reduce ? ["--force-prefers-reduced-motion"] : []),pathToFileURL(index).href],
       {encoding:"utf8",timeout:30000,stdio:["ignore","pipe","pipe"]});
     assert.equal(html.match(/<title>(.*?)<\/title>/)?.[1],"PASS");
-    console.log(size,reduce ? "視差低減" : "通常","移動・中断・復帰 OK");
+    console.log(size,reduce ? "視差低減" : "通常","移動・復帰・高度計・20島と30島 OK");
   }
 } finally {
   fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});
