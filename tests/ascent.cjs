@@ -5,12 +5,12 @@ const {checkInChrome}=require("./results.cjs");
 const names=["はじまりの島","風の森","紅蓮の塔","氷晶の峰","天空城",
   "時空の門","水の庭園","紫水晶の神殿","時計の塔","星の観測所"];
 const ids=names.map((_,n)=>Math.floor(n/5)+"-"+n%5);
-const bands=[1,4,5,6,9,10,11,12,13,14]; // 各高度までに見える島の累計
+const bands=[1,4,5,6,9,10,11,12,13,14,15]; // 各高度までに見える島の累計
 const island=id=>'#islands > button[data-stage="'+id+'"]';
-const extraIds=["extra-lower","extra-lower-all","extra-pair","extra-lower-pair"];
+const extraIds=["extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge"];
 
 ids.push(...extraIds);
-names.push("下段","下段7キー","2文字","下段2文字");
+names.push("下段","下段7キー","2文字","下段2文字","双子星の橋");
 
 // DOM の実座標で測る。未来の島を無効なボタンや縮尺の目盛りとして先に置かない。
 function inspect(ui,ids,names,bands,n) {
@@ -32,7 +32,7 @@ function inspect(ui,ids,names,bands,n) {
     "下の2世界の背景は固定");
   check(orbit,"宇宙の背景が必要");
   const space=orbit.getBoundingClientRect();
-  check(Math.abs(space.bottom-bg.top)<3 && Math.abs(space.height-3.2*h)<3 &&
+  check(Math.abs(space.bottom-bg.top)<3 && Math.abs(space.height-4*h)<3 &&
     getComputedStyle(orbit).backgroundImage.includes("ascent-orbit.svg"),"宇宙の背景とつなぎ目");
   check(n>10 || space.bottom<=sky.parentElement.getBoundingClientRect().top+2,"観測所の先の空が見える");
   check(!el("#practiceIsles,#practiceMap,#extraStages"),"練習諸島の入口が残っている");
@@ -91,9 +91,9 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await touch("touchEnd");
   }
   // 最初の視界、分岐の途中、世界の境目、全制覇からの切替。
-  const counts=[0,1,3,4,5,6,8,9,10,11,12,13,14];
+  const counts=[0,1,3,4,5,6,8,9,10,11,12,13,14,15];
   seeds.length=0;
-  for(const n of counts) seeds.push({name:"Test"+seeds.length,style:"A",world:Math.floor(n/5),
+  for(const n of counts) seeds.push({name:"Test"+seeds.length,style:"A",world:Math.min(2,Math.floor(n/5)),
     records:Object.fromEntries(ids.slice(0,n).map(id=>[id,1]))});
   const isolated=seeds.length;
   seeds.push({name:"Test"+isolated,style:"A",world:0,records:{"extra-pair":1}});
@@ -112,7 +112,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     });
     const sizes=new Map();
     let skyHeight;
-    for(const [i,n] of [1,4,4,5,6,9,9,10,11,12,13,14,14].entries()) {
+    for(const [i,n] of [1,4,4,5,6,9,9,10,11,12,13,14,15,15].entries()) {
       if(i) await run((ui,i)=>ui.player(i),i);
       const [span,bg]=await checkMap(n);
       skyHeight ??= bg;
@@ -133,8 +133,8 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       }
     }
     // 開放された各段で、3つの島すべてに指が届く。左右両端も高度計と重ならない。
-    for(const row of [[13],[12],[11],[10],[9],[6,7,8],[5],[4],[1,2,3],[0]]) {
-      if(row[0]!==13) await key("ArrowDown");
+    for(const row of [[14],[13],[12],[11],[10],[9],[6,7,8],[5],[4],[1,2,3],[0]]) {
+      if(row[0]!==14) await key("ArrowDown");
       for(const i of row) {
         const selector=island(ids[i]);
         assert.ok(await run((ui,s)=>{
@@ -182,7 +182,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     }
     await tap("#worlds");
     await tap('[data-region="2"]');
-    assert.equal(await selected(),"extra-lower-pair");
+    assert.equal(await selected(),"extra-twin-bridge");
     await run(ui=>ui.player(0));
     await checkMap(1);
     assert.equal(await top(),0,"プレイヤー切替後に高度が残留");
@@ -328,14 +328,16 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
   }
   async function toOrbit() {
     await tap("#start");
-    const path=[5,7,6,8,9,10,11,12,13];
+    const path=[5,7,6,8,9,10,11,12,13,14];
     for(const [step,i] of path.entries()) {
       const n=i===9?30:i===11?28:24;
       await run((ui,id,n)=>ui.play(null,id,1,n),ids[i],n);
-      if([8,12].includes(step+6)) await dismissUnlock();
+      if([8,12,15].includes(step+6)) await dismissUnlock();
       await delay(430);
       const last=i===ids.length-1;
-      assert.equal(await run(ui=>/全14島/.test(ui.text("#summary"))),last,"全制覇の判定 "+ids[i]);
+      assert.deepEqual(await run(ui=>[!!document.querySelector("#finish.twinComplete"),
+        /全\d+島クリア/.test(ui.text("#summary")),ui.text("#summary").includes("英字26キー達成")]),
+        [last,last,last],"全制覇の判定 "+ids[i]);
       if(!last) {
         if(i===5 || i===7) {
           const choices=await run(()=>Array.from(document.querySelectorAll("#routes button"),b=>b.innerText.trim()));
@@ -345,12 +347,12 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       } else {
         assert.equal(await read('document.querySelectorAll("#routes button").length'),0);
         await tap("#return");
-        await run(ui=>ui.map(14,"extra-lower-pair"));
-        await checkMap(14);
+        await run(ui=>ui.map(15,"extra-twin-bridge"));
+        await checkMap(15);
       }
     }
     assert.deepEqual((await run(ui=>ui.data())).profiles[0].records,Object.fromEntries(ids.map(id=>[id,1])));
-    console.log("14島の初回攻略・観測所からの移動・全制覇 OK");
+    console.log("15島の初回攻略・観測所からの移動・全制覇 OK");
   }
 
   async function legacy() {

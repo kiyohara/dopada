@@ -241,7 +241,7 @@ function exercise(reduce) {
       clientY:box.top+box.height*ratio,button:0,bubbles:true,cancelable:true}));
   }
   const base=[["0-0"],["0-1","0-2","0-3"],["0-4"],["1-0"],["1-1","1-2","1-3"],["1-4"]];
-  const orbit=["extra-lower","extra-lower-all","extra-pair","extra-lower-pair"];
+  const orbit=["extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge"];
   const gap=Math.round(map.clientHeight*.8);
   function drawOrbit(keys,replay=false) {
     const rows=base.concat(keys.map(key=>[key]));
@@ -268,26 +268,26 @@ function exercise(reduce) {
     complete();
     check(map.scrollTop===0 && thumbPosition()<.001 && rail.tabIndex===0,"新しい上端 "+key);
   }
-  check(el("#islands").childElementCount===14,"全14島");
-  pointer("pointerdown",4/9);
-  pointer("pointerup",4/9);
-  check(Math.abs(map.scrollTop-4*gap)<gap*.05,"10段の高度計で観測所へ");
-  go(orbit[3],"1-4");
+  check(el("#islands").childElementCount===15,"全15島");
+  pointer("pointerdown",5/10);
+  pointer("pointerup",5/10);
+  check(Math.abs(map.scrollTop-5*gap)<gap*.05,"11段の高度計で観測所へ");
+  go(orbit[4],"1-4");
   complete();
-  check(Math.abs(thumbPosition()-4/9)<.003,"観測所への復帰");
+  check(Math.abs(thumbPosition()-5/10)<.003,"観測所への復帰");
 
   // 旧記録により途中の島だけが再挑戦可能。直前の全解放状態を残さない。
   drawOrbit([orbit[2]],true);
   keydown("Home");
   check(aligned(orbit[2]) && !centerAscent(orbit[0]) && !centerAscent(orbit[1]) &&
-    !centerAscent(orbit[3]),"飛び地だけ再表示");
+    !centerAscent(orbit[3]) && !centerAscent(orbit[4]),"飛び地だけ再表示");
   keydown("End");
   check(aligned("0-0") && map.scrollTop===6*gap && thumbPosition()>.999,
     "飛び地から地上まで閲覧 "+[map.scrollTop,6*gap,thumbPosition(),center(dest("0-0"))[1]-center(map)[1]]);
   check(centerAscent(orbit[2]) && aligned(orbit[2]) && !frames.size,"再挑戦後は飛び地に復帰");
 
   // 本線が追いついたら、記録済みの「2文字」を越えて次の目的地へ移動できる。
-  drawOrbit(orbit);
+  drawOrbit(orbit.slice(0,4));
   go(orbit[1],orbit[3]);
   if (!reduce) {
     step(750);
@@ -362,7 +362,7 @@ try {
       ...(reduce ? ["--force-prefers-reduced-motion"] : []),pathToFileURL(index).href],
       {encoding:"utf8",timeout:30000,stdio:["ignore","pipe","pipe"]});
     assert.equal(html.match(/<title>(.*?)<\/title>/)?.[1],"PASS");
-    console.log(size,reduce ? "視差低減" : "通常","移動・復帰・高度計・14島と飛び地・20島と30島 OK");
+    console.log(size,reduce ? "視差低減" : "通常","移動・復帰・高度計・15島と飛び地・20島と30島 OK");
   }
 } finally {
   fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});

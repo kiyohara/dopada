@@ -43,11 +43,11 @@ function exercise(test,storage,profiles) {
     return node;
   };
   const text=s=>el(s).textContent.trim();
-  const orbit=["extra-lower","extra-lower-all","extra-pair","extra-lower-pair"];
-  const names=["下段","下段7キー","2文字","下段2文字"];
-  const examples=["vfmj","zxcvbnm","fjjf","vmnz"];
+  const orbit=["extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge"];
+  const names=["下段","下段7キー","2文字","下段2文字","双子星の橋"];
+  const examples=["vfmj","zxcvbnm","fjjf","vmnz","gfhj"];
   const entries=orbit.map(id=>'#islands [data-stage="'+id+'"]');
-  const [lower,seven,pair,mixed]=entries;
+  const [lower,seven,pair,mixed,twin]=entries;
   const click=s=>{
     const button=el(s);
     check(!button.disabled && button.getClientRects().length,"操作不可 "+s);
@@ -155,7 +155,7 @@ function exercise(test,storage,profiles) {
   }
 
   const homeFor={z:"A",x:"S",c:"D",v:"F",b:"F",n:"J",m:"J"};
-  const isPair=s=>s===pair || s===mixed;
+  const isPair=s=>s===pair || s===mixed || s===twin;
   function rect(s) {
     const node=el(s), r=node.getBoundingClientRect();
     check(r.width>0 && r.height>0 && r.left>=-1 && r.top>=-1 &&
@@ -310,12 +310,12 @@ function exercise(test,storage,profiles) {
       J:"右手の人さし指",K:"右手の中指",L:"右手の薬指",";":"右手の小指"};
     check(text("#finger")===fingers[base] && el("#keyboard .key.active").dataset.key===cap &&
       text("#keyboard .key.active b")===key,"指とキー "+key);
-    check(el(".digit.active").dataset.key===base && text(".digit.active text")===key,"出発点と指先 "+key);
+    check(document.body.classList.contains("hologram") && el("#motion").checkVisibility(),"手の案内 "+key);
+    if(test==="stages") check(!el("#glass").hidden && el("#compat").hidden,"ホログラム "+key);
+    else check(el("#glass").hidden && !el("#compat").hidden && el("#motion path"),"平面の手 "+key);
     if(homeFor[key]) {
-      check(document.body.classList.contains("hologram"),"ホログラム選択 "+key);
       check(el("#keyboard .key.base").dataset.key===base &&
-        text("#keyboard .key.base b")===base.toLowerCase(),"下段の戻り先 "+key);
-      if(test==="stages") check(!el("#glass").hidden && el("#compat").hidden,"ホログラム "+key);
+        text("#keyboard .key.base b")===base.toLowerCase() && text("#motion")===base.toLowerCase()+key,"下段の戻り先と指先 "+key);
     } else check(!document.querySelector("#keyboard .key.base"),"ホーム復帰 "+key);
   }
   function extra(s,mode=0,{interrupt=false,retry=false}={}) {
@@ -370,10 +370,10 @@ function exercise(test,storage,profiles) {
     else check(/^(vf|mj)+$/.test(seen) && ["fv","jm"].every(p=>seen.includes(p)),"下段往復 "+seen);
   }
   function pauseAll() {
-    // 4つとも未完了のままにして、別プレイヤーの練習後に照合する。
+    // 5つとも未完了のままにして、別プレイヤーの練習後に照合する。
     return entries.map((s,i)=>{
       click(s); begin();
-      const n=[1,4,3,7][i];
+      const n=[1,4,3,7,9][i];
       for(let j=0;j<n;j++) hit(prompt(isPair(s)));
       const state={s,n,group:text("#target"),key:prompt(isPair(s))};
       press("Escape");
@@ -403,7 +403,7 @@ function exercise(test,storage,profiles) {
     player(4); savedScores(4,3,3);
     return;
   }
-  player(5); order(14); total(14);
+  player(5); order(15); total(14);
   const paused=pauseAll();
   share();
   player(3); map(); total(13);
@@ -416,9 +416,9 @@ function exercise(test,storage,profiles) {
   player(4); map(); total(36);
   extra(seven,2); total(39);
   extra(seven,0,{retry:true}); click("#return"); total(39);
-  extra(mixed,2); click("#return"); total(42);
+  extra(mixed,2); click("#return"); total(42); order(15);
   savedScores(4,3,3);
-  player(5); order(14); total(14);
+  player(5); order(15); total(14);
   for(const {s,n,group,key} of paused) {
     click(s);
     check(!el("#continue").hidden,"中断記録の消失 "+s);

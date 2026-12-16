@@ -89,7 +89,7 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   const baseline=await legends(false), initial=await prompt();
   assert.match(initial,/^[fj]$/);
   assert.ok(baseline.every(([id,,,,,literal])=>id && (!literal||id===literal)));
-  assert.equal(await text(".digit.active text"),initial);
+  assert.equal(await text("#keyboard .active b"),initial);
   assert.doesNotMatch(await text("#message"),/[A-Z]/);
   for(const side of ["Right","Left"]) {
     await shift(side,true);
@@ -121,19 +121,21 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   await shift("Left",false);
   console.log("英字26キー・左右Shiftと同時押し・失焦・非表示・大文字入力 OK");
 
-  // 1〜4は既存のガイド切替。IMEの合成中だけは合成フラグを明示して送る。
-  for(const n of [2,3,4,1]) {
-    await press("Digit"+n,String(n));
-    assert.equal(await read('document.querySelector("#styles [aria-pressed=true]").dataset.style'),"ABCD"[n-1]);
-    await marks();
-  }
   for(const modifiers of [1,2,4]) await press("KeyQ","q",{modifiers});
   await press("KeyQ","q",{autoRepeat:true});
   await run(()=>document.body.dispatchEvent(new KeyboardEvent("keydown",{code:"KeyQ",key:"q",bubbles:true,isComposing:true})));
   await marks();
   assert.equal(await count(),1);
-  const stored=()=>read("JSON.stringify([Object.entries(localStorage),Object.entries(sessionStorage)])");
+  const stored=()=>run(ui=>({
+    local:{...localStorage,"dopada.profiles.v4":ui.data()},session:{...sessionStorage}
+  }));
   const before=await stored();
+  // 旧ショートカットも他の数字と同様に誤打として扱う。
+  assert.ok(await read('!document.querySelector("#styles,[data-style]")'));
+  for(const n of ["1","2","3","4"]) {
+    await miss("Digit"+n,n,n);
+    assert.ok(await read('!!document.querySelector("body.hologram #glass:not([hidden])")'));
+  }
   const cases=[
     ["KeyQ","z","Q"],["KeyM","m","M"],["KeyA","a","A"],["Semicolon",":",";"],["Space"," ","Space"],
     ["Digit8","(","8"],["Minus","-","-"],["Equal","=","^"],["IntlYen","¥","¥"],["BracketLeft","[","@"],
@@ -152,19 +154,24 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   await miss("KeyZ",active,"Z"); // key だけなら正解になる入力
   assert.equal(await text("#keyboard .active b"),active);
   // キー本体だけでなく、縁と印を描く疑似要素のアニメーションも含める。
-  const glow=()=>run(()=>document.querySelector(".mistyped").getAnimations({subtree:true})
-    .filter(a=>a.animationName && a.effect.getTiming().duration>=500).map(a=>a.currentTime));
+  // 3D描画中は2回の入力が同一フレームに届き得る。時刻の大小に頼らず、実体の再生成を照合する。
+  await run(()=>{
+    window.missAnimations=()=>document.querySelector(".mistyped").getAnimations({subtree:true})
+      .filter(a=>a.animationName && a.effect.getTiming().duration>=500);
+    window.firstGlow=window.missAnimations();
+  });
   await delay(410);
-  const elapsed=await glow();
   await miss("KeyZ","z","Z");
-  const restarted=await glow();
-  assert.ok(elapsed.length && elapsed.length===restarted.length &&
-    Math.max(...restarted)<Math.min(...elapsed),"同じキーの光も再始動");
+  assert.ok(await run(()=>{
+    const next=window.missAnimations();
+    return next.length>=2 && next.length===window.firstGlow.length &&
+      next.every(a=>!window.firstGlow.includes(a) && a.playState==="running");
+  }),"同じキーの光も再始動");
   await delay(540);
   await marks("Z"); // 最初のタイマーで2回目の表示が消えない
   await delay(330);
   await marks();
-  assert.equal(await stored(),before,"誤打を保存しない");
+  assert.deepEqual(await stored(),before,"誤打を保存しない");
   await miss("KeyQ","q","Q");
   await correct();
   await marks();
@@ -187,7 +194,8 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   assert.equal(await text("#earned"),"★☆☆");
   assert.ok((await text("#record")).endsWith("ミス"+mistakes+"回"),"除外キーとミス数");
   assert.equal(await run(ui=>ui.data().profiles[0].records["0-0"]),2);
-  assert.equal(await stored(),before,"最高記録が変わらない完走後の保存内容");
+  before.local["dopada.profiles.v4"].profiles[0].style="D";
+  assert.deepEqual(await stored(),before,"旧ガイド設定だけを更新");
   await delay(450);
   await tap("#again");
   await tap("#modes button:first-child");
@@ -229,7 +237,7 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   await marker();
   await shape('#keyboard [data-key="L"] b',"l");
   assert.equal(await text("#keyboard .active b"),next);
-  assert.equal(await text(".digit.active text"),next);
+  assert.equal(await text("#keyboard .base b"),next==="e"?"d":"k");
   assert.doesNotMatch(await text("#message"),/[A-Z]/);
   await shift("Right",true);
   await shape('#keyboard [data-key="I"] b',"I");
@@ -248,9 +256,8 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
 
   await start("extra-lower");
   assert.equal(await prompt(),"v");
-  await press("Digit3","3");
   assert.equal(await text("#keyboard .base b"),"f");
-  assert.equal(await text(".digit.active text"),"v");
+  assert.equal(await text("#keyboard .active b"),"v");
   assert.doesNotMatch(await text("#message")+await text("#motion"),/[A-Z]/);
   await miss("KeyF","f","F");
   await marker();
@@ -259,7 +266,6 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   assert.equal(await text("#keyboard .active b"),"v");
   // ガラスの手の下にある復帰位置を誤打しても刻印と印が隠れない。
   await send("Emulation.setDeviceMetricsOverride",{width:500,height:844,deviceScaleFactor:1,mobile:true});
-  await press("Digit4","4");
   await miss("KeyF","f","F");
   await marker();
   assert.ok(await run(()=>{
@@ -295,7 +301,7 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   assert.equal(await text("#target .done"),"f");
   assert.equal(await prompt(),"j");
   assert.equal(await text("#finger"),"ヒントなし");
-  assert.equal(await read('document.querySelector("#keyboard .active,#keyboard .base,.digit.active")===null'),true);
+  assert.equal(await read('document.querySelector("#keyboard .active,#keyboard .base,#glass:not([hidden])")===null'),true);
   await miss("KeyI","i","I");
   await correct();
   await clean();
