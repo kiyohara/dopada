@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 720 480" preserveAspectRatio="none">
+  <title>星の観測所の先の四つの島</title>
+  <defs>
+    <linearGradient id="rock" x2=".24" y2="1">
+      <stop stop-color="#87b8bd"/><stop offset=".29" stop-color="#4a648c"/>
+      <stop offset=".7" stop-color="#313557"/><stop offset="1" stop-color="#111739"/>
+    </linearGradient>
+    <linearGradient id="jade" x2=".2" y2="1">
+      <stop stop-color="#e8ff9c"/><stop offset=".4" stop-color="#66e784"/>
+      <stop offset=".66" stop-color="#23a18b"/><stop offset="1" stop-color="#07517a"/>
+    </linearGradient>
+    <linearGradient id="bronze" x2=".9" y2=".36">
+      <stop stop-color="#94463e"/><stop offset=".16" stop-color="#ffb950"/><stop offset=".33" stop-color="#fff9c7"/>
+      <stop offset=".51" stop-color="#ffdd84"/><stop offset="1" stop-color="#a5432d"/>
+    </linearGradient>
+    <linearGradient id="pearl">
+      <stop stop-color="#90caf3"/><stop offset=".26" stop-color="#fff"/><stop offset=".52" stop-color="#ffedbc"/>
+      <stop offset=".56" stop-color="#d89680"/><stop offset="1" stop-color="#6c5896"/>
+    </linearGradient>
+    <linearGradient id="lagoon" x2=".22" y2="1">
+      <stop stop-color="#12399b"/><stop offset=".51" stop-color="#05bdeb"/>
+      <stop offset=".8" stop-color="#74fff9"/><stop offset="1" stop-color="#1282c8"/>
+    </linearGradient>
+    <linearGradient id="spray" x2="0" y2="1">
+      <stop stop-color="#edffff"/><stop offset=".26" stop-color="#52f3ff"/>
+      <stop offset=".72" stop-color="#148eff"/><stop offset="1" stop-color="#31cafa" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ruby" x2=".14" y2="1">
+      <stop stop-color="#ffee8c"/><stop offset=".32" stop-color="#ff8345"/>
+      <stop offset=".65" stop-color="#e82c54"/><stop offset="1" stop-color="#7c2155"/>
+    </linearGradient>
+    <linearGradient id="shine" x2=".22" y2="1">
+      <stop stop-color="#fff" stop-opacity=".87"/><stop offset=".27" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".88" stop-color="#1d184f" stop-opacity=".46"/><stop offset="1" stop-color="#060f3c"/>
+    </linearGradient>
+    <path id="flash" d="M0-14Q2-2 11 0Q2 1 0 14Q-2 1-11 0Q-2-2 0-14" fill="#fffde7"/>
+    <g id="cliff">
+      <path fill="url(#rock)" stroke="#92bed2" stroke-width="2" d="M-68 0-54 26-43 26-29 45-22 43-9 65 9 55 22 36 41 31 70 1 26-12Z"/>
+      <path fill="#141940" d="M-60 12-35 16-26 35-10 23 8 27 27 8 63 4 40 29 21 35 7 54-7 63-10 41-28 43-37 22Z"/>
+      <path fill="#7991ac" d="M-58 9-41 14-51 21ZM-33 23-20 23-24 39ZM0 29 10 22 1 53ZM31 14 61 5 45 18Z"/>
+      <path fill="currentColor" d="M-52 9-32 16-46 28ZM-19 16-3 17-8 43ZM23 15 43 10 21 27Z"/>
+      <path fill="#636b96" d="M28 43 39 38 30 54ZM-56 37-47 38-51 46Z"/>
+    </g>
+    <g id="fir">
+      <path fill="#442b4c" d="M-3-16H3V0H-3Z"/>
+      <path fill="#11516c" d="M0-63-12-34-7-35-18-19-11-20-22-5 1-8 20-3 11-18 16-16 6-34 11-33Z"/>
+      <path fill="url(#jade)" d="M0-63-12-34-7-35-18-19-11-20-22-5-6-12 7-12-4-25 6-25-2-37 5-36Z"/>
+    </g>
+    <g id="cabin">
+      <path fill="url(#bronze)" stroke="#4d3257" d="M-3-21H3V0H-3Z"/>
+      <circle cy="-19" r="5" fill="url(#bronze)"/>
+      <path fill="url(#ruby)" stroke="#522449" stroke-width="2.5" d="M-19 0H19L25 13V32L14 41H-14L-25 32V13Z"/>
+      <path fill="#132956" d="M-17 6H17L21 15V24H-21V15Z"/>
+      <path fill="url(#lagoon)" d="M-15 8H-5L-14 21H-20V15ZM1 8H12L3 21H-9Z"/>
+      <path stroke="#fffac9" stroke-width="3" d="M-3 5V25M-24 27H23"/>
+    </g>
+    <g id="pipe">
+      <path fill="currentColor" stroke="#111831" stroke-width="2" d="M-17 0 0-9 17 0V106L0 118-17 106Z"/>
+      <path fill="url(#shine)" d="M-16 0H17V107L0 117-16 106Z"/>
+      <path fill="#261956" opacity=".48" d="M0 9 17 0V106L0 117Z"/>
+      <path fill="#fff" opacity=".83" d="M-17 0 0-9 17 0 0 8ZM-13 11-10 13-11 66Z"/>
+      <path fill="url(#bronze)" d="M-17 29 0 38 17 29V34L0 43-17 34Z"/>
+    </g>
+    <g id="tower">
+      <path fill="url(#pearl)" stroke="#36315b" stroke-width="2" d="M-27 0-15-79H15L27 0Z"/>
+      <path fill="currentColor" d="M-23-26-21-40H21L23-26ZM-17-63H17L19-54H-19Z"/>
+      <path fill="#19264e" d="M-9 0V-12Q0-27 9-12V0ZM-24-78H24V-72H-24Z"/>
+      <path fill="url(#bronze)" d="M-20-77V-103H20V-77Z"/>
+      <path fill="#fffdc5" d="M-14-81V-99H-4V-81ZM2-81V-99H12V-81Z"/>
+      <path fill="currentColor" stroke="#36315b" stroke-width="2" d="M-26-102 0-132 26-102Z"/>
+      <path fill="#ffefb4" d="M-20-105 0-132-7-105Z"/>
+      <path fill="url(#bronze)" d="M-22-105H22V-99H-22ZM-32-1H32V7H-32Z"/>
+    </g>
+    <g id="boat">
+      <path stroke="#542949" stroke-width="5" d="M0-117V0"/>
+      <path d="M-3-114 34-107 0-100Z" fill="#ffee99"/>
+      <path fill="currentColor" stroke="#fff2b4" stroke-width="2" d="M-5-97Q-63-60-48-14L-4-21ZM5-85 43-22 6-29Z"/>
+      <path fill="url(#shine)" d="M-5-97Q-63-60-48-14L-4-21ZM5-85 43-22 6-29Z"/>
+      <path fill="#fff2ca" d="M-6-92Q-33-48-32-23L-42-21Q-47-46-6-92ZM5-84 24-30 10-32Z"/>
+      <path fill="#421741" stroke="#ffda91" stroke-width="3" d="M-59-10Q0 0 61-18L36 7-34 11Z"/>
+      <path fill="url(#bronze)" d="M-39-3 47-8 36 1-28 5Z"/>
+    </g>
+  </defs>
+
+  <!-- 下段。高い駅と低い駅を往復するゴンドラ -->
+  <g>
+    <use href="#cliff" transform="translate(144 143) scale(1.47 1.19)" color="#33e4b4"/>
+    <use href="#cliff" transform="translate(249 162) scale(1 .76)" color="#50eb97"/>
+    <path fill="url(#rock)" stroke="#a4dede" stroke-width="2" d="M52 145 73 60 142 55 174 111 208 114 242 145 125 166Z"/>
+    <path fill="#15365c" d="M72 66 92 79 76 164 59 144ZM108 89 144 72 165 139 113 153Z"/>
+    <path fill="url(#jade)" d="M46 141 91 115 175 103 225 134 266 126 317 155 285 176 211 171 162 154 99 165Z"/>
+    <path fill="#b4eb88" d="M62 142 105 122 153 115 126 134 155 144 91 146ZM169 145 271 143 303 156 264 153 224 165Z"/>
+    <use href="#fir" transform="translate(84 139) scale(.75)"/><use href="#fir" x="126" y="142"/>
+    <use href="#fir" transform="translate(286 149) scale(.81)"/>
+    <path fill="url(#jade)" d="M48 62 94 46 145 53 159 71 90 84Z"/>
+    <path fill="url(#pearl)" stroke="#343459" stroke-width="2" d="M72 63V34L102 15 131 35V64Z"/>
+    <path fill="#2a2858" d="M95 65V45Q104 35 114 45V65Z"/>
+    <path fill="url(#ruby)" stroke="#742147" stroke-width="2" d="M58 37 97 10 127 15 149 41 124 40 99 23 72 41Z"/>
+    <path fill="url(#bronze)" d="M220 156 244 76 255 79 273 156H256L250 123 238 154Z"/>
+    <path fill="#7c3846" d="M245 91 255 106 241 102ZM240 111 255 114 251 121Z"/>
+    <path fill="#daffc1" d="M81 152 124 143 156 148 119 149ZM219 160 268 156 302 159 247 163Z"/>
+    <path fill="none" stroke="#192351" stroke-width="4" d="M111 28Q173 28 274 84M113 37Q184 38 275 93"/>
+    <path fill="none" stroke="#fffacc" stroke-width="2" d="M111 26Q173 26 274 82"/>
+    <circle cx="249" cy="74" r="9" fill="url(#bronze)" stroke="#4b254f" stroke-width="2"/>
+    <use href="#cabin" transform="translate(186 67) scale(1.28)"/>
+    <use href="#flash" x="168" y="72"/>
+  </g>
+
+  <!-- 下段7キー。階段状の七つの光柱 -->
+  <g transform="translate(360)">
+    <use href="#cliff" transform="translate(182 144) scale(1.75 1.21)" color="#dc7cfe"/>
+    <path fill="#251744" stroke="url(#bronze)" stroke-width="4" d="M40 127 181 106 320 127 308 157 180 186 49 157Z"/>
+    <path fill="url(#rock)" stroke="#efb0fb" stroke-width="2" d="M40 127 181 106 320 127 179 162Z"/>
+    <use href="#pipe" transform="translate(72 76) scale(1 .54)" color="#ff4878"/>
+    <use href="#pipe" transform="translate(108 56) scale(1 .78)" color="#ff8932"/>
+    <use href="#pipe" transform="translate(144 36) scale(1 1.02)" color="#fff14b"/>
+    <use href="#pipe" transform="translate(180 19) scale(1 1.24)" color="#35ffac"/>
+    <use href="#pipe" transform="translate(216 36) scale(1 1.02)" color="#23e6ff"/>
+    <use href="#pipe" transform="translate(252 56) scale(1 .78)" color="#358cff"/>
+    <use href="#pipe" transform="translate(288 76) scale(1 .54)" color="#e770ff"/>
+    <path fill="url(#bronze)" d="M40 119 179 155 320 119 315 134 180 170 45 134Z"/>
+    <path fill="#81f8ff" d="M53 144 152 169 90 158ZM307 144 214 170 278 159Z"/>
+    <path fill="url(#lagoon)" stroke="#fff" stroke-width="2" d="M160 164 180 142 201 164 180 190Z"/>
+    <path fill="#fff" d="M160 164 180 142 175 165Z"/>
+    <use href="#flash" x="136" y="38"/><use href="#flash" x="286" y="76"/>
+  </g>
+
+  <!-- 2文字。二つの灯台を渡るつり橋 -->
+  <g transform="translate(0 240)">
+    <use href="#cliff" transform="translate(97 149) scale(.99 1.08)" color="#21d8dc"/>
+    <use href="#cliff" transform="translate(262 149) scale(.99 1.08)" color="#fb6989"/>
+    <path fill="url(#jade)" stroke="#a0ee9b" stroke-width="2" d="M29 144 79 120 133 125 157 151 92 166ZM203 151 224 121 282 117 331 144 267 165Z"/>
+    <use href="#fir" transform="translate(54 141) scale(.59)"/><use href="#fir" transform="translate(300 141) scale(.64)"/>
+    <g fill="none">
+      <path stroke="#271f46" stroke-width="12" d="M107 139Q180 172 253 139"/>
+      <path stroke="#ffd577" stroke-width="5" d="M108 138Q180 168 252 138"/>
+      <path stroke="#fff6c4" stroke-width="3" d="M110 78Q180 193 250 78M144 120V153M180 136V158M216 120V153M161 131V155M199 131V155"/>
+    </g>
+    <use href="#tower" x="101" y="144" color="#219bcf"/>
+    <use href="#tower" x="258" y="144" color="#e43656"/>
+    <path fill="#fff7ac" opacity=".35" d="M121 53 201 31 196 75Z"/>
+    <path fill="#fff7ac" opacity=".35" d="M237 53 156 31 163 75Z"/>
+    <use href="#flash" x="178" y="54"/>
+  </g>
+
+  <!-- 下段2文字。水の段差を続いて下る二つの帆 -->
+  <g transform="translate(360 240)">
+    <use href="#cliff" transform="translate(185 148) scale(1.52 1.17)" color="#57e4ff"/>
+    <path fill="url(#rock)" stroke="#85e9ff" stroke-width="2" d="M36 113 177 92 236 104 257 133 319 150 277 177 139 178 61 151Z"/>
+    <path fill="url(#lagoon)" stroke="#b3faff" stroke-width="3" d="M38 112Q99 85 172 99L228 107 192 119 282 129 316 147 261 168 158 171 93 153 145 137Z"/>
+    <path fill="url(#spray)" d="M56 121 103 131 82 205 47 205Z"/>
+    <path fill="url(#spray)" d="M227 161 269 155 281 230 219 230Z"/>
+    <path fill="#e6fffe" d="M50 117 125 124 106 131 64 128 57 159ZM78 128 86 130 76 173ZM141 148 206 153 183 158ZM190 161 256 153 290 151 250 162 257 203 242 167 232 186 231 167Z"/>
+    <use href="#boat" transform="translate(120 109) rotate(6) scale(.82)" color="#ff583e"/>
+    <use href="#boat" transform="translate(232 140) rotate(6) scale(.93)" color="#ffb01d"/>
+    <path fill="#e5ffff" d="M55 101 94 117 145 122 79 118ZM154 127Q177 148 251 151L188 151ZM254 151 303 126 287 143Z"/>
+    <use href="#flash" x="65" y="123"/><use href="#flash" x="288" y="128"/>
+  </g>
+</svg>

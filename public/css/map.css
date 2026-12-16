@@ -1,0 +1,195 @@
+/* 地図の窓と高度計は同じ行に置き、上下の操作部をスクロールから外す。 */
+body:not(.playing) {
+  --bar: clamp(64px,8.8dvh,92px);
+  background:linear-gradient(110deg,#102f50,#06162e 75%);
+}
+body:not(.playing) header {
+  top:0; height:var(--bar); gap:clamp(5px,.75vw,14px);
+}
+body:not(.playing) header :is(.square,.slate,#relics) {
+  height:clamp(44px,5.6dvh,60px); border-radius:10px; font-size:clamp(13px,1.36vw,21px);
+}
+body:not(.playing) header .square { width:clamp(44px,4.3vw,60px); font-size:clamp(18px,2vw,29px) }
+#player { min-width:0 }
+body:not(.playing) header #shareGame { width:clamp(44px,4.3vw,60px); font-size:clamp(14px,1.5vw,21px) }
+body:not(.playing) header svg { min-width:1.2em; min-height:1.2em }
+#world {
+  --rail:48px;
+  position:absolute; inset:var(--bar) 0 0;
+  display:grid; grid-template-rows:minmax(0,1fr) auto; grid-template-columns:100%;
+}
+#map, #altitudeRail { grid-area:1/1; position:relative; min-height:0 }
+#map {
+  overflow-x:hidden; overflow-y:auto;
+  overscroll-behavior:none; overflow-anchor:none; scrollbar-width:none;
+  container-type:size; isolation:isolate;
+}
+#map::-webkit-scrollbar { display:none }
+#journey {
+  position:relative; overflow:hidden; isolation:isolate;
+  background:repeating-linear-gradient(125deg,#122d49,#203d5b 25cqh,#122d49 50cqh);
+}
+.ascentSky,.orbitSky { position:absolute; width:100%; pointer-events:none }
+#journey.hasReplay::after {
+  content:""; position:absolute; inset:var(--replay-edge) 0 auto; height:32cqh;
+  transform:translateY(-50%); pointer-events:none;
+  background:radial-gradient(ellipse at center,#c1faff66,transparent 67%),
+    linear-gradient(transparent,#568db4 48%,#568db4 52%,transparent);
+}
+.island.replayOnly .label::before { content:"再挑戦"; font-size:.78em; letter-spacing:.15em }
+.frontier::before {
+  content:""; position:absolute; inset:0 0 auto; height:21cqh; z-index:1; pointer-events:none;
+  background:radial-gradient(ellipse 68% 85% at 50% -26%,#fffde8 12%,#b0fcff80 54%,transparent),
+    linear-gradient(#8cd9ff99,transparent 72%);
+}
+#roads,#islands {
+  position:absolute; inset:0 var(--rail); width:calc(100% - 2 * var(--rail)); height:100%;
+}
+#islands { z-index:1 }
+#roads { fill:none; stroke:#eaffff; stroke-width:3; stroke-linecap:round; stroke-dasharray:3 11;
+  filter:drop-shadow(0 1px 2px #04214d); pointer-events:none }
+#roads .lit { stroke:#fff4a0; stroke-dasharray:none }
+#altitudeRail { width:var(--rail); justify-self:end }
+#nextBand {
+  min-height:40px; font-size:.85em; white-space:nowrap;
+  padding:0 1.3em; color:var(--mint); border:1px solid; border-radius:24px;
+  background:#081935eb; box-shadow:0 4px 14px #02153655;
+}
+.travel #brief button { visibility:hidden }
+#skipTrip { font-size:clamp(16px,1.65rem,24px); min-height:44px; border:1px solid var(--mint) }
+.island {
+  position:absolute; transform:translate(-50%,-50%); width:min(31%,46cqh); aspect-ratio:3/2;
+  border-radius:42%; isolation:isolate; scroll-margin-block:16cqh;
+  font-size:clamp(13px,min(1.8vw,3.7cqh),25px);
+}
+.island:only-child { width:min(72%,65cqh) }
+.island .isleArt { width:100%; filter:drop-shadow(0 12px 9px #071e4452); transition:transform .22s }
+button.island:active:not(:disabled) { scale:1 }
+.island:focus-visible { outline:3px solid white; box-shadow:0 0 0 5px #08365a }
+.island .label {
+  position:absolute; top:94%; left:50%; transform:translateX(-50%);
+  display:grid; justify-items:center; white-space:nowrap; line-height:1.35;
+  padding:.35em .9em; border:1px solid #b1dfff; border-radius:.58em;
+  background:linear-gradient(#153660fa,#05142def); box-shadow:0 4px 10px #06123255;
+}
+.mapStars { font-size:.8em }
+.island[aria-pressed=true] .label {
+  background:linear-gradient(#fff7aa,#ffcf3b); color:#0d2441; border-color:#fff5ba;
+  box-shadow:0 3px #af610e,0 3px 16px #ffcb5144;
+}
+.island[aria-pressed=true] .mapStars { color:#784206 }
+.island[aria-pressed=true]::before {
+  content:""; position:absolute; inset:-18% -10%; z-index:-1;
+  background:radial-gradient(ellipse,#fff8cb,#ffea8688 46%,transparent 70%);
+}
+.island[aria-pressed=true]::after {
+  content:"現在地"; position:absolute; bottom:107%; color:#182942; background:var(--sun);
+  border-radius:.45em; padding:.25em .86em 1em; white-space:nowrap; font-size:.82em; font-weight:900;
+  clip-path:polygon(0 0,100% 0,100% 70%,63% 70%,50% 100%,37% 70%,0 70%);
+}
+.island .shatter { top:50% }
+@media (hover:hover) {
+  body:not(.travel) .island:hover .isleArt { transform:translateY(-3%) scale(1.05) }
+}
+#brief {
+  display:flex; align-items:center; gap:2.3vw; border-top:1px solid #90e8ff66;
+  padding:clamp(12px,2dvh,26px) 3vw max(2dvh,env(safe-area-inset-bottom),14px);
+  background:linear-gradient(110deg,#123454,#071831 70%);
+  font-size:clamp(14px,min(1.58vw,2.4dvh),23px);
+}
+.details { flex:1 }
+#stageNo { font-size:.75em }
+.mapName { display:flex; align-items:center; gap:.9em; margin:.18em 0; min-height:40px }
+.mapName h2 { font-size:1.57em; line-height:1.35; white-space:nowrap }
+#desc { color:#def1ff; line-height:1.5 }
+#start { min-width:9em; height:3em; font-size:1.26em; border-radius:10px }
+#atlas {
+  width:min(94vw,920px); max-height:94dvh; padding:clamp(16px,2.7dvh,32px);
+  background:radial-gradient(ellipse at top,#21567e,transparent 70%),linear-gradient(140deg,#113454,#08162f);
+  border:1px solid #82e9ff; border-radius:20px; font-size:clamp(14px,1.7vw,20px);
+}
+#atlas h2 { font-size:1.6em; margin:.25em 0 }
+#atlas p { font-size:.95em; margin:.6em 0 1em }
+#atlas .square { width:44px; height:44px; font-size:24px }
+#regions { display:flex; gap:1em; justify-content:center; margin:1.4em 0 }
+#regions button {
+  width:45%; min-width:0; padding:1em; flex-direction:column; gap:.35em; border-radius:15px;
+  border:2px solid var(--mint); background:linear-gradient(125deg,#164767,#061734);
+}
+#regions button:hover { border-color:var(--sun) }
+#regions button:nth-child(2) { background:linear-gradient(125deg,#392b74,#0a1434) }
+#regions button:last-child { background:linear-gradient(125deg,#2e3567,#200d38); border-color:#ffd866 }
+#regions span { color:var(--sun) }
+#regions .isleArt { width:min(82%,32dvh) }
+#regions strong { font-size:1.45em }
+#regions small,#regions span { font-size:.95em }
+@media(max-width:950px) {
+  #badges,#relics > svg { display:none }
+  #nickname { max-width:8em }
+  .mapName { gap:.5em }
+  #nextBand { padding-inline:.78em }
+  #brief { font-size:14px }
+  #desc { min-height:3em }
+  #start { min-width:8em; padding-inline:1em }
+}
+@media(max-width:735px) {
+  body:not(.playing) { --bar:106px }
+  body:not(.playing) header {
+    display:grid; grid-template-columns:1fr 1fr 1fr repeat(3,44px); gap:5px; align-content:center;
+    grid-template-areas:"brand brand player qr sound help" "atlas lab prizes prizes badges badges";
+  }
+  body:not(.playing) header :is(.square,.slate,#relics) { padding:0 .3em; height:44px; margin:0 }
+  #brand { grid-area:brand; font-size:clamp(18px,4vw,26px) }
+  #player { grid-area:player }
+  #worlds { grid-area:atlas }
+  #lab { grid-area:lab }
+  #prizes { grid-area:prizes }
+  #starTotal,#relics b { font-size:1.15em }
+  #relics { grid-area:badges; justify-content:center }
+  #shareGame { grid-area:qr }
+  #sound { grid-area:sound }
+  #help { grid-area:help }
+  #brief { display:grid; grid-template-columns:1fr; padding-block:9px 14px; gap:8px 14px }
+  .details { grid-column:1/-1 }
+  .mapName h2 { font-size:1.34em }
+  #best { font-size:1em }
+  #start { height:44px }
+  #world { --rail:44px }
+  #islands,#roads { left:5px; width:calc(100% - var(--rail) - 5px) }
+  .island .label { padding:.35em .45em }
+  #regions { flex-direction:column; align-items:center }
+  #regions button { width:96%; display:grid; grid-template-columns:42% 1fr; padding:.6em }
+  #regions .isleArt { grid-row:1/4; width:100%; max-width:19dvh; justify-self:center }
+  #regions strong { font-size:1.1em }
+  #atlas .eyebrow { font-size:12px }
+}
+@media(max-width:450px) {
+  body:not(.playing) header {
+    grid-template-columns:repeat(6,minmax(0,1fr)) repeat(3,44px); gap:3px;
+    grid-template-areas:"brand brand brand player player player qr sound help" "atlas atlas atlas lab lab lab prizes prizes prizes";
+  }
+  #relics,#worlds svg { display:none }
+  #brand { font-size:4vw }
+  #stageNo { display:none }
+  .mapName h2 { font-size:1.17em }
+  .island { font-size:12px }
+  #nextBand { margin-left:auto }
+}
+@media(max-height:550px) and (orientation:landscape) {
+  body:not(.playing) { --bar:52px }
+  #brief { display:flex; min-height:0; font-size:12px; padding-block:6px 10px }
+  #stageNo { display:none }
+  .mapName { min-height:32px }
+  #desc { min-height:0 }
+  #nextBand { min-height:32px; font-size:12px }
+  .island { width:min(30%,35cqh) }
+  .island:only-child { width:min(58%,54cqh) }
+}
+@media(max-height:550px) and (min-width:451px) and (max-width:735px) {
+  body:not(.playing) header {
+    display:flex; gap:4px;
+  }
+  body:not(.playing) header :is(.slate,#relics) { font-size:12px }
+  #brand { font-size:16px }
+  #worlds svg,#relics { display:none }
+}

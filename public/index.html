@@ -6,8 +6,13 @@
   <meta name="theme-color" content="#0b1f38">
   <title>DOPADA ｜ 飛龍と光の大空</title>
   <link rel="stylesheet" href="css/game.css">
+  <link rel="stylesheet" href="css/ascent-art.css">
+  <link rel="stylesheet" href="css/map.css">
+  <link rel="stylesheet" href="css/altitude.css">
   <script defer src="js/keyboard.js"></script>
   <script defer src="js/glass.js"></script>
+  <script defer src="js/ascent.js"></script>
+  <script defer src="js/map.js"></script>
   <script defer src="js/game.js"></script>
   <script defer src="wasm/glass.wasm.js"></script>
   <script defer src="js/performance.js"></script>
@@ -74,28 +79,22 @@
     <button id="help" class="square" aria-label="遊び方" aria-haspopup="dialog">?</button>
   </header>
   <main id="world" aria-label="ステージ選択">
-    <div id="map">
-      <svg id="roads" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M500 800 Q285 805 170 505 T500 205"/>
-        <path d="M500 800 V505 V205"/>
-        <path d="M500 800 Q715 805 830 505 Q770 190 500 205"/>
-      </svg>
-      <div id="fog"></div>
-      <div id="islands"></div>
+    <div id="map" role="region" aria-label="空の地図" tabindex="-1">
+      <div id="journey">
+        <div class="ascentSky" aria-hidden="true"></div>
+        <div class="orbitSky" aria-hidden="true"></div>
+        <svg id="roads" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div id="islands"></div>
+      </div>
     </div>
-    <section id="extraStages" aria-label="どちらの世界でも遊べるステージ">
-      <button id="lowerStage" aria-haspopup="dialog"><strong>下段</strong><span>v f　m j</span><small></small></button>
-      <button id="lowerAllStage" aria-haspopup="dialog"><strong>下段7キー</strong><span>z x c v b n m</span><small></small></button>
-      <button id="pairStage" aria-haspopup="dialog"><strong>2文字</strong><span>fj　jf</span><small></small></button>
-      <button id="lowerPairStage" aria-haspopup="dialog"><strong>下段2文字</strong><span>vm　nz</span><small></small></button>
-    </section>
+    <div id="altitudeRail"></div>
     <section id="brief" aria-live="polite">
       <div class="details">
         <div class="eyebrow" id="stageNo"></div>
-        <div class="mapName"><h2 id="name"></h2><span id="best"></span></div>
+        <div class="mapName"><h2 id="name"></h2><span id="best"></span><button id="nextBand" hidden></button></div>
         <p id="desc"></p>
       </div>
-      <button class="primary" id="start"></button>
+      <button class="primary" id="start" aria-haspopup="dialog"></button>
     </section>
   </main>
   <button id="skipTrip" hidden>スキップ ≫</button>
@@ -148,7 +147,7 @@
     <h2 id="collectionTitle">星のごほうび</h2>
     <p id="starGoal"></p>
     <div id="showcase"></div>
-    <p id="starRule">島と追加ステージの最高の★を合計するよ。★1 から ★2 で1つ増えるよ。全部で★42！</p>
+    <p id="starRule">14の島で集めた最高の★を合計するよ。★1 から ★2 で1つ増えるよ。全部で★42！</p>
     <div class="showOptions">
       <button class="slate" id="theater" hidden>3Dショーを見る</button>
       <button class="primary" id="challenge"></button>
@@ -202,8 +201,9 @@
     <div class="eyebrow">DOPADA　 /　 WORLD MAP</div>
     <h2 id="atlasTitle">世界地図</h2>
     <div id="regions">
-      <button data-region="0"><small>WORLD 01</small><strong>天空の試練</strong><span></span></button>
-      <button data-region="1"><small>WORLD 02</small><strong>浮遊遺跡</strong><span></span></button>
+      <button data-region="0" hidden><i class="isleArt" aria-hidden="true"></i><small>WORLD 01</small><strong></strong><span></span></button>
+      <button data-region="1" hidden><i class="isleArt" aria-hidden="true"></i><small>WORLD 02</small><strong></strong><span></span></button>
+      <button data-region="2" hidden><i class="isleArt" aria-hidden="true"></i><small>WORLD 03</small><strong></strong><span></span></button>
     </div>
     <p id="destination"></p>
   </dialog>
@@ -213,7 +213,7 @@
     <p>左の人さし指を <b>F</b>、右を <b>J</b> に置こう。上の段や下の段を打ったら指を元の位置に戻そう。</p>
     <p>小文字は Shift を押さずに打とう。「2文字」は左から1文字ずつ。まちがえてもその文字から続けられるよ。</p>
     <p>指ガイドは数字キー <b>1〜4</b> で切り替え。<b>4</b> のホログラムは、光る指がキーを押して戻るよ。</p>
-    <p>光る島を選んで挑戦。★ 1つで次へ進める。もっと星を集めるならハードやマスターを選ぼう。</p>
+    <p>地図を上下に動かして、島を選ぼう。選んだ島をもう一度押すと挑戦。★ 1つでクリア！ 同じ高さの3島はどの順でもOK。高いところでは、下段や2文字にも挑戦できるよ。</p>
     <p>正解するとキーから光が飛ぶ。<b>もう1回</b> が出たら、同じキーをもう一度！ 右下のメーターがたまるとレベルアップ。Lv.5 の空を見てみよう。</p>
     <p><b>★8</b> で Lv.4 に天空の飛龍が登場。Lv.5 では <b>★15</b> でクジラ、<b>★24</b> で天冠の飛龍も合流するよ。地図の「★ ごほうび」から仲間を選んで見てみよう。</p>
     <div id="renderSettings">
