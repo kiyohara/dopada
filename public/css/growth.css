@@ -13,6 +13,8 @@
   background:#070e38bb; font-size:clamp(15px,3dvh,28px)
 }
 #unlockCutin:has(#unlockMore:not([hidden])) #unlockArt { height:min(40dvh,60vw) }
+#unlockCutin[data-effect="manta"] { --light:#69ffe9; --rim:#7637b4 }
+#unlockCutin[data-effect="manta"] #unlockArt { filter:drop-shadow(0 0 1.4dvh #59e6ff99) }
 #unlockCutin[data-effect="sticks"] { --light:#ffcefb; --rim:#8e247e }
 #unlockCutin[data-effect="confetti"] { --light:#ffe493; --rim:#3043a9 }
 #unlockCutin:is([data-effect="sticks"],[data-effect="confetti"]) #unlockArt {
@@ -20,7 +22,19 @@
 }
 #collection { width:min(95vw,132dvh); font-size:clamp(14px,min(2.1vw,2.14dvh),24px) }
 #collection #starGoal { margin-bottom:1dvh }
-#collection #showcase { gap:1dvh }
+/* 横長の画面では3枚と4枚、縦長では最後のマンタを横いっぱいに見せる。 */
+#collection #showcase { gap:1dvh; grid-template-columns:repeat(12,minmax(0,1fr)) }
+#showcase > div { grid-column:span 3 }
+#showcase > div:nth-child(-n+3) { grid-column:span 4 }
+@media(max-aspect-ratio:1/1), (max-width:740px) and (min-height:560px) {
+  #collection #showcase { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #collection #showcase > div { grid-column:auto }
+  #collection #showcase > div:last-child { grid-column:1/-1 }
+  #collection #showcase canvas,#collection #showcase .sealed.companion::after { height:8.5dvh }
+}
+@media(max-width:735px) {
+  #prizes { flex-direction:column; gap:0; font-size:12px; line-height:1.2 }
+}
 #collection #showcase canvas,#collection #showcase .sealed.companion::after { height:12.8dvh }
 #growthList { display:grid; grid-template-columns:repeat(5,1fr); gap:.5em; margin-top:1.2dvh }
 #growthList div {

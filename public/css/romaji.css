@@ -146,7 +146,7 @@
 }
 
 /* 三文字でも左右のガイド幅は一定。想起中は隠したキーと操作を別の形にする。 */
-[data-lesson="18"] #romajiReading { font-size:5.1rem }
+:is([data-lesson="18"],[data-lesson="20"]) #romajiReading { font-size:5.1rem }
 .recall #target .glyph.masked { color:#dfedff; background:linear-gradient(135deg,#365577,#152243); border:.17rem dashed #7db1de }
 .recall #target .current.masked { border:solid .26rem #ffdf76; color:white }
 #recallHint {
@@ -160,10 +160,10 @@
   #romajiGallery:has(figure:last-child:nth-child(4)) img { height:min(26dvh,14vw) }
 }
 @media(max-aspect-ratio:6/5) {
-  [data-lesson="18"] #romajiReading { font-size:5.85rem }
+  :is([data-lesson="18"],[data-lesson="20"]) #romajiReading { font-size:5.85rem }
 }
 @media(max-aspect-ratio:4/5) and (min-height:520px) {
-  [data-lesson="18"] #romajiReading { font-size:7.7rem }
+  :is([data-lesson="18"],[data-lesson="20"]) #romajiReading { font-size:7.7rem }
 }
 @media(max-width:560px) {
   #recallHint { padding:.28em .5em }

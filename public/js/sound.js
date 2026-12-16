@@ -171,7 +171,7 @@
       note(t,62,.32,.078,"sail",-.38);
       note(t+.055,69,.24,.071,"glass");
       note(t+.11,86,.33,.064,"glass",.38);
-    } else if (data.word && data.romaji === 19) {
+    } else if (data.word && (data.romaji === 19 || data.romaji === 20)) {
       note(t,86,.23,.067,"sine",.38);
       note(t+.048,81,.24,.061,"glass");
       note(t+.096,74,.37,.073,"sail",-.38);
