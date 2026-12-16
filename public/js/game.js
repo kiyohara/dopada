@@ -504,7 +504,7 @@ function startStage(trial = false, mode = "always", resume = false) {
     since:null, questionStart:0, shown:false, missed:false, hint:mode,
   };
   if (!trial) attempts().set(key,round);
-  feedback.reset();
+  feedback.clearMiss();
   resetStrike();
   hint.value = round.hint;
   $("#world").hidden = $("#brand").hidden = shareGame.hidden = true;
@@ -817,7 +817,10 @@ function answer(letter,event) {
 }
 
 window.addEventListener("keydown", event => {
-  if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+  // 地図の F 直接開始や難易度選択の前から押していた Shift も引き継ぐ。
+  if (event.isComposing) return;
+  if (!event.repeat && !finish.open && feedback.shift(event,true)) return;
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
   // 結果で押したままのキーで、到着直後の難易度や再開を決定しない。
   if (difficulty.open && event.repeat && ["Enter"," ","Escape"].includes(event.key)) {
     event.preventDefault();
@@ -858,7 +861,6 @@ window.addEventListener("keydown", event => {
   }
   if (event.key === "Escape") return showMap(selected);
   if (event.key === " " && event.target.matches("button:focus-visible")) return;
-  if (feedback.shift(event,true)) return;
   if (["Tab","Enter","CapsLock","Control","Alt","Meta"].includes(event.key)) return;
   event.preventDefault();
   if (/^[1234]$/.test(key)) return changeStyle("ABCD"[Number(key)-1]);

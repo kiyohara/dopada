@@ -368,9 +368,10 @@ async function main() {
   await shortScreen();
 }
 // 地図と結果の検査で同じ実ブラウザ操作を使う。読み込みだけでは起動しない。
-function checkInChrome(test) {
+function checkInChrome(test,webgl=false) {
+  const graphics=webgl ? ["--use-angle=swiftshader","--enable-unsafe-swiftshader"] : ["--disable-webgl"];
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),"dopada-results-"));
-  browser=spawn(chrome,["--headless=new","--disable-webgl","--mute-audio","--no-first-run",
+  browser=spawn(chrome,["--headless=new",...graphics,"--mute-audio","--no-first-run",
     "--disable-background-networking","--remote-debugging-pipe","--user-data-dir="+dir,"about:blank"],
     {stdio:["ignore","ignore","ignore","pipe","pipe"]});
   browser.stdio[4].setEncoding("utf8").on("data",chunk=>{

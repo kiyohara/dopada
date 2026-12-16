@@ -180,6 +180,7 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   assert.equal(await text("#earned"),"★☆☆");
   assert.ok((await text("#record")).endsWith("ミス"+mistakes+"回"),"除外キーとミス数");
   assert.equal(await run(ui=>ui.data().profiles[0].records["0-0"]),2);
+  assert.equal(await stored(),before,"最高記録が変わらない完走後の保存内容");
   await delay(450);
   await tap("#again");
   await tap("#modes button:first-child");
@@ -249,12 +250,26 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   assert.equal(await read('document.querySelector(".mistyped").getAnimations({subtree:true}).length'),0,
     "視差低減時は静止");
   assert.equal(await text("#keyboard .active b"),"v");
+  // ガラスの手の下にある復帰位置を誤打しても刻印と印が隠れない。
+  await send("Emulation.setDeviceMetricsOverride",{width:500,height:844,deviceScaleFactor:1,mobile:true});
+  await press("Digit4","4");
+  await miss("KeyF","f","F");
+  await marker();
+  assert.ok(await run(()=>{
+    const cap=document.querySelector("#keyboard .base.mistyped"),legend=cap?.querySelector("b");
+    const above=[document.querySelector("#motion.above"),document.querySelector("#glass:not([hidden])")];
+    return legend?.textContent==="f" && getComputedStyle(legend).visibility==="visible" &&
+      above.every(layer=>layer && layer.checkVisibility() && +getComputedStyle(cap).zIndex>+getComputedStyle(layer).zIndex);
+  }),"ガラスの手と重なる誤打の表示");
   await correct();
   await clean();
   await key("Escape");
   console.log("2秒後と誤打後のヒント・上段と下段・字形・視差低減 OK");
 
   await start("extra-pair",3);
+  const expected=await run(ui=>ui.data());
+  expected.profiles[0].records["extra-pair"]=3;
+  expected.profiles[0].world=2;
   assert.equal(await text("#target"),"fj");
   await correct();
   await miss("KeyF","f","F");
@@ -278,8 +293,31 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   assert.equal(await text("#earned"),"★★★");
   assert.match(await text("#record"),/正確さ92%/);
   assert.equal(await run(ui=>ui.data().profiles[0].records["extra-pair"]),3);
+  assert.deepEqual(await run(ui=>ui.data()),expected,"最高記録更新後の保存内容");
   await clean();
   assert.equal(await read("window.sent"),false,"打鍵の送信");
   console.log("ヒントなし・2文字の1打目保持・正確さと自己ベスト OK");
+
+  // 地図での直接開始と難易度選択からの再開。練習に入る前から保持した左右の Shift も追跡する。
+  seeds[0].records={};
+  await load(true);
+  await shift("Left",true);
+  await press("KeyF","F",{modifiers:8});
+  assert.equal(await count(),1);
+  await legends(true);
+  await correct(true);
+  assert.equal(await count(),2);
+  await legends(true);
+  await shift("Left",false);
+  await legends(false);
+  await key("Escape");
+  await tap("#start");
+  await shift("Right",true);
+  await tap("#continue");
+  await legends(true);
+  await shift("Right",false);
+  await legends(false);
+  await key("Escape");
+  console.log("開始前の左右Shift・直接開始・再開 OK");
 }
-checkInChrome(exercise);
+checkInChrome(exercise,true);

@@ -176,11 +176,13 @@ async function exercise(gl,reduce,trace) {
   if (reduce) {
     check(!sky.pending && !sky.trails,"静止時の動き");
   } else {
-    sample(100,"crown");
-    for (const next of ["whale","dragon"]) {
-      for (let j=0;j<19;j++) sky.tick(150);
-      sample(150,next);
+    for (const id of ["crown","whale","dragon"]) {
+      const flight=[sample(id==="crown" ? 100 : 150,id)[0]];
+      for (let j=0;j<10;j++) flight.push(sample(150,id)[0]);
+      const z=flight.map(b=>b.z), widths=flight.map(b=>b.width);
+      check(Math.max(...z)-Math.min(...z)>1 && Math.max(...widths)>1.2*Math.min(...widths),"軽量時の接近 "+id);
       check(!sky.trails,"軽量時の航跡");
+      for (let j=0;j<9;j++) sky.tick(150);
     }
   }
   quality(1);
