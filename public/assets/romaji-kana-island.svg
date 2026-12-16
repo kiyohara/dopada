@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="360" height="240" viewBox="0 0 360 240">
+  <title>ひらがな　光の筆の浮島</title>
+  <defs>
+    <linearGradient id="ice" x2=".3" y2="1">
+      <stop stop-color="#fff"/><stop offset=".25" stop-color="#92fffa"/><stop offset=".58" stop-color="#3287dc"/><stop offset="1" stop-color="#322678"/>
+    </linearGradient>
+    <linearGradient id="night" x2=".7" y2="1">
+      <stop stop-color="#3cc7ef"/><stop offset=".5" stop-color="#183864"/><stop offset="1" stop-color="#241447"/>
+    </linearGradient>
+    <radialGradient id="ink">
+      <stop stop-color="#fff"/><stop offset=".24" stop-color="#a8ffff"/><stop offset=".5" stop-color="#29e8ff" stop-opacity=".65"/><stop offset="1" stop-color="#396eff" stop-opacity="0"/>
+    </radialGradient>
+    <g id="tower">
+      <path fill="url(#night)" stroke="#78dffa" d="M47 142 77 62 98 51 86 95 106 143 75 155Z"/>
+      <path fill="url(#ice)" d="M47 142 77 62 98 51 75 94 68 145ZM80 112 104 142 89 138Z"/>
+      <path fill="#e0ffff" d="M68 84 77 62 98 51 80 68ZM57 133 72 97 60 134Z"/>
+      <path fill="none" stroke="#40fff2" stroke-width="3" d="m84 85-6 13-3 33"/>
+      <path fill="#ffd989" d="m72 108 10-7 10 9-10-3ZM88 55l9-18 6 2-5 11Z"/>
+      <path fill="#4781b0" d="M38 132 49 99 55 102 52 120Z"/>
+    </g>
+  </defs>
+  <ellipse cx="180" cy="99" rx="164" ry="99" fill="url(#ink)" opacity=".62"/>
+  <path fill="url(#night)" stroke="#77dbff" stroke-width="2" d="M35 139 79 114 250 111 326 137 280 176 243 184 212 211 176 223 101 184 65 173Z"/>
+  <path fill="url(#ice)" d="m51 150 41 12 23 29-39-19ZM122 166l37 10 19 45-30-18ZM197 174l55-10-28 29-41 29ZM272 158l46-15-38 29-26 4Z"/>
+  <path fill="#161d50" d="M91 169 146 182 132 191ZM183 177l29-4-29 42ZM220 195l29-25 12 3Z"/>
+  <path fill="#a6fffa" d="m75 178 12 6 5 12ZM130 199l11 7-3 14ZM202 221l12-8-9 18ZM267 193l15-12-12 20Z"/>
+  <ellipse cx="180" cy="139" rx="145" ry="34" fill="url(#ice)" stroke="#acffff" stroke-width="3"/>
+  <ellipse cx="180" cy="139" rx="118" ry="26" fill="#143965" stroke="#255ba0" stroke-width="7"/>
+  <use xlink:href="#tower"/><use xlink:href="#tower" transform="translate(360) scale(-1 1)"/>
+  <ellipse cx="180" cy="142" rx="97" ry="22" fill="url(#ink)" stroke="#75ffff" stroke-width="2"/>
+  <ellipse cx="180" cy="142" rx="80" ry="17" fill="none" stroke="#ffe098" stroke-width="4" stroke-dasharray="21 5 6 3"/>
+  <path fill="url(#ice)" stroke="#cdfdff" stroke-width="2" d="M180 134 145 69 180 14 215 69Z"/>
+  <path fill="#3555c5" d="m180 19 31 50-31 13Z"/>
+  <path fill="#73ffff" d="m180 82 31-13-31 60Z"/>
+  <path fill="white" d="m180 18-30 50 20 5ZM175 82l5 45 4-45Z"/>
+  <path fill="none" stroke="#fff3c4" stroke-width="3" d="m145 69 35 15 35-15M180 95v16"/>
+  <path fill="#7cfff3" d="M221 45 230 22 239 48 229 66ZM115 66 121 48 132 71 125 80Z"/>
+  <path fill="none" stroke="#78faff" stroke-width="2" d="M27 148C-6 98 328 81 268 34M218 202Q150 218 42 165"/>
+  <path fill="#42f4fc" d="M135 34C9 10 57 126 229 110S351 20 244 50C353 37 359 87 221 96S28 28 135 34"/>
+  <path fill="white" d="M119 33C12 23 75 113 227 103 328 96 350 53 284 47 363 48 331 101 224 107 63 116 8 16 119 33"/>
+  <circle cx="232" cy="103" r="28" fill="url(#ink)"/>
+  <path fill="white" d="m232 83 4 16 26 4-26 4-4 17-4-17-24-4 24-4Z"/>
+</svg>

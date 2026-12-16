@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" stroke-linejoin="round" stroke-linecap="round">
+<title>ごま</title>
+<defs>
+<linearGradient id="armor" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#f3ffff"/><stop offset="0.25" stop-color="#c2dcfa"/><stop offset="0.5" stop-color="#6893c4"/><stop offset="0.75" stop-color="#314f87"/><stop offset="1" stop-color="#192849"/></linearGradient>
+<linearGradient id="carbon" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#6284ae"/><stop offset="0.33" stop-color="#213554"/><stop offset="0.67" stop-color="#0b142e"/><stop offset="1" stop-color="#03091b"/></linearGradient>
+<linearGradient id="ice" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.25" stop-color="#c4faff"/><stop offset="0.5" stop-color="#24f3ff"/><stop offset="0.75" stop-color="#0787e6"/><stop offset="1" stop-color="#142260"/></linearGradient>
+<radialGradient id="mist" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1cfdec"/><stop offset="0.5" stop-color="#0b73fa"/><stop offset="1" stop-color="#2049ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="rim" x2="1" y2=".3"><stop offset="0" stop-color="#1073be"/><stop offset="0.25" stop-color="#d9fcff"/><stop offset="0.5" stop-color="#9de9ff"/><stop offset="0.75" stop-color="#5485bc"/><stop offset="1" stop-color="#0b4488"/></linearGradient>
+<radialGradient id="engine" cx=".42" cy=".36" r=".65"><stop offset="0" stop-color="#ffffff"/><stop offset="0.25" stop-color="#d6ffff"/><stop offset="0.5" stop-color="#38fff8"/><stop offset="0.75" stop-color="#006ced"/><stop offset="1" stop-color="#070d38"/></radialGradient>
+<radialGradient id="seed" cx=".34" cy=".34" r=".8"><stop offset="0" stop-color="#fffde5"/><stop offset="0.33" stop-color="#ffe39e"/><stop offset="0.67" stop-color="#d99b4a"/><stop offset="1" stop-color="#8b4a22"/></radialGradient>
+<radialGradient id="black" cx=".34" cy=".27" r=".75"><stop offset="0" stop-color="#8693b6"/><stop offset="0.33" stop-color="#3a4662"/><stop offset="0.67" stop-color="#14192a"/><stop offset="1" stop-color="#070a11"/></radialGradient>
+<g id="whiteSeed">
+<path d="M-39-5C-44-22-21-31 6-20Q31-9 45 4Q22 23-10 22Q-37 19-39-5Z" fill="url(#seed)" stroke="#fff7c2" stroke-width="1.7"/>
+<path d="M-32-9Q-19-26 15-10M-32 3Q-21 14 29 6" fill="none" stroke="#fff7c2" stroke-width="2" opacity=".75"/>
+<path d="M-25 5Q-8 14 38 4M-18 15Q9 19 34 7" fill="none" stroke="#a16425" stroke-width="1.4" opacity=".74"/>
+<path d="M-28-8Q-18-20 4-11Q-11-11-28-8" fill="white" opacity=".65"/>
+</g>
+<g id="darkSeed">
+<path d="M-39-5C-44-22-21-31 6-20Q31-9 45 4Q22 23-10 22Q-37 19-39-5Z" fill="url(#black)" stroke="#94b4ce" stroke-width="1.7"/>
+<path d="M-32-9Q-19-26 15-10M-32 3Q-21 14 29 6" fill="none" stroke="#94b4ce" stroke-width="2" opacity=".75"/>
+<path d="M-25 5Q-8 14 38 4M-18 15Q9 19 34 7" fill="none" stroke="#03061b" stroke-width="1.4" opacity=".74"/>
+<path d="M-28-8Q-18-20 4-11Q-11-11-28-8" fill="white" opacity=".65"/>
+</g>
+</defs>
+<ellipse cx="179" cy="111" rx="151" ry="91" fill="url(#mist)" opacity="0.34"/>
+<path d="M49 157H309L290 186 249 203 223 212H129L99 201 67 185Z" fill="url(#carbon)" stroke="url(#rim)" stroke-width="2"/>
+<path d="M59 168L122 185H258L302 164 281 189 223 210H128L82 189Z" fill="url(#armor)"/>
+<path d="M74 178Q178 213 292 177L269 196Q174 227 92 195Z" fill="url(#carbon)"/>
+<path d="M96 191Q171 217 271 190" fill="none" stroke="#42faff" stroke-width="3"/>
+<ellipse cx="179" cy="153" rx="131" ry="32" fill="url(#carbon)" stroke="url(#rim)" stroke-width="4"/>
+<use href="#whiteSeed" transform="translate(140 124) rotate(2) scale(0.31)"/>
+<use href="#darkSeed" transform="translate(160 120) rotate(-29) scale(0.35)"/>
+<use href="#whiteSeed" transform="translate(184 118) rotate(24) scale(0.31)"/>
+<use href="#whiteSeed" transform="translate(210 118) rotate(-26) scale(0.39)"/>
+<use href="#whiteSeed" transform="translate(104 133) rotate(16) scale(0.42)"/>
+<use href="#whiteSeed" transform="translate(121 132) rotate(-32) scale(0.39)"/>
+<use href="#whiteSeed" transform="translate(155 131) rotate(19) scale(0.31)"/>
+<use href="#whiteSeed" transform="translate(180 133) rotate(-21) scale(0.35)"/>
+<use href="#darkSeed" transform="translate(197 135) rotate(4) scale(0.42)"/>
+<use href="#darkSeed" transform="translate(221 130) rotate(-4) scale(0.42)"/>
+<use href="#darkSeed" transform="translate(245 132) rotate(29) scale(0.42)"/>
+<use href="#whiteSeed" transform="translate(80 142) rotate(25) scale(0.42)"/>
+<use href="#darkSeed" transform="translate(105 143) rotate(31) scale(0.42)"/>
+<use href="#darkSeed" transform="translate(130 141) rotate(25) scale(0.35)"/>
+<use href="#whiteSeed" transform="translate(152 143) rotate(-3) scale(0.39)"/>
+<use href="#whiteSeed" transform="translate(172 145) rotate(1) scale(0.35)"/>
+<use href="#whiteSeed" transform="translate(198 144) rotate(12) scale(0.35)"/>
+<use href="#whiteSeed" transform="translate(229 143) rotate(30) scale(0.35)"/>
+<use href="#darkSeed" transform="translate(251 143) rotate(25) scale(0.42)"/>
+<use href="#whiteSeed" transform="translate(272 146) rotate(-15) scale(0.42)"/>
+<use href="#whiteSeed" transform="translate(75 153) rotate(-11) scale(0.31)"/>
+<use href="#whiteSeed" transform="translate(103 153) rotate(-3) scale(0.35)"/>
+<use href="#whiteSeed" transform="translate(130 157) rotate(-31) scale(0.35)"/>
+<use href="#darkSeed" transform="translate(147 159) rotate(28) scale(0.42)"/>
+<use href="#whiteSeed" transform="translate(178 154) rotate(-18) scale(0.35)"/>
+<use href="#darkSeed" transform="translate(200 159) rotate(-32) scale(0.39)"/>
+<use href="#whiteSeed" transform="translate(227 153) rotate(-17) scale(0.35)"/>
+<use href="#whiteSeed" transform="translate(246 156) rotate(-4) scale(0.42)"/>
+<use href="#darkSeed" transform="translate(279 153) rotate(5) scale(0.42)"/>
+<use href="#whiteSeed" transform="translate(114 168) rotate(-23) scale(0.42)"/>
+<use href="#darkSeed" transform="translate(140 167) rotate(-13) scale(0.31)"/>
+<use href="#darkSeed" transform="translate(164 166) rotate(-22) scale(0.39)"/>
+<use href="#darkSeed" transform="translate(184 163) rotate(15) scale(0.31)"/>
+<use href="#whiteSeed" transform="translate(216 165) rotate(-33) scale(0.39)"/>
+<use href="#darkSeed" transform="translate(238 167) rotate(33) scale(0.42)"/>
+<path d="M41 149Q62 183 177 179Q300 181 317 149L308 171Q174 222 49 167Z" fill="url(#armor)" stroke="#b4f7ff" stroke-width="1.5"/>
+<path d="M52 159Q70 177 134 181M226 182Q284 175 303 164" fill="none" stroke="#42faff" stroke-width="3"/>
+<g transform="translate(180 190)">
+<ellipse cx="0" cy="0" rx="12" ry="12" fill="url(#carbon)" stroke="url(#rim)" stroke-width="2"/>
+<ellipse cx="0" cy="0" rx="9.24" ry="9.24" fill="url(#engine)" stroke="#42faff" stroke-width="1"/>
+<ellipse cx="0" cy="0" rx="5.04" ry="5.04" fill="#f5ffff"/>
+<path d="M-11.16 0Q-7.32 -13.200000000000001 5.4 -9.0" fill="none" stroke="#d7ffff" stroke-width="1.6"/>
+</g>
+<g transform="rotate(-14 180 75)">
+<ellipse cx="180" cy="75" rx="148" ry="27" fill="none" stroke="#42faff" stroke-width="1.5" opacity="0.7"/>
+</g>
+<use href="#darkSeed" transform="translate(81 76) rotate(41) scale(0.53)"/>
+<use href="#whiteSeed" transform="translate(251 98) rotate(-44) scale(0.44)"/>
+<use href="#whiteSeed" transform="translate(286 41) rotate(28) scale(0.4)"/>
+<use href="#whiteSeed" transform="translate(145 68) rotate(27) scale(1.24)"/>
+<use href="#darkSeed" transform="translate(225 57) rotate(-50) scale(1.12)"/>
+<path d="M41 112Q77 144 311 58Q106 149 41 112" fill="url(#ice)" stroke="#f5ffff" stroke-width="1.3"/>
+<g transform="translate(190 113) scale(10)">
+<path d="M0-1Q.07-.07.88 0Q.07.07 0 1Q-.07.07-.88 0Q-.07-.07 0-1" fill="#efffff"/>
+</g>
+<g transform="translate(284 69) scale(5)">
+<path d="M0-1Q.07-.07.88 0Q.07.07 0 1Q-.07.07-.88 0Q-.07-.07 0-1" fill="#efffff"/>
+</g>
+<g transform="translate(119 42) scale(6)">
+<path d="M0-1Q.07-.07.88 0Q.07.07 0 1Q-.07.07-.88 0Q-.07-.07 0-1" fill="#efffff"/>
+</g>
+</svg>

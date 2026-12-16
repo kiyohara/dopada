@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="360" height="240" viewBox="0 0 360 240">
+  <title>ことば　六つの光を束ねる星都</title>
+  <defs>
+    <linearGradient id="copper" x2=".45" y2="1">
+      <stop stop-color="#fffbd7"/><stop offset=".28" stop-color="#ffcf74"/><stop offset=".59" stop-color="#e3645d"/><stop offset="1" stop-color="#572767"/>
+    </linearGradient>
+    <linearGradient id="steel" x2=".24" y2="1">
+      <stop stop-color="#9cdaff"/><stop offset=".45" stop-color="#625192"/><stop offset="1" stop-color="#1e1847"/>
+    </linearGradient>
+    <radialGradient id="sun">
+      <stop stop-color="#ffffe1"/><stop offset=".24" stop-color="#ffeb82"/><stop offset=".6" stop-color="#ff7839" stop-opacity=".5"/><stop offset="1" stop-color="#fb3699" stop-opacity="0"/>
+    </radialGradient>
+    <g id="spire">
+      <path fill="url(#steel)" stroke="#ffda9c" stroke-width="2" d="M-18 0v-58L0-100 17-66 22-4Z"/>
+      <path fill="url(#copper)" d="M-18-1v-57L0-100-4-65-7-2Z"/>
+      <path fill="#fff5ba" d="m0-116 2 28-8 17ZM-12-14l1-40 6-9Z"/>
+      <path fill="none" stroke="#89faff" stroke-width="5" stroke-dasharray="5 4" d="M6-56v46"/>
+      <path fill="#ffc366" d="m-18-40 21-9 16 4-17 2ZM-17-19l20-9 16 4-17 2Z"/>
+    </g>
+    <g id="node">
+      <circle cy="-66" r="23" fill="url(#sun)"/>
+      <path fill="white" stroke="#ffd583" stroke-width="2" d="m0-78 8 12-8 12-8-12Z"/>
+    </g>
+  </defs>
+  <ellipse cx="180" cy="112" rx="160" ry="107" fill="url(#sun)"/>
+  <g transform="translate(180 83)">
+    <circle r="66" fill="#591942" fill-opacity=".42" stroke="url(#copper)" stroke-width="13"/>
+    <circle r="69" fill="none" stroke="#fff6b0" stroke-width="3"/>
+    <circle r="56" fill="none" stroke="#ffe28c" stroke-width="3" stroke-dasharray="23 3 2 4"/>
+    <use xlink:href="#node"/><use xlink:href="#node" transform="rotate(60)"/>
+    <use xlink:href="#node" transform="rotate(120)"/><use xlink:href="#node" transform="rotate(180)"/>
+    <use xlink:href="#node" transform="rotate(240)"/><use xlink:href="#node" transform="rotate(300)"/>
+  </g>
+  <path fill="url(#steel)" stroke="#dc99ff" stroke-width="2" d="M20 140 91 115 253 115 340 140 302 174 236 187 179 223 132 188 55 171Z"/>
+  <path fill="url(#copper)" d="M22 141 103 155 88 168 49 162ZM103 160l68 11 6 46-43-36ZM187 170l75-12-30 25-48 33ZM272 160l64-18-35 27-41 8Z"/>
+  <path fill="#292352" d="M57 152 85 157 93 163 69 160ZM124 171l39 6 6 25ZM191 177l31-7-31 29ZM279 164l33-11-20 14-23 5Z"/>
+  <path fill="#87faff" d="M83 180l19 3 17 23ZM239 194l34-11-20 23ZM171 220l18-1-9 17Z"/>
+  <ellipse cx="180" cy="140" rx="151" ry="29" fill="url(#copper)" stroke="#fff5c0" stroke-width="3"/>
+  <ellipse cx="180" cy="138" rx="127" ry="23" fill="#272041" stroke="#8f3b64" stroke-width="5"/>
+  <use xlink:href="#spire" transform="translate(72 139) scale(.7 .58)"/>
+  <use xlink:href="#spire" transform="translate(282 138) scale(.76 .69)"/>
+  <use xlink:href="#spire" transform="translate(109 146) scale(.9 .93)"/>
+  <use xlink:href="#spire" transform="translate(251 146) scale(.85 .81)"/>
+  <use xlink:href="#spire" transform="translate(144 149) scale(.9 .7)"/>
+  <use xlink:href="#spire" transform="translate(216 149) scale(.87 .89)"/>
+  <use xlink:href="#spire" transform="translate(180 150) scale(1.32 1.03)"/>
+  <path fill="none" stroke="#fff5b9" stroke-width="2" d="M33 151Q-20 117 76 112M287 113Q386 121 323 156M92 181Q180 221 272 181"/>
+  <path fill="#ffde7d" d="M80 128Q181 157 280 121 179 186 80 128"/>
+  <path fill="#fffcd2" d="M63 123Q180 172 303 115 183 179 63 123"/>
+  <circle cx="180" cy="63" r="39" fill="url(#sun)"/>
+  <path fill="#fff" d="m180 26 5 32 42 5-42 5-5 58-5-58-42-5 42-5Z"/>
+</svg>
