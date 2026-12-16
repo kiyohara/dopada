@@ -472,12 +472,13 @@ function resetStrike() {
   delete target.dataset.strike;
   target.dataset.power = "0";
 }
-function pauseClock(nextQuestion = false) {
+function pauseClock(reason = "pause") {
   clearTimeout(hintTimer);
-  if (!nextQuestion) {
+  if (reason !== "next") {
     clearInterval(musicTimer);
     resetStrike();
-    feedback.reset();
+    if (reason === "guide") feedback.clearMiss();
+    else feedback.reset();
   }
   if (round?.since != null) {
     round.time += performance.now()-round.since;
@@ -789,7 +790,7 @@ function answer(letter,event) {
     return;
   }
   feedback.clearMiss();
-  pauseClock(true);
+  pauseClock("next");
   if (!round.shown && !round.missed && (round.hint === "none" || round.time-round.questionStart < 2000)) round.unaided++;
   strikeKey(keys.get(key),round.lv);
   skyShow.pulse();
@@ -873,7 +874,7 @@ sound.onclick = () => {
   updateMusic();
   if (enabled) play([659,880]);
 };
-$("#help").onclick = () => { pauseClock(); guide.showModal(); };
+$("#help").onclick = () => { pauseClock("guide"); guide.showModal(); };
 guide.onclose = resumeClock;
 function returnToMap() {
   finish.close();

@@ -141,6 +141,13 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
     ["Period",".","."],["Slash","/","/"],["IntlRo","\\","\\"],["Numpad8","8",null]
   ];
   for(const args of cases) await miss(...args);
+  // code を取得できない場合だけ刻印を参照。テンキーは上段の数字と区別する。
+  for(const [key,location,label] of [["+",0,";"],["8",3,null]]) {
+    await run((ui,key,location)=>document.body.dispatchEvent(
+      new KeyboardEvent("keydown",{key,code:"",location,bubbles:true,cancelable:true})),key,location);
+    await marks(label);
+    mistakes++;
+  }
   const active=await prompt();
   await miss("KeyZ",active,"Z"); // key だけなら正解になる入力
   assert.equal(await text("#keyboard .active b"),active);
@@ -266,6 +273,17 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   await key("Escape");
   console.log("2秒後と誤打後のヒント・上段と下段・字形・視差低減 OK");
 
+  await start("extra-pair");
+  for(let i=0;i<7;i++) await correct();
+  assert.equal(await text("#target"),"ff");
+  await miss("KeyR","r","R");
+  assert.ok(await run(()=>{
+    const cue=document.querySelector("#repeatCue");
+    const a=cue.getBoundingClientRect(), b=document.querySelector(".mistyped").getBoundingClientRect();
+    return cue.checkVisibility() && (a.right<=b.left || a.left>=b.right || a.bottom<=b.top || a.top>=b.bottom);
+  }),"連打案内と上段の誤打キーが重ならない");
+  await key("Escape");
+
   await start("extra-pair",3);
   const expected=await run(ui=>ui.data());
   expected.profiles[0].records["extra-pair"]=3;
@@ -314,6 +332,11 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   await tap("#start");
   await shift("Right",true);
   await tap("#continue");
+  await legends(true);
+  await tap("#help");
+  assert.equal(await read('document.querySelector("#guide").open'),true);
+  await tap("#guide form button.primary");
+  assert.equal(await read('document.querySelector("#guide").open'),false);
   await legends(true);
   await shift("Right",false);
   await legends(false);

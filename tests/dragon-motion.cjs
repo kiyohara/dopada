@@ -165,10 +165,11 @@ async function exercise(gl,reduce,trace) {
   sample(100,"dragon whale");
   showMap(0);
   practice(2,12);
-  sample(100,"dragon");
+  const before=sample(100,"dragon")[0];
   for (let i=12;i<17;i++) answer(round.sequence[i]);
   check(sky.cast==="dragon whale crown","Lv.5 の初回に合流");
-  sample(100,"dragon whale crown");
+  const joined=sample(0,"dragon whale crown").find(b=>b.id==="dragon");
+  check(Math.abs(joined.z-before.z)<.0001,"合流で飛龍の飛行を巻き戻さない");
   changeStyle("D");
   sample(100,"dragon whale crown");
   changeStyle("A");
