@@ -31,8 +31,9 @@ function inspect(ui,ids,names,bands,n) {
   check(Math.abs(bg.bottom+map.scrollTop-box.bottom-limit)<3 && Math.abs(bg.height-h*5)<3,
     "下の2世界の背景は固定");
   check(orbit,"宇宙の背景が必要");
+  // 9段分の高さには整数に丸めたclientHeightではなく、描画上の小数を使う。
   const space=orbit.getBoundingClientRect();
-  check(Math.abs(space.bottom-bg.top)<3 && Math.abs(space.height-7.2*h)<3 &&
+  check(Math.abs(space.bottom-bg.top)<3 && Math.abs(space.height-7.2*box.height)<3 &&
     getComputedStyle(orbit).backgroundImage.includes("ascent-orbit.svg"),"宇宙の背景とつなぎ目");
   check(n>10 || space.bottom<=sky.parentElement.getBoundingClientRect().top+2,"観測所の先の空が見える");
   check(!el("#practiceIsles,#practiceMap,#extraStages"),"練習諸島の入口が残っている");

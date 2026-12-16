@@ -82,6 +82,8 @@ function observe(ui) {
     const a=log.sound.at(-1), b=log.light.at(-1);
     check(a?.type===type && b?.type===type && log.sound.length===log.light.length &&
       JSON.stringify(a)===JSON.stringify(b),type+" 音と光の同期 "+[a?.type,b?.type]);
+    if (["pause","resume","miss","hit","finish"].includes(type))
+      check(a.drive===+ui.text("#count") && a.combo+"COMBO"===ui.text("#combo"),type+" 表示と通知");
     if (["start","miss","pause","resume","stop"].includes(type))
       check(surface.hidden && !frames.size,type+" 光の停止");
     return a;
@@ -116,7 +118,8 @@ function observe(ui) {
     const n=ui.text("#count"), key=ui.nextKey();
     const before=log.sound.length;
     ui.press(key==="q"?"x":"q");
-    event("miss");
+    const e=event("miss");
+    check(e.combo===0 && e.drive===+n,"誤打後のコンボと正解数");
     check(log.sound.length===before+1 && n===ui.text("#count") && key===ui.nextKey() &&
       el(".key.mistyped")?.checkVisibility(),"誤打");
   }
@@ -140,7 +143,7 @@ async function audio({run,tap}) {
   });
   await tap("#sound");
   await run(async ui=>{
-    const {event,output,hit,check}=window.probe;
+    const {event,output,hit,miss,check}=window.probe;
     event("enable");
     for (let i=1;i<7;i++) hit();
     await output(true,"練習中ON");
@@ -152,6 +155,8 @@ async function audio({run,tap}) {
     await closed;
     check(event("resume").level===3,"復帰Lv");
     await output(true,"ヘルプから復帰");
+    miss();
+    check(event("miss").bestCombo===7,"誤打後の最高コンボ");
 
     // close 通知の前に次のキーが届いても、時計と音を一度だけ再開する。
     ui.click("#help");

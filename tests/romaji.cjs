@@ -1,4 +1,4 @@
-// node tests/romaji.cjs [Chrome実行ファイル]  専用プロファイルで正式な2島の進行・入力・記録を検査。
+// node tests/romaji.cjs [Chrome実行ファイル]  専用プロファイルで16・17島の進行・入力・記録を検査。
 "use strict";
 const assert=require("node:assert/strict");
 const {checkInChrome}=require("./results.cjs");
@@ -64,7 +64,8 @@ function install(ui,kana,spellings,words) {
       el("#resultBest").checkVisibility() && el("#prizeResult").checkVisibility(),stage+"島 難易度と星");
     if(mode===1) check(record.includes("ミス"+mistakes+"回"),"ミス数");
     if(mode===3) check(record.includes(Math.floor(2400/(24+mistakes))+"%"),"正確さ");
-    const records=ui.data().profiles[ui.data().current].records;
+    const {profiles,current}=ui.data();
+    const records=profiles[current].records;
     check(ui.text("#routes")===(records["romaji-word"]?"星結びの庭":"ことばの星都"),"次の行き先");
     ui.focus(first ? "#routes button" : "#again");
     check(el("#romajiGallery").checkVisibility()===(stage===17),"結果と完成絵の分離");
