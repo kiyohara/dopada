@@ -9,9 +9,9 @@ const skyShow = (() => {
     {name:"高",ratio:1.35,count:1600}
   ];
   let renderer,scene,camera,dragon,disco,sparks,failed=false,lost=false;
-  let whale,crown,solo=null,swimTime=0,lanes,breath,lead,entryTime=0;
+  let manta,whale,crown,solo=null,swimTime=0,lanes,breath,lead,entryTime=0;
   const duration=8;
-  const companions=["crown","whale","dragon"];
+  const companions=["crown","whale","dragon","manta"];
   const prizeFor=effect=>prizes.find(p=>p.effect===effect);
   const earned=(effect,total=starCount())=>total>=prizeFor(effect)?.stars;
   let team=[];
@@ -24,7 +24,7 @@ const skyShow = (() => {
     hideTeam();
     if (sparks) sparks.root.visible=false;
     if (disco) for (const ball of disco.balls) ball.visible=false;
-    document.body.classList.remove("lightFX","whale3d","swoop");
+    document.body.classList.remove("lightFX","whale3d","manta3d","swoop");
     team=[];
     lead=null;
     solo=null;
@@ -36,7 +36,22 @@ const skyShow = (() => {
     if (dragon) dragon.root.visible=dragon.wake.mesh.visible=false;
     if (crown) crown.root.visible=crown.wake.mesh.visible=false;
     if (whale) whale.root.visible=false;
+    if (manta) manta.root.visible=false;
     if (breath) breath.mesh.visible=false;
+  }
+  function prepareManta(T) {
+    if (typeof buildManta!=="function") return;
+    try {
+      manta=buildManta(T);
+      scene.add(manta.root);
+      manta.glide("card",0,1,0,true);
+      renderer.render(scene,camera);
+      manta.root.visible=false;
+    } catch(error) {
+      if (manta) scene.remove(manta.root);
+      manta=null;
+      console.warn("マンタの3D表示を休止",error);
+    }
   }
   function prepareWhale(T) {
     if (typeof buildWhale!=="function" || typeof createWhaleMotion!=="function") return;
@@ -106,7 +121,7 @@ const skyShow = (() => {
         $("#theater").disabled=false;
         $("#theater").textContent="3Dショーを見る";
         if ($("#collection").open) previewPrizes(starCount());
-        else if (round && !finish.open && round.lv>=4) {
+        else if (round && !finish.open && round.lv>=3) {
           $("#flight").classList.remove("hit");
           start(round.lv);
           refreshSky();
@@ -116,6 +131,7 @@ const skyShow = (() => {
       renderer.setSize(8,8,false);
       renderer.render(scene,camera);
       prepareWhale(T);
+      prepareManta(T);
       hideTeam();
       sparks.root.visible=false;
       for (const ball of disco.balls) ball.visible=false;
@@ -148,7 +164,16 @@ const skyShow = (() => {
     if (team.includes("crown") && returning()) return "crown";
     return team.includes("whale") ? "whale" : team[0];
   }
+  function poseManta(view,time,group=false) {
+    manta.root.visible=true;
+    manta.glide(view,time,camera.aspect,kick,reduced.matches,quality===0,group);
+    if (view==="practice" && reduced.matches) fitStill(manta.root,routes().left,camera.aspect);
+  }
   function encounter(id,time) {
+    if (id==="manta") {
+      poseManta("practice",time);
+      return;
+    }
     const lane=id==="whale" ? routes().right : routes().left;
     const model=id==="whale" ? whale : id==="crown" ? crown : dragon;
     model.root.visible=true;
@@ -258,7 +283,8 @@ const skyShow = (() => {
     const view=solo ? "cinema" : "show", count=team.length;
     if (demo) for (let i=0;i<count;i++) {
       const member=team[i];
-      if (member==="whale") {
+      if (member==="manta") poseManta(view,swimTime,count>1);
+      else if (member==="whale") {
         whale.root.visible=true;
         poseWhale(view,swimTime,count);
       } else {
@@ -286,6 +312,7 @@ const skyShow = (() => {
     }
     renderer.render(scene,camera);
     document.body.classList.toggle("swoop",!demo && !!team.length && !reduced.matches);
+    document.body.classList.toggle("manta3d",!demo && lead==="manta");
     document.body.classList.toggle("whale3d",!demo && (joined || lead==="crown"));
     if (reduced.matches) perfLab.sky(true);
     else sample(now,particles);
@@ -343,21 +370,23 @@ const skyShow = (() => {
   }
   function start(level,subject=null) {
     const demo=cinema.open;
-    if (!demo && level<4) return false;
+    if (!demo && level<3) return false;
     const total=demo ? starCount() : round?.stars ?? 0;
     const enabled=effect=>earned(effect,total) && (demo ||
       (level>=prizeFor(effect).level && document.body.classList.contains(effect)));
     // 図鑑の個別鑑賞だけは進化前も選べる。集合では同じ飛龍を二重に出さない。
     const evolved=earned("crown",total);
     const members=companions.filter(effect=>enabled(effect) &&
+      (demo || effect!=="manta" || (level===3 && round.count>=7 && round.count<12)) &&
       (subject ? effect===subject : !(effect==="dragon" && evolved)));
     const balls=!subject && enabled("disco"), fireworks=!subject && enabled("fireworks");
     if (!members.length && !balls && !fireworks) { stop(); return false; }
     if (!prepare()) return false;
-    // クジラだけが使えない場合、ショーでは他の仲間を残し、練習はSVGへ戻す。
-    if (!whale && members.includes("whale")) {
+    // 個別モデルの初期化失敗時も他の仲間のショーと次の段階を維持する。
+    for (const id of ["whale","manta"]) {
+      if ((id==="whale" ? whale : manta) || !members.includes(id)) continue;
       if (!demo || subject) { stop(); return false; }
-      members.splice(members.indexOf("whale"),1);
+      members.splice(members.indexOf(id),1);
     }
     if (!active) {
       elapsed=reduced.matches?1.8:0;
@@ -374,7 +403,12 @@ const skyShow = (() => {
     return active;
   }
   function preview(ctx,effect,t) {
-    if (active || effect==="rainbow" || !earned(effect) || !prepare()) return false;
+    if (effect==="manta") {
+      const available=earned(effect);
+      const use3d=available && !active && prepare() && manta;
+      ctx.canvas.classList.toggle("mantaStill",available && !use3d);
+      if (!use3d) return false;
+    } else if (active || effect==="rainbow" || !earned(effect) || !prepare()) return false;
     if (effect==="whale" && !whale) return false;
     try {
       const {width:w,height:h}=ctx.canvas;
@@ -382,7 +416,8 @@ const skyShow = (() => {
       hideTeam();
       sparks.root.visible=effect==="fireworks";
       disco.balls.forEach((ball,i)=>{ball.visible=i===0 && effect==="disco";});
-      if (effect==="whale") {
+      if (effect==="manta") poseManta("card",t);
+      else if (effect==="whale") {
         whale.root.visible=true;
         whale.swim("card",t,camera.aspect,0,reduced.matches);
       } else if (effect==="dragon" || effect==="crown") {
@@ -401,6 +436,7 @@ const skyShow = (() => {
       hideTeam();
       return true;
     } catch(error) {
+      if (effect==="manta") ctx.canvas.classList.add("mantaStill");
       failed=true;
       fallback(error);
       return false;
@@ -412,7 +448,7 @@ const skyShow = (() => {
   };
   function watch(subject=null) {
     if (cinema.open || active || !earned(subject || "dragon") || !prepare() ||
-        (subject==="whale" && !whale)) return false;
+        (subject==="whale" && !whale) || (subject==="manta" && !manta)) return false;
     stop();
     cinema.append(canvas,stats);
     $("#flyAgain").textContent=subject==="whale" ? "もう一度泳ぐ" : "もう一度飛ぶ";
@@ -455,6 +491,6 @@ const skyShow = (() => {
       if (active && (lead!==subject() || step)) resume();
       else if (!active && step) refreshSky();
     },
-    watchDragon:()=>watch("dragon"),watchWhale:()=>watch("whale"),watchCrown:()=>watch("crown")
+    watchManta:()=>watch("manta"),watchDragon:()=>watch("dragon"),watchWhale:()=>watch("whale"),watchCrown:()=>watch("crown")
   };
 })();

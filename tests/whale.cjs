@@ -62,13 +62,13 @@ function instrument(source) {
         for(const fn of callbacks) fn(now);
       },
       identify(root){
-        return root===whale?.root ? "whale" : root===dragon.root ? "dragon" : root===crown.root ? "crown" : "";
+        return root===manta?.root ? "manta" : root===whale?.root ? "whale" : root===dragon.root ? "dragon" : root===crown.root ? "crown" : "";
       },
       get balls(){return disco ? disco.balls.filter(ball=>ball.visible) : [];},
       get breath(){return breath.mesh.visible ? breath.mesh.geometry.drawRange.count : 0;},
       get jaw(){return (dragonVisible("dragon") ? dragon : crown).jaw.rotation.x;},
       get camera(){ return camera; },
-      get hero(){ return lead==="whale" ? whale : observedDragons[lead]; },
+      get hero(){ return lead==="manta" ? manta : lead==="whale" ? whale : observedDragons[lead]; },
       get jet(){ return breath.mesh; },
       render(){ renderer.render(scene,camera); },
       get calls(){ return renderer.info.render.calls; },
@@ -78,8 +78,8 @@ function instrument(source) {
       get time(){ return swimTime; },
       get flying(){ return dragonVisible("dragon") && wakeVisible("dragon"); },
       get cast(){
-        return ["dragon","whale","crown"].filter(id=>
-          id==="whale" ? whale?.root.visible : dragonVisible(id)).join(" ");
+        return ["dragon","whale","crown","manta"].filter(id=>
+          id==="manta" ? manta?.root.visible : id==="whale" ? whale?.root.visible : dragonVisible(id)).join(" ");
       },
       get trails(){ return ["dragon","crown"].filter(wakeVisible).join(" "); },
       get glow(){ return whale.root.getObjectByName("whale-markings").material.color.r; },
@@ -115,7 +115,7 @@ async function exercise(gl) {
   $("#quality").dispatchEvent(new Event("change"));
   check(starCount()===14,"旧セーブ");
   openCollection();
-  check($("#dragonWatch") && !$("#whaleWatch") && !$("#crownWatch") && $$("#showcase > *").length===6,"未解放");
+  check($("#dragonWatch") && !$("#whaleWatch") && !$("#crownWatch") && $$("#showcase > *").length===7 && !$("#mantaWatch"),"未解放");
   $("#collection").close();
   showMap(0);
   startStage(false,"none");

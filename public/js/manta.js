@@ -1,0 +1,175 @@
+"use strict";
+
+// 星環のマンタ。鼻先 +Z、背 +Y。胸びれと胴を一続きの断面で作る。
+// 固定頂点に翼端へ伝わる波と尾の遅れを加え、打鍵中のバッファ転送を避ける。
+function buildManta(T) {
+  const root=new T.Group(), {sin,cos,PI}=Math;
+  const xyz=[],index=[],ink=[];
+  function loft(rows,sides,shade,point) {
+    const base=xyz.length/3;
+    for (let i=0;i<=rows;i++) for (let j=0;j<sides;j++) {
+      const a=2*PI*j/sides, k=base+i*sides+j, n=k+1-(j===sides-1 ? sides : 0);
+      xyz.push(...point(i/rows,cos(a),sin(a)));
+      ink.push(shade);
+      if(i) index.push(k-sides,k,n,n,n-sides,k-sides);
+    }
+  }
+  // 断面の前後を独立に絞り、後縁にくぼみを持つ菱形の翼にする。
+  loft(64,24,0,(t,c,s)=>{
+    const x=2*t-1, r=Math.abs(x), muscle=Math.exp(-34*r*r);
+    const front=.46-.83*r+.075*muscle;
+    const back=-.61+.24*r+.092*sin(PI*r);
+    const h=(.047*(1-r)+.117*muscle)*s;
+    return [1.25*x,h+.033*(1-r)*c,(front+back+(front-back)*c)/2];
+  });
+  // 頭鰭の曲がった先端、金の眼窩、光る瞳、背の星形の宝石。
+  for(const side of [-1,1]) {
+    loft(16,12,1,(t,c,s)=>{
+      const radius=.075*(1-t**3);
+      return [side*(.17+.064*sin(t*PI)-.03*t)+radius*c,
+        .02+.13*t*t-.066*sin(t*PI)+radius*s*.73,.24+.49*t];
+    });
+    for(const [kind,r,h,z] of [[2,.058,.082,.34],[3,.046,.099,.359],[4,.025,.117,.378]]) {
+      loft(6,10,kind,(t,c,s)=>[side*.177+r*c*sin(PI*t),h+r*.73*s*sin(PI*t),z-r*cos(PI*t)]);
+    }
+  }
+  for(const [kind,r,h] of [[2,.139,.152],[3,.093,.187]]) {
+    loft(4,4,kind,(t,c,s)=>[r*c*sin(PI*t),h+.055*s*sin(PI*t),.045-r*1.68*cos(PI*t)]);
+  }
+  loft(40,8,1,(t,c,s)=>{
+    const r=.008+.069*(1-t)**4;
+    return [r*c,r*s-.036,-.4-t*1.52];
+  });
+  loft(4,4,2,(t,c,s)=>[.044*c*sin(PI*t),.028*s*sin(PI*t)-.036,-1.76-.24*t]);
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute("position",new T.Float32BufferAttribute(xyz,3));
+  geometry.setAttribute("ink",new T.Float32BufferAttribute(ink,1));
+  geometry.setIndex(index);
+  geometry.computeVertexNormals();
+  const uniforms={phase:{value:0},pulse:{value:0}};
+  const body=new T.Mesh(geometry,new T.ShaderMaterial({
+    uniforms,side:T.DoubleSide,
+    vertexShader:`
+      attribute float ink;
+      uniform float phase;
+      varying vec3 p,N,V;
+      varying float layer;
+      void main(){
+        p=position;
+        layer=ink;
+        vec3 pos=p,n=normal;
+        float r=abs(p.x)*.8;
+        float beat=phase-3.4*r+1.4*p.z;
+        pos.y+=.43*r*r*sin(beat);
+        n.x-=sign(p.x)*.344*r*(2.*sin(beat)-3.4*r*cos(beat))*n.y;
+        n.z-=.602*r*r*cos(beat)*n.y;
+        float a=max(0.,-p.z-.52);
+        pos.xy+=a*a*vec2(.14*sin(.74*phase-2.6*a),.085*cos(phase-2.*a));
+        vec4 v=modelViewMatrix*vec4(pos,1.);
+        V=-v.xyz;
+        N=normalMatrix*n;
+        gl_Position=projectionMatrix*v;
+      }`,
+    fragmentShader:`
+      varying vec3 p,N,V;
+      varying float layer;
+      uniform float phase,pulse;
+      float line(float v,float w){
+        return 1.-smoothstep(w,w+max(.001,fwidth(v)),abs(v));
+      }
+      void main(){
+        vec3 eye=normalize(V), n=normalize(N);
+        vec3 ray=reflect(-eye,n);
+        float rim=pow(1.-min(1.,abs(dot(eye,n))),3.);
+        vec3 cyan=vec3(.08,1.,.93), violet=vec3(.68,.28,1.);
+        float env=ray.y+.34*ray.x;
+        vec3 color=vec3(.045,.022,.13)+vec3(.095,.045,.21)*smoothstep(-.5,.5,env);
+        color+=vec3(.26,.13,.46)*line(env-.36,.064)+vec3(.14,.52,.63)*line(env+.46,.018);
+        color+=vec3(.51,.79,1.)*pow(max(0.,dot(ray,vec3(-.33,.64,.69))),22.);
+        color+=rim*mix(violet,cyan,.5+.5*n.y);
+        float x=abs(p.x),r=.8*x;
+        if(layer<.5){
+          float edge=.46-.83*r+.075*exp(-34.*r*r)-p.z;
+          float seam=p.z+.47*r+.21*abs(r-.42);
+          float trace=abs(seam-.106)-.055;
+          float nodes=length(vec2(fract(5.*r+.45)-.5,5.*trace));
+          float pin=abs(abs(seam+.02)-.124);
+          color+=vec3(.52,.35,1.)*line(pin,.0025)*smoothstep(.2,.37,r);
+          float wave=pow(.5+.5*cos(11.*r-2.*phase),4.);
+          color+=cyan*(.2+.75*wave+pulse)*line(edge-.036,.014);
+          color+=violet*(.35+wave+pulse)*line(edge-.088,.006);
+          color+=smoothstep(.08,.22,r)*(cyan*line(nodes,.083)+
+            violet*line(trace,.007)+cyan*line(seam+.08,.006))*(.55+wave+pulse);
+          color+=vec3(1.,.66,.17)*line(abs(p.z-.045)+1.55*x-.302,.008);
+          color+=cyan*line(x,.006)*step(p.z,-.29);
+        }else if(layer<1.5) color+=cyan*(.24+.66*rim+.33*sin(phase+12.*p.z));
+        else if(layer<2.5) color=vec3(1.,.57,.08)+vec3(.5,.46,.72)*abs(n.y);
+        else if(layer<3.5) color=cyan*(.86+.3*pulse)+vec3(.52,.54,.68)*abs(n.x);
+        else color=vec3(.025,.01,.06)+.85*line(p.y-.126,.002);
+        gl_FragColor=vec4(color,1.);
+      }`
+  }));
+  body.frustumCulled=false;
+  // 光輪は別の深度に置き、正面を通った翼から順に環を隠す。
+  const points=[],colors=[],faces=[];
+  function polar(a,r,c) {
+    points.push(r*cos(a),r*sin(a),0);
+    colors.push(...c);
+  }
+  const gold=[1,.53,.08],ivory=[1,.96,.64],amethyst=[.64,.31,1];
+  function arc(start,end,segments,r,w,outer,inner) {
+    let j=points.length/3;
+    for(let i=0;i<=segments;i++,j+=2) {
+      const a=start+(end-start)*i/segments;
+      polar(a,r+w,outer);
+      polar(a,r,inner);
+      if(i) faces.push(j-2,j-1,j,j,j-1,j+1);
+    }
+  }
+  arc(0,2*PI,96,1.38,.024,ivory,gold);
+  arc(0,2*PI,96,1.47,.008,gold,amethyst);
+  for(let i=0;i<48;i++) {
+    const a=i*PI/24;
+    arc(a+.018,a+.111,3,1.31,.012,i%3 ? gold : ivory,gold);
+    const j=points.length/3, w=i%6 ? .012 : .044;
+    polar(a,1.39+4*w,ivory);
+    polar(a-w,1.39,gold);
+    polar(a,1.39-3*w,ivory);
+    polar(a+w,1.39,gold);
+    faces.push(j,j+1,j+2,j+2,j+3,j);
+  }
+  const rim=new T.BufferGeometry();
+  rim.setAttribute("position",new T.Float32BufferAttribute(points,3));
+  rim.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+  rim.setIndex(faces);
+  const ring=new T.Mesh(rim,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
+  root.add(body,ring);
+
+  function glide(view,time,aspect,kick,still,light,group) {
+    const card=view==="card",play=view==="practice",solo=view==="cinema";
+    const t=still ? .45 : time;
+    const phase=solo ? (t-3.5)*PI/4 : (t-.62)*2*PI/4.5;
+    const turn=card || still ? .06 : Math.sin(phase),far=.5-.5*Math.cos(phase);
+    uniforms.phase.value=t*3.45;
+    uniforms.pulse.value=still ? 0 : kick*.55;
+    const moving=play && !still;
+    const narrow=aspect<.95;
+    const size=moving ? Math.min(aspect*3.18,5)*(light ? .73 : 1) :
+      card ? Math.min(aspect*2.48,3.05) : play ? Math.min(aspect*.71,.75) :
+      group ? Math.min(aspect*1.31,1.27) : Math.min(aspect*2.78,2.68);
+    const z=card || still ? 0 : moving ? 4.1-26*far : solo ? 1.4-9*far : .6-4*far;
+    const x=moving ? .42+.32*turn : group ? .245 : .5;
+    const y=moving ? (narrow ? .195 : .249)+.21*turn*turn+.11*turn :
+      group ? .69 : card ? .46 : play ? .5 : .52;
+    const at=(node,d,u,v)=>node.position.set((u-.5)*aspect*(12-d)/1.2,(.5-v)*(12-d)/1.2,d);
+    root.position.set(0,0,0);
+    body.scale.setScalar(size);
+    body.rotation.set((moving ? .53 : .84)+.29*turn,.12-.48*turn,-.09+.47*turn,"YXZ");
+    at(body,z,x,y);
+    ring.scale.setScalar(size);
+    ring.rotation.set(-.78,.12,t*.32,"YXZ");
+    // 通過する瞬間は中心を合わせ、前後では環の移動を抑えて奥行きを出す。
+    at(ring,card || still || group ? -.5 : 0,moving ? .42+.19*turn : x,moving ? .27+.14*turn*turn : y);
+  }
+  return {root,body,ring,glide};
+}

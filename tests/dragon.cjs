@@ -19,7 +19,8 @@ async function exercise(gl,reduce) {
   const rewards=[
     [2,"rainbow",2,"虹色キーボード"],[5,"disco",4,"ミラーボール"],
     [8,"dragon",4,"天空の飛龍","dragon"],[12,"fireworks",5,"星空の大花火"],
-    [15,"whale",5,"天空のクジラ","whale"],[24,"crown",4,"天冠の飛龍","dragon-crown"]
+    [15,"whale",5,"天空のクジラ","whale"],[24,"crown",4,"天冠の飛龍","dragon-crown"],
+    [32,"manta",3,"星環のマンタ","manta"]
   ];
   const visible=node=>!!node?.checkVisibility({visibilityProperty:true,opacityProperty:true});
   const has=name=>document.body.classList.contains(name);
@@ -36,7 +37,7 @@ async function exercise(gl,reduce) {
     step="旧記録 ★"+total;
     click("#player"); click("#profiles button:nth-child("+(index+1)+")");
     check(saved().current===index && stars()===total && !get("dialog[open]"),"プレイヤーと合計");
-    check(!has("dragon") && !has("whale") && !has("crown") && !visible(get("#flight")),"前の仲間が残留");
+    check(!has("dragon") && !has("whale") && !has("crown") && !has("manta") && !visible(get("#flight")),"前の仲間が残留");
   }
   function typeTo(n) {
     while(Number(get("#count").textContent)<n) {
@@ -96,7 +97,7 @@ async function exercise(gl,reduce) {
       check(!!card.querySelector(watch)===unlocked && !!get(watch)===unlocked && canvas,"鑑賞ボタン "+effect);
       const still=canvas.classList.contains(effect+"Still");
       if(!unlocked) {
-        check(!canvas.matches(".dragonStill,.whaleStill,.crownStill") && !getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"未解放の画像 "+effect);
+        check(!canvas.matches(".dragonStill,.whaleStill,.crownStill,.mantaStill") && !getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"未解放の画像 "+effect);
         continue;
       }
       const label=effect==="dragon" && total>=24 ? "進化前" :

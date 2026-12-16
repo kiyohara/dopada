@@ -83,7 +83,10 @@ async function exercise(gl,reduce,light) {
     for (let i=1;i<=24;i++) {
       answer(round.sequence[i-1]);
       check(round.count===i,"連続入力");
-      if (i===11) check(!sky.cast && $("#show3d").hidden,"早期表示");
+      if (i===6) check(!sky.cast && $("#show3d").hidden,"早期表示");
+      if (i>=7 && i<12) {
+        check(gl ? sky.cast==="manta" && !sky.balls.length : $("#mantaSky").checkVisibility(),"マンタの先行表示");
+      }
       if (![12,15,17,20,21,22].includes(i)) continue;
       if (lesson===19) check($("#recallHint").checkVisibility() && !$(".key.active"),"想起のヒント漏れ");
       if (gl) sample(i);
