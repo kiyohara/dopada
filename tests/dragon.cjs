@@ -122,12 +122,24 @@ async function exercise(gl,reduce) {
       check(!get("#cinema").open,"未解放でショー開始");
     } else if(gl) {
       click("#theater");
-      check(get("#cinema").open && sky.cast.includes("dragon"),"ショー開始");
+      const team=rewards.filter(([need,,,,file])=>file && total>=need).map(([,effect])=>effect);
+      check(get("#cinema").open && sky.cast===team.join(" "),"ショーの全員表示 "+sky.cast);
       check((sky.particles>0)===(total>=12),"ショーの花火条件");
-      check((total>=15 || !sky.cast.includes("whale")) && (total>=24 || !sky.cast.includes("crown")),"ショーに未解放の仲間");
       await close("#cinema");
     }
-    await close("#collection");
+    const retry=get("#challenge");
+    if(fromResult) check(!retry.getClientRects().length,"結果の一覧では再挑戦を隠す");
+    if(!fromResult && total===8) {
+      // 旧記録の3島目だけが★2。鑑賞後に地図から最適な島を選び直せる。
+      const r=retry.getBoundingClientRect();
+      check(r.width && r.height && retry.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
+        "一覧の再挑戦にタップが届かない");
+      click("#challenge");
+      check(!get("#collection").open && get("#difficulty").open &&
+        get("#mission").textContent.includes("紅蓮の塔") && get("#modes button:nth-child(3).recommended"),
+        "再挑戦の対象島と難易度");
+      await close("#difficulty");
+    } else await close("#collection");
     check(get("#finish").open===fromResult && get("#unlockCutin").hidden,"一覧の戻り先");
     check(before===localStorage.getItem("dopada.profiles.v4"),"鑑賞で記録変更");
   }

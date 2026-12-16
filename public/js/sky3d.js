@@ -150,7 +150,7 @@ const skyShow = (() => {
     } else {
       // 練習ではお題と手の両外側。天冠は左手前、通常の飛龍は右奥で内向きに。
       const show=view==="show", side=royal ? -1 : 1;
-      const portrait=aspect<.8, wide=document.body.classList.contains("hologram");
+      const portrait=aspect<=.9, wide=document.body.classList.contains("hologram");
       let spacing;
       z=(royal ? -1 : -4)+.65*wave;
       if (show) {
@@ -159,14 +159,16 @@ const skyShow = (() => {
         size=count===1 ? Math.min(width*.081,.98) : Math.min(width*.044,.67);
       } else if (portrait) {
         spacing=.33;
-        y=.17;
-        size=width*.032;
+        // 縦画面では左右のステージ名・正解数より上に収める。
+        y=Math.min(.17,.24-.1*aspect);
+        size=Math.min(width*.032,.196);
       } else if (wide) {
         // ホログラム表示では、低い画面ほどキーボードの上端が高くなる。
         const short=Math.min(1,Math.max(0,(aspect-1.43)/.17));
         spacing=.335;
-        y=(royal ? .282 : .27)-.034*short;
-        size=Math.min(width*.026,.25-.07*short);
+        const square=Math.min(1,Math.max(0,(1.14-aspect)/.2));
+        y=(royal ? .282 : .27)-.034*short+.04*square;
+        size=Math.min(width*.026,.25-.07*short-.056*square);
       } else {
         spacing=.385;
         y=royal ? .362 : .314;
@@ -188,7 +190,7 @@ const skyShow = (() => {
   function poseWhale(view,time,count) {
     const aspect=camera.aspect;
     whale.swim(view==="show" ? "practice" : view,time,aspect,kick,reduced.matches);
-    if (view==="cinema" || (view==="practice" && count<3 && aspect>=.8)) return;
+    if (view==="cinema" || (view==="practice" && count<3 && aspect>.9)) return;
     const show=view==="show", t=reduced.matches ? 0 : time;
     const width=10*aspect, unit=(12-whale.root.position.z)/12;
     let x,y,size;
@@ -196,7 +198,7 @@ const skyShow = (() => {
       x=count===2 ? -.24 : 0;
       y=count===3 ? .30 : .54;
       size=Math.min(width*.42,5.6);
-    } else if (aspect<.8) {
+    } else if (aspect<=.9) {
       x=0; y=.15; size=width*.32;
     } else {
       const wide=document.body.classList.contains("hologram");

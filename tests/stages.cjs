@@ -427,6 +427,12 @@ function exercise(test,storage,profiles) {
     click("#closeAtlas");
     click("#start"); begin("resume");
     check(count()===1 && prompt(false)===next,"追加練習後も通常の島を再開");
+    // 中断中に合計が★0から★10へ増えても、解放が反映されるのは新しい練習から。
+    for(const fresh of [false,true]) {
+      if(fresh) { press("Escape"); click("#start"); begin(); }
+      while(count()<12) hit(prompt(false));
+      check(document.body.classList.contains("dragon")===fresh,"開始時の★で飛龍の登場を固定");
+    }
     press("Escape");
     player(1); map();
     click(lower); begin(); hit(prompt(false)); press("Escape");
