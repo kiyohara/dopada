@@ -801,6 +801,11 @@ function complete() {
   if (prize) emitCue("unlock");
 }
 function answer(letter,event) {
+  // ヘルプを閉じた直後は close 通知よりキー入力が先に届くことがある。
+  if (round.since == null) {
+    resumeClock();
+    if (round.since == null) return;
+  }
   const key = round.sequence[round.count];
   if (letter !== key) {
     round.mistakes++;

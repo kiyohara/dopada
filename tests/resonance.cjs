@@ -152,6 +152,33 @@ async function audio({run,tap}) {
     await closed;
     check(event("resume").level===3,"復帰Lv");
     await output(true,"ヘルプから復帰");
+
+    // close 通知の前に次のキーが届いても、時計と音を一度だけ再開する。
+    ui.click("#help");
+    event("pause");
+    await output(false,"再度ヘルプ");
+    const guide=document.querySelector("#guide");
+    const notified=new Promise(resolve=>guide.addEventListener("close",resolve,{once:true}));
+    const {log}=window.probe;
+    const before=log.sound.length;
+    guide.close();
+    ui.press(ui.text("#target .current"));
+    await notified;
+    check(log.sound.length===before+2 && log.sound[before].type==="resume" &&
+      log.light[before].type==="resume" && event("hit").count===8,"閉じた直後の復帰と正解");
+    await output(true,"閉じた直後の音");
+
+    Object.defineProperty(document,"hidden",{configurable:true,value:true});
+    try {
+      document.dispatchEvent(new Event("visibilitychange"));
+      check(event("pause").count===8,"非表示で休止");
+      await output(false,"非表示");
+    } finally {
+      delete document.hidden;
+      document.dispatchEvent(new Event("visibilitychange"));
+    }
+    check(event("resume").count===8 && ui.text("#count")==="8","再表示で打数維持");
+    await output(true,"再表示");
   });
   await tap("#sound");
   await run(async()=>{

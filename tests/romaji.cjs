@@ -331,6 +331,23 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   assert.deepEqual(await saved(),[full]);
   console.log("ヘルプを除く計時・最大★51・自己ベスト維持と再読込 OK");
 
+  // 難度を選んだだけでは上限の星を得られない。初回の保存値まで検査。
+  await setup(profile(0,old));
+  for(const [stage,mode,misses,detail,earned] of [[16,2,10,"14/24","★☆☆"],[17,3,3,"88%","★★☆"]]) {
+    await start(stage,mode);
+    await run((ui,n,detail,earned)=>{
+      for(let i=0;i<24;i++) {
+        if(i<n) ui.press("z");
+        ui.press(ui.text("#target .current"));
+      }
+      if(!ui.text("#record").includes(detail) || ui.text("#earned")!==earned)
+        throw Error("基準未達の成績 "+ui.text("#record")+" "+ui.text("#earned"));
+    },misses,detail,earned);
+    await key("Escape");
+  }
+  assert.deepEqual(await saved(),[{...old,"romaji-kana":1,"romaji-word":2}]);
+  console.log("ハード・マスターの基準未達と保存 OK");
+
   // ことばの初回クリアと同時に★24を越える。解放の後で全島達成を一度だけ表示。
   const prior=Object.fromEntries([...previous,"romaji-kana"].map((id,i)=>[id,i<6?2:1]));
   await setup(profile(0,prior));
