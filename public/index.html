@@ -332,18 +332,33 @@
     </section>
   </dialog>
   <dialog id="finish" aria-labelledby="resultTitle">
-    <div id="trophy"></div>
-    <div id="rank" class="eyebrow"></div>
-    <h2 id="resultTitle"></h2>
-    <div id="earned"></div>
-    <p id="record"></p>
-    <p id="goal"></p>
-    <button id="prizeResult" aria-haspopup="dialog"></button>
-    <p id="summary"></p>
-    <div id="routes"></div>
-    <div class="options">
-      <button id="return" class="slate">マップへ</button>
-      <button id="again" class="slate">もう1回</button>
+    <button id="unlockCutin" type="button" hidden>
+      <span id="unlockLabel"></span>
+      <img id="unlockArt" alt="">
+      <strong id="unlockName"></strong>
+      <span id="unlockLevel"></span>
+      <span id="unlockHint">タップ または Enter で結果へ</span>
+    </button>
+    <div id="resultPanel">
+      <section id="resultScore" aria-labelledby="rank">
+        <div id="rank" class="eyebrow"></div>
+        <h2 id="resultTitle"></h2>
+        <div id="earned" role="img"></div>
+        <p id="record"></p>
+        <p id="resultBest"></p>
+      </section>
+      <section id="resultChange" aria-label="今回の変化">
+        <p id="summary"></p>
+        <button id="prizeResult" aria-haspopup="dialog"></button>
+      </section>
+      <section id="resultActions" aria-label="次の行動">
+        <p id="goal"></p>
+        <div id="routes"></div>
+        <div class="options">
+          <button id="return" class="slate">マップへ</button>
+          <button id="again" class="slate">もう1回</button>
+        </div>
+      </section>
     </div>
   </dialog>
 </body>

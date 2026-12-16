@@ -94,7 +94,7 @@ function harness(storage,prizes) {
     check(b && !b.hidden && b.dataset.effect===effect && el("#resultPanel").hidden,"カットイン "+effect);
     focus("#unlockCutin");
     for(const key of ["Label","Name","Level","Hint","Art"]) visible("#unlock"+key);
-    check(text("#unlockName")===name && text("#unlockLabel").includes("★"+threshold) &&
+    check(text("#unlockName")===name && Number(text("#unlockLabel").match(/条件★(\d+)/)?.[1])===threshold &&
       text("#unlockLevel").includes("Lv."+level) && text("#unlockHint"),"解放内容 "+effect);
     const file=effect==="whale"?"whale":"unlock-"+effect;
     check(art.currentSrc===new URL("assets/"+file+".svg",location.href).href && art.getAttribute("alt")==="" &&
@@ -130,6 +130,11 @@ function harness(storage,prizes) {
     check(el("#prizeResult").classList.contains("discovered")===!!unlock && (!unlock || info.includes(unlock[2])),
       "新規解放名と一覧導線");
     if(!unlock && next) check(info.includes(next[2]) && info.includes("あと★"+(next[0]-total)),"次の目標");
+    if(Math.max(best,score)===3) {
+      const route=!!el("#routes button");
+      check(text("#goal").includes("次のステージ")===route &&
+        (route || text("#goal").includes("マップ")),"選べる行動と目標");
+    }
     if(!gain) check(!/自己ベスト更新|記録更新/.test(text("#resultPanel")),"更新なしの誤祝い");
     if(score<best) check(!/★3達成/.test(text("#resultPanel")),"過去の記録で誤祝い");
   }
@@ -209,6 +214,7 @@ async function reveal(method,focus="#again") {
   if(method==="tap") {
     await tap("#unlockCutin");
     await tap("#again"); // すぐ続いたタップを次の画面で誤処理しない
+    await tap("#return");
   } else await key(method,true);
   await delay(60);
   await run((ui,focus)=>ui.result(focus),focus);
@@ -295,6 +301,25 @@ async function thresholds() {
   await run(ui=>ui.map(5,0));
   console.log("再起動・個人別記録・純増・再挑戦のEnter OK");
 }
+async function finalIsland() {
+  // 最終島だけ未クリアの記録から全14ステージをそろえ、再挑戦・再起動を確認。
+  const records={"extra-lower":3,"extra-lower-all":3,"extra-pair":3,"extra-lower-pair":3};
+  for(let w=0;w<2;w++) for(let i=0;i<5-w;i++) records[w+"-"+i]=3;
+  seeds.push({name:"Test9",world:1,style:"A",records});
+  await load(true);
+  await run(ui=>{
+    ui.player(9); ui.map(39,4);
+    ui.play("#start","1-4",3,30); ui.result("#return");
+    if(!ui.text("#summary").includes("2つの世界") || ui.text("#routes")) throw Error("最終島の初回");
+    ui.play("#again","1-4",3,30); ui.result();
+    if(!document.querySelector("#summary").hidden || ui.text("#routes")) throw Error("最終島の再挑戦");
+    ui.click("#return"); ui.map(42,4);
+  });
+  await load();
+  await run(ui=>ui.map(42,4));
+  assert.deepEqual((await run(ui=>ui.data())).profiles[9].records,{...records,"1-4":3});
+  console.log("最後の島・再挑戦・14ステージ再起動 OK");
+}
 async function main() {
   const {targetInfos}=await send("Target.getTargets");
   const targetId=targetInfos.find(t=>t.type==="page").targetId;
@@ -309,6 +334,7 @@ async function main() {
   await journey();
   await send("Emulation.setDeviceMetricsOverride",{width:834,height:1194,deviceScaleFactor:1,mobile:true});
   await thresholds();
+  await finalIsland();
 }
 const timeout=setTimeout(()=>{console.error("検査時間超過");process.exitCode=1;browser.kill();},90000);
 browser.on("error",()=>{console.error("Chrome起動失敗");process.exitCode=1;});

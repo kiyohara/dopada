@@ -53,10 +53,10 @@ const saveKey = "dopada.profiles.v4";
 const difficulty = $("#difficulty"), players = $("#players");
 // 解放は各ステージの自己ベストだけで決まる。古いセーブにもそのまま適用できる。
 const prizes = [
-  { stars:2, level:2, name:"虹色キーボード", effect:"rainbow" },
-  { stars:5, level:4, name:"ミラーボール", effect:"disco" },
-  { stars:12, level:5, name:"星空の大花火", effect:"fireworks" },
-  { stars:15, level:5, name:"天空のクジラ", effect:"whale" },
+  { stars:2, level:2, name:"虹色キーボード", effect:"rainbow", art:"assets/unlock-rainbow.svg" },
+  { stars:5, level:4, name:"ミラーボール", effect:"disco", art:"assets/unlock-disco.svg" },
+  { stars:12, level:5, name:"星空の大花火", effect:"fireworks", art:"assets/unlock-fireworks.svg" },
+  { stars:15, level:5, name:"天空のクジラ", effect:"whale", art:"assets/whale.svg" },
 ];
 const starCount = (scores = records) => Object.values(scores).reduce((a,b)=>a+b,0);
 const modes = {
@@ -156,9 +156,9 @@ function nextStage() {
   const next = worlds[world].stages.findIndex((_,i) => unlocked(i) && !won(i));
   return next < 0 ? 4 : next;
 }
-function nextPrize(total) {
+function nextPrize(total, allUnlocked = "すべての演出を解放！") {
   const prize = prizes.find(p => total < p.stars);
-  return prize ? prize.name+" まで あと★"+(prize.stars-total) : "すべての演出を解放！";
+  return prize ? prize.name+" まで あと★"+(prize.stars-total) : allUnlocked;
 }
 function updatePrizes() {
   const total = starCount();
@@ -216,7 +216,11 @@ function openCollection() {
   collection.showModal();
   previewPrizes(total);
 }
-$("#prizes").onclick = $("#prizeResult").onclick = openCollection;
+$("#prizes").onclick = openCollection;
+$("#prizeResult").onclick = () => {
+  $("#prizeResult").focus({preventScroll:true});
+  openCollection();
+};
 $("#whaleStill").onclose = () => {
   if ($("#collection").open) previewPrizes(starCount());
 };
@@ -601,7 +605,54 @@ function rating(r) {
   return r.unaided / n >= .6 ? 2 : 1;
 }
 let opened = [];
+const cutin = $("#unlockCutin"), panel = $("#resultPanel");
+let ignoreTapUntil = 0;
+function setUnlock(prize) {
+  cutin.hidden = !prize;
+  panel.hidden = !!prize;
+  finish.classList.toggle("cutin",!!prize);
+  finish.setAttribute("aria-labelledby",prize ? "unlockLabel unlockName" : "resultTitle");
+  if (prize) {
+    cutin.dataset.effect = prize.effect;
+    $("#unlockArt").src = prize.art;
+    $("#unlockLabel").textContent = "新規解放　条件 ★"+prize.stars;
+    $("#unlockName").textContent = prize.name;
+    $("#unlockLevel").textContent = "次の練習から Lv."+prize.level+" で発動";
+  } else {
+    delete cutin.dataset.effect;
+    $("#unlockArt").removeAttribute("src");
+    $("#unlockLabel").textContent = $("#unlockName").textContent = $("#unlockLevel").textContent = "";
+  }
+}
+function focusResult() {
+  const action = round.advance ? $("#routes button") || $("#return") : $("#again");
+  (cutin.hidden ? action : cutin).focus({preventScroll:true});
+}
+function revealResult() {
+  if (!finish.open || cutin.hidden) return;
+  setUnlock(null);
+  focusResult();
+}
+// 背景も含め、解放画面のどこをタップしても結果へ。連続タップだけを短時間遮る。
+finish.addEventListener("click", event => {
+  const pointer = event.detail || event.pointerType;
+  if (!cutin.hidden) {
+    revealResult();
+  } else {
+    if (!pointer || performance.now() >= ignoreTapUntil) return;
+    focusResult();
+  }
+  if (pointer) ignoreTapUntil = performance.now()+350;
+  event.preventDefault();
+  event.stopPropagation();
+},true);
+finish.onclose = () => {
+  if (!finish.open && !cutin.hidden) setUnlock(null);
+};
+
 function complete() {
+  if (round.finished) return;
+  round.finished = true;
   document.body.classList.remove("whale");
   skyShow.stop();
   clearInterval(musicTimer);
@@ -610,48 +661,49 @@ function complete() {
   const key = extra?.id || id(), score = rating(round);
   const island = !trial && !extra;
   round.advance = island && !won(selected);
-  const before = starCount();
-  $("#prizeResult").hidden = trial;
+  const before = starCount(), previous = records[key] || 0;
   const locked = worlds[world].stages.map((_,i) => !unlocked(i));
   if (!trial) {
     attempts().delete(key);
-    records[key] = Math.max(score, records[key] || 0);
+    records[key] = Math.max(score,previous);
     save();
-    const total = starCount();
-    const unlockedPrizes = prizes.filter(p => before < p.stars && total >= p.stars);
-    const gain = total > before ? "（+"+(total-before)+"）" : "";
-    const notice = unlockedPrizes.length ? unlockedPrizes.map(p=>p.name).join("・")+" 解放！" : nextPrize(total);
-    $("#prizeResult").classList.toggle("discovered",unlockedPrizes.length > 0);
-    $("#prizeResult").innerHTML = '<b>合計 ★'+total+gain+'</b><span>'+notice+'</span>'+icon("go");
     updatePrizes();
   }
+  // 1回の増分は最大3、解放条件の間隔は3以上なので同時に越えるのは1つまで。
+  const total = starCount(), gain = total-before;
+  const prize = prizes.find(p => before < p.stars && p.stars <= total);
+  const prizeButton = $("#prizeResult");
+  prizeButton.classList.toggle("discovered",!!prize);
+  prizeButton.hidden = $("#resultChange").hidden = trial;
+  const notice = prize ? prize.name+" 解放！" : nextPrize(total,"解放済みの演出を見る");
+  prizeButton.innerHTML = trial ? "" : '<b>合計 ★'+total+'（+'+gain+'）</b><span>'+notice+'</span>'+icon("go");
   opened = [1,2,3,4].filter(i => locked[i] && unlocked(i));
   const best = records[key];
-  $("#rank").textContent = trial ? "TRAINING" : island && selected === 4 ? "WORLD CLEAR" : "STAGE CLEAR";
-  $("#trophy").innerHTML = icon(s.symbol || "gem");
-  $("#trophy").style.color = marks(selected);
-  $("#resultTitle").textContent = trial ? "どのガイドが見やすかった？" :
-    island && selected === 4 ? s.name+"を制覇！" :
-    round.advance && s.reward ? s.reward+"の紋章を獲得！" : s.name+" クリア！";
+  $("#rank").textContent = trial ? "ガイド体験" : "今回の成績";
+  $("#resultTitle").textContent = trial ? "指ガイドの比較" : s.name;
+  $("#earned").hidden = $("#resultBest").hidden = trial;
   $("#earned").textContent = trial ? "" : stars(score);
+  $("#earned").setAttribute("aria-label",trial ? "" : "今回の星 "+score+"個");
+  $("#resultBest").textContent = trial ? "" : "自己ベスト ★"+best;
   const detail = mode === "none" ? "正確さ "+Math.floor(100*n/(n+mistakes))+"%　平均 "+(Math.ceil(time/n/10)/100).toFixed(2)+"秒" :
-    mode === "delay" ? "ヒント前に一発正解 "+unaided+" / "+n+" 文字" : n+" 文字クリア！";
-  $("#record").textContent = trial ? "A グローブ　 B 矢印　 C 動く手　 D ホログラム" :
-    modes[mode].title+"　"+detail+"　最高 "+stars(best);
-  $("#goal").textContent = trial ? "数字の 1〜4 で切り替えられるよ" :
-    best === 3 ? "★3達成！" : best === 2 ?
-    "★3 はマスターで、"+modes.none.goal(n) : "★2 はハードで、"+modes.delay.goal(n);
+    mode === "delay" ? "ヒント前に一発正解 "+unaided+" / "+n+" 文字" : n+" 文字　ミス "+mistakes+" 回";
+  $("#record").textContent = trial ? "体験の成績は記録されません" : modes[mode].title+"　"+detail;
   const routes = $("#routes");
   routes.replaceChildren();
   const remaining = branches.filter(i => !won(i));
   const nextWorld = island && !world && !remaining.length && won(4);
   const choices = !island ? [] : remaining.length ? remaining : !won(4) ? [4] : nextWorld ? [0] : [];
-  $("#summary").textContent = trial ? "同じ順番でもう一度試せるよ。" :
-    extra ? "どちらの世界でも、地図からまた遊べるよ。" :
-    !round.advance ? "同じ島でもう一度挑戦できるよ。" :
-    nextWorld ? "次の世界「浮遊遺跡」へ進もう！" :
-    !choices.length ? "2つの世界を制覇！ 次は星を集めよう。" :
-    opened.length ? "道が開いた！ 次の島を選ぼう" : "次に行く島を選ぼう";
+  const changes = [];
+  if (previous && gain) changes.push("自己ベスト更新");
+  if (round.advance && s.reward) changes.push(s.reward+"の紋章を獲得");
+  if (opened.length) changes.push(opened.map(i=>worlds[world].stages[i].name).join("・")+"への道が開いた");
+  if (round.advance && selected === 4) changes.push(nextWorld ? "新しい世界「浮遊遺跡」を解放" : "2つの世界をクリア");
+  $("#summary").textContent = changes.join("　");
+  $("#summary").hidden = !changes.length;
+  $("#goal").textContent = trial ? "数字キー 1〜4 でガイドを切り替え" :
+    best === 1 ? "★2 ハード　"+modes.delay.goal(n) :
+    best === 2 ? "★3 マスター　"+modes.none.goal(n) :
+    choices.length ? "次のステージへ進むか、もう一度練習" : "もう一度練習するか、マップへ";
   for (const i of choices) {
     const b = document.createElement("button");
     const destination = worlds[nextWorld ? 1 : world].stages[i];
@@ -669,9 +721,10 @@ function complete() {
   $("#return").textContent = round.advance && nextWorld ? "世界地図" : "マップへ";
   $("#message").textContent = "CLEAR";
   renderMotion("A");
+  ignoreTapUntil = 0;
+  setUnlock(prize);
   finish.showModal();
-  // Enter は初回攻略なら次の島へ。再挑戦と追加ステージでは同じ練習を続ける。
-  (round.advance ? routes.firstElementChild || $("#return") : $("#again")).focus();
+  focusResult();
   burst(64);
   play([392,494,587,784,988,1175]);
 }
@@ -714,6 +767,13 @@ function answer(letter) {
 
 window.addEventListener("keydown", event => {
   if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+  if (finish.open && ["Enter","Escape"," "].includes(event.key)) {
+    if (event.repeat || !cutin.hidden) {
+      event.preventDefault();
+      if (!event.repeat) revealResult();
+      return;
+    }
+  }
   if (!$("#skipTrip").hidden) {
     event.preventDefault();
     if (!event.repeat && ["Escape","Enter"," "].includes(event.key)) $("#skipTrip").click();
@@ -769,7 +829,8 @@ function returnToMap() {
 $("#return").onclick = returnToMap;
 finish.oncancel = event => {
   event.preventDefault();
-  returnToMap();
+  if (!cutin.hidden) revealResult();
+  else returnToMap();
 };
 $("#again").onclick = () => {
   const {trial,extra} = round;
