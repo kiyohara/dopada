@@ -1,71 +1,54 @@
 "use strict";
 
-// 画面の高さを10とする sky3d の座標系。鼻は +Z、上下の波は胴から尾へ伝わる。
+// 鼻は +Z。胴の持ち上げに遅れて尾がしなり、旋回の内側に胸びれを倒す。
 function createWhaleMotion(model) {
   const {root}=model;
   const duration=8;
   const pose={bend:0,tail:0,fin:0,glow:0};
-  function swim(view,time,aspect,pulse,still) {
-    const solo=view==="cinema";
+  const defaultLanes={sky:.07,horizon:.25,side:.235,top:.2,bottom:.44};
+  function swim(view,time,aspect,pulse,still,count=1,lanes=defaultLanes) {
+    const solo=view==="cinema", width=10*aspect;
     const t=still ? 2.2 : time;
     const phase=t*2*Math.PI/3.6;
     const lift=Math.sin(phase);
-    const width=10*aspect;
-    let x,y,z,size,yaw,roll,pitch;
-    if (view==="practice") {
-      // 横持ちはお題の左、縦持ちはガイドの上。画質が変わっても構図は固定。
-      const portrait=aspect<.8;
-      const hologram=document.body.classList.contains("hologram");
-      const drift=Math.sin(.48*t-.5);
-      if (portrait) {
-        x=.5+.05*drift;
-        y=.146;
-        size=.45*width;
-      } else if (hologram) {
-        // 低い画面では盤面が上がり、胸びれが鍵盤にかかりやすい。
-        const short=Math.max(0,Math.min(1,(aspect-1.43)/.17));
-        x=.19-.07*short+.009*drift;
-        y=.25-.011*short;
-        size=Math.min(width*.27,3.3-1.24*short);
-      } else {
-        const narrow=aspect<=1.2;
-        x=(narrow ? .12 : .135)+.009*drift;
-        y=.283;
-        size=Math.min(width*(narrow ? .18 : .198),3.15);
-      }
-      y-=.006*lift;
-      z=-2+.38*drift;
-      yaw=1.46+.085*Math.sin(.62*t);
-      roll=-.13+.08*Math.sin(phase-.6);
-      pitch=-.036-.035*Math.cos(phase);
-    } else if (solo) {
-      // 遠景から寄り、胸びれを傾けて光を受け、最後に横姿を残す。
-      const p=Math.min(1,t/duration);
-      const pass=p*p*(3-2*p);
-      const bank=Math.sin(Math.PI*pass);
-      x=.355+.196*pass;
-      y=.58-.082*bank-.024*lift;
-      z=-8+7*pass;
-      size=Math.min(width,16)*(.46+.29*pass+.18*bank);
-      yaw=1.22-.53*bank+.25*pass;
-      roll=-.12-.34*bank+.07*Math.sin(phase);
-      pitch=-.08-.095*Math.cos(phase);
+    if (view==="card") {
+      root.position.set(-.01*width*13/12,(-.2+.22*lift)*13/12,-1);
+      root.scale.setScalar(Math.min(width*.76,14)*13/12);
+      root.rotation.set(-.055,1.27+.10*Math.sin(.68*t),-.19,"YXZ");
     } else {
-      x=.49;
-      y=.52-.022*lift;
-      z=-1;
-      size=Math.min(width*.76,14);
-      yaw=1.27+.10*Math.sin(.68*t);
-      roll=-.19;
-      pitch=-.055;
+      let x,y,w,h;
+      if (solo || view==="show") {
+        x=count===2 ? .25 : .5;
+        y=count===3 ? .285 : .55;
+        // 上段を泳ぐときは両脇のミラーボールの間を通す。
+        w=count===1 ? .93 : .46;
+        h=count===3 ? .30 : .77;
+      } else if (aspect<=.9) {
+        x=.5; y=(lanes.sky+lanes.horizon)*.5; w=.325; h=.82*(lanes.horizon-lanes.sky);
+      } else {
+        const {holo,side,top,bottom}=lanes;
+        const split=count===3;
+        w=split && holo ? .15 : side-.016;
+        x=split && holo ? .233 : w*.5+.008;
+        h=(bottom-top)*(split && !holo ? .36 : 1);
+        y=top+h*.5;
+      }
+      // 3体では天冠に少し遅れて浮上し、横向きのままゆっくり抜ける。
+      const orbit=still ? .3 : solo ? (t-3.9)*Math.PI/4 : (t-(count===3 ? 1.30 : 1.07))*2*Math.PI/4.6;
+      const turn=Math.sin(orbit), far=(1-Math.cos(orbit))*.5;
+      const close=view==="practice" && count===3 && aspect>.9;
+      const z=1-(solo ? 15 : close ? 8 : 12)*far;
+      const dx=w*width*(.12*turn-.04*far);
+      const dy=h*10*(.028*lift-.032*turn);
+      root.position.set((x-.5)*width*(12-z)/12+dx,(.5-y)*10*(12-z)/12+dy,z);
+      root.scale.setScalar(Math.min(width*w*.79,h*10*(close ? 2.12 : 1.60)));
+      if (close) root.rotation.set(-.02-.045*Math.cos(phase),1.47+.26*turn,-.04-.10*turn,"YXZ");
+      else root.rotation.set(-.055-.12*Math.cos(phase),1.2+.48*turn,-.13-.24*turn+.09*lift,"YXZ");
     }
-    const unit=(12-z)/12;
-    root.position.set((x-.5)*width*unit,(.5-y)*10*unit,z);
-    root.scale.setScalar(size*unit);
-    root.rotation.set(pitch,yaw,roll,"YXZ");
-    pose.bend=.105*lift;
-    pose.tail=.29*Math.sin(phase-1.1);
-    pose.fin=.14*Math.sin(phase*.5-.85);
+    const card=view==="card";
+    pose.bend=(card ? .105 : .16)*lift;
+    pose.tail=(card ? .29 : .39)*Math.sin(phase-1.1);
+    pose.fin=(card ? .14 : .23)*Math.sin(phase*.5-.85);
     pose.glow=.29+.09*Math.sin(phase*.5)+.62*(still ? 0 : pulse);
     model.setPose(pose);
   }

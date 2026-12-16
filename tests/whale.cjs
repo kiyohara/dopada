@@ -61,6 +61,12 @@ function instrument(source) {
         pending.clear();
         for(const fn of callbacks) fn(now);
       },
+      identify(root){
+        return root===whale?.root ? "whale" : root===dragon.root ? "dragon" : root===crown.root ? "crown" : "";
+      },
+      get camera(){ return camera; },
+      get calls(){ return renderer.info.render.calls; },
+      get triangles(){ return renderer.info.render.triangles; },
       get pending(){ return pending.size; },
       get pose(){ return whale.root.position.x; },
       get time(){ return swimTime; },
@@ -188,7 +194,7 @@ async function exercise(gl) {
   unlockWhale();
 }
 
-function browser(chrome,gl,exercise,profiles,reduce=false) {
+function browser(chrome,gl,exercise,profiles,reduce=false,{size="1194,834",trace=false}={}) {
   const dir=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"dopada-whale-"));
   try {
     const root=path.join(dir,"public");
@@ -197,15 +203,17 @@ function browser(chrome,gl,exercise,profiles,reduce=false) {
     const index=path.join(root,"index.html");
     const script='<script>localStorage.setItem("dopada.profiles.v4",'+
       JSON.stringify(JSON.stringify({profiles,current:0}))+');'+
-      'window.addEventListener("load",async()=>{try{await ('+exercise.toString()+')('+gl+','+reduce+');document.title="PASS"}'+
+      'window.addEventListener("load",async()=>{try{await ('+exercise.toString()+')('+gl+','+reduce+','+trace+');document.title="PASS"}'+
       'catch(e){document.title="FAIL "+e.message}});</script>';
     fs.writeFileSync(index,read("index.html").replace("</body>",()=>script+"</body>"));
     const html=execFileSync(chrome,["--headless=new","--no-first-run","--disable-background-networking",
-      "--user-data-dir="+path.join(dir,"profile"),"--window-size=1194,834","--virtual-time-budget=45000","--dump-dom","--mute-audio",
+      "--user-data-dir="+path.join(dir,"profile"),"--window-size="+size,"--virtual-time-budget=45000","--dump-dom","--mute-audio",
       ...(reduce?["--force-prefers-reduced-motion"]:[]),
       ...(gl?["--use-angle=swiftshader","--enable-unsafe-swiftshader"]:["--disable-webgl"]),
       pathToFileURL(index).href],{encoding:"utf8",timeout:60000,maxBuffer:8*1024*1024,stdio:["ignore","pipe","pipe"]});
     assert.equal(html.match(/<title>(.*?)<\/title>/)?.[1],"PASS");
+    const metrics=html.match(/data-flight="([^"]+)"/);
+    if (metrics) console.log(decodeURIComponent(metrics[1]));
   } finally {
     fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});
   }
