@@ -170,7 +170,7 @@ function buildBreath(T) {
 
 // 顔を左右の余白に導き、翼や尾は鍵盤の背後まで通す。口または目の
 // 投影位置から胴体の位置を逆算するため、接近中もモデルの縮尺は一定。
-function approach(model,id,time,lane,aspect,kick,still,light,returning) {
+function approach(model,id,time,lane,aspect,kick,still,light,returning,reverse=false) {
   const water=id==="whale", royal=id==="crown", root=model.root;
   const t=still ? .48 : time;
   const phase=(t-.48)*Math.PI*2/(water ? 3.6 : 2.8);
@@ -205,10 +205,15 @@ function approach(model,id,time,lane,aspect,kick,still,light,returning) {
       (returning ? -.51 : -.31)+.44*turn,"YXZ");
     model.pose(t*(royal ? .94 : 1)+.32,power);
   }
+  // 偶数幕は進入方向を反転。口・目を基準にする前に姿勢も反転し、炎と潮を追従させる。
+  if (reverse) {
+    root.scale.x*=-1;
+    root.quaternion.set(root.quaternion.x,-root.quaternion.y,-root.quaternion.z,root.quaternion.w);
+  }
   const anchor=water ? root : model.mouth;
   anchor.updateWorldMatrix(true,false);
   const m=anchor.matrixWorld.elements;
-  root.position.set((x-.5)*aspect*d/1.2-m[12],(.5-y)*d/1.2-m[13],12-d-m[14]);
+  root.position.set((reverse ? .5-x : x-.5)*aspect*d/1.2-m[12],(.5-y)*d/1.2-m[13],12-d-m[14]);
   if (water) {
     // 胴体ローカルの左目 (-.100,-.010,.267) を回転・拡大した分だけ戻す。
     for (let i=0;i<3;i++) root.position.setComponent(i,
