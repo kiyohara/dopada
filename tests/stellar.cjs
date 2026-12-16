@@ -9,7 +9,7 @@ const levels={
 };
 const ids=Array.from({length:10},(_,n)=>Math.floor(n/5)+"-"+n%5)
   .concat("extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
-    "romaji-kana","romaji-word","romaji-trio","romaji-recall");
+    "romaji-kana","romaji-word","romaji-trio","romaji-recall","romaji-zenith");
 function scores(total) {
   return Object.fromEntries(ids.slice(0,Math.ceil(total/3)).map((id,i)=>[id,Math.min(3,total-3*i)]));
 }
@@ -92,11 +92,11 @@ async function exercise(api) {
   await size(1194,834);
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"no-preference"}]});
   await audio(api);
-  for(const [effect,thresholds] of Object.entries(levels)) {
-    const actual=await run((ui,effect)=>Array.from({length:58},(_,stars)=>itemLevel(effect,stars)),effect);
+  for(const [effect,thresholds] of Object.entries({...levels,manta:[32]})) {
+    const actual=await run((ui,effect)=>Array.from({length:61},(_,stars)=>itemLevel(effect,stars)),effect);
     assert.deepEqual(actual,actual.map((_,n)=>thresholds.filter(t=>t<=n).length),effect+"の上限");
   }
-  console.log("★0〜57で5種類の上限 OK");
+  console.log("★0〜60で成長5種の上限とマンタの解放 OK");
   for(const [w,h] of [[1194,834],[834,1194],[390,844]]) {
     await size(w,h);
     await setup(54);
@@ -133,42 +133,48 @@ async function rewards({run,load,key,delay},setup) {
   await run(ui=>ui.map(14));
   console.log("★11→14の花火とサイリウム・同点での再通知なし OK");
 
-  for(const total of [0,8,23,24,57]) {
+  for(const total of [0,8,23,24,31,32,57,60]) {
     await setup(total);
     await run((ui,total,levels)=>{
       const el=s=>document.querySelector(s);
       ui.map(total);
       const next={0:"あと★2虹色キーボード",8:"あと★2紙吹雪Lv.2",23:"あと★1天冠の飛龍Lv.2",
-        24:"あと★3サイリウムLv.3",57:"★57MAX"};
+        24:"あと★3サイリウムLv.3",31:"あと★1星環のマンタ",32:"あと★1紙吹雪Lv.4",
+        57:"あと★3全島★3",60:"★60MAX挑戦完了！"};
       if(!el("#nextReward").checkVisibility() || !ui.text("#nextReward").includes(next[total]))
         throw Error("地図の次の目標 "+ui.text("#nextReward"));
+      if(ui.text("#prizes")!=="★"+total+"コレクション") throw Error("コレクション入口");
       ui.click("#nextReward");
+      if(ui.text("#collectionTitle")!=="コレクション" || !ui.text("#starRule").includes("全20島で最大★60") ||
+        el("#showcase").children.length!==7) throw Error("コレクションと★上限");
       for(const [effect,steps] of Object.entries(levels)) {
         const row='#growthList [data-effect="'+effect+'"]';
         const n=steps.filter(t=>t<=total).length;
         if(!el(row)?.checkVisibility() || ui.text(row+" strong")!==(n?"Lv."+n:"未解放") ||
           ui.text(row+" small")!==(steps[n]?"★"+steps[n]+"でLv."+(n+1):"MAX"))
-          throw Error("図鑑 ★"+total+" "+effect+" "+el(row)?.textContent);
+          throw Error("コレクション ★"+total+" "+effect+" "+el(row)?.textContent);
       }
       if(!!el("#dragonWatch")!==(total>=8) || !!el("#crownWatch")!==(total>=24))
         throw Error("飛龍の個別鑑賞");
+      if(!!el("#mantaWatch")!==(total>=32)) throw Error("マンタの個別鑑賞");
       ui.click("#collection .close");
       ui.click("#lab");
       for(let i=1;i<=19;i++) {
         ui.press(ui.nextKey());
         const visible=s=>el(s).checkVisibility();
-        if(visible("#flight")!==(i>=12 && total>=8 && total<24) ||
+        if(visible("#mantaSky")!==(i>=7 && i<12 && total>=32) ||
+          visible("#flight")!==(i>=12 && total>=8 && total<24) ||
           visible("#crownSky")!==(i>=12 && total>=24) || visible("#whaleSky")!==(i>=17 && total>=15))
           throw Error("平面の仲間 ★"+total+" "+i+"打");
       }
       ui.click("#back"); ui.map(total);
     },total,levels);
   }
-  console.log("地図・図鑑の上限と次の目標、体験での飛龍の進化 OK");
+  console.log("地図・コレクションの上限と次の目標、体験での飛龍の進化 OK");
 }
 
 async function reset({run,load,key,tap,delay},setup) {
-  await setup(57,54);
+  await setup(60,54);
   // 一人目の最初の島と二人目の想起練習を中断しておく。
   await run(ui=>{
     ui.player(1);
@@ -185,7 +191,7 @@ async function reset({run,load,key,tap,delay},setup) {
     await tap("#resetPlayer");
     await run(ui=>{
       ui.focus("#resetCancel");
-      if(!document.querySelector("#resetDialog:modal") || ui.text("#resetTarget")!=="Test0★57")
+      if(!document.querySelector("#resetDialog:modal") || ui.text("#resetTarget")!=="Test0★60")
         throw Error("リセット対象を明示");
     });
   };

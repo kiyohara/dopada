@@ -4,7 +4,7 @@
 const {checkInChrome}=require("./results.cjs");
 const stages=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5)
   .concat("extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
-    "romaji-kana","romaji-word","romaji-trio","romaji-recall");
+    "romaji-kana","romaji-word","romaji-trio","romaji-recall","romaji-zenith");
 
 function observe(ui) {
   const el=s=>document.querySelector(s);
@@ -105,7 +105,7 @@ function observe(ui) {
     check(log.sound.length===before+1 && e.count===count && e.drive===count && e.total===total &&
       e.key===key.toUpperCase() && e.active===!last && e.romaji===lesson &&
       e.level===1+levels.filter(n=>n<=count).length && e.up===levels.includes(count) &&
-      e.kana===(lesson!==0 && count%2===0) && e.word===(lesson===18 ? count%6===0 : [17,19].includes(lesson) && count%4===0),
+      e.kana===(lesson!==0 && count%2===0) && e.word===([18,20].includes(lesson) ? count%6===0 : [17,19].includes(lesson) && count%4===0),
       "打鍵情報 "+JSON.stringify(e));
     check(+ui.text("#count")===count && el("#finish").open===last,"即時反映 "+count);
     const pulse=last?"finish":e.up?"up":e.word?"word":e.kana?"kana":"hit";
@@ -271,7 +271,7 @@ function sweep(ui,ids) {
     for (let j=0;j<total;j++) {
       hit(i>=15?i+1:0);
       const e=log.light.at(-1);
-      check(e.combo===j+1 && e.bestCombo===j+1 && e.stars===57,"コンボと開始時の★ "+id);
+      check(e.combo===j+1 && e.bestCombo===j+1 && e.stars===60,"コンボと開始時の★ "+id);
     }
     const length=log.light.length;
     ui.press("f");
@@ -280,7 +280,7 @@ function sweep(ui,ids) {
     ui.click("#return");
   }
   check(JSON.stringify(log.sound)===JSON.stringify(log.light),"全イベントの不一致");
-  check(count===474,"全島の打数 "+count);
+  check(count===498,"全島の打数 "+count);
   return count;
 }
 

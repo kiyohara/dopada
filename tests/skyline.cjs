@@ -5,7 +5,7 @@ const assert=require("node:assert/strict");
 const {checkInChrome}=require("./results.cjs");
 const ids=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5).concat(
   "extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
-  "romaji-kana","romaji-word","romaji-trio","romaji-recall");
+  "romaji-kana","romaji-word","romaji-trio","romaji-recall","romaji-zenith");
 
 async function measure(ui,dark,bright) {
   const ctx=document.createElement("canvas").getContext("2d",{willReadFrequently:true});
@@ -69,7 +69,7 @@ function pulse(ui) {
   }
   const el=s=>document.querySelector(s);
   const check=(ok,why)=>{if(!ok)throw Error(why+" "+ui.text("#count")+"打目");};
-  for (const count of [12,17,20]) {
+  for (const count of [7,11,12,17,20]) {
     while(+ui.text("#count")<count) {
       const before=+ui.text("#count");
       ui.press(ui.nextKey());
@@ -78,6 +78,7 @@ function pulse(ui) {
     check(document.body.matches(".playing.swoop") && el("#show3d").checkVisibility(),"仲間の表示");
     check(ui.text("#target .current")==="?" && !el(".key.active,.key.base") &&
       !el("#recallHint").checkVisibility(),"想起の答えの先出し");
+    check(document.body.matches(".manta3d") === (count<12) && !el("#mantaSky").checkVisibility(),"マンタの交代と二重表示");
     const front=el("#festivalFront");
     advance(80);
     const r=front.getBoundingClientRect();
@@ -121,11 +122,11 @@ checkInChrome(async({load,seeds,send,run,delay})=>{
   console.log("鍵盤の背景差",transmission,"かなと英字の明暗差",contrast);
   assert.ok(transmission.every(v=>v>30 && v<230),"背景を通すガラス鍵盤");
   assert.ok(contrast.every(v=>v>90),"明るい背景でのお題");
-  for(const [w,h] of [[1194,834],[834,1194],[390,844]]) {
+  for(const lesson of ["romaji-recall","romaji-zenith"]) for(const [w,h] of [[1194,834],[834,1194],[390,844]]) {
     await size(w,h);
     await load(true);
-    await run(begin,"romaji-recall",3);
+    await run(begin,lesson,3);
     await run(pulse);
-    console.log(w+"×"+h,"想起・接近・前景・誤打・完走 OK");
+    console.log(lesson,w+"×"+h,"想起・接近・前景・誤打・完走 OK");
   }
 },true);
