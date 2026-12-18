@@ -5,23 +5,23 @@ const guide = $("#guide"), finish = $("#finish"), sound = $("#sound");
 const shareGame = $("#shareGame"), shareDialog = $("#shareDialog");
 const icon = id => '<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#' + id + '"/></svg>';
 
-// ここで島の名前、練習するキー、手に入る紋章を決める。
+// ここで島の名前と練習するキーを決める。
 const sky = [
   { name: "はじまりの島", keys: "FJ", intro: "左右の人さし指で f と j を打とう。", symbol: "summit" },
-  { name: "風の森", keys: "DK", intro: "中指で d と k を打ち、風の紋章を手に入れろ。", symbol: "wind", reward: "風" },
-  { name: "紅蓮の塔", keys: "SL", intro: "薬指で s と l を打ち、炎の紋章を手に入れろ。", symbol: "flame", reward: "炎" },
-  { name: "氷晶の峰", keys: "A;", intro: "小指で a と ; を打ち、氷の紋章を手に入れろ。", symbol: "ice", reward: "氷" },
+  { name: "風の森", keys: "DK", intro: "中指で d と k を打とう。", symbol: "wind" },
+  { name: "紅蓮の塔", keys: "SL", intro: "薬指で s と l を打とう。", symbol: "flame" },
+  { name: "氷晶の峰", keys: "A;", intro: "小指で a と ; を打とう。", symbol: "ice" },
   { name:"天空城", symbol:"crown", intro:"人さし指で g と h へ。中段の10キーに挑戦！",
     steps:["GF","HJ","GF","HJ"], solo:"DKSLA;GHFJAHLSG;JDKFDLKS" },
 ];
 const ruins = [
   { name:"時空の門", symbol:"summit", intro:"人さし指で r・u・t・y。戻って f・j も打とう。",
     steps:["RF","UJ","TF","YJ","RF","UJ","TF","YJ"], solo:"RUTYRYUT" },
-  { name:"水の庭園", symbol:"wind", reward:"水", intro:"中指で e・i から d・k に戻り、水の紋章を集めよう。",
+  { name:"水の庭園", symbol:"wind", intro:"中指で e・i から d・k に戻って打とう。",
     steps:["ED","IK","ED","IK","ED","IK","ED","IK"], solo:"EIIEIEEI" },
-  { name:"紫水晶の神殿", symbol:"gem", reward:"光", intro:"薬指で w・o から s・l に戻り、光の紋章を集めよう。",
+  { name:"紫水晶の神殿", symbol:"gem", intro:"薬指で w・o から s・l に戻って打とう。",
     steps:["WS","OL","WS","OL","WS","OL","WS","OL"], solo:"WOOWOWWO" },
-  { name:"時計の塔", symbol:"ice", reward:"時", intro:"小指で q・p から a・; に戻り、時の紋章を集めよう。",
+  { name:"時計の塔", symbol:"ice", intro:"小指で q・p から a・; に戻って打とう。",
     steps:["QA","P;","QA","P;","QA","P;","QA","P;"], solo:"QPPQPQQP" },
   { name:"星の観測所", keys:"RUEIWOQPTY", intro:"上段の全10キーを1文字ずつ。30文字で夜空に星を取り戻せ！", symbol:"crown" },
 ];
@@ -306,11 +306,12 @@ function updatePrizes() {
   const total = starCount();
   $("#theater").hidden = total < dragonPrize.stars;
   $("#starTotal").textContent = "★ "+total;
+  $("#prizes").setAttribute("aria-label","コレクション　合計★"+total+"　"+nextPrize(total));
   $("#prizes").title = nextPrize(total);
   const next = milestones.find(p => total < p.stars);
   $("#nextReward").innerHTML = total < maxStars ?
     "<b>あと ★"+((next?.stars ?? maxStars)-total)+"</b><span>"+(next ? rewardTitle(next) : "全島★3")+"</span>" :
-    "<b>★ "+total+"　MAX</b><span>挑戦完了！</span>";
+    "<b>MAX</b><span>挑戦完了！</span>";
 }
 // ★で変わるアイテムの段階と、練習内の正解数は別々に案内する。
 function drawCollection(total) {
@@ -423,7 +424,7 @@ function openCollection() {
   $("#showcase").scrollTop=0;
   previewPrizes(total);
 }
-$("#nextReward").onclick = $("#prizes").onclick = $("#prizeResult").onclick = event => {
+$("#prizes").onclick = $("#prizeResult").onclick = event => {
   event.currentTarget.focus({preventScroll:true});
   openCollection();
 };
@@ -447,12 +448,6 @@ function choose(i,w = world,center = true) {
     world = w;
     save();
   }
-  const badges = worlds[world].linear ? [] : branches.filter(won);
-  $("#relics").hidden = !!worlds[world].linear;
-  $("#total").textContent = badges.length;
-  $("#badges").innerHTML = badges.map(n =>
-    '<span style="color:'+marks(n)+'">' + icon(worlds[world].stages[n].symbol) + '</span>').join("");
-  $("#relics").classList.toggle("collected",badges.length > 0);
   const s = stage();
   $$(".island").forEach(button => button.setAttribute("aria-pressed", button.dataset.stage === id()));
   $("#stageNo").textContent = onRoute(i) ? "WORLD 0"+(world+1)+"   /   STAGE "+String(i+1).padStart(2,"0") : "クリア済みの島　／　再挑戦";
@@ -1016,7 +1011,10 @@ function complete() {
   const choices = trial ? [] : destinations();
   const changes = [];
   if (previous && gain) changes.push("自己ベスト更新");
-  if (round.advance && s.reward) changes.push(s.reward+"の紋章を獲得");
+  if (round.advance && !worlds[world].linear && branches.includes(selected)) {
+    const left = branches.filter(i=>!won(i)).length;
+    if (left) changes.push(worlds[world].stages.at(-1).name+"まで あと"+left+"島");
+  }
   const twinComplete = round.advance && key === bridgeId && bridgeReady(records);
   const allComplete = round.advance && s === orbit.at(-1);
   finish.classList.toggle("twinComplete",twinComplete);

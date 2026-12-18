@@ -7,13 +7,32 @@ function inspect(ui) {
   const box=s=>el(s).getBoundingClientRect();
   const check=(ok,label)=>{if(!ok) throw Error(innerWidth+"×"+innerHeight+" "+label);};
   const apart=(a,b)=>a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top;
-  let anchor;
+  let anchor,reading;
   function sample(label) {
-    const face=box("#target .current");
-    const center=[face.left+face.width/2,face.top+face.height/2,box("#board").top];
+    const glyphs=[...el("#target").querySelectorAll(".glyph")];
+    const centers=glyphs.map(node=>{
+      const r=node.getBoundingClientRect();
+      return [r.left+r.width/2,r.top+r.height/2];
+    });
+    const x=centers.reduce((sum,c)=>sum+c[0],0)/centers.length;
+    const center=[x,centers[0][1],box("#board").top];
     anchor ||= center;
-    check(Math.abs(center[0]-innerWidth/2)<.6 && center.every((n,i)=>Math.abs(n-anchor[i])<.6),
-      label+" 基準点 "+anchor.join()+" → "+center.join());
+    check(Math.abs(x-innerWidth/2)<.6 && center.every((n,i)=>Math.abs(n-anchor[i])<.6),
+      label+" 中央 "+anchor.join()+" → "+center.join());
+    if(glyphs.length===2) {
+      const distance=(glyphs[0].offsetWidth+parseFloat(getComputedStyle(el("#target")).columnGap))/2;
+      for(const [i,[cx,cy]] of centers.entries()) {
+        check(Math.abs(cx-(innerWidth/2+(i?distance:-distance)))<.6 && Math.abs(cy-anchor[1])<.6,label+" 固定枠 "+i);
+      }
+      check(glyphs[0].matches(".done") ? glyphs[1].matches(".current") :
+        glyphs[0].matches(".current") && glyphs[1].matches(".upcoming"),label+" 強調順");
+    }
+    const kana=[...document.querySelectorAll("#romajiReading span")].filter(n=>n.getClientRects().length);
+    if(kana.length) {
+      const coords=kana.flatMap(n=>{const r=n.getBoundingClientRect();return [r.left,r.top];});
+      reading ||= coords;
+      check(coords.length===reading.length && coords.every((v,i)=>Math.abs(v-reading[i])<.6),label+" かなの移動");
+    }
     const items=["#target .current","#target .upcoming","#target .done","#finger","#returnGuide",
       "#recallHint","#romajiReading","#message","#keyboard","#combo","#progress","#bossAct","#bossStep"];
     const visible=items.filter(s=>el(s)?.getClientRects().length);
@@ -33,18 +52,22 @@ function inspect(ui) {
     }
     sample(label);
   }
-  for(const [stage,n] of [["0-0",4],["1-0",18],["extra-pair",4],["romaji-kana",4],
-    ["romaji-word",5],["romaji-zenith",7],["romaji-recall",4]]) {
+  for(const [stage,n] of [["0-0",4],["0-4",10],["extra-lower",18],["1-0",18],["extra-pair",4],["romaji-kana",4],
+    ["romaji-word",5],["romaji-trio",7],["romaji-zenith",7],["romaji-recall",4]]) {
     const selector='.island[data-stage="'+stage+'"]';
     if(el(selector).ariaPressed!=="true") ui.click(selector);
     ui.click("#start");
     ui.click(stage==="romaji-recall" ? "#modes button:last-child" : "#modes button");
+    reading=null;
     sample(stage);
     if(stage==="romaji-zenith") {
       ui.click("#recallHint");
       sample("手動ヒント");
     }
     type(stage+" 1");
+    if(stage==="romaji-zenith" && !el("#recallHint").hidden) {
+      ui.click("#recallHint"); sample("右のヒント");
+    }
     ui.press("z");
     sample(stage+" 誤打");
     for(let i=1;i<n;i++) type(stage+" "+(i+1));
@@ -63,8 +86,12 @@ checkInChrome(async ({send,load,run,seeds,read})=>{
   seeds.splice(0,seeds.length,{name:"Test0",records,world:0});
   for(const [width,height] of [[1194,834],[834,1194],[390,844],[844,390],[1024,768],[768,1024],[1024,900],[375,667],[667,375],[320,568]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+    const reduced=width===768 || width===375;
+    await send("Emulation.setEmulatedMedia",{features:[
+      {name:"prefers-reduced-motion",value:reduced?"reduce":"no-preference"}
+    ]});
     await load(true);
     await run(inspect);
-    console.log(width+"×"+height+" 中心・押下中・復帰・案内 OK");
+    console.log(width+"×"+height+" 単打中央・左右固定・押下中・かな・復帰・案内 OK");
   }
 });

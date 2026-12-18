@@ -20,7 +20,7 @@ button {
 }
 button:focus-visible { outline: .28rem solid white; outline-offset: .45rem }
 button:active:not(:disabled) { scale: .97 }
-button svg, #relics svg { width: 2.1rem; height: 2.1rem }
+button svg { width: 2.1rem; height: 2.1rem }
 #scenery, #particles { position: absolute; inset: 0; width:100%; height:100% }
 header {
   display: flex; position: absolute; left: 3.8%; top: 2.3rem; width: 92.4%; z-index: 2; gap: .8rem;
@@ -33,17 +33,10 @@ header > * { pointer-events: auto }
   -webkit-text-stroke: .1rem; filter:drop-shadow(0 .18rem .18rem #06183188);
 }
 #brand svg { width: 4rem; height: 3.5rem; transform: skew(-7deg) }
-#relics,.square,.slate {
+.square,.slate {
   gap: .65rem; background: #07182ee8; box-shadow: inset 0 0 0 .12rem #c4ecff60;
   border-radius: .75rem; padding: 0 1.4rem; height: 4rem; font-size: 1.44rem;
 }
-#relics { margin-left: auto; display:flex; align-items: center }
-#relics svg { color: var(--mint); width: 1.7rem }
-#relics b { font: bold 2rem Arial; margin-left: .45rem }
-#relics span { color: #c6d8ed; font-family: Arial,sans-serif }
-#badges { display:flex; gap:.55rem }
-#badges:empty, #relics.collected > svg { display:none }
-#badges svg { display:block; fill:none; stroke:currentColor; stroke-width:2 }
 .square { width:4rem; padding:0; font: bold 2.2rem Arial }
 #back span { font: 3rem/1 Arial; margin-top: -.22rem }
 .eyebrow { color: var(--mint); font: 900 1.25rem/1.3 Arial,sans-serif; letter-spacing:.18em }
@@ -79,7 +72,7 @@ header > * { pointer-events: auto }
 #target {
   position:relative; display:grid; grid-template:1fr / 1fr;
   width:11rem; height:10rem; padding-bottom:.8rem;
-  text-transform:lowercase; font:1000 7rem/1 "Arial Black",Arial,sans-serif;
+  font-size:7rem; line-height:1;
 }
 /* 文字を最前面に保ち、面の反射・透明な縁・側面を重ねる。 */
 #target .glyph {
@@ -140,21 +133,10 @@ header > * { pointer-events: auto }
   background:linear-gradient(#416285,#263e5c); box-shadow:0 .2rem #021323;
 }
 .key b { transform:translate(-.42rem,-.27rem); font-weight:800 }
-/* エルは書体本来の小文字を使い、横棒を持つ大文字のアイと数字の1から区別する。 */
-#target .glyph[data-glyph="l"], .key b[data-glyph="l"] {
-  font-family:"Trebuchet MS","Avenir Next",Verdana,sans-serif;
-  font-weight:700;
-}
-.key b[data-glyph="I"] {
-  --ink:linear-gradient(currentColor,currentColor);
-  --letter:var(--ink) center / .15em .7em no-repeat,
-    var(--ink) center calc(50% - .29em) / .5em .13em no-repeat,
-    var(--ink) center calc(50% + .29em) / .5em .13em no-repeat;
-  -webkit-text-fill-color:transparent;
-  width:.66em; height:1em; background:var(--letter);
-}
-@media (forced-colors:active) {
-  .key b[data-glyph="I"] { -webkit-text-fill-color:currentColor }
+/* お題、英数字、記号を同じ等幅書体で組む。字形も字幅も端末のフォントに任せる。 */
+#target, .key:not(.special) b {
+  font-family:Menlo,ui-monospace,"SFMono-Regular",Consolas,"DejaVu Sans Mono",monospace;
+  font-weight:700; font-variant-ligatures:none;
 }
 .key small,.key sup { position:absolute; font-size:.92rem; bottom:.36rem; right:.31rem; color:#c1d1e3 }
 .key sup { right:.44rem;top:.3rem;bottom:auto; font-size:1.1rem }
@@ -206,7 +188,7 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 @media(max-aspect-ratio: 6/5) {
   .primary { font-size:2.6rem; min-width:23rem; height:7.3rem }
   header {top:2.6rem}
-  .square,#relics,.slate { height:5.8rem; font-size:2rem }
+  .square,.slate { height:5.8rem; font-size:2rem }
   .square { width:5.8rem; font-size:3.1rem }
   #brand {font-size:4rem}
   #run { width:94rem; height:min(100%,108rem); padding-top:9rem }
@@ -237,7 +219,7 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 @keyframes discover { from { opacity:0; transform:scale(.87) } }
 
 /* 通常は難易度、記録外の体験ではヒントのタイミングを表示する。 */
-.playing #worlds,.playing #lab,.playing #relics { display:none }
+.playing #worlds,.playing #lab { display:none }
 #controlBar { display:none }
 .playing #controlBar { display:flex; margin:0 auto }
 #timing,#mode {
@@ -500,12 +482,9 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 }
 
 /* 島の最高記録を集めて手に入る演出 */
-#prizes { margin-left:auto; white-space:nowrap; box-shadow:inset 0 0 0 .12rem #ffdd73ad }
-#starTotal {color:var(--sun);font:bold 1.8rem Arial}
-#relics {margin-left:0}
 .playing #prizes {display:none}
 body:not(.playing) header {gap:.56rem;left:2%;width:96%}
-header .slate,#relics {white-space:nowrap;padding-inline:1rem}
+header .slate {white-space:nowrap;padding-inline:1rem}
 header .square {flex-shrink:0}
 #nickname {max-width:9rem}
 #brand {font-size:2.86rem}
@@ -529,9 +508,7 @@ body[data-lv="5"] #energy rect {filter:none}
 .fireworks #aura {box-shadow:inset 0 0 7rem #8447ff88,inset 0 0 2.3rem #46cbffa3}
 @media(max-aspect-ratio:6/5){
   #brand {font-size:2.4rem}
-  #prizes,#player,#worlds,#lab,#relics {font-size:1.55rem;padding-inline:.55rem;gap:.45rem}
-  #badges {gap:.3rem}
-  #relics b {margin-left:0}
+  #prizes,#player,#worlds,#lab {font-size:1.55rem;padding-inline:.55rem;gap:.45rem}
   #worlds {margin-left:0}
   #nickname {max-width:9.7rem}
 }

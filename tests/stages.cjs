@@ -184,7 +184,7 @@ function exercise(test,storage,profiles) {
       reachable(s);
       separate("#shareGame",s);
     }
-    if(!el("#relics").hidden) separate("#shareGame","#relics");
+    check(!document.querySelector("#relics,#badges"),"旧紋章欄を撤去");
     separate("#shareGame","#map");
     const state=()=>JSON.stringify([localStorage.getItem(storage),text("#stageNo"),text("#nickname"),
       text("#starTotal"),text("#start"),islands().map(b=>b.getAttribute("aria-pressed"))]);

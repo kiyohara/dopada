@@ -51,6 +51,29 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     ui.click("#collection .close");
   },limits);
 
+  // 全段階を架空の記録で表示。長い目標でも合計と同じ入口で読めること。
+  for(const [w,h] of [[320,568],[390,844],[568,320],[667,375],[736,640],[834,1194],[1194,834]]) {
+    await size(w,h);
+    await run(()=>{
+      const el=s=>document.querySelector(s), button=el("#prizes"), old=records;
+      if(el("#relics,#badges") || !button.contains(el("#starTotal")) || !button.contains(el("#nextReward")))
+        throw Error("合計と目標の集約");
+      try {
+        for(let n=0;n<=60;n++) {
+          records={test:n}; updatePrizes();
+          const b=button.getBoundingClientRect(), goal=el("#nextReward"), score=el("#starTotal");
+          const g=goal.getBoundingClientRect(), a=score.getBoundingClientRect();
+          if(b.left<0 || b.right>innerWidth || b.height<44 || b.bottom>el("#map").getBoundingClientRect().top+1 ||
+             g.left<b.left-1 || g.right>b.right+1 || g.bottom>b.bottom+1 || a.top<b.top-1 ||
+             (g.top<a.bottom && g.left<a.right) || button.scrollWidth>button.clientWidth+1 ||
+             score.textContent!=="★ "+n || !goal.textContent.includes(n===60?"挑戦完了":"あと"))
+            throw Error(innerWidth+" ★"+n+" 集約表示 "+goal.textContent);
+        }
+      } finally { records=old; updatePrizes(); }
+    });
+  }
+  await size(1194,834);
+
   for (const [i,[before,effect,name,extra,next]] of cases.entries()) {
     if (i===2) await size(834,1194);
     if (i===4) await size(1194,834);

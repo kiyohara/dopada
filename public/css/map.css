@@ -6,7 +6,7 @@ body:not(.playing) {
 body:not(.playing) header {
   top:0; height:var(--bar); gap:clamp(5px,.75vw,14px);
 }
-body:not(.playing) header :is(.square,.slate,#relics) {
+body:not(.playing) header :is(.square,.slate,#player) {
   height:clamp(44px,5.6dvh,60px); border-radius:10px; font-size:clamp(13px,1.36vw,21px);
 }
 body:not(.playing) header .square { width:clamp(44px,4.3vw,60px); font-size:clamp(18px,2vw,29px) }
@@ -124,7 +124,6 @@ button.island:active:not(:disabled) { scale:1 }
 #regions strong { font-size:1.45em }
 #regions small,#regions span { font-size:.95em }
 @media(max-width:950px) {
-  #badges,#relics > svg { display:none }
   #nickname { max-width:8em }
   .mapName { gap:.5em }
   #nextBand { padding-inline:.78em }
@@ -136,16 +135,14 @@ button.island:active:not(:disabled) { scale:1 }
   body:not(.playing) { --bar:106px }
   body:not(.playing) header {
     display:grid; grid-template-columns:1fr 1fr 1fr repeat(3,44px); gap:5px; align-content:center;
-    grid-template-areas:"brand brand player qr sound help" "atlas lab prizes prizes badges badges";
+    grid-template-areas:"brand brand player qr sound help" "atlas lab prizes prizes prizes prizes";
   }
-  body:not(.playing) header :is(.square,.slate,#relics) { padding:0 .3em; height:44px; margin:0 }
+  body:not(.playing) header :is(.square,.slate,#player) { padding:0 .3em; height:44px; margin:0 }
   #brand { grid-area:brand; font-size:clamp(18px,4vw,26px) }
   #player { grid-area:player }
   #worlds { grid-area:atlas }
   #lab { grid-area:lab }
   #prizes { grid-area:prizes }
-  #starTotal,#relics b { font-size:1.15em }
-  #relics { grid-area:badges; justify-content:center }
   #shareGame { grid-area:qr }
   #sound { grid-area:sound }
   #help { grid-area:help }
@@ -165,11 +162,12 @@ button.island:active:not(:disabled) { scale:1 }
 }
 @media(max-width:450px) {
   body:not(.playing) header {
-    grid-template-columns:repeat(6,minmax(0,1fr)) repeat(3,44px); gap:3px;
-    grid-template-areas:"brand brand brand player player player qr sound help" "atlas atlas atlas lab lab lab prizes prizes prizes";
+    grid-template-columns:1fr 24px 1fr clamp(23px,100vw - 297px,46px) repeat(3,44px); gap:3px;
+    grid-template-areas:"brand brand player player qr sound help" "atlas lab lab prizes prizes prizes prizes";
   }
-  #relics,#worlds svg { display:none }
+  #worlds svg { display:none }
   #brand { font-size:4vw }
+  body:not(.playing) header :is(#lab,#worlds) {font-size:12px;padding:0 2px}
   #stageNo { display:none }
   .mapName h2 { font-size:1.17em }
   .island { font-size:12px }
@@ -190,9 +188,16 @@ button.island:active:not(:disabled) { scale:1 }
   body:not(.playing) header {
     display:flex; gap:4px;
   }
-  body:not(.playing) header :is(.slate,#relics) { font-size:12px }
+  body:not(.playing) header :is(.slate,#player) { font-size:12px }
   #brand { font-size:16px }
-  #worlds svg,#relics { display:none }
+  #brand svg { display:none }
+  #worlds { margin-left:0 }
+  #worlds svg { display:none }
+}
+
+@media(max-height:550px) and (min-width:561px) and (max-width:635px) {
+  body:not(.playing) #brand { font-size:0 }
+  body:not(.playing) #brand svg { display:block; width:26px; height:24px }
 }
 
 /* 長い地図自体は描き直さず、地図窓に追従する小さな流星を島と道の間に流す。 */

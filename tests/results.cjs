@@ -273,13 +273,16 @@ async function journey() {
     ui.click("#skipTrip"); ui.play(null,"0-1",1);
   });
   await reveal("Enter","#routes button");
+  assert.equal(await run(ui=>ui.text("#summary")),"天空城まであと2島");
   await key("Escape");
   await run(ui=>{
     ui.map(2,"0-1");
     for(const i of [2,3]) {
       ui.click('#islands [data-stage="0-'+i+'"]');
       ui.play("#start","0-"+i,1); ui.result("#routes button");
-      if(i===3 && !ui.text("#summary").includes("天空城")) throw Error("最終島");
+      if(i===2 && ui.text("#summary")!=="天空城まであと1島") throw Error("残りの島");
+      if(i===3 && (!ui.text("#summary").includes("天空城") || ui.text("#summary").includes("あと")))
+        throw Error("最終島");
       ui.click("#return"); ui.map(i+1,"0-"+i);
     }
     ui.click('#islands [data-stage="0-4"]');

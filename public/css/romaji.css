@@ -3,7 +3,7 @@
   display:flex; gap:.11em; font-size:6.95rem; line-height:1.07; font-weight:800;
   -webkit-text-stroke:.06rem; padding-bottom:.13em; color:#c8d8eb; text-shadow:0 2px 5px #041225;
 }
-#romajiReading span { position:relative }
+#romajiReading span { position:relative; width:1em; text-align:center }
 #romajiReading .current { color:white }
 #romajiReading :is(.current,.done)::after {
   content:""; position:absolute; left:9%; right:9%; height:.055em; bottom:-.12em;
@@ -15,7 +15,7 @@
   content:""; position:absolute; width:.23em; height:.23em; bottom:-.22em; left:calc(50% - .115em);
   background:#ccfff8; clip-path:polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%);
 }
-.romaji #target .done { transform:translateY(.5rem); box-shadow:0 .14rem #2e546d,inset 0 .4rem .85rem #0005 }
+.romaji #target .done { box-shadow:0 .14rem #2e546d,inset 0 .4rem .85rem #0005 }
 .romaji #target .current::after {
   content:""; position:absolute; bottom:-2.23rem;
   border-inline:.68rem solid transparent; border-bottom:.85rem solid #b8fff5;

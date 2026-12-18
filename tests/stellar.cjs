@@ -140,10 +140,10 @@ async function rewards({run,load,key,delay},setup) {
       ui.map(total);
       const next={0:"あと★2虹色キーボード",8:"あと★2紙吹雪Lv.2",23:"あと★1天冠の飛龍Lv.2",
         24:"あと★3サイリウムLv.3",31:"あと★1星環のマンタ",32:"あと★1紙吹雪Lv.4",
-        57:"あと★3全島★3",60:"★60MAX挑戦完了！"};
+        57:"あと★3全島★3",60:"MAX挑戦完了！"};
       if(!el("#nextReward").checkVisibility() || !ui.text("#nextReward").includes(next[total]))
         throw Error("地図の次の目標 "+ui.text("#nextReward"));
-      if(ui.text("#prizes")!=="★"+total+"コレクション") throw Error("コレクション入口");
+      if(ui.text("#prizes")!=="★"+total+"コレクション"+next[total]) throw Error("コレクション入口");
       ui.click("#nextReward");
       if(ui.text("#collectionTitle")!=="コレクション" || !ui.text("#starRule").includes("全20島で最大★60") ||
         el("#showcase").children.length!==8) throw Error("コレクションと★上限");

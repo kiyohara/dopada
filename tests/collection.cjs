@@ -30,6 +30,22 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       el("#dragonWatch").click();
       if(el("#dragonStill").open) throw Error("選択前に鑑賞");
     },total);
+    // 見出しを拡大して長い目標を折り返しても、閉じる操作を専用の列に残す。
+    await run(()=>{
+      const el=s=>document.querySelector(s), dialog=el("#collection");
+      dialog.style.fontSize=parseFloat(getComputedStyle(dialog).fontSize)*1.3+"px";
+      const goal=el("#starGoal"), original=goal.textContent;
+      goal.textContent="合計 ★11　／　星空の大花火 Lv.1 まで あと★1";
+      const close=el("#collection .close"), r=close.getBoundingClientRect();
+      if(r.width<44 || r.height<44 || r.right>innerWidth || r.top<0 ||
+        [goal,el("#collectionTitle")].some(n=>n.getBoundingClientRect().right>r.left ||
+          n.scrollWidth>n.clientWidth+1 || n.getBoundingClientRect().bottom>el("#showcase").getBoundingClientRect().top))
+        throw Error("閉じる領域 "+innerWidth);
+      goal.textContent=original;
+    });
+    await tap("#collection .close");
+    await run(ui=>{ui.focus("#prizes"); document.querySelector("#collection").style.removeProperty("font-size");});
+    await tap("#prizes");
     await tap("#theater");
     await run(ui=>ui.focus("#allWatch"));
     await key("Enter");

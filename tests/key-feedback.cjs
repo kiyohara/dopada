@@ -244,13 +244,14 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
       const b=document.querySelector(s);
       if(!b || b.textContent!==c || b.dataset.glyph!==c || !b.checkVisibility()) return false;
       const css=getComputedStyle(b);
-      if (c==="l") {
-        const one=document.querySelector('.key[data-key="1"] b');
-        return css.fontFamily.includes("Trebuchet") && !css.webkitTextFillColor.includes("rgba(0, 0, 0, 0)") &&
-          one.textContent==="1" && getComputedStyle(one).fontFamily!==css.fontFamily;
-      }
-      // I の上下の横棒と縦棒。
-      return (css.backgroundImage.match(/linear-gradient/g)||[]).length>=3;
+      const sample=[...document.querySelectorAll("#target .glyph, .key:not(.special) b")];
+      return document.querySelector('.key[data-key="1"] b').textContent==="1" &&
+        css.fontFamily.includes("monospace") && !css.webkitTextFillColor.includes("rgba(0, 0, 0, 0)") &&
+        sample.every(node=>{
+          const style=getComputedStyle(node);
+          return style.fontFamily===css.fontFamily && style.fontWeight===css.fontWeight &&
+            (node.tagName!=="B" || style.backgroundImage==="none") && style.textTransform==="none";
+        });
     },selector,char),"字形 "+selector+" "+char);
   }
 
@@ -289,6 +290,27 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   if(await prompt()==="s") await correct();
   await shape("#target .current","l");
   await shape("#keyboard .active b","l");
+  // お題と刻印の実寸で、同じ幅の4字がそれぞれ異なる輪郭を持つか照合する。
+  await run(()=>{
+    for(const selector of ["#target .current",'.key[data-key="1"] b']) {
+      const style=getComputedStyle(document.querySelector(selector));
+      const canvas=document.createElement("canvas");
+      const size=Math.ceil(parseFloat(style.fontSize)*2);
+      canvas.width=canvas.height=size;
+      const ctx=canvas.getContext("2d");
+      ctx.font=style.fontWeight+" "+style.fontSize+" "+style.fontFamily;
+      const shapes=new Set();
+      for(const c of "lI1i") {
+        if(Math.abs(ctx.measureText(c).width-ctx.measureText("m").width)>.1) throw Error("異なる字幅 "+selector);
+        ctx.clearRect(0,0,size,size);
+        ctx.fillText(c,1,size*.7);
+        const pixels=ctx.getImageData(0,0,size,size).data;
+        if(!pixels.some(v=>v)) throw Error("字形なし "+c);
+        shapes.add(pixels.join());
+      }
+      if(shapes.size!==4) throw Error("似た英数字の字形が重複 "+selector);
+    }
+  });
   await key("Escape");
 
   await start("extra-lower");

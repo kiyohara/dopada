@@ -1,12 +1,37 @@
-/* 地図の操作域はそのまま、島の説明と挑戦ボタンの間に次の目標を置く。 */
-#nextReward {
-  flex-direction:column; min-height:46px; gap:.16em; padding:.36em .9em; border-radius:.7em;
-  background:linear-gradient(115deg,#302956,#152648); border:1px solid #ffdd7999;
-  font-size:max(13px,.88em); line-height:1.35; color:#fff5d6;
+/* ★合計を起点に次の目標を読む。全体でひとつのボタン。 */
+body:not(.playing) header #prizes {
+  margin-left:auto; padding:0 .8em; display:grid; grid-template-areas:"score next" "shelf next";
+  grid-template-rows:1.25em 1.1em; align-content:center; gap:0 .75em;
+  color:#e9f7ff; line-height:1.12; background:linear-gradient(115deg,#443657,#1a2d51 60%,#112440);
+  box-shadow:inset 0 0 0 1px #e9c676a6; font-size:clamp(13px,1.36vw,19px);
 }
-#nextReward b { color:var(--sun); font-size:1.2em }
-#nextReward:hover { border-color:var(--sun) }
-#nextReward span { text-wrap:balance }
+#starTotal { grid-area:score; color:#ffe185; font:bold 1.35em/1 Arial,sans-serif; text-shadow:0 0 .7em #ffac2e55 }
+.shelfName { grid-area:shelf; font-size:max(11px,.76em) }
+#nextReward {
+  grid-area:next; display:flex; flex-direction:column; gap:.12em; font-size:.94em;
+  border-left:1px solid #ffdb904f; padding-left:.8em;
+}
+#nextReward b { color:#ffe185 }
+body:not(.playing) header #prizes:hover {box-shadow:inset 0 0 0 2px var(--sun)}
+@media(max-width:950px) {
+  body:not(.playing) header #prizes { padding:0 .45em; column-gap:.55em }
+  #nextReward {padding-left:.55em}
+}
+@media(max-width:735px) {
+  body:not(.playing) header #prizes {
+    grid-template-areas:"score shelf" "next next"; grid-template-rows:18px 17px;
+    margin-left:0; font-size:12px; column-gap:6px; padding:0 2px;
+  }
+  #starTotal {justify-self:end;font-size:15px}
+  .shelfName {justify-self:start;font-size:12px}
+  #nextReward { flex-direction:row; justify-content:center; gap:5px; font-size:12px; padding:0; border:0 }
+}
+@media(max-width:370px) {
+  #nextReward {font-size:11px;gap:3px}
+}
+@media(max-height:550px) and (min-width:561px) and (max-width:735px) {
+  body:not(.playing) header #prizes { margin-left:auto; padding:0 5px }
+}
 #prizeResult span { line-height:1.36 }
 #unlockMore {
   color:#fff3a7; border:1px solid #ffe88688; border-radius:2em; padding:.32em 1.1em;
@@ -19,9 +44,6 @@
 #unlockCutin[data-effect="confetti"] { --light:#ffe493; --rim:#3043a9 }
 #unlockCutin:is([data-effect="sticks"],[data-effect="confetti"]) #unlockArt {
   filter:drop-shadow(0 0 1.6dvh var(--light))
-}
-@media(max-width:735px) {
-  #prizes { flex-direction:column; gap:0; font-size:12px; line-height:1.2 }
 }
 #resetPlayer {
   margin-top:1em; min-height:44px; padding:0 1em; font-size:max(15px,1.4rem);
@@ -43,11 +65,6 @@
 #resetDialog button:focus-visible { outline:2px solid white; outline-offset:3px }
 @media(max-width:950px) {
   #brief { gap:1.2vw }
-  #nextReward { padding-inline:.5em }
-}
-@media(max-width:735px) and (min-height:551px) {
-  #brief { grid-template-columns:minmax(0,1fr) auto; gap:8px }
-  #nextReward { min-width:0; padding:.25em }
 }
 @media(max-width:650px) {
   #players { width:94vw; padding:18px }
@@ -59,7 +76,6 @@
   #players .close { min-width:44px; font-size:22px }
 }
 @media(max-height:560px) {
-  #nextReward { font-size:12px; max-width:23vw; line-height:1.2 }
   #unlockCutin:has(#unlockMore:not([hidden])) #unlockArt { height:28dvh }
   #unlockCutin { gap:.7dvh }
 }
@@ -76,9 +92,16 @@
 :is(#collection,#showPicker,.skyStill) button:focus-visible,#showcase:focus-visible {
   outline:3px solid white; outline-offset:3px;
 }
-.collectionHead { flex:none; display:flex; align-items:center; justify-content:space-between; gap:.5em; padding-right:56px; min-height:44px }
+/* 閉じるボタンは絶対配置せず、見出し・目標が折り返しても最後の列を確保。 */
+.collectionHead {
+  flex:none; display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-areas:"title goal close"; align-items:center; gap:.7em;
+}
+#collectionTitle {grid-area:title}
+#collection .collectionHead .close { position:static; grid-area:close; margin:0; align-self:start }
+
 #collectionTitle,#pickerTitle { margin:0; font-size:1.55em; letter-spacing:.04em }
-#starGoal { margin:0; color:#ffdf86; font-size:1.02em; line-height:1.4; text-wrap:balance }
+#starGoal { grid-area:goal; text-align:right; word-break:keep-all; overflow-wrap:anywhere; margin:0; color:#ffdf86; font-size:1.02em; line-height:1.4; text-wrap:balance }
 #showcase {
   display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.7em;
   overflow:auto; overscroll-behavior:contain; border-radius:.68em;
@@ -136,8 +159,11 @@
   .rewardArt { position:relative }
   .rewardArt :is(canvas,img) { position:absolute; inset:0 }
   .rewardInfo { align-items:flex-start; text-align:left }
-  .collectionHead { flex-direction:column; align-items:start; text-align:left }
-  #starGoal { font-size:.95em }
+  .collectionHead {
+    grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"title close" "goal close";
+    text-align:left; row-gap:.28em;
+  }
+  #starGoal { text-align:left; font-size:.95em }
 }
 @media(max-width:670px),(max-height:540px) {
   #collection,#showPicker { font-size:14px; padding:.78em }

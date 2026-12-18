@@ -18,10 +18,10 @@
 }
 :is(#difficulty,#finish,.bossDialog) button {scroll-margin-block:10px}
 
-/* 現在のキーを中央に置き、左に打ち終えた文字、右に次の文字を出す。 */
+/* 左右の案内幅は常に同じ。単打は中央、組は左右の枠を動かさず強調だけを送る。 */
 .playing #prompt {
   --cap:7.55rem; --space:1.15rem; --wing:14rem;
-  display:grid; grid-template-columns:var(--wing) auto var(--wing);
+  display:grid; grid-template-columns:var(--wing) calc(2 * var(--cap) + var(--space)) var(--wing);
   gap:1.3rem; align-items:center;
 }
 .playing #romajiReading { grid-area:1/1; font-size:6.2rem }
@@ -32,17 +32,19 @@
 .playing #prompt #finger { font-size:max(12px,2rem); line-height:1.2; white-space:nowrap }
 .playing #returnGuide { font-size:max(11px,1.43rem); padding-inline:.44em }
 .playing #prompt #target {
-  grid-area:1/2; grid-template-columns:repeat(3,var(--cap)); grid-template-rows:100%;
+  grid-area:1/2; grid-template-columns:var(--cap); grid-template-rows:100%;
   gap:var(--space); width:max-content; height:7.9rem; font-size:5rem;
 }
-#target > .glyph { grid-area:1/2; min-width:0; min-height:0 }
-#target > .done:first-child:has(+ .glyph) {grid-column:1}
-#target > :is(.upcoming,.strikeSlot) {grid-area:1/3}
-/* 次のお題が同じ位置に来たときは、中心を保ったまま面を圧縮する。 */
-#target .current { --dip:scale(.98,.89); --rise:scaleY(1.015) }
-.playing #prompt #target.hit::after {
-  width:var(--cap); left:calc(var(--cap) + var(--space)); right:auto;
+.playing #prompt #target.pair { grid-template-columns:repeat(2,var(--cap)) }
+#target > .glyph { min-width:0; min-height:0; --dip:scale(.98,.89); --rise:scaleY(1.015) }
+/* 右を押して単打に移る境目でも、光はひとつ前の右枠に残す。 */
+#target > .strikeSlot {
+  position:absolute; inset:0 auto .8rem calc(50% + var(--space) / 2); width:var(--cap);
 }
+.playing #prompt #target.hit::after {
+  width:var(--cap); left:0; right:auto;
+}
+.playing #prompt #target.hit[data-strike="1"]::after { left:calc(50% + var(--space) / 2) }
 .playing #message {
   display:grid; align-items:center; text-align:center; height:2.3rem;
   font-size:max(11px,1.55rem); line-height:1.2; max-width:100%;

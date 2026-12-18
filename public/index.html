@@ -84,8 +84,10 @@
         <select id="hint"><option value="always">いつも</option><option value="delay">2秒後</option><option value="none">なし</option></select>
       </label>
     </div>
-    <button id="prizes" class="slate" aria-haspopup="dialog"><b id="starTotal"></b> コレクション</button>
-    <div id="relics" aria-label="集めた紋章"><svg viewBox="0 0 24 24"><use href="#gem"/></svg><div id="badges"></div>紋章 <b id="total">0</b><span>/ 3</span></div>
+    <button id="prizes" class="slate" aria-haspopup="dialog">
+      <b id="starTotal"></b><span class="shelfName">コレクション</span>
+      <span id="nextReward"></span>
+    </button>
     <button id="shareGame" class="square" aria-label="公開版のQRコード" aria-haspopup="dialog">QR</button>
     <button id="sound" class="square" aria-label="音" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#muteIcon"/></svg></button>
     <button id="help" class="square" aria-label="遊び方" aria-haspopup="dialog">?</button>
@@ -110,7 +112,6 @@
         <div class="mapName"><h2 id="name"></h2><span id="best"></span><button id="nextBand" hidden></button></div>
         <p id="desc"></p>
       </div>
-      <button id="nextReward" aria-haspopup="dialog"></button>
       <button class="primary" id="start" aria-haspopup="dialog"></button>
     </section>
   </main>
@@ -170,10 +171,10 @@
     <p>カメラで読み取ると公開版が開きます。名前や記録は共有されません。</p>
   </dialog>
   <dialog id="collection" aria-labelledby="collectionTitle">
-    <button class="square close" aria-label="閉じる">×</button>
     <div class="collectionHead">
       <h2 id="collectionTitle">コレクション</h2>
       <p id="starGoal"></p>
+      <button class="square close" aria-label="閉じる">×</button>
     </div>
     <div id="showcase" tabindex="0" role="list" aria-label="解放と強化・通常練習での発動"></div>
     <p id="starRule"></p>
