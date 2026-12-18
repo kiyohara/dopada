@@ -12,6 +12,7 @@
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   const colors = ["#70ecff", "#60ffda", "#72b4ff", "#cb99ff", "#ffcf68"];
   let count, total, ctx, frame, timer, started, duration, level, accent, compact, final, kind;
+  let lifetime, lastTail;
   let w, h, unit, origin, horizon, fade, guard, phase, still;
   const board = document.getElementById("board");
   const front = document.createElement("canvas");
@@ -30,10 +31,14 @@
     angle:i*2.39996, depth:i*0.618%1, size:1+(i%5)/4,
   }));
 
-  function clear() {
-    if (surface.hidden) return;
+  function cancelPaint() {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
+  }
+
+  function clear() {
+    if (surface.hidden) return;
+    cancelPaint();
     surface.hidden = front.hidden = true;
     if (overlay) overlay.clearRect(0,0,front.width,front.height);
     delete surface.dataset.pulse;
@@ -133,8 +138,14 @@
       }
     }
     ctx.restore();
+  }
+
+  function festival(t,now,age) {
     if (overlay) overlay.clearRect(0,0,front.width,front.height);
-    impact.clock=performance.now()/1000;
+    impact.clock=now/1000;
+    // 波紋が消えた後も棒だけを残し、最後の約0.6秒で滑らかに消す。
+    const tail=Math.max(0,1-(lifetime-age)/650);
+    impact.glow=final ? 1-t*t : 1-tail*tail*(3-2*tail);
     impact.horizon=horizon;
     window.drawFestival?.(ctx,w,h,t,count,total,compact,confetti,sticks,overlay,kind==="up",impact);
     // 中央のお題・指示と上の進捗は静かに。鍵盤からの光は最後に別描画する。
@@ -146,12 +157,18 @@
   }
 
   function paint() {
-    const t = (performance.now()-started)/duration;
-    if (t>=1 || document.hidden) return clear();
-    ctx.clearRect(0,0,w,h);
-    fade = 1-t*t;
-    if (level>1 || kind!=="hit" || impact.intensity>0) passage(t);
-    strike(Math.min(1,t*1.6+.1));
+    const now=performance.now(), age=now-started;
+    if (age>=lifetime || document.hidden) return clear();
+    const t=Math.min(1,age/duration);
+    // 棒だけの区間では再描画を間引く。次の打鍵は即座に通常の描画へ戻す。
+    if (t<1 || now-lastTail>=(compact ? 48 : 32)) {
+      ctx.clearRect(0,0,w,h);
+      fade = 1-t*t;
+      if (t===1) lastTail=now;
+      else if (level>1 || kind!=="hit" || impact.intensity>0) passage(t);
+      festival(t,now,age);
+      if (t<1) strike(Math.min(1,t*1.6+.1));
+    }
     frame = requestAnimationFrame(paint);
   }
 
@@ -162,7 +179,9 @@
       return clear();
     }
     if ((type!=="hit" && type!=="finish") || document.hidden) return;
-    clear();
+    // 連打時は次のフレームまで前の絵を保つ。予約は常に一組だけ。
+    if (type==="hit" && !surface.hidden && !still && !reduce.matches) cancelPaint();
+    else clear();
     final = type==="finish";
     level = Math.max(1,Math.min(5,data.level || 1));
     kind = final ? "finish" : data.up ? "up" : data.word ? "word" : data.kana ? "kana" : "hit";
@@ -173,12 +192,15 @@
     surface.style.setProperty("--ray",accent);
     surface.hidden = false;
     duration = final ? 860 : data.up ? 710 : data.word ? 610 : 215+level*55;
-    timer = setTimeout(clear,duration);
     still = reduce.matches;
+    compact = document.body.classList.contains("lightFX") || document.getElementById("quality")?.value==="0";
+    impact.intensity = data.od?.intensity ?? (level-1)/4;
+    lifetime = still || final || !impact.intensity ? duration : compact ? 1900 : 2200;
+    lastTail = -Infinity;
+    timer = setTimeout(clear,lifetime);
     if (still) return;
     ctx ??= surface.getContext("2d");
     if (!ctx) return;
-    compact = document.body.classList.contains("lightFX") || document.getElementById("quality")?.value==="0";
     const scale = Math.min(1,Math.sqrt((compact ? 290000 : 930000)/(innerWidth*innerHeight)));
     w = Math.round(innerWidth*scale);
     h = Math.round(innerHeight*scale);
@@ -200,7 +222,6 @@
     sticks = itemLevel("sticks",stars);
     impact.color = accent;
     impact.power = level;
-    impact.intensity = data.od?.intensity ?? (level-1)/4;
     impact.fireworks = Math.min(itemLevel("fireworks",stars),data.od?.fireworks ?? (level===5 ? 3 : 0));
     phase = count*.167%1;
     // キーの相対位置は固定。打鍵の処理中にはレイアウトを読み直さない。

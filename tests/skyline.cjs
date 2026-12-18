@@ -87,8 +87,12 @@ function pulse(ui) {
     const pixels=front.getContext("2d").getImageData(0,0,front.width,front.height).data;
     check(pixels.some((v,i)=>i%4===3 && v>0),"前景の発光");
     if(count===12) {
-      advance(1000);
-      check(front.hidden,"前景光の残留");
+      advance(1450);
+      const pen=front.getContext("2d");
+      const visible=()=>pen.getImageData(0,0,front.width,front.height).data.some((v,i)=>i%4===3 && v>0);
+      check(!front.hidden && visible(),"波紋が消えた後のサイリウム");
+      advance(800);
+      check(front.hidden && !visible(),"前景光の残留");
     }
     ui.press("z");
     check(front.hidden && +ui.text("#count")===count && el(".mistyped")?.dataset.key==="Z" &&

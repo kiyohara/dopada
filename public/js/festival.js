@@ -121,7 +121,7 @@ window.drawFestival = (() => {
     const pairs = Math.min(pairCaps[sticks],compact ? 3 : 24,finale ? 24 : 1+Math.floor(progress*progress*15));
     const rapid = hit?.rapid ?? 0;
     const budget = Math.min(flakeCaps[confetti],compact ? 42 : flecks.length);
-    const amount = Math.ceil(budget*(finale ? 1 : .045+.76*progress*progress)*(.68+.32*rapid));
+    const amount = t>=1 ? 0 : Math.ceil(budget*(finale ? 1 : .045+.76*progress*progress)*(.68+.32*rapid));
     const sway = Math.min(progress,sticks/5,compact ? .45 : 1);
     const drift = Math.min(progress,confetti/6,compact ? .45 : 1);
     const size = Math.min(w,h);
@@ -155,22 +155,23 @@ window.drawFestival = (() => {
       const near = front && i%4===1;
       const row = i%3;
       const z = .64+row*.26;
-      const beat = count*1.43+i*.52+row*2+t*(2.4+sway*3.6);
+      // 振りは打鍵数・波紋から独立した時計で進め、連打しても向きを飛ばさない。
+      const beat = hit.clock*3.5+i*.52+row*2;
       const inset = ((i+.5)/pairs)*(finale ? .21 : .115);
       const y = near ? fh : h*(.97+.023*row+.018*Math.sin(i*6+row));
-      const length = (near ? fh*1.85 : size)*z*(.1+.028*Math.cos(i*4.2)+.094*sway);
+      const length = 1.6*(near ? fh*1.85 : size)*z*(.1+.028*Math.cos(i*4.2)+.094*sway);
       const pen = near ? front : ctx;
-      pen.globalAlpha = (.61+.14*row)*(1-t*t);
+      pen.globalAlpha = (near ? .48 : .61+.14*row)*hit.glow;
       for (const side of [-1,1]) {
         const x = near ? fw*.5+side*boardWidth*(.482-inset*.32) : w*(.5+side*(.5-inset));
         baton(pen,x,y,length,side*Math.sin(beat)*(.13+.44*sway),
-          (near ? fh*.018 : size*.009)*z,palette[(i+row*2+side+1)%palette.length]);
+          (near ? fh*.024 : size*.012)*z,palette[(i+row*2+side+1)%palette.length]);
       }
     }
     front?.restore();
     ctx.restore();
-    if (front && up) shock(front,t);
-    if (front && hit) {
+    if (front && t<1) {
+      if (up) shock(front,t);
       refract(front,t,hit,compact);
       if (!compact && hit.fireworks) embers(front,t,hit.fireworks,count);
     }
