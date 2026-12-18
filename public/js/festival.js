@@ -3,7 +3,7 @@
 // 画面の奥と鍵盤の縁に同じ一組の粒を振り分ける。★で上限、今回の打数で勢いを決める。
 window.drawFestival = (() => {
   const palette = ["#44f5ff","#ffc753","#f47bff","#68ffc3","#ff838a","#967aff"];
-  const flecks = Array.from({length:144},(_,i) => ({
+  const flecks = Array.from({length:384},(_,i) => ({
     side:i%2 ? 1 : -1, x:i*.38197%1, y:i*.72361%1, spin:i*2.36,
     color:palette[Math.floor(i/2)%palette.length],
   }));
@@ -33,7 +33,7 @@ window.drawFestival = (() => {
     ctx.restore();
   }
 
-  const flakeCaps = [0,12,24,44,70,104,144];
+  const flakeCaps = [0,32,64,112,176,256,384];
   const pairCaps = [0,2,4,8,15,24];
 
   function shock(ctx,t) {
@@ -119,7 +119,9 @@ window.drawFestival = (() => {
     const progress = Math.min(1,count/Math.max(1,total-4));
     const finale = total-count<=4;
     const pairs = Math.min(pairCaps[sticks],compact ? 3 : 24,finale ? 24 : 1+Math.floor(progress*progress*15));
-    const amount = Math.min(flakeCaps[confetti],compact ? 36 : 144,finale ? 144 : 4+Math.floor(progress*progress*108));
+    const rapid = hit?.rapid ?? 0;
+    const budget = Math.min(flakeCaps[confetti],compact ? 42 : flecks.length);
+    const amount = Math.ceil(budget*(finale ? 1 : .045+.76*progress*progress)*(.68+.32*rapid));
     const sway = Math.min(progress,sticks/5,compact ? .45 : 1);
     const drift = Math.min(progress,confetti/6,compact ? .45 : 1);
     const size = Math.min(w,h);
@@ -130,21 +132,21 @@ window.drawFestival = (() => {
     for (let i=0;i<amount;i++) {
       const f = flecks[i];
       const z = .52+f.x;
-      const turn = count*.29+f.spin+t*(2+4*drift);
-      const u = (f.x+count*.047)%1;
-      const v = (f.y+count*.051+t*z*(.12+.28*drift))%1;
-      // 手前の紙片は面全体を滑らせ、英字の列では光量を落とす。
-      const near = front && i%4===0;
+      // 連打で光の時計が毎回ゼロに戻っても、降っている紙片はそのまま落ち続ける。
+      const clock = hit?.clock ?? t;
+      const turn = f.spin+clock*(3+2*z);
+      const u = f.x;
+      const v = (f.y+clock*(.48+.3*z))%1;
+      const near = front && i%5===0;
       const pen = near ? front : ctx;
-      const x = near ? fw*(.5+(u-.5)*(i%8===0 ? 1 : .78)) :
-        w*(.5+f.side*(.26+.24*u))+size*.026*Math.sin(turn*.6);
-      const y = near ? fh*(i%8===0 ? .04+v*.19 : .12+v*.76) : h*v;
-      const r = (near ? fh*.017 : size*.006)*z;
+      const x = near ? fw*u : w*(.5+f.side*(.19+.32*u))+size*.031*Math.sin(turn*.63);
+      const y = near ? fh*v : ((hit?.horizon || h)*1.11+size*.05)*v-size*.03;
+      const r = (near ? fh*.016 : size*(.005+.004*drift))*z;
       pen.save();
       pen.translate(x,y);
       pen.rotate(turn);
       pen.globalAlpha = (.48+.32*f.x)*(1-t*t);
-      if (near && y>.27*fh) pen.globalAlpha *= .65;
+      if (near && y>.18*fh) pen.globalAlpha *= .42;
       pen.fillStyle = Math.cos(turn)>.73 ? "#fffce2" : f.color;
       pen.fillRect(-r,-r*.43,2*r,r*.86*Math.sin(turn));
       pen.restore();

@@ -23,7 +23,7 @@ async function exercise(gl,reduce,light) {
   $("#bossModes button[data-mode=none]").click();
   check(round?.boss && round.count===0 && round.stars===stars,"開始");
   const wing=stars>=24 ? "crown" : "dragon";
-  const models=new Map(), balls=new Set(), hues=new Set();
+  const models=new Map(), balls=new Set(), hues=new Set(), fixed=new Map();
   let calls=0, triangles=0, scene, objects;
   // 静止画と平面表示も含め、実際に星空が使用した色を記録する。
   const fill=skyPen.fillRect;
@@ -61,7 +61,13 @@ async function exercise(gl,reduce,light) {
     check(sky.balls.length===count && sky.particles===(light?480:960)*[0,.25,.5,1][strength],"鏡球・花火の上限");
     if (reduce || light) check(!sky.trails,"航跡の省略");
     if (reduce) check(!sky.breath && !has("swoop"),"低減時の静止");
-    for(const ball of sky.balls) balls.add(ball);
+    for(const ball of sky.balls) {
+      balls.add(ball);
+      if (hits<169 && !reduce) continue;
+      if (!fixed.has(ball)) fixed.set(ball,[ball.position.clone(),ball.scale.x]);
+      const [position,radius]=fixed.get(ball);
+      check(position.equals(ball.position) && radius===ball.scale.x,"交代後の鏡球");
+    }
     if (!cast) return;
     const root=sky.hero.root;
     if (!models.has(lead)) models.set(lead,root);
@@ -74,7 +80,6 @@ async function exercise(gl,reduce,light) {
     if (lead===wing && hits===round.entryCount && !reduce) {
       const x=sky.hero.mouth.getWorldPosition(new THREE.Vector3()).project(sky.camera).x;
       check([24,64,104,144].filter(n=>hits>=n).length%2 ? x>0 : x<0,"進入方向 "+x);
-      if (count===1) check(sky.balls[0].position.x*x<0,"鏡球の位置");
     }
     calls=Math.max(calls,sky.calls);
     triangles=Math.max(triangles,sky.triangles);

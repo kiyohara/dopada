@@ -69,6 +69,45 @@ function mirrorStep(hits) {
 function fireworkStep(hits) {
   return Math.max(0,mirrorStep(hits)-2);
 }
+// 球ごとに左右の空き領域を先に割り当てる。単位は画面比、半径だけ高さ比。
+function mirrorSlots(lanes,aspect,still) {
+  return Array.from({length:6},(_,i)=>{
+    const portrait=lanes.left.left>.06;
+    const side=i%2 ? 1 : -1;
+    const lane=still || side>0 ? lanes.right : lanes.left;
+    const width=(lane.right-lane.left)*aspect, height=lane.bottom-lane.top;
+    if (portrait) {
+      if (still) return {x:.5+side*.43,y:lane.top+height*(Math.floor(i/2)+.5)/3,r:Math.min(.052*aspect,height*.14)};
+      return {x:.5+side*(.406-.162*Math.floor(i/2)),y:lane.top+height*.5,r:Math.min(.068*aspect,height*.43)};
+    }
+    const stack=height>width;
+    const count=still ? 6 : 3;
+    const u=((still ? i : Math.floor(i/2))+.5)/count;
+    const x=lane.left+(stack ? .5 : side<0 && !still ? u : 1-u)*width/aspect;
+    const y=lane.top+(stack ? u : .5)*height;
+    const r=Math.min(.074,.42*(stack ? width : height),.43*(stack ? height : width)/count);
+    return {x,y,r};
+  });
+}
+function mirrorFall(age) {
+  return Math.max(0,1-age/.38)**3;
+}
+
+// 打鍵からの経過時間と通し番号だけを渡し、描画オブジェクトを打鍵ごとに増やさない。
+const flatDrops=[];
+const skyBursts = (() => {
+  const launches=new Float32Array(12);
+  function reset() { launches.fill(-100); flatDrops.length=0; }
+  reset();
+  return {launches,reset,launch(time,count,rank) {
+    let i=0;
+    for (let j=2;j<rank*4;j+=2) {
+      if (launches[j]<launches[i] || (launches[j]===launches[i] && launches[j+1]<launches[i+1])) i=j;
+    }
+    launches[i]=time;
+    launches[i+1]=count;
+  }};
+})();
 let skyFrame;
 function setSky(lv,use3d = !$("#show3d").hidden) {
   cancelAnimationFrame(skyFrame);
@@ -143,20 +182,23 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
     }
     ctx.restore();
     if (balls) {
-      const narrow = w/h <= 1.2;
-      const radius = Math.min(w*.041,h*.068);
-      const side = narrow && !document.body.matches(".dragon,.crown,.whale");
-      const x = side ? w*.21 : w*.053;
-      const y = side ? (w/h < .9 ? h*.17 : h*.255) : h*.43;
-      // 平面表示は鏡球を最大2個に抑え、花火は仲間を避けて足元へ。
+      const radius = Math.min(w*.052,h*.072);
+      const x=w*.073,y=h*.43;
       const burst=Math.min(bursts,fireworkStep(skyHits()));
-      if (burst) {
-        const size=r*(.06+.02*burst),phase=t*(.26+.06*burst);
-        fireworks(ctx,w*.105,h*.73,size,phase+.23,205);
-        if (burst>=2) fireworks(ctx,w*.9,h*.76,size,phase+.73,35);
+      if (burst && reduced.matches) fireworks(ctx,w*.15,h*.66,r*.18,.42,205);
+      else for (let i=0;i<burst*2;i++) {
+        const age=t-skyBursts.launches[2*i], seed=skyBursts.launches[2*i+1];
+        if (age<0 || age>1.55) continue;
+        const cx=w*(seed%2 ? .15 : .85),cy=h*(.27+.09*(seed%3));
+        if (age<.18) sparkle(ctx,cx,cy+h*.5*(1-age/.18)**2,5);
+        else fireworks(ctx,cx,cy,r*(.23+.035*burst),(age-.18)/1.38,seed*83%360);
       }
-      mirrorBall(ctx,x,y,radius,t);
-      if (Math.min(balls,mirrorStep(skyHits()))>=2) mirrorBall(ctx,w-x,y,radius,t);
+      const count=Math.min(2,balls,mirrorStep(skyHits()));
+      for (let i=0;i<count;i++) {
+        if (flatDrops[i]==null) flatDrops[i]=t;
+        const fall=reduced.matches ? 0 : mirrorFall(t-flatDrops[i]);
+        mirrorBall(ctx,i ? w-x : x,y-(y+radius)*fall,radius,t);
+      }
     }
   }
   frame(performance.now());

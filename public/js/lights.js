@@ -113,10 +113,10 @@ function buildFireworks(T) {
     const v = [speed*length*Math.cos(a),speed*y,speed*length*Math.sin(a)];
     points.push(...v);
     lines.push(...v,...v);
-    colors.push(Math.random(),i%4,Math.random());
+    colors.push(Math.random(),i%12,Math.random());
     seeds.push(...colors.slice(-3),...colors.slice(-3));
   }
-  const uniforms={time:{value:0},aspect:{value:1},density:{value:1},kick:{value:0}};
+  const uniforms={shots:{value:new Float32Array(12)},slots:{value:0},time:{value:0},aspect:{value:1},density:{value:1},kick:{value:0}};
   const root = new T.Group();
   function make(trail) {
     const geo = new T.BufferGeometry();
@@ -128,31 +128,55 @@ function buildFireworks(T) {
       vertexShader:`
         attribute vec3 seed;
         uniform float time,aspect,density,kick;
+        uniform vec2 shots[6];
+        uniform float slots;
         varying vec4 tint;
         void main(){
-          float cycle = time*.48+seed.y*.25;
-          float f = fract(cycle);
-          float age=max(0.,f-.12);
-          float side=mod(seed.y,2.)*2.-1.;
-          float z=2.35*sin(seed.y*7.47+floor(cycle)*2.4);
-          vec3 origin=vec3(vec2(side*aspect*4.05,seed.y<2.?3.05:-2.38)*(12.-z)/12.,z);
-          origin.x += .48*sin(8.*seed.y+floor(cycle)*6.7);
-          float ramp = min(1.,f/.12);
-          origin.y-=4.*(1.-ramp)*(1.-ramp);
-          float t=age;
-          float alpha=smoothstep(0.,.09,f)*(1.-smoothstep(.45,.95,f+seed.z*.09));
+          // 鑑賞だけは自動で打ち上げる。練習では最新の正解に対応する枠を使う。
+          float slot=mod(seed.y,4.);
+          float cycle=time*.52+slot*.25;
+          float serial=slot+floor(cycle)*4.;
+          float f=fract(cycle);
+          if(slots>0.){
+            vec2 shot=shots[int(mod(seed.y,slots))];
+            f=(time-shot.x)/1.65;
+            serial=shot.y;
+            if(f<0. || f>1.) {
+              gl_Position=vec4(2.,2.,2.,1.);
+              gl_PointSize=1.;
+              tint=vec4(0.);
+              return;
+            }
+          }
+          float side=mod(serial,2.)*2.-1.;
+          float z=1.45*sin(serial*7.47);
+          float height=2.6-1.17*mod(floor(serial*.5),3.);
+          vec3 origin=vec3(vec2(side*aspect*(3.1+.52*sin(serial*4.)),height)*(12.-z)/12.,z);
+          float alpha=1.-smoothstep(.61,1.,f+seed.z*.12);
+          float t=f;
           #ifdef TRAIL
-            if(gl_VertexID%2==1) {t=max(0.,age-.061);alpha*=.12;}
+            if(gl_VertexID%2==1) {t=max(0.,t-.068-seed.x*.05);alpha*=.08;}
           #endif
-          vec3 offset=position*(1.-exp(-t*5.));
-          offset.z*=2.75;
+          float climb=max(0.,1.-t/.117);
+          origin.y-=6.6*climb*climb;
+          origin.x+=side*climb*.68;
+          float age=max(0.,t-.117);
+          // 球、傾いた環、花弁の輪郭。空気抵抗で広がりが緩み、重力で尾が垂れる。
+          vec3 v=position;
+          float shape=mod(serial,3.);
+          float a=seed.x*6.283185;
+          if(shape>1.5) v=vec3(cos(a),sin(a)*.78,sin(a)*.6)*(2.3+.3*seed.z);
+          else if(shape>.5) v=vec3(cos(a),sin(a),seed.z-.5)*(1.6+.94*abs(cos(a*2.5)));
+          vec3 offset=v*(1.-exp(-age*6.))*(.96+.045*slots);
+          offset.z*=1.6;
           vec3 p=origin+offset;
-          p.y-=t*t*2.28;
+          p.y-=age*age*(3.8+seed.z*2.);
           vec4 view=modelViewMatrix*vec4(p,1.);
           gl_Position=projectionMatrix*view;
           gl_PointSize=clamp((3.+seed.z*6.+kick*2.)*density*12./(-view.z),1.,20.);
-          vec3 hue=.62+.38*cos(vec3(0.,2.1,4.2)+seed.y*1.7+floor(cycle)*1.9+seed.x*1.3);
-          tint=vec4(mix(vec3(1.,.84,.42),hue,smoothstep(.1,.22,f)),alpha);
+          vec3 hue=.59+.41*cos(vec3(0.,2.1,4.2)+serial*1.93+seed.x*1.25);
+          float sparkle=.76+.24*sin(seed.x*354.+f*61.);
+          tint=vec4(mix(vec3(1.,.84,.42),hue,smoothstep(.11,.25,f)),alpha*sparkle);
         }`,
       fragmentShader:`varying vec4 tint;
         void main(){
@@ -170,7 +194,9 @@ function buildFireworks(T) {
     return geo;
   }
   const heads = make(false), tails = make(true);
-  return {root,update(t,aspect,density,count,power){
+  return {root,update(t,aspect,density,count,power,volley,rank){
+    uniforms.slots.value=volley ? rank*2 : 0;
+    if (volley) uniforms.shots.value=volley.launches;
     uniforms.time.value=t;
     uniforms.aspect.value=aspect;
     uniforms.density.value=density;

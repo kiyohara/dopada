@@ -36,6 +36,7 @@ async function exercise(gl,reduce,light) {
     boxes.set(id,b);
   };
   const apart=(a,b)=>a.right<=b.left || a.left>=b.right || a.top>=b.bottom || a.bottom<=b.top;
+  const settled=new Map();
   function sample(n) {
     const lead=n>=16 && n<20 ? "whale" : "crown";
     const balls=light ? (n<17?1:2) : n<15 ? 1 : n<16 ? 2 : n<20 ? 3 : n<22 ? 4 : 6;
@@ -45,12 +46,13 @@ async function exercise(gl,reduce,light) {
     if (reduce && [15,20,22].includes(n)) {
       check(sky.balls.length===balls && sky.particles===({15:0,20:480,22:960})[n],"静止中の鏡球と花火");
     }
-    let start;
+    const falling=new Map();
     for (let j=0;j<(reduce?1:5);j++) {
       boxes.clear();
       if (reduce) window.dispatchEvent(new Event("resize"));
       else sky.tick(120);
-      check(sky.cast===lead && sky.balls.length===balls && boxes.size===balls+1,"主役と鏡球 "+sky.cast);
+      check(sky.cast===lead && sky.balls.length===balls && boxes.has(lead) && sky.balls.every(ball=>boxes.has(ball) ||
+        (!reduce && !j && ball.position.clone().project(sky.camera).y>1)),"主役と鏡球 "+sky.cast);
       check(sky.pending===Number(!reduce),"描画予約");
       calls=Math.max(calls,sky.calls);
       triangles=Math.max(triangles,sky.triangles);
@@ -60,21 +62,32 @@ async function exercise(gl,reduce,light) {
           check(b.right>0 && b.left<innerWidth && b.top<innerHeight && b.bottom>0,"主役が画面外 "+name);
           continue;
         }
+        if (name==="鏡球" && !reduce && !settled.has(id) && j<4) {
+          continue;
+        }
         check(b.left>=0 && b.right<=innerWidth && b.top>=0 && b.bottom<=innerHeight,"見切れ "+name);
         for (const node of targets) check(apart(b,node.getBoundingClientRect()),name+" と "+node.id);
         for (const [key,other] of boxes) if (other!==b && (reduce || typeof key!=="string")) check(apart(b,other),name+" と他のモデル");
       }
-      const ball=sky.balls[0];
-      if (!j) start=ball.position.clone();
+      for (const ball of sky.balls) {
+        if (!j) falling.set(ball,ball.position.y);
+        if (settled.has(ball)) {
+          const {position,size}=settled.get(ball);
+          check(position.equals(ball.position) && size===ball.scale.x,"既存球の移動・縮小");
+        } else if (reduce || j===4) {
+          check(reduce || falling.get(ball)>ball.position.y,"新しい球だけ降下");
+          settled.set(ball,{position:ball.position.clone(),size:ball.scale.x});
+        }
+      }
       if (reduce) check(!sky.breath && !sky.trails,"低減時の残留");
       if (j===4) {
-        check(ball.position.distanceTo(start)>.01,"鏡球の移動");
         if (lead==="crown") check((n===12 || n===20) ? sky.jaw>.75 : sky.jaw<.6,"天冠の顎 "+sky.jaw);
         check(sky.breath===(light?72:192),"炎・潮");
       }
     }
   }
   for (const [key,lesson] of [["romaji-trio",18],["romaji-recall",19]]) {
+    settled.clear();
     const island=$('#islands [data-stage="'+key+'"]');
     if (island.getAttribute("aria-pressed")!=="true") island.click();
     $("#start").click();

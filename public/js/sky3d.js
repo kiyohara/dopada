@@ -18,7 +18,12 @@ const skyShow = (() => {
   let frame,active=false,elapsed=0,last=0,angle=0,kick=0;
   let quality=1,windowStart=0,frames=0,slow=0,fast=0;
   let scale,mirrorLimit,fireworkLimit,sampledRate,fireTime=0;
+  const drops=new Float64Array(6);
+  let layoutKey="", slots;
   function stop() {
+    layoutKey="";
+    drops.fill(-1);
+    skyBursts.reset();
     cancelAnimationFrame(frame);
     canvas.hidden = true;
     hideTeam();
@@ -176,7 +181,7 @@ const skyShow = (() => {
       return;
     }
     const flipped=reverse();
-    const lane=(id==="whale")!==flipped ? routes().right : routes().left;
+    const lane=!reduced.matches && (id==="whale")!==flipped ? routes().right : routes().left;
     const model=id==="whale" ? whale : id==="crown" ? crown : dragon;
     model.root.visible=true;
     const power=approach(model,id,time,lane,camera.aspect,kick,reduced.matches,quality===0,route,flipped);
@@ -226,38 +231,27 @@ const skyShow = (() => {
   function mirrors(t,demo,aspect,n) {
     const still=reduced.matches;
     disco.spin(t,still ? 0 : kick,still ? 0 : angle);
-    const left=!demo && (lead==="whale")!==reverse();
-    const lane=demo ? null : left ? routes().left : routes().right;
-    for (let i=0;i<disco.balls.length;i++) {
-      const ball=disco.balls[i];
+    // 仲間の向きや球数では並べ直さない。端末の回転・表示設定変更時にだけ再配置。
+    const key=innerWidth+"x"+innerHeight+":"+still;
+    if (!demo && layoutKey!==key) {
+      slots=mirrorSlots(routes(),aspect,still);
+      layoutKey=key;
+    }
+    for (const [i,ball] of disco.balls.entries()) {
       ball.visible=i<n;
       if (!ball.visible) continue;
-      // 6球では1球が小さい。タイルの反射と光線を残し、独立したきらめきの描画を省く。
       ball.children[2].visible=n<=4;
       if (demo) {
         ball.position.set((i?1:-1)*3.65*aspect,2.75+.09*Math.sin(2*t+i),0);
         ball.scale.setScalar(Math.min(.92,aspect*.78));
         continue;
       }
-      // 縦画面は上空の両脇、横長の細い余白では縦一列に配置。
-      const above=lane.left>.06 && lane.right<.94;
-      const span=lane.right-lane.left;
-      const height=lane.bottom-lane.top;
-      const stack=height>aspect*span;
-      const a=(still ? 0 : angle*.7)+i*2.4;
-      const along=(i+.5+.08*Math.sin(a))/n, wave=.5+.18*Math.cos(a);
-      // 縦長で1球だけのときも飛龍と反対の側に置く。
-      const side=round.boss && n===1 ? (left ? -1 : 1) : (i%2 ? 1 : -1);
-      const x=above ? .5+side*(.43+.012*Math.sin(a)) :
-        lane.left+span*(stack ? wave : along);
-      const rows=Math.ceil(n/2);
-      const y=lane.top+height*(above ? (Math.floor(i/2)+.5+.07*Math.cos(a))/rows :
-        stack ? along : wave);
-      const z=-3+1.7*Math.sin(a);
-      const radius=above ? Math.min(.34*height/rows,.052*aspect) :
-        Math.min((stack ? .38/n : .27)*height,(stack ? .27 : .38/n)*aspect*span,.065);
-      ball.position.set((x-.5)*10*aspect*(12-z)/12,(.5-y)*10*(12-z)/12,z);
-      ball.scale.setScalar(radius*10*(1+.075*(still ? 0 : kick)));
+      const {x,y,r}=slots[i];
+      if (drops[i]<0) drops[i]=t;
+      const fall=still ? 0 : mirrorFall(t-drops[i]);
+      const z=-2, depth=(12-z)/12;
+      ball.position.set((x-.5)*10*aspect*depth,(.5-y+fall*(y+2*r))*10*depth,z);
+      ball.scale.setScalar(r*10*depth);
     }
   }
   function draw(now,dt) {
@@ -311,8 +305,9 @@ const skyShow = (() => {
     sparks.root.visible=burst>0;
     const particles=burst ? levels[quality].count * [0,.25,.5,1][burst] : 0;
     if (particles) {
-      fireTime+=dt*(.64+.12*burst);
-      sparks.update(reduced.matches ? 1.8 : fireTime,aspect,scale,particles,joined ? 0 : kick);
+      fireTime+=dt;
+      sparks.update(reduced.matches ? 1.8 : fireTime,aspect,scale,particles,joined ? 0 : kick,
+        demo || reduced.matches ? null : skyBursts,burst);
     }
     renderer.render(scene,camera);
     document.body.classList.toggle("swoop",!demo && !!team.length && !reduced.matches);
@@ -396,6 +391,7 @@ const skyShow = (() => {
       members.splice(members.indexOf(id),1);
     }
     if (!active) {
+      drops.fill(-1);
       elapsed=reduced.matches?1.8:0;
       angle=kick=fireTime=0;
     }
@@ -492,6 +488,10 @@ const skyShow = (() => {
   return {
     start,stop,preview,pulse(){
       kick=1;
+      if (round && !cinema.open && !reduced.matches && !round.finished) {
+        const rank=Math.min(itemLevel("fireworks",round.stars),fireworkStep(skyHits()));
+        if (rank) skyBursts.launch(active ? fireTime : performance.now()/1000,round.count,rank);
+      }
       if (!reduced.matches || cinema.open || !round || round.lv<4) return;
       const hits=skyHits();
       const step=hits===15 || hits===20 || hits===22;

@@ -23,7 +23,7 @@
   const promotion = document.getElementById("levelUp");
   lane.append(promotion);
   board.append(front,lane);
-  let overlay, confetti, sticks;
+  let overlay, confetti, sticks, previousHit=-Infinity;
   const impact = {x:0,y:0,width:0,color:"",power:0,fireworks:0};
   const positions = new Map();
   const trails = Array.from({length:96}, (_,i) => ({
@@ -133,6 +133,8 @@
     }
     ctx.restore();
     if (overlay) overlay.clearRect(0,0,front.width,front.height);
+    impact.clock=performance.now()/1000;
+    impact.horizon=horizon;
     window.drawFestival?.(ctx,w,h,t,count,total,compact,confetti,sticks,overlay,kind==="up",impact);
     // 中央のお題・指示と上の進捗は静かに。鍵盤からの光は最後に別描画する。
     ctx.globalCompositeOperation = "destination-out";
@@ -154,6 +156,7 @@
 
   window.dopadaLight = (type,data={}) => {
     if (["pause","stop","miss","start","resume"].includes(type)) {
+      previousHit=-Infinity;
       promotion.classList.remove("hit");
       return clear();
     }
@@ -208,6 +211,8 @@
     }
     const pos = positions.get(data.key);
     started = performance.now();
+    impact.rapid = data.combo>1 && started-previousHit<360 ? Math.min(1,(impact.rapid || 0)+.25) : 0;
+    previousHit = started;
     frame = requestAnimationFrame(() => {
       const rect = board.getBoundingClientRect();
       origin = (rect.left+rect.width*(pos?.x ?? .5))*scale;

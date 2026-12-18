@@ -4,7 +4,7 @@ const {checkInChrome} = require("./results.cjs");
 
 function density() {
   // 1本は外光・色・芯の3本と持ち手の矩形2つ。前後の合計と振れ幅を調べる。
-  function measure(count,total,compact=false,stars=60) {
+  function measure(count,total,compact=false,stars=60,rapid=1) {
     let lines=0, faces=0, swing=0;
     function layer() {
       const ctx=document.createElement("canvas").getContext("2d");
@@ -14,8 +14,8 @@ function density() {
     }
     const back=layer(), front=layer();
     window.drawFestival(back,300,150,.3,count,total,compact,
-      itemLevel("confetti",stars),itemLevel("sticks",stars),front,false);
-    const rods=lines/3;
+      itemLevel("confetti",stars),itemLevel("sticks",stars),front,false,{rapid,clock:1,horizon:100,x:0,y:0});
+    const rods=(lines-(count>=2 ? 2 : 0))/3;
     for(const ctx of [back,front]) {
       if (ctx.globalAlpha!==1 || !ctx.getTransform().isIdentity) throw Error("描画状態の復元");
     }
@@ -26,10 +26,12 @@ function density() {
     const {rods,flakes,swing}=measure(20,24,false,stars);
     const expected=(limits,values)=>values[limits.filter(n=>stars>=n).length];
     if (rods!==expected([13,27,39,51],[4,8,16,30,48]) ||
-        flakes!==expected([10,21,33,45,57],[12,24,44,70,104,144]) ||
+        flakes!==expected([10,21,33,45,57],[32,64,112,176,256,384]) ||
         (last && (rods>last.rods ? swing<=last.swing : swing!==last.swing))) throw Error("上限 ★"+stars);
     last={rods,swing};
   }
+  if (measure(22,24,false,60,0).flakes>=measure(22,24).flakes ||
+      measure(22,24,true).flakes>42) throw Error("連打の増量・軽量の上限");
   // 棒と紙片を数えた後、前景の波紋・光線と花火の残光だけを独立に照合。
   function traces(fireworks,compact) {
     const back=document.createElement("canvas").getContext("2d");
