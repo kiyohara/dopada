@@ -23,6 +23,11 @@ function lowerLegend(to,x,y,unit) {
     '<rect x="-.29" y="-.38" width=".58" height=".58" rx=".12" fill="#fff5b9" stroke="#142642" stroke-width=".032"/>'+
     '<text text-anchor="middle" y=".055" font-family="Arial" font-weight="bold" font-size=".41" fill="#08182d">'+to.toLowerCase()+'</text></g>';
 }
+// リプレイでは次の打鍵直前に指が沈む。長く考えた間は指を伸ばして待つ。
+function replayReach(now) {
+  const remaining=round.moveEnd-round.time-(now-round.since);
+  return .29+.15*Math.max(0,Math.min(1,1-remaining/120));
+}
 function animateGlass(from,to,center,unit) {
   canvas.hidden = false;
   const ratio = Math.min(2,devicePixelRatio);
@@ -51,7 +56,7 @@ function animateGlass(from,to,center,unit) {
     if (!reduced.matches && now-last < perfLab.interval) return;
     last = now;
     const time = (now-start)/1000;
-    const phase = reduced.matches ? .48 : (time%2.18)/2.18;
+    const phase = reduced.matches ? .48 : round.playback ? replayReach(now) : (time%2.18)/2.18;
     const pressure = drawGlass(anchors,from,to,phase,time,round.lv,width/unit,height/unit);
     perfLab.handFrame();
     pressed.classList.toggle("down",pressure > .5);
@@ -130,7 +135,7 @@ function renderMotion(mode, from, to) {
   function frame(time) {
     if (document.hidden || guide.open) return;
     const phase = (time-startTime)%2100 / 2100;
-    const t = reduced.matches ? 1 : (1-Math.cos(Math.PI*Math.min(1,phase*3,(1-phase)*3)))/2;
+    const t = reduced.matches || round.playback ? 1 : (1-Math.cos(Math.PI*Math.min(1,phase*3,(1-phase)*3)))/2;
     const tx = x + dx*t, ty = y + .37*unit + (lower ? dy-.05*unit : dy || -.045*unit)*t;
     // 下段へ引く指は根元も手前にずらし、手のひらの上で折り返さない。
     const baseY=y+1.15*unit+(lower ? .64*dy*t : 0);

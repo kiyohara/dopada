@@ -87,6 +87,8 @@ checkInChrome(async ({send,run,load,seeds,key,tap,delay})=>{
     return ui.data();
   });
   before.profiles[0].bossBest={eclipse1:{none:8163}};
+  assert.equal(scored.profiles[0].bossReplay.events.length,212,"正解と誤打と休憩のみ");
+  delete scored.profiles[0].bossReplay;
   assert.deepEqual(scored,before,"ボス戦以外の記録変更");
   await run(ui=>{
     ui.click("#bossReturn"); ui.map(10,"1-4");

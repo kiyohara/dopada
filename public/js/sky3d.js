@@ -282,6 +282,11 @@ const skyShow = (() => {
         route=(entryAct+(beat>=33 ? 2 : beat>=20 ? 1 : 0))%3;
         entryTime=0;
       } else entryTime+=dt*(1+.065*entryAct);
+      // 再生時は描画フレームの累積ではなく、登場からの実働時間を使う。
+      if (round.playback && !reduced.matches) {
+        const activeMs=round.time-round.entryAt+(round.since==null ? 0 : now-round.since);
+        entryTime=Math.max(0,activeMs)/1000*(1+.065*entryAct);
+      }
       encounter(id,entryTime);
     }
     const view=solo ? "cinema" : "show", count=team.length;

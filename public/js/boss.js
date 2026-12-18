@@ -60,6 +60,7 @@ function createBossBattle() {
   const record = mode => best(mode) == null ? "未記録" : "最高 "+number(best(mode))+" 点";
 
   function placeGate() {
+    replay.clear();
     gate.hidden = !bossReady();
     // プレイヤー切替・リセット後に前の人の点数や「つづき」を残さない。
     $("#bossModes").replaceChildren();
@@ -86,6 +87,7 @@ function createBossBattle() {
       button.onclick = () => enter(mode,false);
       return button;
     }));
+    replay.refresh(menu);
     menu.showModal();
     (pending ? resume : $("#bossModes button")).focus();
   }
@@ -109,7 +111,7 @@ function createBossBattle() {
     const n = round.count, act = Math.min(4,Math.floor(n/actLength));
     $("#bossAct").textContent = "第"+(act+1)+"幕　"+bossActs[act];
     $("#bossStep").textContent = (n-act*actLength)+" / 40";
-    rest.hidden = act===bossActs.length-1;
+    rest.hidden = !!round.playback || act===bossActs.length-1;
     rest.setAttribute("aria-pressed",String(!!round.rest));
     rest.textContent = round.rest ? "休憩を取消" : (act+1)*actLength+"打で休む";
   }
@@ -128,6 +130,7 @@ function createBossBattle() {
     const running = round.since != null;
     pauseClock();
     if (!running) emitCue("pause");
+    if (running || !reason) recordBeat(reason ? breakMark : restMark);
     $("#target").replaceChildren();
     $("#message").textContent = $("#finger").textContent = "";
     $("#repeatCue").hidden = true;
@@ -137,7 +140,7 @@ function createBossBattle() {
     renderMotion("A");
     skyShow.stop();
     setSky(0,false);
-    if (guide.open) return;
+    if (round.playback || guide.open) return;
     $("#breakTitle").textContent = reason ? "一時停止" : "星座を "+round.count/actLength+" つ取り戻した！";
     $("#breakInfo").textContent = round.count+" / 200　計時を止めています。"+
       (round.reason ? round.reason+"ため、今回は参考点です。" : "再開しても自己ベストに挑戦できます。");
@@ -171,17 +174,31 @@ function createBossBattle() {
     const points = bossScore(mistakes,time);
     const previous = best(hint);
     const improved = !reason && (previous == null || previous < points);
-    let failure = "";
-    if (improved) {
-      const updated = profiles.slice();
-      const player = profiles[current];
-      const bossBest = {[bossKey]:{...player.bossBest?.[bossKey],[hint]:points}};
-      updated[current] = {...player,bossBest};
-      try {
-        if (writeProfiles(updated)) player.bossBest = bossBest;
-        else failure = conflictNotice;
-      } catch { failure = "保存できませんでした。前の記録はそのままです。"; }
+    // リプレイも同じプレイヤーに含め、リセット・別タブの競合判定を共有する。
+    const player=profiles[current];
+    const recording=readBattleReplay({v:1,mode:hint,stars:round.stars,
+      questions:round.sequence.join(""),events:round.log},starCount());
+    const updated=profiles.slice();
+    const bossBest=improved ? {[bossKey]:{...player.bossBest?.[bossKey],[hint]:points}} : player.bossBest;
+    let failure="", warning=recording ? "" : "今回のリプレイは記録できませんでした。";
+    function commit(data) {
+      updated[current]={...player,bossBest,bossReplay:data};
+      if (!writeProfiles(updated)) { failure=conflictNotice; return; }
+      Object.assign(player,updated[current]);
     }
+    try {
+      if (recording || improved) commit(recording || player.bossReplay);
+    } catch {
+      // 容量不足でも、新しい自己ベストだけなら残せることがある。
+      warning="今回のリプレイを保存できませんでした。";
+      if (improved) {
+        try { commit(player.bossReplay); }
+        catch { failure="保存できませんでした。前の記録はそのままです。"; }
+      }
+    }
+    round.log=null;
+    if (warning && player.bossReplay) warning+=" 前回分を再生できます。";
+    replay.refresh(result,failure || warning);
     const accuracy = bossLength/(bossLength+mistakes);
     const seconds = time/1000;
     const bonus = Math.min(1,100/seconds);
@@ -194,7 +211,7 @@ function createBossBattle() {
     const note = $("#bossReason");
     result.classList.toggle("reference",!!reason);
     note.hidden = !reason && !failure;
-    note.textContent = reason ? "参考点　"+reason+"ため、自己ベストには残りません。" : failure;
+    note.textContent = failure || (reason ? "参考点　"+reason+"ため、自己ベストには残りません。" : "");
     const gain = mistakes ? bossScore(mistakes-1,time)-points : 0;
     const tip = gain ? "同じ速さでミスを1回減らすと ＋"+gain+"点！" :
       mistakes ? "次はミスを減らそう。" : bonus<1 ? "ミスなし！ 次は少しだけ速く。" : "速さも正確さも満点！";
@@ -206,5 +223,5 @@ function createBossBattle() {
     result.showModal();
     $("#bossReturn").focus();
   }
-  return {placeGate,progress,pause,resume,complete};
+  return {placeGate,showMenu,progress,pause,resume,complete};
 }

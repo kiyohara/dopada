@@ -6,13 +6,14 @@ function createPlayMenu() {
   const controls = "header button,header select,#bossRest,#recallHint";
   const choices = {
     difficulty:"#continue,#modes button",
-    bossMenu:"#bossContinue,#bossModes button",
+    bossMenu:"#bossContinue,#bossModes button,.replayActions button",
+    eraseReplay:"button",
     bossBreak:"button",
     bossResult:"button",
     finish:"#routes button,#bossFromResult,#return,#again,#prizeResult",
   };
   let timeout;
-  const active = () => round && !round.finished && !$("dialog[open]");
+  const active = () => round && !round.playback && !round.finished && !$("dialog[open]");
   function hide() {
     if (header.contains(document.activeElement)) document.activeElement.blur();
     clearTimeout(timeout);
@@ -45,7 +46,7 @@ function createPlayMenu() {
 
   function navigate(event) {
     const {key,repeat,shiftKey} = event;
-    const dialog = $("dialog[open]");
+    const dialog = $("#eraseReplay[open]") || $("dialog[open]");
     const arrow = ["ArrowUp","ArrowLeft","ArrowDown","ArrowRight"].includes(key);
     if (repeat && (arrow || ["Enter","Escape"," ","Tab"].includes(key)) &&
         (choices[dialog?.id] || (dialog===guide && key==="Enter") ||

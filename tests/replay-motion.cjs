@@ -1,0 +1,86 @@
+// node tests/replay-motion.cjs [Chrome実行ファイル]
+"use strict";
+const {checkInChrome}=require("./results.cjs");
+const assert=require("node:assert/strict");
+
+checkInChrome(async ({read,run,send,load,seeds,delay})=>{
+  const records=await read('Object.fromEntries(worlds.flatMap((w,n)=>w.stages.map((s,i)=>[id(i,n),3])))');
+  const questions=await read('bossQuestions().join("")');
+  const events=Array.from({length:200},(_,i)=>[300+i*40,0]);
+  events.unshift([150,23]); // v は出題されない。実際に押した場所と正解の位置を分ける。
+  seeds.splice(0,seeds.length,{name:"Test0",world:1,records,
+    bossReplay:{v:1,stars:60,questions,events,mode:"none"}});
+  async function size(width,height) {
+    await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+  }
+  await size(1194,834);
+  await load(true);
+  const before=await run(ui=>ui.data());
+  await run(ui=>{
+    const light=window.dopadaLight, sound=window.dopadaSound;
+    window.audio=[];
+    window.light=[];
+    window.dopadaSound=(type,data)=>{
+      if(data.boss) audio.push([type,data.count,data.level,data.beat,data.combo,data.key]);
+      sound(type,data);
+    };
+    window.dopadaLight=(type,data)=>{
+      if(data.boss) window.light.push({
+        cue:[type,data.count,data.level,data.beat,data.combo,data.key],
+        partner:["manta","crown","whale","dragon"].find(id=>document.body.classList.contains(id)) || "",
+        glass:!document.querySelector("#glass").hidden,
+        miss:document.querySelector(".mistyped")?.dataset.key,
+        sky:!document.querySelector("#show3d").hidden,
+      });
+      light(type,data);
+    };
+    ui.click("#bossGate");ui.click("#bossMenu .watchReplay");
+    if(document.querySelector("#glass").hidden || !document.querySelector("#contact")) throw Error("ガラスの手");
+    if(lastMotion[2]!=="V") throw Error("誤打した指の位置");
+  });
+  for(let i=0;i<450 && !await read('document.querySelector("#bossMenu").open');i++) await delay(60);
+  const {audio,light}=await read('({audio,light})');
+  assert.deepEqual(light.map(x=>x.cue),audio);
+  assert.equal(light[1].miss,"V");
+  const hits=light.filter(x=>x.cue[0]==="hit" || x.cue[0]==="finish");
+  assert.equal(hits.length,200);
+  for(const [i,{cue,partner,glass,sky,miss}] of hits.entries()) {
+    const count=i+1, beat=i%40+1;
+    assert.deepEqual(cue,[count===200?"finish":"hit",count,[0,24,64,104,144].filter(n=>count>=n).length,beat,count,questions[i]]);
+    assert.equal(miss,undefined);
+    if(count===200) continue;
+    assert.ok(glass,"マスターのガラスの手 "+count);
+    assert.equal(partner,beat<7 ? "" : beat<12 ? "manta" :
+      beat>=17 && beat<20 || beat>=27 && beat<33 ? "whale" : "crown","登場 "+count);
+    if(partner) assert.ok(sky,"3Dの仲間 "+count);
+  }
+  assert.deepEqual(await run(ui=>ui.data()),before);
+  console.log("全5幕・実キーと誤打・ガラスの手・音光同期と強度・仲間の交代 OK");
+
+  for(const [width,height] of [[834,1194],[390,844],[844,390],[320,568]]) {
+    await size(width,height);
+    await run(ui=>{
+      const el=s=>document.querySelector(s);
+      ui.click("#bossMenu .watchReplay");
+      const r=el("#replayBar").getBoundingClientRect();
+      const stop=el("#stopReplay").getBoundingClientRect();
+      if(r.left<0 || r.right>innerWidth || r.bottom>el("#target").getBoundingClientRect().top ||
+         !el("#stopReplay").contains(document.elementFromPoint(stop.x+stop.width/2,stop.y+stop.height/2)))
+        throw Error("停止ボタンの表示 "+innerWidth);
+      if(!el("#bossRest").hidden) throw Error("再生中の休憩操作");
+      ui.click("#stopReplay");
+      ui.focus("#bossMenu .watchReplay");
+    });
+  }
+  await run(ui=>{
+    ui.click("#bossMenu .watchReplay");
+    Object.defineProperty(document,"hidden",{configurable:true,value:true});
+    document.dispatchEvent(new Event("visibilitychange"));
+    delete document.hidden;
+    document.dispatchEvent(new Event("visibilitychange"));
+    if(!document.querySelector("#bossMenu").open || !document.querySelector("#glass").hidden) throw Error("非表示で停止");
+  });
+  await delay(500);
+  assert.deepEqual(await run(ui=>ui.data()),before);
+  console.log("縦横・狭幅・手動停止・非表示・再開先の保護 OK");
+},true);

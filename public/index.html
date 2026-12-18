@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/growth.css">
   <link rel="stylesheet" href="css/boss.css">
   <link rel="stylesheet" href="css/focus.css">
+  <link rel="stylesheet" href="css/replay.css">
   <script defer src="js/keyboard.js"></script>
   <script defer src="js/glass.js"></script>
   <script defer src="js/ascent.js"></script>
@@ -25,6 +26,7 @@
   <script defer src="js/romaji.js"></script>
   <script defer src="js/drive.js"></script>
   <script defer src="js/boss.js"></script>
+  <script defer src="js/replay.js"></script>
   <script defer src="js/focus.js"></script>
   <script defer src="js/game.js"></script>
   <script defer src="wasm/glass.wasm.js"></script>
@@ -237,7 +239,7 @@
   <dialog id="resetDialog" aria-labelledby="resetTitle" aria-describedby="resetWarning">
     <h2 id="resetTitle">最初からやり直す？</h2>
     <strong id="resetTarget"></strong>
-    <p id="resetWarning">このプレイヤーの★・ボス戦の記録・コレクション・島の進み具合と練習の続きがすべて消えます。名前は残ります。<b>消した記録は元に戻せません。</b></p>
+    <p id="resetWarning">このプレイヤーの★・ボス戦の記録とリプレイ・コレクション・島の進み具合と練習の続きがすべて消えます。名前は残ります。<b>消した記録は元に戻せません。</b></p>
     <p id="resetError" role="alert" hidden></p>
     <div class="options">
       <button type="button" id="resetCancel" autofocus>取り消し</button>
@@ -398,6 +400,26 @@
         <tbody></tbody>
       </table>
     </section>
+  </dialog>
+  <template id="replayActions">
+    <div class="replayActions">
+      <small role="status"></small>
+      <button class="watchReplay" hidden>▶ リプレイ</button>
+      <button class="eraseReplay" aria-haspopup="dialog" hidden>削除</button>
+    </div>
+  </template>
+  <div id="replayBar" hidden>
+    <b>REPLAY</b><span id="replayStatus" role="status"></span>
+    <span id="replayTime"></span>
+    <button id="stopReplay" aria-label="リプレイを停止して戻る">■ 停止</button>
+  </div>
+  <dialog id="eraseReplay" class="bossDialog" aria-labelledby="eraseTitle" aria-describedby="eraseNotice">
+    <h2 id="eraseTitle">リプレイを削除？</h2>
+    <p id="eraseNotice"></p>
+    <div class="options">
+      <button class="slate" id="eraseCancel" autofocus>取り消し</button>
+      <button class="slate" id="eraseConfirm">削除する</button>
+    </div>
   </dialog>
   <dialog id="bossMenu" class="bossDialog" aria-labelledby="bossTitle">
     <button class="square close" aria-label="閉じる">×</button>

@@ -120,7 +120,8 @@ function makePlayer(name, data, old) {
   // 旧版で観測所まで進んだプレイヤーも、次の未クリア島から始められる。
   const region = !records["0-4"] || data?.world === 0 ? 0 : records["1-4"] ? 2 : 1;
   const firstVisit = bridgeReady(records) && orbit.some(s => !records[s.id]);
-  return { name, records, bossBest:bossRecords(data?.bossBest), world:firstVisit ? 2 : region, style:"D" };
+  return { name, records, bossBest:bossRecords(data?.bossBest),
+    bossReplay:readBattleReplay(data?.bossReplay,starCount(records)), world:firstVisit ? 2 : region, style:"D" };
 }
 let lastSave = readRaw(saveKey);
 const saved = parseSave(lastSave);
@@ -680,14 +681,16 @@ function resumeClock(cue = "resume", now = performance.now()) {
   if (cue) emitCue(cue);
 }
 document.addEventListener("visibilitychange", () => {
-  if (round?.boss) {
+  if (round?.playback) {
+    if (document.hidden) replay.stop();
+  } else if (round?.boss) {
     if (document.hidden) battle.pause("画面を離れた");
     else if (!guide.open && !$("#bossBreak").open) battle.resume();
   } else if (document.hidden) pauseClock();
   else resumeClock();
 });
 
-function startStage(trial = false, mode = "always", resume = false, boss = false) {
+function startStage(trial = false, mode = "always", resume = false, boss = false, recording = null) {
   if (boss ? !bossReady() : !trial && !unlocked(selected)) return;
   $("#flight").classList.remove("hit");
   const key = boss ? bossKey : id(), previous = resume && attempts().get(key);
@@ -699,13 +702,17 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   $("#mode").textContent = modes[mode].title;
   round = previous || {
     boss, readings:s.readings, combo:0, bestCombo:0,
-    trial, romaji:s.romaji || 0, recall:!!s.pool, stars:starCount(), sequence:boss ? bossQuestions() : questions(s), count:0, unaided:0, mistakes:0, time:0,
+    trial, romaji:s.romaji || 0, recall:!!s.pool, stars:recording?.stars ?? starCount(),
+    sequence:recording ? [...recording.questions] : boss ? bossQuestions() : questions(s),
+    count:0, unaided:0, mistakes:0, time:0,
+    playback:recording && {events:recording.events,index:0},
+    log:boss && !recording ? [] : null,
     pairUntil:(s.steps?.length || 0)*2,
     get phase() { return s.solo ? (this.pair ? "return" : "single") : null; },
     get pair() { return Math.min(this.count,this.sequence.length-1) < this.pairUntil; },
     since:null, questionStart:0, shown:false, missed:false, hint:mode,
   };
-  if (!trial) attempts().set(key,round);
+  if (!trial && !recording) attempts().set(key,round);
   feedback.clearMiss();
   resetStrike();
   hint.value = round.hint;
@@ -780,8 +787,8 @@ function drawHint() {
   const n = home.indexOf(from);
   const age = round.time - round.questionStart + (round.since == null ? 0 : performance.now()-round.since);
   const recall = round.recall;
-  const timed = round.hint === "delay" || (recall && round.hint === "always");
-  const visible = timed ? age >= 2000 || round.missed || (recall && round.shown) : round.hint === "always";
+  const timed = !round.playback && (round.hint === "delay" || (recall && round.hint === "always"));
+  const visible = !!round.playback || (timed ? age >= 2000 || round.missed || (recall && round.shown) : round.hint === "always");
   if (!visible && timed && round.since != null) {
     hintTimer = setTimeout(drawHint, Math.ceil(2000-age));
   }
@@ -825,7 +832,13 @@ function drawHint() {
     $("#message").textContent = (round.missed ? "" : "正解！ ")+"続けてもう1回 "+letter+" を打とう";
     placeOnKey(cue,keys.get(key));
   }
-  if (visible) renderMotion("D",from,key);
+  if (round.playback) {
+    const [ms,code] = round.playback.events[round.playback.index] || [];
+    const cap = replayCaps[code];
+    const to = cap && (origin[cap] || home.includes(cap)) ? cap : key;
+    round.moveEnd = ms;
+    renderMotion("D",origin[to] || to,to);
+  } else if (visible) renderMotion("D",from,key);
   else renderMotion("A");
 }
 function revealLetter() {
@@ -856,6 +869,7 @@ function updateMeter(restore = false) {
     // 背景だけが次の幕へ残る場合も前幕の主役と進入方向は持ち越さない。
     // 同じ描画フレーム内で通算の鏡球・花火を再設定する。
     if (round.boss && round.partner && !partner) skyShow.stop();
+    if (round.playback && (restore || actChange)) round.entryAt = round.time;
     round.partner = partner;
     let show = level;
     for (const prize of prizes) {
@@ -958,6 +972,7 @@ function complete() {
   if (round.boss) {
     renderMotion("A");
     setSky(0,false);
+    if (round.playback) return emitCue("finish");
     return battle.complete();
   }
   const { trial,sequence,unaided,mistakes,time,hint:mode } = round;
@@ -1048,7 +1063,7 @@ function complete() {
   emitCue("finish");
   if (prize) emitCue("unlock");
 }
-function answer(letter,event) {
+function answer(letter,event,acceptedAt) {
   // ヘルプを閉じた直後は close 通知よりキー入力が先に届くことがある。
   if (round.finished || (round.boss && (round.since == null || document.hidden))) return;
   if (round.since == null) {
@@ -1061,14 +1076,19 @@ function answer(letter,event) {
     drawCombo(round);
     round.mistakes++;
     round.missed = true;
+    if (round.boss && !round.playback) {
+      const cap=pressedCap(keys,event)?.dataset.key;
+      recordBeat(cap===key ? 1 : Math.max(1,replayCaps.indexOf(cap)),performance.now());
+    }
     feedback.miss(event);
     drawHint();
     emitCue("miss");
     return;
   }
   feedback.clearMiss();
-  const acceptedAt = performance.now();
+  acceptedAt ??= performance.now();
   pauseClock("next",acceptedAt);
+  if (round.boss) recordBeat(0,acceptedAt);
   if (round.hint !== "always" && !round.shown && !round.missed && (round.hint === "none" || round.time-round.questionStart < 2000)) round.unaided++;
   strikeKey(keys.get(key),round.lv);
   // 次の組に進む前に、実際に打った側を記録する。
@@ -1102,6 +1122,12 @@ function answer(letter,event) {
 }
 
 window.addEventListener("keydown", event => {
+  if (round?.playback) {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    event.preventDefault();
+    if (!event.repeat && !event.isComposing && ["Escape","Enter"," "].includes(event.key)) replay.stop();
+    return;
+  }
   // 地図の F 直接開始や難易度選択の前から押していた Shift も引き継ぐ。
   if (event.isComposing) return;
   if (!event.repeat && !finish.open && feedback.shift(event,true)) return;
@@ -1212,5 +1238,6 @@ $("#again").onclick = () => {
   else { showMap(selected); pickMode(); }
 };
 const playMenu = createPlayMenu();
+const replay = createBattleReplay();
 const battle = createBossBattle();
 showMap(nextStage());

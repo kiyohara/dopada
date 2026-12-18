@@ -1,0 +1,43 @@
+/* ボスの星座と練習の操作を隠さず、再生中の操作だけを上端に置く。 */
+.replaying header {display:none}
+#bossMenu p:last-of-type {font-size:.83em;color:#bed0e8;margin-bottom:0}
+#replayBar {
+  position:fixed; z-index:12; inset:max(5px,1.25dvh) auto auto 50%; transform:translateX(-50%);
+  display:flex; align-items:center; gap:.75em; white-space:nowrap;
+  font:800 clamp(13px,min(1.55vw,2.2dvh),22px)/1.2 Arial,sans-serif;
+  padding:3px 3px 3px 1em; border:1px solid #6cdeff; border-radius:2em;
+  color:#f3fdff; background:linear-gradient(120deg,#103a54fa,#050f26f5);
+  box-shadow:0 0 1.4em #1cd9fc30,inset 0 1px #ffffff33;
+}
+#replayBar b {font-size:.84em;letter-spacing:.13em;color:var(--mint)}
+#replayTime {font-variant-numeric:tabular-nums;color:#cfe1ff;min-width:4em;text-align:right}
+#replayStatus {min-width:5em;text-align:center}
+#stopReplay,.replayActions button {
+  border:1px solid #5cd6e9; min-height:44px; padding:.56em 1em;
+  background:#0e3350; border-radius:.65em; color:#b8fff3;
+}
+#stopReplay {border-radius:1.6em;background:#c9faff;color:#091734}
+#stopReplay:focus-visible {outline:3px solid var(--sun);outline-offset:2px}
+.replayActions {
+  grid-column:1/-1; display:flex; gap:.65em; justify-content:center; align-items:center;
+  padding-top:.8em; margin-top:.9em; border-top:1px solid #a0cbff47;
+  font-size:max(13px,.89em);
+}
+.replayActions small {color:#d4e9ff;line-height:1.45;font-size:.94em;text-wrap:balance}
+.replayActions button {white-space:nowrap}
+.replayActions .eraseReplay {background:#0f172d;color:#eef4ff;border-color:#577393}
+#eraseConfirm {color:#ffb298}
+@media(max-width:580px) {
+  .replayActions {flex-wrap:wrap}
+  .replayActions small {width:100%}
+  #replayBar {gap:.4em;padding-left:.65em}
+}
+@media(max-width:350px) {
+  #replayBar b {display:none}
+}
+@media(max-height:500px) {
+  #replayBar {top:2px}
+  .replayActions {margin-top:.35em;padding-top:.35em}
+  #bossMenu::before {height:10dvh}
+  #bossMenu p:last-of-type {font-size:.84em;margin-bottom:0}
+}
