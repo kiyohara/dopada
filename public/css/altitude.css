@@ -1,5 +1,18 @@
 /* 外側の位置と操作範囲は地図側で決める。目盛りの端はつまみの中心と一致させる。 */
 #map:has(> #journey) { overscroll-behavior-y:none }
+/* 未到達の境界に光の弧を置く。飛び地を表示しても本線の空はここまで。 */
+#journey.frontier::before {
+  top:var(--replay-edge);
+  background:
+    radial-gradient(ellipse 64% 65% at 50% -12%,#f1ffff 0%,#96eeff8c 65%,#d5ffffae 66%,transparent 68%),
+    linear-gradient(#6ddaffab,transparent 78%);
+}
+/* 最初の分岐でもつまみを動かせる長さを確保し、操作範囲ごと下から伸ばす。 */
+#world > #altitudeRail {
+  --base:min(128px,56%);
+  align-self:end;
+  height:calc(var(--base) + (100% - var(--base)) * var(--charted,1));
+}
 #altitudeRail {
   --cap:32px;
   --grip:44px;
@@ -39,9 +52,16 @@
 }
 #altitudeRail .altitudeMark {
   position:absolute; box-sizing:border-box; left:50%; width:9px; height:9px;
-  transform:translate(-50%,-50%) rotate(45deg);
+  transform:translate(-50%,-50%) rotate(45deg) scale(var(--mark-scale,1));
   background:#ffdc75; border:1.5px solid #fff7c7; border-radius:2px;
   box-shadow:0 0 0 2px #122c48,0 0 8px #fff79188;
+}
+#altitudeRail .altitudeMark.replayOnly {
+  border-radius:50%; background:#321f60; border:2px solid #ebc4ff;
+  box-shadow:0 0 0 2px #122c48,0 0 8px #be95ff;
+}
+#altitudeRail .altitudeThumb.replayOnly {
+  background:linear-gradient(#f0ddff,#b39bff 30%,#643aaa);
 }
 #altitudeRail .altitudeThumb {
   position:absolute; box-sizing:border-box; left:50%; top:calc(var(--cap) - var(--grip)/2);

@@ -55,7 +55,7 @@
     rail.innerHTML='<span class="altitudeScale" aria-hidden="true"><i></i></span>'+
       '<span class="altitudeThumb" aria-hidden="true"></span>';
     const scale=rail.firstElementChild, fill=scale.firstElementChild, thumb=rail.lastElementChild;
-    let limit=0, track=0, height=0, pointer=null, origin=0, lastTop=-1;
+    let limit=0, track=0, height=0, pointer=null, origin=0, lastTop=-1, replayEnd=0;
     function paint(top) {
       const value=Math.round(clamp(top,limit));
       if (value===lastTop) return;
@@ -64,7 +64,10 @@
       thumb.style.transform="translate3d(-50%,"+track*ratio+"px,0)";
       fill.style.transform="scaleY("+(1-ratio)+")";
       rail.setAttribute("aria-valuenow",value);
-      rail.setAttribute("aria-valuetext",limit ? "開いた範囲の下から "+Math.round((1-ratio)*100)+"%" : "地図全体");
+      const replay=value<replayEnd;
+      thumb.classList.toggle("replayOnly",replay);
+      const position=limit ? "開いた範囲の下から "+Math.round((1-ratio)*100)+"%" : "スクロール不要";
+      rail.setAttribute("aria-valuetext",position+(replay ? "　再挑戦の島" : ""));
     }
     function release() {
       if (pointer!==null && rail.hasPointerCapture(pointer)) rail.releasePointerCapture(pointer);
@@ -78,31 +81,43 @@
     }
     function measure() {
       const nodes=journey.querySelectorAll("#islands > .island[data-stage]");
-      const view=viewport(map), nextTrack=scale.clientHeight;
+      const view=viewport(map), nextTrack=scale.getBoundingClientRect().height;
       if (view.h!==height || nextTrack!==track) release();
       height=view.h;
       track=nextTrack;
       limit=height && track && nodes.length>1 ? Math.max(0,view.maxY) : 0;
       rail.setAttribute("aria-valuemax",limit);
       lock();
-      lastTop=-1;
-      paint(map.scrollTop);
       // 同じ高さの分岐は一つの目盛りにまとめる。島の位置はスクロール中に再計測しない。
       const marks=[fill];
+      replayEnd=0;
       if (limit) {
         const rect=map.getBoundingClientRect();
-        const positions=Array.from(nodes,node=>clamp(point(node,map,rect).y-height/2,limit)/limit*track);
-        let previous=-Infinity;
-        for (const y of positions.sort((a,b)=>a-b)) {
-          if (y-previous<9) continue;
+        const positions=Array.from(nodes,node=>({
+          top:clamp(point(node,map,rect).y-height/2,limit),
+          band:node.dataset.band,
+          replay:node.classList.contains("replayOnly")
+        })).sort((a,b)=>a.top-b.top).filter(({top,band},i,all)=>
+          !i || (band===undefined ? top-all[i-1].top>1 : band!==all[i-1].band));
+        // 閲覧位置に最も近い段で再挑戦を示す。飛び地は本線の上に並ぶ。
+        const first=positions.findIndex(p=>!p.replay);
+        if (first>0) replayEnd=(positions[first-1].top+positions[first].top)/2;
+        // 低い画面でも段を間引かず、目盛りのほうを小さくする。
+        let previous=-Infinity, spacing=Infinity;
+        for (const {top,replay} of positions) {
+          const y=top/limit*track;
+          spacing=Math.min(spacing,y-previous);
           const mark=document.createElement("span");
-          mark.className="altitudeMark";
+          mark.className=replay ? "altitudeMark replayOnly" : "altitudeMark";
           mark.style.top=y+"px";
           marks.push(mark);
           previous=y;
         }
+        scale.style.setProperty("--mark-scale",Math.min(1,spacing/15));
       }
       scale.replaceChildren(...marks);
+      lastTop=-1;
+      paint(map.scrollTop);
     }
     function scroll(top) {
       if (moving || !limit) return;

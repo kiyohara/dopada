@@ -18,6 +18,9 @@ function drawAscent(opened) {
   const span = height(visible);
   const journey = $("#journey"), roads = $("#roads"), islands = $("#islands");
   journey.style.height = span+"%";
+  // 同じ段の分岐はまとめ、再挑戦の飛び地は実際に並んだ分だけ目盛りに含める。
+  const extent = (visible.length-1)/Math.max(1,bands.length-1);
+  $("#altitudeRail").style.setProperty("--charted",extent);
   // 下の2世界の縮尺は変えず、上に宇宙の空を足す。飛び地には本線の空を出さない。
   const base = height(ascentBands(worlds.slice(0,2)));
   const reached = height(visible.filter(([{i,w}]) => onRoute(i,w)));
@@ -25,6 +28,7 @@ function drawAscent(opened) {
     layer.style.bottom = bottom/span*100+"%";
     layer.style.height = size/span*100+"%";
     const hidden = size ? Math.min(1,Math.max(0,(bottom+size-reached)/size)) : 1;
+    layer.style.visibility = hidden === 1 ? "hidden" : "";
     layer.style.clipPath = hidden ? "inset("+hidden*100+"% 0 0)" : "";
   }
   sky($(".ascentSky"),0,base);

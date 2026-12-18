@@ -279,10 +279,14 @@ function exercise(reduce) {
   // 旧記録により途中の島だけが再挑戦可能。直前の全解放状態を残さない。
   drawOrbit([orbit[2]],true);
   keydown("Home");
+  check(rail.querySelector(".altitudeThumb.replayOnly") && rail.getAttribute("aria-valuetext").includes("再挑戦"),
+    "飛び地をつまみと読み上げで区別");
   check(aligned(orbit[2]) && !centerAscent(orbit[0]) && !centerAscent(orbit[1]) &&
     !centerAscent(orbit[3]) && !centerAscent(orbit[4]) && !centerAscent(orbit[5]) && !centerAscent(orbit[6]) &&
     !centerAscent(orbit[7]) && !centerAscent(orbit[8]) && !centerAscent(orbit[9]),"飛び地だけ再表示");
   keydown("End");
+  check(!rail.querySelector(".altitudeThumb.replayOnly") && !rail.getAttribute("aria-valuetext").includes("再挑戦"),
+    "本線へ戻ったのに再挑戦の表示が残った");
   check(aligned("0-0") && map.scrollTop===6*gap && thumbPosition()>.999,
     "飛び地から地上まで閲覧 "+[map.scrollTop,6*gap,thumbPosition(),center(dest("0-0"))[1]-center(map)[1]]);
   check(centerAscent(orbit[2]) && aligned(orbit[2]) && !frames.size,"再挑戦後は飛び地に復帰");

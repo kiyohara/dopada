@@ -46,6 +46,15 @@ function inspect(ui,ids,names,bands,n) {
   const rows=bands.indexOf(n)+1;
   check((n===1 ? limit<=1 : limit>0) &&
     rail.querySelectorAll(".altitudeMark").length===(n===1?0:rows),"高度計に出す段数");
+  const bar=rail.getBoundingClientRect(), track=el(".altitudeScale").getBoundingClientRect();
+  check(Math.abs(bar.bottom-box.bottom)<1 && bar.top>=box.top-1,"高度計は下端を固定");
+  check(n===1 ? rail.tabIndex===-1 && getComputedStyle(rail).visibility==="hidden" :
+    rail.tabIndex===0 && getComputedStyle(rail).visibility==="visible" && track.height>=44,
+    "高度計の操作範囲");
+  check(n===ids.length ? Math.abs(box.height-bar.height)<1 : bar.height<box.height-1,
+    "全解放まで高度計に余白が必要");
+  check((getComputedStyle(orbit).visibility==="hidden")===(n<=10),"宇宙の表示開始");
+  check(sky.parentElement.classList.contains("frontier")===(n<ids.length),"本線上端の境界");
   const heights=[];
   for(const [i,b] of nodes.entries()) {
     const art=b.querySelector("span.isleArt"), r=b.getBoundingClientRect();
@@ -57,7 +66,7 @@ function inspect(ui,ids,names,bands,n) {
     check(r.left>=box.left-1 && r.right<=box.right+1,"島の左右の見切れ "+ids[i]);
   }
   for(let i=1;i<rows;i++) check(heights[i-1]-heights[i]>=h*.5,"高度の詰め込み");
-  return [map.scrollHeight,bg.height];
+  return [map.scrollHeight,bg.height,bar.height,track.height];
 }
 
 async function exercise({send,read,run,load,key,tap,delay,seeds}) {
@@ -111,12 +120,27 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     let skyHeight;
     for(const [i,n] of [1,4,4,5,6,9,9,10,11,12,13,14,15,16,17,18,19,20,20].entries()) {
       if(i) await run((ui,i)=>ui.player(i),i);
-      const [span,bg]=await checkMap(n);
+      const [span,bg,bar,track]=await checkMap(n);
       skyHeight ??= bg;
       assert.ok(Math.abs(bg-skyHeight)<3,"解放で背景全体の縮尺が変わった");
-      if(sizes.has(n)) assert.equal(span,sizes.get(n),"同じ段の途中で地図が増えた");
-      else if(n>1) assert.ok(span>sizes.get(bands[bands.indexOf(n)-1]),"地図が伸びない");
-      sizes.set(n,span);
+      const lengths=[span,bar,track];
+      if(sizes.has(n)) assert.deepEqual(lengths,sizes.get(n),"同じ段の途中で地図や高度計が増えた");
+      else if(n>1) {
+        const previous=sizes.get(bands[bands.indexOf(n)-1]);
+        assert.ok(lengths.every((length,j)=>length>previous[j]),"地図・高度計・目盛りの伸長 "+n);
+      }
+      sizes.set(n,lengths);
+      if(n===4 && i===1) {
+        const before=await state();
+        const max=span-await read('document.querySelector("#map").clientHeight');
+        await gesture("#altitudeRail",.5);
+        assert.ok(Math.abs(await top()/max-.5)<.03,"短い目盛りの中点");
+        await gesture("#altitudeRail",.5,.98);
+        assert.ok(Math.abs(await top()-max)<2,"短い目盛りの下端");
+        await key("Home");
+        assert.ok(await top()<2,"短い目盛りの上端");
+        assert.deepEqual(await state(),before,"短い目盛りで選択や記録が変わった");
+      }
       if(n===10) assert.ok(Math.abs(bg-span)<3,"観測所までの背景");
       if([1,6,10,11].includes(n)) {
         await tap("#worlds");
@@ -243,6 +267,13 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
           });
       })()`,"ヘッダの見切れ・操作領域の重なり 幅"+width);
     }
+    await size(430,375);
+    await run((ui,i)=>ui.player(i),counts.indexOf(20));
+    await checkMap(20);
+    assert.ok(await run(()=>{
+      const marks=Array.from(document.querySelectorAll(".altitudeMark"),el=>el.getBoundingClientRect());
+      return marks.every((r,i)=>r.height>0 && (!i || r.top>=marks[i-1].bottom));
+    }),"低い画面で目盛りが重なる");
   }
   async function repeatTap(duringFlight) {
     await size(844,390);
@@ -363,6 +394,12 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await run((ui,i)=>ui.player(i),isolated);
     assert.deepEqual(await visible(),["0-0","extra-pair"]);
     assert.ok(await run(()=>{
+      const rail=document.querySelector("#altitudeRail");
+      return rail.clientHeight<document.querySelector("#map").clientHeight/2 &&
+        rail.querySelectorAll(".altitudeMark").length===2 &&
+        rail.querySelectorAll(".altitudeMark.replayOnly").length===1;
+    }),"飛び地だけで未到達の目盛りまで開いた");
+    assert.ok(await run(()=>{
       const sky=document.querySelector(".ascentSky");
       const clip=getComputedStyle(sky).clipPath.match(/^inset\(([.0-9]+)%/);
       return document.querySelector("#islands .replayOnly")?.dataset.stage==="extra-pair" &&
@@ -413,6 +450,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await run(ui=>ui.map(13,"extra-lower-pair"));
     await checkMap(14);
     assert.equal(await read('document.querySelectorAll("#islands .replayOnly").length'),0);
+    assert.equal(await read('document.querySelectorAll("#altitudeRail .replayOnly").length'),0);
     assert.equal((await run(ui=>ui.data())).profiles[catchUp].records["extra-pair"],1);
     await run(ui=>ui.player(0));
     await checkMap(1);
