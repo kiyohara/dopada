@@ -1,0 +1,82 @@
+"use strict";
+
+// Tab で操作を呼び出す。ゲームの打鍵・ヒント・休憩予約には触れない。
+function createPlayMenu() {
+  const header = $("header");
+  const controls = "header button,header select,#bossRest,#recallHint";
+  const choices = {
+    difficulty:"#continue,#modes button",
+    bossMenu:"#bossContinue,#bossModes button",
+    bossBreak:"button",
+    bossResult:"button",
+    finish:"#routes button,#bossFromResult,#return,#again,#prizeResult",
+  };
+  let timeout;
+  const active = () => round && !round.finished && !$("dialog[open]");
+  function hide() {
+    if (header.contains(document.activeElement)) document.activeElement.blur();
+    clearTimeout(timeout);
+    document.body.classList.remove("menuOpen");
+  }
+  function show() {
+    if (!active()) return;
+    document.body.classList.add("menuOpen");
+    clearTimeout(timeout);
+    timeout = setTimeout(() => {
+      if (!header.contains(document.activeElement)) hide();
+    },2600);
+  }
+  // タッチの互換マウスイベントで指の下のボタンを有効にしない。
+  document.addEventListener("pointermove",e=>{
+    if (e.pointerType==="mouse" && !e.buttons) show();
+  });
+  document.addEventListener("click",e=>{
+    if (!active() || e.target.closest("button,select,label,dialog,#board,header")) return;
+    show();
+  });
+  header.addEventListener("focusout",show);
+  header.addEventListener("click",e=>{
+    if (active() && e.target.closest("button") && e.detail) {
+      e.target.closest("button").blur();
+      show();
+    }
+  },true);
+  document.addEventListener("visibilitychange",()=>{ if (document.hidden) hide(); });
+
+  function navigate(event) {
+    const {key,repeat,shiftKey} = event;
+    const dialog = $("dialog[open]");
+    const arrow = ["ArrowUp","ArrowLeft","ArrowDown","ArrowRight"].includes(key);
+    if (repeat && (arrow || ["Enter","Escape"," ","Tab"].includes(key)) &&
+        (choices[dialog?.id] || (dialog===guide && key==="Enter") ||
+         (!dialog && !event.target.closest?.("select,#altitudeRail")))) {
+      event.preventDefault();
+      return true;
+    }
+    if (dialog && (!choices[dialog.id] || (dialog===finish && !cutin.hidden))) return false;
+    if (!dialog && !active()) return false;
+    const tab = !dialog && key==="Tab";
+    const inMenu = document.body.classList.contains("menuOpen") && document.activeElement.matches(controls);
+    if (!dialog && inMenu && key==="Escape" && document.activeElement!==hint) {
+      event.preventDefault();
+      hide();
+      return true;
+    }
+    if (!tab && !arrow) return false;
+    if (!dialog && arrow && (!inMenu || event.target===hint)) return false;
+    event.preventDefault();
+    if (!dialog) show();
+    const selector = dialog ? choices[dialog.id] : controls;
+    const buttons = [...(dialog || document).querySelectorAll(selector)]
+      .filter(b=>!b.disabled && b.getClientRects().length);
+    if (!buttons.length) return true;
+    const index = buttons.indexOf(document.activeElement);
+    const backward = tab ? shiftKey : key==="ArrowLeft" || key==="ArrowUp";
+    const start = index<0 && backward ? 0 : index;
+    const next = buttons[(start + (backward ? -1 : 1) + buttons.length) % buttons.length];
+    next.focus({preventScroll:true});
+    if (dialog) next.scrollIntoView({block:"nearest"});
+    return true;
+  }
+  return {navigate,hide};
+}

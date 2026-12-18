@@ -222,7 +222,7 @@ async function load(seed=false,{mute=true}={}) {
   throw Error("起動待ち");
 }
 async function key(key,repeat=false) {
-  const codes={Enter:13,Escape:27," ":32,PageUp:33,End:35,Home:36,ArrowLeft:37,ArrowUp:38,ArrowRight:39,ArrowDown:40};
+  const codes={Tab:9,Enter:13,Escape:27," ":32,PageUp:33,End:35,Home:36,ArrowLeft:37,ArrowUp:38,ArrowRight:39,ArrowDown:40};
   const params={key,code:key===" "?"Space":key,windowsVirtualKeyCode:codes[key]};
   const down=key==="Enter"?{...params,type:"keyDown",text:"\r"}:{...params,type:"rawKeyDown"};
   await send("Input.dispatchKeyEvent",down);
@@ -230,6 +230,12 @@ async function key(key,repeat=false) {
   await send("Input.dispatchKeyEvent",{...params,type:"keyUp"});
 }
 async function tap(selector) {
+  // 格納中のメニューは一度余白をタップしてから、実際のボタン位置を検査する。
+  if (["#help","#sound","#back"].includes(selector) &&
+      await read('document.body.matches(".playing:not(.menuOpen)") && !document.querySelector("dialog[open]")')) {
+    await send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:8,y:8}]});
+    await send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+  }
   const point=await run((ui,s)=>{
     const b=document.querySelector(s), r=b.getBoundingClientRect(), x=r.x+r.width/2, y=r.y+r.height/2;
     // 画面外まで飛ぶ演出がレイアウトを広げても、見切れたボタンを成功扱いしない。

@@ -117,14 +117,7 @@ header > * { pointer-events: auto }
   --edge:#37657a;
   background:#09263b; color:#91bcc5; border-color:#538190;
 }
-/* 往復から単打に変わっても、左右のキーの位置を固定する。 */
-#target:is(.pair,[data-phase]) {
-  --half-gap:.65rem;
-  width:18rem; grid-template-columns:repeat(2,1fr); gap:calc(2 * var(--half-gap)); font-size:5.8rem;
-}
-#target[data-phase] + .fingerGuide {
-  width:18rem; display:grid; justify-items:start; gap:.42rem; white-space:nowrap;
-}
+#target[data-phase] + .fingerGuide { white-space:nowrap }
 #returnGuide {
   font-size:max(11px,1.52rem); line-height:1.55; letter-spacing:.04em;
   padding:.05em .74em; border-radius:.55em .55em .55em .12em;
@@ -297,7 +290,6 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 .hologram .lesson { height:8.6rem }
 .hologram #prompt { display:flex; align-items:center; width:auto; gap:2.2rem }
 .hologram #target { width:8.6rem; height:7.9rem; font-size:5.3rem }
-.hologram #target:is(.pair,[data-phase]) {width:18rem}
 .hologram #finger {font-size:2.2rem}
 .hologram #run {padding-bottom:10.6rem}
 .hologram .key.active { background:#ffdb51; box-shadow:0 0 1.3rem #ffac35 }
@@ -317,9 +309,7 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   .hologram .lesson {height:11rem}
   .hologram #run { padding-bottom:11.8rem }
   .hologram #target {width:11rem;height:10rem;font-size:7rem}
-  #target:is(.pair,[data-phase]),.hologram #target:is(.pair,[data-phase]) {width:21rem;font-size:6.6rem}
   .hologram #finger {font-size:2.6rem}
-  #target[data-phase] + .fingerGuide {width:22rem}
   #returnGuide {font-size:max(12px,1.84rem)}
   #message {font-size:1.94rem}
   .key {font-size:2.25rem}
@@ -362,9 +352,7 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   #count {font-size:max(16px,2.8rem)}
   .hologram .lesson {height:15rem}
   .hologram #target {width:14rem; height:13rem; font-size:8.5rem}
-  .hologram #target:is(.pair,[data-phase]) {width:27rem; font-size:8rem}
   .hologram #finger {font-size:max(14px,2.9rem)}
-  #target[data-phase] + .fingerGuide {width:max(23rem,110px); gap:.75rem}
   #returnGuide {font-size:max(13px,2.15rem)}
   .hologram #message {font-size:max(13px,2.15rem)}
 }
@@ -385,10 +373,10 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 }
 @keyframes keyPress {
   28% {
-    transform:translateY(.62rem) scale(.98);
+    transform:var(--dip,translateY(.62rem) scale(.98));
     box-shadow:0 .1rem var(--side),0 .16rem var(--edge),0 0 1.2rem var(--light,#81ffed);
   }
-  72% { transform:translateY(-.08rem) }
+  72% { transform:var(--rise,translateY(-.08rem)) }
 }
 @media(prefers-reduced-motion:no-preference) {
   #target.hit[data-strike="0"] > .glyph:first-child::after,
@@ -414,8 +402,6 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
       radial-gradient(circle at 91% 91%,white .2rem,#fff284 .28rem,transparent .35rem);
     opacity:0; animation:keySparks .34s ease-out;
   }
-  #target:is(.pair,[data-phase])[data-strike="0"]::after { right:calc(50% + var(--half-gap)) }
-  #target:is(.pair,[data-phase])[data-strike="1"]::after { left:calc(50% + var(--half-gap)) }
   @keyframes keySparks {
     0% { transform:scale(1); opacity:0 }
     18% { opacity:1 }

@@ -1,5 +1,4 @@
 /* 読み、綴り、指を定位置に保つ。現在のかなには下線、完成かなには星。 */
-.romaji #prompt { display:grid; grid-template-columns:17.6rem 16.6rem 17.6rem; gap:2rem; align-items:center }
 #romajiReading {
   display:flex; gap:.11em; font-size:6.95rem; line-height:1.07; font-weight:800;
   -webkit-text-stroke:.06rem; padding-bottom:.13em; color:#c8d8eb; text-shadow:0 2px 5px #041225;
@@ -16,7 +15,6 @@
   content:""; position:absolute; width:.23em; height:.23em; bottom:-.22em; left:calc(50% - .115em);
   background:#ccfff8; clip-path:polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%);
 }
-.romaji #target.pair { width:100%; height:7.65rem; font-size:4.85rem }
 .romaji #target .done { transform:translateY(.5rem); box-shadow:0 .14rem #2e546d,inset 0 .4rem .85rem #0005 }
 .romaji #target .current::after {
   content:""; position:absolute; bottom:-2.23rem;
@@ -41,6 +39,8 @@
   .playing.romaji #flight,.playing.romaji #crownSky,.playing.romaji #whaleSky { top:30dvh; height:6.5dvh }
 }
 @media not all and (max-aspect-ratio:6/5) {
+  /* 横長画面でも、完成絵の下端と中央固定のお題の間に余白を残す。 */
+  #romajiReward img { width:9rem }
   .playing.romaji #flight,.playing.romaji #crownSky,.playing.romaji #whaleSky {
     top:23dvh; height:10dvh; width:calc(49vw - 40rem);
   }
@@ -55,23 +55,18 @@
   .playing.romaji #crownSky { left:35vw }
 }
 @media(max-aspect-ratio:6/5) {
-  .romaji #prompt { grid-template-columns:20rem 21rem 20rem }
-  .romaji #target.pair { height:9.7rem; font-size:6.4rem }
   #romajiReading { font-size:8rem }
   .romaji #finger { font-size:max(13px,2.45rem) }
   .romaji #message { font-size:max(13px,2rem) }
   #romajiReward { top:1.25rem }
 }
 @media(max-aspect-ratio:4/5) and (min-height:520px) {
-  .romaji #prompt { grid-template-columns:26rem 25rem 26rem; gap:3rem }
   #romajiReading { font-size:10.9rem }
-  .romaji #target.pair { height:11.5rem; font-size:7.7rem }
   .romaji #target .current::after { bottom:-2.8rem; border-inline-width:1rem; border-bottom-width:1.25rem }
   .romaji #finger { font-size:max(14px,3rem) }
   .romaji #message { font-size:max(14px,2.5rem) }
 }
 @media(max-height:400px) {
-  .romaji #target.pair { height:6.9rem; font-size:4.5rem }
   .romaji #target .current::after { bottom:-2rem }
 }
 @media(max-width:560px) and (orientation:landscape) {

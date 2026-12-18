@@ -422,6 +422,8 @@ function choose(i,w = world,center = true) {
   if (center) centerAscent(id());
 }
 function showMap(i, opened = [], from = null) {
+  const returning = !!round;
+  playMenu.hide();
   updatePrizes();
   $("#nickname").textContent = profiles[current].name;
   $("#player").setAttribute("aria-label","プレイヤー切り替え　"+profiles[current].name);
@@ -457,7 +459,10 @@ function showMap(i, opened = [], from = null) {
   window.syncAltitude();
   updateRegions();
   if (from) travelTo(from,id(),() => pickMode());
-  else centerAscent(id());
+  else {
+    centerAscent(id());
+    if (returning) $('.island[aria-pressed="true"]').focus({preventScroll:true});
+  }
 }
 
 function updateRegions() {
@@ -663,6 +668,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   hint.value = round.hint;
   $("#world").hidden = $("#brand").hidden = shareGame.hidden = true;
   $("#run").hidden = $("#back").hidden = false;
+  playMenu.hide();
   document.body.classList.add("playing","hologram");
   $("#back").lastChild.textContent = boss ? " 中断" : " マップ";
   document.body.classList.toggle("bossBattle",boss);
@@ -1045,8 +1051,9 @@ window.addEventListener("keydown", event => {
   if (event.isComposing) return;
   if (!event.repeat && !finish.open && feedback.shift(event,true)) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if (playMenu.navigate(event)) return;
   // キーの長押しで、次の画面の操作まで決定しない。
-  if (event.repeat && (difficulty.open || players.open || $(".bossDialog[open]")) && ["Enter"," ","Escape"].includes(event.key)) {
+  if (event.repeat && players.open && ["Enter"," ","Escape"].includes(event.key)) {
     event.preventDefault();
     return;
   }
@@ -1088,6 +1095,7 @@ window.addEventListener("keydown", event => {
     return $("#back").click();
   }
   if (event.key === " " && event.target.matches("button:focus-visible")) return;
+  if (key?.length === 1) playMenu.hide();
   if (round.recall && event.key === " " && round.hint !== "none") {
     event.preventDefault();
     revealLetter();
@@ -1148,5 +1156,6 @@ $("#again").onclick = () => {
   if (trial) { emitCue("stop"); startStage(true); }
   else { showMap(selected); pickMode(); }
 };
+const playMenu = createPlayMenu();
 const battle = createBossBattle();
 showMap(nextStage());
