@@ -101,6 +101,10 @@ async function exercise(gl,reduce,light) {
       $("#bossResume").click();
       check(!$("#bossBreak").open && round.count===82,"再開");
     }
+    if (count===145 || count===171) {
+      const fired=Array.from(skyBursts.launches).some((n,i)=>i%2 && n===count);
+      check(fired===(!reduce && stars>=12),"初回後・交代後の花火");
+    }
     if (count===143 || count===144) {
       const fired=()=>Array.from(skyBursts.launches).filter((n,i)=>i%2 && n>=0);
       const expected=count===144 && !reduce && stars>=12 ? "144" : "";

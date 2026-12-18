@@ -1,7 +1,7 @@
 // node tests/dragon-motion.cjs [Chrome実行ファイル]
 // 主役の交代と鑑賞の検査。時計と一時プロファイルはクジラの検査と共有する。
 "use strict";
-const {browser}=require("./whale.cjs");
+const {browser,watchInChrome}=require("./whale.cjs");
 const chrome=process.argv[2] || process.env.CHROME_BIN ||
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const profiles=[7,15,24,8].map((stars,index)=>{
@@ -289,12 +289,13 @@ async function exercise(gl,reduce,trace) {
   practice(0,17);
   check(!sky.cast && !sky.trails && !document.body.classList.contains("whale3d"),"切替後に残留");
 }
-for (const [gl,reduce] of [[true,false],[true,true],[false,false],[false,true]]) {
-  browser(chrome,gl,exercise,profiles,reduce);
-  console.log(gl ? reduce ? "WebGL 2 静止" : "WebGL 2" : "SVG","飛龍の表示・切替 OK");
+for (const reduce of [false,true]) {
+  browser(chrome,false,exercise,profiles,reduce);
+  console.log("SVG",reduce ? "静止" : "通常","飛龍の表示・切替 OK");
 }
 
-// 各画面で開始から1.5秒間の変化を比較。最接近を過ぎて戻る区間も検査する。
-for (const size of ["1194,921","834,1281","1024,727","390,931"]) {
-  browser(chrome,true,exercise,profiles,false,{size,trace:true});
-}
+// WebGL 鑑賞では各ダイアログの close 通知まで待つ。仮想時間の終了で途中の DOM を採取しない。
+watchInChrome(exercise,profiles,[
+  [1194,834],[1194,834,true],
+  ...[[1194,834],[834,1194],[1024,640],[500,844],[390,844]].map(([w,h])=>[w,h,false,true])
+]);
