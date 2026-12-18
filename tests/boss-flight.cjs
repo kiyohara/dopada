@@ -101,6 +101,15 @@ async function exercise(gl,reduce,light) {
       $("#bossResume").click();
       check(!$("#bossBreak").open && round.count===82,"再開");
     }
+    if (count===143 || count===144) {
+      const fired=()=>Array.from(skyBursts.launches).filter((n,i)=>i%2 && n>=0);
+      const expected=count===144 && !reduce && stars>=12 ? "144" : "";
+      check(fired().join()===expected,"花火の初回打数");
+      if (count===144) {
+        window.dispatchEvent(new KeyboardEvent("keydown",{key:"v",code:"KeyV"}));
+        check($(".mistyped") && fired().join()===expected,"誤打で花火が増えた");
+      }
+    }
     if (gl && [12,88].includes(count)) {
       canvas.dispatchEvent(new Event("webglcontextlost",{cancelable:true}));
       check(canvas.hidden,"描画喪失");

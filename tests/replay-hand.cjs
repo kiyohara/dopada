@@ -97,6 +97,17 @@ function exercise(ui,engine,reduce) {
     check(round.count===4 && round.mistakes===6,"短間隔と同時刻");
     sample(1900); at("A",false);
     check(!$(".key.down"),"戻り後の押下");
+    if (engine==="js") {
+      const last=round.playback.events.at(-1)[0], to=round.sequence.at(-1);
+      sample(last);
+      check(round.finished && !$("#glass").hidden,"完走と最終打");
+      at(to,true);
+      sample(last+200);
+      at(origin[to] || to,false);
+      check(!$(".key.down"),"最終打の離鍵");
+      renderMotion(...lastMotion);
+      check(!$(".key.down"),"再配置による最終打の二重押下");
+    }
   }
   ui.click("#stopReplay");
   check(!frames.has(motionFrame) && !$(".key.down") && $("#glass").hidden,"停止");

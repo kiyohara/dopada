@@ -98,6 +98,8 @@ function animateGlass(from,to,center,unit) {
   const start = performance.now();
   const replay = round.playback && !reduced.matches;
   const interval = replay && handTrack(round)[round.playback.index];
+  // 最終打の離鍵中に画面が回転しても、押下時刻を作り直さない。
+  if (replay && round.finished) round.playback.releaseStart ??= start;
   if (interval) {
     for (const hit of [...interval.before,...interval.after]) {
       if (hit && !anchors[hit.to]) anchors[hit.to]=center(hit.to).map(v=>v/unit);
@@ -107,7 +109,7 @@ function animateGlass(from,to,center,unit) {
   pressed = keys.get(to);
   const frame = now => {
     if (document.hidden || guide.open) return;
-    const elapsed = replay ? round.time+Math.max(0,now-(round.since ?? start)) : 0;
+    const elapsed = replay ? round.time+Math.max(0,now-(round.since ?? round.playback.releaseStart ?? start)) : 0;
     const done = replay && round.finished && elapsed-round.time>=150;
     if (!reduced.matches && !done) motionFrame = requestAnimationFrame(frame);
     if (!reduced.matches && !done && now-last < perfLab.interval) return;
