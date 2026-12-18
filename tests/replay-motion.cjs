@@ -83,4 +83,22 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
   await delay(500);
   assert.deepEqual(await run(ui=>ui.data()),before);
   console.log("縦横・狭幅・手動停止・非表示・再開先の保護 OK");
+
+  // 現在は★60でも、記録時の★20ではマンタと天冠は未解放。
+  seeds[0].bossReplay.stars=20;
+  await size(1194,834);
+  await load(true);
+  await run(ui=>{
+    const light=window.dopadaLight;
+    window.wings=[];
+    window.dopadaLight=(type,data)=>{
+      if(type==="hit" && [7,12].includes(data.count))
+        wings.push([...document.body.classList].filter(c=>["manta","crown","dragon"].includes(c)));
+      light(type,data);
+    };
+    ui.click("#bossGate");ui.click("#bossMenu .watchReplay");
+  });
+  for(let n=0;n<100 && !await read("wings.length>=2");n++) await delay(50);
+  assert.deepEqual(await read("wings.slice(0,2)"),[[],["dragon"]]);
+  await run(ui=>ui.click("#stopReplay"));
 },true);

@@ -98,6 +98,12 @@ async function exercise(gl,reduce,light) {
         $("#bossResume").click();
         check(!$("#bossBreak").open && round.count===80,"再開");
       }
+      if (gl && count===12) {
+        canvas.dispatchEvent(new Event("webglcontextlost",{cancelable:true}));
+        check(canvas.hidden,"第1幕の描画喪失");
+        canvas.dispatchEvent(new Event("webglcontextrestored"));
+        check(!canvas.hidden,"第1幕の飛龍が復帰しない");
+      }
       if ([1,6,7,11,12,15,17,20,22,23,24,27,31,32,33,39,40].includes(n)) inspect(i,n);
       if (gl && !reduce && !light && i===2 && n===22) {
         // 長いフレーム間隔を2区間連続で与え、自動画質が下がることを確認。

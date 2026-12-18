@@ -582,6 +582,10 @@ body[data-lv="5"] #energy rect {filter:none}
   background:url(../assets/manta.svg) center / contain no-repeat;
 }
 .playing.manta:not(.manta3d) #mantaSky { display:block }
+/* 島名が上部に移らない小さな横画面では、その下に収める。 */
+@media(min-aspect-ratio:6/5) and (max-height:499px), (min-aspect-ratio:6/5) and (max-width:759px) {
+  #mantaSky { top:max(30dvh,94px); height:8dvh }
+}
 @media(max-aspect-ratio:6/5) {
   #mantaSky { top:28dvh; width:14vw; height:7dvh }
 }

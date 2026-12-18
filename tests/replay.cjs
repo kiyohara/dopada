@@ -56,7 +56,7 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
   assert.deepEqual(Object.keys(first).sort(),["events","mode","questions","stars","v"]);
   assert.equal(first.events.length,204);
   assert.equal(first.events[0][0],400);
-  assert.equal(first.events[1][0],500);
+  assert.deepEqual(first.events[1],[500,23]); // 誤打した V の位置を保存
   assert.equal(first.events[3][1],1);
   assert.equal(first.events.at(-1)[0],4700);
   assert.ok(first.events.every(e=>e.length===2 && e.every(Number.isInteger)));
@@ -135,6 +135,19 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
   assert.deepEqual(await snapshot(),before);
   await load();
   assert.deepEqual(await snapshot(),before);
+  // 両者に記録がある場合も、選択したプレイヤーだけを削除する。
+  seeds[0].bossReplay=first;
+  seeds[1].bossReplay={...first,mode:"delay"};
+  await load(true);
+  await run(ui=>{ui.player(1);ui.click("#bossGate");});
+  const pair=await snapshot();
+  assert.equal(pair.profiles[1].bossReplay.mode,"delay");
+  await run(ui=>{ui.click("#bossMenu .eraseReplay");ui.click("#eraseConfirm");});
+  delete pair.profiles[1].bossReplay;
+  assert.deepEqual(await snapshot(),pair);
+  await load();
+  assert.deepEqual(await snapshot(),pair);
+  delete seeds[1].bossReplay;
   for(const data of [{...first,stars:60},{...first,events:[[0,0]]},{...first,questions:"X".repeat(200)},
     {...first,events:first.events.map((e,i)=>i===1 ? [0,1000] : e)},
     {...first,events:first.events.map((e,i)=>i===1 ? [500,first.questions[1]===";" ? 43 : first.questions.charCodeAt(1)-63] : e)}]) {

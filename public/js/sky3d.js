@@ -117,9 +117,10 @@ const skyShow = (() => {
       canvas.addEventListener("webglcontextrestored",()=>{
         lost=false;
         if ($("#collection").open) previewPrizes(starCount());
-        else if (round && !round.finished && !skyPaused() && !finish.open && round.lv>=3) {
+        else if (round && !round.finished && !skyPaused() && !finish.open && (round.lv>=3 || round.partner)) {
           $("#flight").classList.remove("hit");
-          start(round.lv);
+          // ボスの幕内の仲間は通算の強度より先に登場する。再生時計は動かさない。
+          start(Math.max(round.lv,prizeFor(round.partner)?.level ?? 0));
           refreshSky();
         }
       });
