@@ -158,23 +158,25 @@ const skyShow = (() => {
   function routes() {
     return lanes ??= {left:encounterLane(-1),right:encounterLane(1)};
   }
-  // 幕の後半にも援軍を入れ替え、飛龍だけのときも新しい進入を見せる。
-  let pass=0;
-  const reverse=()=>!reduced.matches && skyAct()%2===1;
-  const returning=()=>skyHits()>=Math.min(20,round.sequence.length-1);
-  function subject(n=skyHits()) {
+  // 鏡球・花火の強度とは独立に、登場順は幕内の打数で決める。
+  const flightBeat=()=>round.boss ? window.bossBeat(round.count) : round.count;
+  let route=0,entryAct=0;
+  const reverse=()=>!reduced.matches && entryAct%2===1;
+  function subject(n=flightBeat()) {
     if (round.boss) {
+      if (n>=7 && n<12 && team.includes("manta")) return "manta";
       if (team.includes("whale") && ((n>=17 && n<20) || (n>=27 && n<33))) return "whale";
       return team.includes("dragon") ? "dragon" : team[0];
     }
     // 20打で終わるガイド体験だけは、最終打で結果が出る前に天冠を見せる。
-    if (team.includes("crown") && returning()) return "crown";
+    if (team.includes("crown") && n>=Math.min(20,round.sequence.length-1)) return "crown";
     return team.includes("whale") ? "whale" : team[0];
   }
   function poseManta(view,time,group=false) {
     manta.root.visible=true;
-    manta.root.scale.x=view==="practice" && reverse() ? -1 : 1;
-    manta.glide(view,time,camera.aspect,kick,reduced.matches,quality===0,group);
+    const play=view==="practice";
+    manta.glide(view,time,camera.aspect,kick,reduced.matches,quality===0,group,
+      play ? route : 0,play && reverse());
     if (view==="practice" && reduced.matches) fitStill(manta.root,routes().left,camera.aspect);
   }
   function encounter(id,time) {
@@ -186,7 +188,7 @@ const skyShow = (() => {
     const lane=(id==="whale")!==flipped ? routes().right : routes().left;
     const model=id==="whale" ? whale : id==="crown" ? crown : dragon;
     model.root.visible=true;
-    const power=approach(model,id,time,lane,camera.aspect,kick,reduced.matches,quality===0,id==="crown" && returning(),flipped);
+    const power=approach(model,id,time,lane,camera.aspect,kick,reduced.matches,quality===0,route,flipped);
     if (model.wake && !reduced.matches && quality>0) {
       model.wake.mesh.visible=true;
       model.wake.emit(time);
@@ -197,7 +199,7 @@ const skyShow = (() => {
   // 航路の中心だけを画面に固定し、飛龍の寸法は一定にする。
   // カメラからの距離と、旋回時の翼の傾きが投影された大きさを決める。
   function poseDragon(model,view,time,count) {
-    const royal=model===crown, side=royal && count===1 ? -1 : 1;
+    const royal=model===crown;
     const aspect=camera.aspect, width=10*aspect;
     const still=reduced.matches, solo=view==="cinema";
     const t=still ? .12 : time;
@@ -207,27 +209,15 @@ const skyShow = (() => {
       model.root.scale.setScalar(Math.min(width*.092,1.09)*17/12);
       model.root.rotation.set(.15,.60+.19*Math.sin(.92*t),-.16,"YXZ");
     } else {
-      // 最接近に合わせて、単独鑑賞でもクジラとの集合でも炎を吐く。
-      const phase=still ? .32 : solo ? (t-3.6)*Math.PI/4 :
-        (t-(royal ? .72 : .99))*2*Math.PI/(royal ? 3.7 : 3.16);
-      if (!still) roar=solo ? Math.max(0,1-(t-3.6)**2)**2 : Math.max(0,Math.cos(phase))**6;
-      const turn=Math.sin(phase), far=(1-Math.cos(phase))*.5;
-      const x=count===1 ? .5 : .5+side*.245;
-      const y=.596;
-      const w=count===1 ? .94 : .46;
-      const h=.68;
-      // w,h は画面に占める割合。翼の振り幅と旋回分を含む空間を確保する。
-      const size=Math.min(w*width/10.8,h*10/7.8);
-      const z=1-(solo ? 15 : 9)*far;
-      const dx=side*((far-.5)*.23-.135*turn)*w*width;
-      const lift=.118*far-.055-.05*turn;
-      const dy=lift*h*10;
-      model.root.position.set((x-.5)*width*(12-z)/12+dx,(.5-y)*10*(12-z)/12+dy,z);
+      const size=Math.min((count===1 ? .86 : .38)*width/10.8,6.1/7.8);
       model.root.scale.setScalar(size);
-      const yaw=-side*(.52+.39*turn+.17*Math.sin(phase*2));
-      const pitch=.14+.15*turn;
-      const bank=side*(.07+.39*Math.cos(phase+.46));
-      model.root.rotation.set(pitch,yaw,bank,"YXZ");
+      if (still) {
+        model.root.position.set((count===1 ? 0 : .245)*width,-1.1,0);
+        model.root.rotation.set(.15,-.65,.35,"YXZ");
+      } else {
+        const phase=flyOrbit(model.root,royal ? "crown" : "dragon",view,t,aspect,count>1,0,count===1);
+        roar=solo ? Math.max(0,1-(t-3.6)**2)**2 : Math.max(0,Math.cos(phase+.65))**6;
+      }
     }
     const beat=view==="card" ? .75*t+(royal ? .41 : .08) : t*(royal ? .936 : .985)+(royal ? .52 : .50);
     model.pose(still ? (royal ? .02 : .17) : beat,roar);
@@ -288,10 +278,14 @@ const skyShow = (() => {
     swimTime=solo ? Math.min(duration,swimTime+dt) : swimTime+dt;
     hideTeam();
     if (!demo && team.length) {
-      const id=subject(hits);
-      const nextPass=round.boss ? (hits>=33 ? 2 : hits>=20 ? 1 : 0) : 0;
-      if (id!==lead || pass!==nextPass) { lead=id; pass=nextPass; entryTime=0; }
-      else entryTime+=dt*(1+.065*skyAct());
+      const beat=flightBeat(), id=subject(beat);
+      // 幕内の打数は交代にだけ使う。同じ飛龍が続く場合は位置を巻き戻さない。
+      if (id!==lead) {
+        lead=id;
+        entryAct=skyAct();
+        route=(entryAct+(beat>=33 ? 2 : beat>=20 ? 1 : 0))%3;
+        entryTime=0;
+      } else entryTime+=dt*(1+.065*entryAct);
       encounter(id,entryTime);
     }
     const view=solo ? "cinema" : "show", count=team.length;
@@ -393,7 +387,7 @@ const skyShow = (() => {
     // 図鑑の個別鑑賞だけは進化前も選べる。集合では同じ飛龍を二重に出さない。
     const evolved=earned("crown",total);
     const members=companions.filter(effect=>enabled(effect) &&
-      (demo || effect!=="manta" || (level===3 && skyHits()>=7 && skyHits()<12)) &&
+      (demo || effect!=="manta" || (flightBeat()>=7 && flightBeat()<12)) &&
       (subject ? effect===subject : !(effect==="dragon" && evolved)));
     const balls=!subject && enabled("disco"), fireworks=!subject && enabled("fireworks");
     if (!members.length && !balls && !fireworks) { stop(); return false; }

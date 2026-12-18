@@ -168,12 +168,50 @@ function buildBreath(T) {
   return {mesh,place};
 }
 
-// 顔を左右の余白に導き、翼や尾は鍵盤の背後まで通す。口または目の
-// 投影位置から胴体の位置を逆算するため、接近中もモデルの縮尺は一定。
-function approach(model,id,time,lane,aspect,kick,still,light,returning,reverse=false) {
+// 楕円を水平に一周する間に高度の波をずらす。三周で同じ航路に戻る。
+// 周回の境界で乱数や前フレームの姿勢を使わず、再生時も同じ時刻から復元できる。
+// x,y は画面中心からの比率。奥行きを掛けた後の速度で鼻先（+Z）を向ける。
+function flyOrbit(node,id,view,t,aspect,group,route,reverse) {
+  const ray=id==="manta", royal=id==="crown", play=view==="practice", solo=view==="cinema";
+  const period=solo ? 8 : ray ? 4.5 : royal ? 3.1 : 2.9;
+  const peak=solo ? 4.45 : play ? (ray ? .98 : royal ? .713 : .696) : ray ? 1.34 : royal ? .72 : .99;
+  // 飛龍は手前を速く横切る。位相の進みは最も遅い位置でも正。
+  const q=(t-peak)*2*Math.PI/period;
+  const p=q+(play && !ray ? .35*Math.sin(2*q)+.31*Math.sin(q) : 0);
+  const s=Math.sin(p),c=Math.cos(p);
+  const sign=reverse ? -1 : 1;
+  const near=play ? (ray ? 6.95 : 6.6) : 11;
+  const depth=play ? (ray ? 11 : 5.2) : solo ? 7 : group ? 2.6*Math.min(1,aspect/.85) : 4;
+  // 縦長では左右の距離が短い。手前を平らにして低 fps での急旋回を抑える。
+  const flatten=play ? Math.max(0,.9-aspect) : 0;
+  const d=near+depth*(1-c)*(1-flatten*c*(1+c)*.5);
+  const dd=depth*s*(1+flatten*(1-3*c*c)*.5);
+  const radius=play ? (ray ? .195 : .32) : group ? .054 : .155;
+  const bow=play ? (ray ? .12 : .23) : 0;
+  const rate=ray ? 2/3 : 4/3;
+  const wave=p*rate+route*2*Math.PI/3+(royal ? .4 : 0);
+  // 奥の旋回では左右にも振る。接近側との境界で変位と傾きをともにゼロにする。
+  const back=play ? Math.min(0,c) : 0;
+  const drift=.065*back*back*Math.sin(wave);
+  const slope=.065*back*(back*rate*Math.cos(wave)-2*s*Math.sin(wave));
+  const x=(group ? (ray ? -.255 : .245) : 0)+sign*(radius*s*(1+bow*c)+drift);
+  const rise=play ? (ray ? .11 : .075) : group ? .027 : .062;
+  const base=play ? (aspect<.95 ? .205 : .127) : group && ray ? -.19 : -.121;
+  const y=base+rise*Math.cos(wave);
+  const dx=aspect*(sign*(radius*(c+bow*(c*c-s*s))+slope)*d+x*dd);
+  const dy=y*dd-rise*rate*Math.sin(wave)*d;
+  const dz=-1.2*dd;
+  node.position.set(x*aspect*d/1.2,y*d/1.2,12-d);
+  const bank=-sign*((ray ? .31 : .42)+.23*Math.cos(wave+.5));
+  node.rotation.set(-Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(dx,dz),bank,"YXZ");
+  return p;
+}
+
+// 顔を左右の余白に導き、翼や尾は鍵盤の背後まで通す。
+function approach(model,id,time,lane,aspect,kick,still,light,route=0,reverse=false) {
   const water=id==="whale", royal=id==="crown", root=model.root;
   const t=still ? .48 : time;
-  const phase=(t-.48)*Math.PI*2/(water ? 3.6 : 2.8);
+  const phase=(t-.48)*Math.PI*2/(water ? 3.6 : royal ? 3.1 : 2.9);
   const turn=Math.sin(phase), far=(1-Math.cos(phase))*.5;
   const power=still ? 0 : Math.min(1,(1-far)**3+.6*kick);
   if (still) {
@@ -188,36 +226,32 @@ function approach(model,id,time,lane,aspect,kick,still,light,returning,reverse=f
     return 0;
   }
   const size=Math.min(1.12,aspect/1.43)*(light ? .72 : 1);
+  if (!water) {
+    root.scale.setScalar(Math.min(1.38,size*(aspect<.95 ? 1.52 : 1.32)));
+    flyOrbit(root,id,"practice",t,aspect,false,route,reverse);
+    model.pose(t*(royal ? .94 : 1)+.32,power);
+    return power;
+  }
   const portrait=aspect<.95;
   // 潜るクジラが尾をカメラに向けるときは、尾端がカメラを通り抜けない距離を保つ。
-  const dive=water ? Math.max(0,turn)**2 : 0;
-  const d=(water ? 7.4+4*size*dive : 4.6)+(light ? 9 : 15)*far;
-  const sweep=.5-.5*Math.cos(phase+(returning ? .29 : .38));
-  const x=.5+(water ? 1 : -1)*(portrait ? .24 : water ? .32 : .376)*(1-2*sweep);
-  const y=(portrait ? .21 : water ? .305 : .294)+.25*turn*turn+.055*turn;
+  const dive=Math.max(0,turn)**2;
+  const d=7.4+4*size*dive+(light ? 9 : 15)*far;
+  const x=.5+(portrait ? .24 : .32)*Math.cos(phase+.38);
+  const y=(portrait ? .21 : .305)+.25*turn*turn+.055*turn;
   root.position.set(0,0,0);
-  root.scale.setScalar(size*(water ? 11.5 : 1.32));
-  if (water) {
-    model.bank(t,turn,kick,false);
-    root.rotation.set(-.1+.53*turn-.22*dive,1.51+.84*turn+1.15*dive,.24-.86*turn,"YXZ");
-  } else {
-    root.rotation.set(.32+.21*turn,(returning ? .23 : royal ? .40 : .455)+.54*turn,
-      (returning ? -.51 : -.31)+.44*turn,"YXZ");
-    model.pose(t*(royal ? .94 : 1)+.32,power);
-  }
+  root.scale.setScalar(size*11.5);
+  model.bank(t,turn,kick,false);
+  root.rotation.set(-.1+.53*turn-.22*dive,1.51+.84*turn+1.15*dive,.24-.86*turn,"YXZ");
   // 偶数幕は進入方向を反転。口・目を基準にする前に姿勢も反転し、炎と潮を追従させる。
   if (reverse) {
     root.scale.x*=-1;
     root.quaternion.set(root.quaternion.x,-root.quaternion.y,-root.quaternion.z,root.quaternion.w);
   }
-  const anchor=water ? root : model.mouth;
-  anchor.updateWorldMatrix(true,false);
-  const m=anchor.matrixWorld.elements;
+  root.updateWorldMatrix(true,false);
+  const m=root.matrixWorld.elements;
   root.position.set((reverse ? .5-x : x-.5)*aspect*d/1.2-m[12],(.5-y)*d/1.2-m[13],12-d-m[14]);
-  if (water) {
-    // 胴体ローカルの左目 (-.100,-.010,.267) を回転・拡大した分だけ戻す。
-    for (let i=0;i<3;i++) root.position.setComponent(i,
-      root.position.getComponent(i)+.1*m[i]+.01*m[i+4]-.267*m[i+8]);
-  }
+  // 胴体ローカルの左目 (-.100,-.010,.267) を回転・拡大した分だけ戻す。
+  for (let i=0;i<3;i++) root.position.setComponent(i,
+    root.position.getComponent(i)+.1*m[i]+.01*m[i+4]-.267*m[i+8]);
   return power;
 }

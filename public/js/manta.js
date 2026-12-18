@@ -46,12 +46,12 @@ function buildManta(T) {
   geometry.setAttribute("ink",new T.Float32BufferAttribute(ink,1));
   geometry.setIndex(index);
   geometry.computeVertexNormals();
-  const uniforms={phase:{value:0},pulse:{value:0}};
+  const uniforms={phase:{value:0},pulse:{value:0},bend:{value:0},fold:{value:0}};
   const body=new T.Mesh(geometry,new T.ShaderMaterial({
     uniforms,side:T.DoubleSide,
     vertexShader:`
       attribute float ink;
-      uniform float phase;
+      uniform float phase,bend,fold;
       varying vec3 p,N,V;
       varying float layer;
       void main(){
@@ -60,10 +60,15 @@ function buildManta(T) {
         vec3 pos=p,n=normal;
         float r=abs(p.x)*.8;
         float beat=phase-3.4*r+1.4*p.z;
+        pos.x*=1.-fold*r*r;
         pos.y+=.43*r*r*sin(beat);
         n.x-=sign(p.x)*.344*r*(2.*sin(beat)-3.4*r*cos(beat))*n.y;
         n.z-=.602*r*r*cos(beat)*n.y;
         float a=max(0.,-p.z-.52);
+        if(a>0. && abs(bend)>.001) {
+          pos.x+=(1.-cos(a*bend))/bend;
+          pos.z+=a-sin(a*bend)/bend;
+        }
         pos.xy+=a*a*vec2(.14*sin(.74*phase-2.6*a),.085*cos(phase-2.*a));
         vec4 v=modelViewMatrix*vec4(pos,1.);
         V=-v.xyz;
@@ -145,31 +150,39 @@ function buildManta(T) {
   const ring=new T.Mesh(rim,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
   root.add(body,ring);
 
-  function glide(view,time,aspect,kick,still,light,group) {
-    const card=view==="card",play=view==="practice",solo=view==="cinema";
+  function glide(view,time,aspect,kick,still,light,group,route=0,reverse=false) {
+    const card=view==="card",play=view==="practice";
     const t=still ? .45 : time;
-    const phase=solo ? (t-3.5)*PI/4 : (t-.62)*2*PI/4.5;
-    const turn=card || still ? .06 : Math.sin(phase),far=.5-.5*Math.cos(phase);
     uniforms.phase.value=t*3.45;
     uniforms.pulse.value=still ? 0 : kick*.55;
     const moving=play && !still;
-    const narrow=aspect<.95;
-    const size=moving ? Math.min(aspect*3.18,5)*(light ? .73 : 1) :
+    const size=moving ? Math.min(aspect*3.65,5.35)*(light ? .73 : 1) :
       card ? Math.min(aspect*2.48,3.05) : play ? Math.min(aspect*.71,.75) :
       group ? Math.min(aspect*1.31,1.27) : Math.min(aspect*2.78,2.68);
-    const z=card || still ? 0 : moving ? 4.1-26*far : solo ? 1.4-9*far : .6-4*far;
-    const x=moving ? .42+.32*turn : group ? .245 : .5;
-    const y=moving ? (narrow ? .195 : .249)+.21*turn*turn+.11*turn :
-      group ? .69 : card ? .46 : play ? .5 : .52;
-    const at=(node,d,u,v)=>node.position.set((u-.5)*aspect*(12-d)/1.2,(.5-v)*(12-d)/1.2,d);
     root.position.set(0,0,0);
     body.scale.setScalar(size);
-    body.rotation.set((moving ? .53 : .84)+.29*turn,.12-.48*turn,-.09+.47*turn,"YXZ");
-    at(body,z,x,y);
     ring.scale.setScalar(size);
-    ring.rotation.set(-.78,.12,t*.32,"YXZ");
-    // 通過する瞬間は中心を合わせ、前後では環の移動を抑えて奥行きを出す。
-    at(ring,card || still || group ? -.5 : 0,moving ? .42+.19*turn : x,moving ? .27+.14*turn*turn : y);
+    uniforms.bend.value=0;
+    uniforms.fold.value=0;
+    if (card || still) {
+      const x=group ? .245 : .5, y=group ? .69 : card ? .46 : play ? .5 : .52;
+      body.rotation.set(.8574,.0912,-.0618,"YXZ");
+      body.position.set((x-.5)*aspect*10,(.5-y)*10,0);
+      ring.rotation.set(-.78,.12,t*.32,"YXZ");
+      ring.position.copy(body.position).multiplyScalar(12.5/12);
+      ring.position.z=-.5;
+      return;
+    }
+    const p=flyOrbit(body,"manta",view,t,aspect,group,route,reverse);
+    // 旋回時は尾を内向きの円弧に曲げ、カメラの手前に突き抜けるのを防ぐ。
+    const turn=Math.max(0,Math.cos(p));
+    uniforms.bend.value=(reverse ? -1 : 1)*(.22+1.32*turn);
+    // 機体を横に倒す最接近時だけ翼端を少したたむ。
+    uniforms.fold.value=moving ? .2*turn**16 : 0;
+    // 環は翼の奥行きに追従させず、通過時に機体の中心と重ねる。
+    const parallax=12/(12-body.position.z);
+    ring.position.set(body.position.x*parallax,body.position.y*parallax,0);
+    ring.rotation.set(-.65,reverse ? -.22 : .22,t*.32,"YXZ");
   }
   return {root,body,ring,glide};
 }
