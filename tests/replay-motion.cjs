@@ -56,12 +56,13 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
     assert.equal(hits[i].combo,count+"COMBO");
     assert.equal(hits[i].progress,count);
     assert.equal(hits[i].charge,level===5 ? 40 : count-[0,24,64,104][level-1]);
-    if(count===200) continue;
     assert.ok(glass,"マスターのガラスの手 "+count);
+    if(count===200) continue;
     assert.equal(partner,beat<7 ? "" : beat<28 || beat>=87 && beat<115 ? "manta" :
       beat>=56 && beat<115 || beat>=142 && beat<171 ? "whale" : "crown","登場 "+count);
     if(partner) assert.ok(sky,"3Dの仲間 "+count);
   }
+  assert.ok(await read('$("#glass").hidden && !$(".key.down")'),"再生完了後の離鍵");
   assert.deepEqual(await run(ui=>ui.data()),before);
   console.log("連続200打・実キーと誤打・ガラスの手・音光同期と強度・仲間の交代 OK");
 

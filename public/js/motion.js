@@ -23,10 +23,58 @@ function lowerLegend(to,x,y,unit) {
     '<rect x="-.29" y="-.38" width=".58" height=".58" rx=".12" fill="#fff5b9" stroke="#142642" stroke-width=".032"/>'+
     '<text text-anchor="middle" y=".055" font-family="Arial" font-weight="bold" font-size=".41" fill="#08182d">'+to.toLowerCase()+'</text></g>';
 }
-// リプレイでは次の打鍵直前に指が沈む。長く考えた間は指を伸ばして待つ。
-function replayReach(now) {
-  const remaining=round.moveEnd-round.time-(now-round.since);
-  return .29+.15*Math.max(0,Math.min(1,1-remaining/120));
+// 再生時だけ、打鍵の前後を左右別に割り当てる。表示を作り直しても
+// 前の指が戻る途中の位置を失わず、手を動かすために再生時計を止めない。
+const handTracks = new WeakMap();
+function handTrack({playback,sequence}) {
+  if (handTracks.has(playback)) return handTracks.get(playback);
+  const track = Array.from({length:playback.events.length+1},()=>({}));
+  let count=0, previous=[null,null], start=0;
+  for (const [i,[ms,code]] of playback.events.entries()) {
+    if (code<0) {
+      previous=[null,null];
+      start=ms;
+      continue;
+    }
+    const to=code===0 ? sequence[count++] : replayCaps[code];
+    const from=origin[to] || to;
+    if (!from || !home.includes(from)) continue; // 指が未定義の誤打は鍵盤の印だけ
+    const side=home.indexOf(from)<4 ? 0 : 1;
+    const last=previous[side];
+    const gap=ms-(last?.ms ?? start);
+    // 同じ手では必ず一度ホームを通る。長い間隔の余りはホームで待つ。
+    if (last) last.release=Math.min(150,gap*.46);
+    const stroke={from,to,ms,release:150,approach:Math.min(180,last ? gap*.54 : gap)};
+    previous[side]=stroke;
+    track[i].hit=stroke;
+  }
+  // 各打の直後に必要な前後の打鍵だけを参照。中断をまたいで予備動作をしない。
+  for (const [field,step] of [["before",1],["after",-1]]) {
+    let pair=[null,null];
+    for (let i=step===1 ? 0 : track.length-1; i>=0 && i<track.length; i+=step) {
+      track[i][field]=pair;
+      const at=step===1 ? i : i-1;
+      if (playback.events[at]?.[1]<0) pair=[null,null];
+      const hit=track[at]?.hit;
+      if (hit) {
+        pair=pair.slice();
+        pair[home.indexOf(hit.from)<4 ? 0 : 1]=hit;
+      }
+    }
+  }
+  handTracks.set(playback,track);
+  return track;
+}
+
+function replayPose({before,after},side,ms) {
+  const last=before[side], next=after[side];
+  // 既存の指の曲げ方を使い、押下の直後から離鍵、引き戻しへ進める。
+  if (last && ms-last.ms<last.release) {
+    return {...last,phase:.56+.38*(ms-last.ms)/last.release};
+  }
+  if (next && next.ms-ms<next.approach) {
+    return {...next,phase:.42*(1-(next.ms-ms)/next.approach)};
+  }
 }
 function animateGlass(from,to,center,unit) {
   canvas.hidden = false;
@@ -48,18 +96,48 @@ function animateGlass(from,to,center,unit) {
     '<circle id="contact" cx="'+tx+'" cy="'+(ty+.32)+'" fill="none" stroke="#fff7a3" stroke-width=".036"/></g>';
   const contact = $("#contact");
   const start = performance.now();
+  const replay = round.playback && !reduced.matches;
+  const interval = replay && handTrack(round)[round.playback.index];
+  if (interval) {
+    for (const hit of [...interval.before,...interval.after]) {
+      if (hit && !anchors[hit.to]) anchors[hit.to]=center(hit.to).map(v=>v/unit);
+    }
+  }
   let last = -Infinity;
   pressed = keys.get(to);
   const frame = now => {
     if (document.hidden || guide.open) return;
-    if (!reduced.matches) motionFrame = requestAnimationFrame(frame);
-    if (!reduced.matches && now-last < perfLab.interval) return;
+    const elapsed = replay ? round.time+Math.max(0,now-(round.since ?? start)) : 0;
+    const done = replay && round.finished && elapsed-round.time>=150;
+    if (!reduced.matches && !done) motionFrame = requestAnimationFrame(frame);
+    if (!reduced.matches && !done && now-last < perfLab.interval) return;
     last = now;
     const time = (now-start)/1000;
-    const phase = reduced.matches ? .48 : round.playback ? replayReach(now) : (time%2.18)/2.18;
-    const pressure = drawGlass(anchors,from,to,phase,time,round.lv,width/unit,height/unit);
+    let phase = reduced.matches ? .48 : (time%2.18)/2.18;
+    let primary,other;
+    if (replay) {
+      // 処理落ちしてもゲームがまだ受け付けていない次の打鍵を追い越さない。
+      const ms=Math.min(elapsed,round.playback.events[round.playback.index]?.[0] ?? Infinity);
+      const left=replayPose(interval,0,ms), right=replayPose(interval,1,ms);
+      if (left && right) {
+        primary=Math.abs(ms-left.ms)<=Math.abs(ms-right.ms) ? left : right;
+        other=primary===left ? right : left;
+      } else primary=left || right;
+      phase=primary?.phase ?? 0;
+    }
+    const target=primary?.to ?? to;
+    const pressure = drawGlass(anchors,primary?.from ?? from,target,phase,time,round.lv,width/unit,height/unit,other);
     perfLab.handFrame();
+    if (pressed!==keys.get(target)) {
+      pressed.classList.remove("down");
+      pressed=keys.get(target);
+    }
     pressed.classList.toggle("down",pressure > .5);
+    if (replay) {
+      const [x,y]=anchors[target];
+      contact.setAttribute("cx",x);
+      contact.setAttribute("cy",y+.32);
+    }
     const ripple = (phase-.395)/.22;
     contact.setAttribute("r",.14+Math.max(0,ripple)*.46);
     contact.setAttribute("opacity",ripple >= 0 && ripple < 1 && !reduced.matches ? 1-ripple : 0);
@@ -74,6 +152,11 @@ function prepareGlass() {
   }
 }
 function renderMotion(mode, from, to) {
+  // 最終打にも離鍵の時間を与える。結果を確定する時刻と停止操作は変えない。
+  if (mode==="A" && round?.playback && round.finished && document.body.classList.contains("replaying") &&
+      lastMotion?.[0]==="D" && drawGlass && !reduced.matches) {
+    [mode,from,to]=lastMotion;
+  }
   cancelAnimationFrame(motionFrame);
   overlay.replaceChildren();
   lastMotion = [mode,from,to];

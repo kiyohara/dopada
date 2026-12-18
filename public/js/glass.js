@@ -195,14 +195,18 @@ function createHandRenderer(canvas) {
     gl.uniform1f(target.clock,time);
     gl.uniform1f(target.level,(lv-1)/4);
   }
-  function draw(mesh,from,upload,time,lv,width,height,x=0,y=0,w=canvas.width,h=canvas.height) {
+  function draw(mesh,from,upload,time,lv,width,height,x=0,y=0,w=canvas.width,h=canvas.height,single=false) {
     prepare(mesh.gpu ? gpu : cpu,mesh,from,time,lv,width,height);
     if (upload) {
       if (mesh.gpu) gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,2,268,gl.RGBA,gl.FLOAT,mesh.points);
       else gl.bufferData(gl.ARRAY_BUFFER,mesh.points,gl.DYNAMIC_DRAW);
     }
     gl.viewport(x,y,w,h);
-    gl.drawElements(gl.TRIANGLES,mesh.faces.length,gl.UNSIGNED_SHORT,0);
+    // 左右の動作が重なる間だけ、それぞれの姿勢から動かす側を描く。
+    // 左手から順に格納。動かす手には指輪2本の分だけ断面の接続が2つ多い。
+    const count=single ? mesh.faces.length/2+mesh.sides*6 : mesh.faces.length;
+    const offset=single && "JKL;".includes(from) ? mesh.faces.length-count : 0;
+    gl.drawElements(gl.TRIANGLES,count,gl.UNSIGNED_SHORT,offset*mesh.faces.BYTES_PER_ELEMENT);
   }
   // 全組で同じ指・分割数・三角形を使う。E と F は組番号の渡し方だけが違う。
   function drawBatch(mesh,from,time,lv,width,height,points,instanced) {
@@ -228,22 +232,29 @@ function createGlass(canvas) {
   const renderer=createHandRenderer(canvas);
   if (!renderer) return null;
   perfLab.gameGPU(renderer.gpu);
-  let lastAnchors,lastReach,lastPress,lastEngine;
-  return function draw(anchors,from,to,phase,time,lv,width,height) {
+  let lastAnchors,lastReach,lastPress,lastEngine,lastFrom,lastTo;
+  function pose(anchors,from,to,phase,time,lv,width,height,single) {
     const smooth = x => .5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x)));
     const reach = smooth(phase/.29)-smooth((phase-.66)/.28);
     const lift = Math.sin(Math.PI*reach);
     const press = smooth((phase-.30)/.12)-smooth((phase-.56)/.1);
-    const upload=anchors!==lastAnchors || reach!==lastReach || press!==lastPress || lastEngine!==perfLab.engine;
+    const upload=anchors!==lastAnchors || from!==lastFrom || to!==lastTo ||
+      reach!==lastReach || press!==lastPress || lastEngine!==perfLab.engine;
     if (upload) {
       lastEngine=perfLab.build(anchors,from,to,reach,lift,press);
       lastAnchors=anchors;
+      lastFrom=from;
+      lastTo=to;
       lastReach=reach;
       lastPress=press;
     }
-    renderer.begin();
-    renderer.draw(lastEngine,from,upload,time,lv,width,height);
+    renderer.draw(lastEngine,from,upload,time,lv,width,height,0,0,canvas.width,canvas.height,single);
     return press;
+  }
+  return function draw(anchors,from,to,phase,time,lv,width,height,other) {
+    renderer.begin();
+    if (other) pose(anchors,other.from,other.to,other.phase,time,lv,width,height,true);
+    return pose(anchors,from,to,phase,time,lv,width,height,!!other);
   };
 }
 
