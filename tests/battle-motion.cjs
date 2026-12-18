@@ -17,7 +17,7 @@ function observe(ui) {
   const el=s=>document.querySelector(s);
   function verify(n) {
     const beat=n?(n-1)%40+1:0, won=Math.floor(n/40);
-    const level=[0,3,7,12,17].filter(v=>beat>=v).length;
+    const level=[0,24,64,104,144].filter(v=>n>=v).length;
     const type=n===200?"finish":n?"hit":"start";
     const check=(ok,label)=>{if(!ok) throw Error(label+" "+n);};
     for(const [name,log] of Object.entries(events)) {
@@ -25,12 +25,14 @@ function observe(ui) {
       check(log.length===n+1 && cue.type===type && cue.count===n &&
         cue.combo===n && cue.stars===60,name+" の同期");
       if(name!=="bossArt") check(cue.boss===true && cue.total===200 &&
-        cue.drive===beat && cue.level===level,name+" の幕内強度");
+        cue.drive===n && cue.beat===beat && cue.level===level && cue.up===[24,64,104,144].includes(n),name+" の通算強度");
     }
-    check(ui.text("#lv")==="Lv."+n+(n===200?"MAX":"") && ui.text("#combo")===n+"COMBO" &&
-      el("#gauge").ariaValueNow===String(n) && el("#gauge").ariaValueMax==="200","通算進捗");
+    check(ui.text("#lv")==="Lv."+n+(n===200?"MAX":n>=144?"PEAK":"") && ui.text("#combo")===n+"COMBO" &&
+      el("#gauge").ariaValueNow===String(Math.min(n,144)) && el("#gauge").ariaValueMax==="144" &&
+      +document.body.dataset.lv===level && (n===0 || n===200 || +el("#resonance").dataset.level===level),"通算進捗");
     check(document.querySelectorAll(".bossStars .found").length===won &&
       document.querySelectorAll(".bossPlate.broken").length===won,"星座と装甲");
+    if(n>=144 && n<200) check(el("#gauge i").offsetWidth===el("#gauge").clientWidth,"最高潮で満タン");
     if(n===200) {
       check(el("#bossResult:modal .bossStars") && el(".eclipseScene").hidden,"最終幕の終わり");
     } else {
@@ -39,6 +41,32 @@ function observe(ui) {
     }
   }
   window.verifyBeat=verify;
+  window.verifyRest=()=>{
+    ui.click("#bossGate");
+    ui.click('#bossModes button[data-mode="always"]');
+    for(let act=1;act<=4;act++) {
+      ui.click("#bossRest");
+      const end=act*40;
+      while(+ui.text("#count")<end) {
+        const before=+ui.text("#count");
+        ui.press(ui.nextKey());
+        if(+ui.text("#count")!==before+1) throw Error("幕内の進行 "+before);
+      }
+      if(!el("#bossBreak").open) throw Error("幕間 "+act);
+      ui.click("#bossResume");
+      ui.press("v");
+      ui.press(ui.nextKey());
+      for(const log of [events.dopadaSound,events.dopadaLight]) {
+        const last=log.slice(-5);
+        if(last.map(e=>e.type).join()!=="hit,pause,resume,miss,hit" ||
+          last.some((e,i)=>e.drive!==end+Number(i===4) || e.level!==act+1 || e.up) ||
+          last[3].combo!==0 || last[4].combo!==1 || last[4].beat!==1)
+          throw Error("休憩・誤打前後の強度 "+act);
+      }
+      if(+document.body.dataset.lv!==act+1 || +el("#resonance").dataset.level!==act+1 ||
+        +el("#gauge").ariaValueNow!==Math.min(end+1,144)) throw Error("再開後の表示 "+act);
+    }
+  };
 }
 checkInChrome(async ({send,seeds,load,run,delay,tap,read,key})=>{
   const resize=async(width,height)=>{
@@ -92,6 +120,7 @@ checkInChrome(async ({send,seeds,load,run,delay,tap,read,key})=>{
     ui.map(60);
     if(document.querySelector("body.bossBattle,.eclipseScene:not([hidden]),.bossStars:not([hidden])"))
       throw Error("地図への演出残留");
+    verifyRest();
   });
   console.log("タップ・長押し・五幕の演出同期・通算コンボ・縦横・視差低減と終了 OK");
 });

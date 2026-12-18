@@ -1,7 +1,8 @@
 "use strict";
 
-// 表示するLvは正解数。音・光・3Dで共有する強度は従来の5段階。
-const driveSteps = [0,3,7,12,17];
+// 正解数が表示Lv。音・光・背景をまとめて強め、最高段階でも正解数は伸び続ける。
+const driveSteps = [0,3,7,12,16];
+const mirrorSteps = [driveSteps[3],15,driveSteps[4],20,22];
 // ★で決まる演出の上限。練習中の正解数による強度とは別に扱う。
 const itemSteps = {
   rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24], whale:[15], manta:[32],
@@ -22,16 +23,17 @@ function drawCombo(r) {
 function drawDrive(r) {
   const {count,sequence} = r;
   const max = sequence.length;
+  const steps = r.boss ? bossDriveSteps : driveSteps;
+  const strength = steps.filter(n => count >= n).length;
+  const peak = steps[steps.length-1], gauge = Math.min(count,peak);
   $("#count").textContent = count;
   $("#progress").setAttribute("aria-valuenow",count);
   $("#drive").dataset.count = count;
-  $("#lv").textContent = "Lv."+count+(count === max ? " MAX" : "");
-  $("#gauge").setAttribute("aria-valuemax",max);
-  $("#gauge").setAttribute("aria-valuenow",count);
-  $("#gauge i").style.width = (count/max*100)+"%";
+  $("#lv").textContent = "Lv."+count+(count === max ? " MAX" : count >= peak ? " PEAK" : "");
+  $("#gauge").setAttribute("aria-valuemax",peak);
+  $("#gauge").setAttribute("aria-valuenow",gauge);
+  $("#gauge i").style.width = (gauge/peak*100)+"%";
   drawCombo(r);
-  const beat = r.boss ? bossBeat(count) : count;
-  const strength = driveSteps.filter(n => beat >= n).length;
   document.body.dataset.lv = strength;
   if (r.lv && strength > r.lv) {
     jump($("#drive"));

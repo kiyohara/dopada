@@ -79,8 +79,8 @@ checkInChrome(async ({send,run,load,seeds,key,tap,delay})=>{
     check(get("#bossResult[open]") && !get("#finish[open]") && !get("body.bossBattle"),"結果の分離");
     const beats=cues.filter(c=>c.event==="hit"||c.event==="finish");
     check(beats.length===200 && beats.at(-1).event==="finish","最終打で一度だけ確定");
-    check(beats.every((c,i)=>c.count===i+1 && c.total===200 && c.drive===i%40+1 &&
-      c.level===[0,3,7,12,17].filter(n=>n<=i%40+1).length),"幕ごとの演出");
+    check(beats.every((c,i)=>c.count===i+1 && c.total===200 && c.drive===i+1 && c.beat===i%40+1 &&
+      c.level===[0,24,64,104,144].filter(n=>n<=i+1).length),"通算強度と幕ごとの演出");
     check(art.join()===cues.map(c=>c.event).join(),"背景と音の通知");
     delete performance.now;
     window.bossArt=draw; window.dopadaSound=sound;

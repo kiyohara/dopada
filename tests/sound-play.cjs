@@ -182,11 +182,12 @@ async function practice(ui) {
   visibility(false);
   check(event("resume").count===12,"再表示");
   await audible("復帰");
-  for(let n=13;n<=17;n++) hit(n);
+  for(let n=13;n<=16;n++) hit(n);
+  check(event("hit").level===5,"残り8打で頂点");
   const late=await rhythm();
   ui.click("#sound");
   event("disable");
-  hit(18);
+  hit(17); hit(18);
   await quiet("消音中の入力");
   ui.click("#sound");
   event("enable");
@@ -229,17 +230,23 @@ async function battle(ui) {
     if(act===0) ui.click("#bossRest");
     for(let i=1;i<=40;i++) {
       const n=act*40+i, e=hit(n);
-      check(e.boss && e.drive===i && e.level===[0,3,7,12,17].filter(x=>x<=i).length,"幕内強度 "+n);
+      check(e.boss && e.drive===n && e.beat===i && e.level===[0,24,64,104,144].filter(x=>x<=n).length,"通算強度 "+n);
       if(i===2) {
         await audible("幕の開始 "+n);
         await sample(.5);
         intro=(await sample(.8)).rms;
         miss();
+        const failed=event("miss");
+        check(failed.level===e.level && failed.drive===n && failed.combo===0,"誤打で強度低下");
       }
-      if(i===17) {
+      if(i===29) {
         await audible("幕の終盤 "+n);
-        // 最初の幕では一周分待つ。他の幕も打鍵直後の効果音を避けて比較する。
-        await sample(act===0 ? 8 : 1);
+        // 最終幕では頂点を一周させ、倍速のまま次の周に入ることを検査。
+        if (act===4) {
+          await sample(8);
+          const peak=await window.meter.rhythm();
+          check(peak.double>.17 && peak.offbeat>.32,"最終幕の倍速");
+        } else await sample(1);
         acts.push({intro,late:(await sample(1)).rms});
       }
       if(n===40 || n===97 || n===145) {
@@ -252,7 +259,8 @@ async function battle(ui) {
           ui.click("#bossGate");
           ui.click("#bossContinue");
         } else ui.click("#bossResume");
-        check(event("resume").count===n,"幕の復帰 "+n);
+        const resumed=event("resume");
+        check(resumed.count===n && resumed.level===e.level && resumed.drive===n && !resumed.up,"幕の復帰 "+n);
         await audible("ボス再開 "+n);
       }
     }
@@ -309,6 +317,7 @@ checkInChrome(async ({send,seeds,load,run,tap,key})=>{
     throw Error("後半の倍速キックが不明瞭");
   const stats=await run(battle);
   console.log("ボスと全体負荷",stats);
-  if(!stats.acts.every(({intro,late})=>intro>0 && late>intro)) throw Error("各幕の強弱または伴奏が欠落");
+  if(!stats.acts.every(({intro,late})=>intro>0 && late>0) || stats.acts[4].intro<stats.acts[0].intro*1.5)
+    throw Error("通算の強弱または伴奏が欠落");
   if(stats.maxTimers!==1 || !stats.maxLive || stats.maxLive>24) throw Error("伴奏の重複または音源上限超過");
 });

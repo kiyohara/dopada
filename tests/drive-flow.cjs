@@ -17,11 +17,11 @@ function install(ui,trio,pool) {
   const {click,text,press}=ui;
   const check=(ok,msg)=>{if(!ok) throw Error(msg+" ("+text("#count")+"打)");};
   function meter(n,combo,total=24) {
-    const strength=[0,3,7,12,17].filter(step=>n>=step).length;
-    check(+text("#count")===n && text("#lv")==="Lv."+n+(n===total?"MAX":"") &&
+    const strength=[0,3,7,12,16].filter(step=>n>=step).length;
+    check(+text("#count")===n && text("#lv")==="Lv."+n+(n===total?"MAX":n>=16?"PEAK":"") &&
       text("#combo")===combo+"COMBO" && +el("#drive").dataset.count===n,"正解数・Lv・コンボ");
-    check(el("#gauge").ariaValueNow===String(n) && el("#gauge").ariaValueMax===String(total) &&
-      Math.abs(parseFloat(el("#gauge i").style.width)-100*n/total)<.01,"メーター");
+    check(el("#gauge").ariaValueNow===String(Math.min(16,n)) && el("#gauge").ariaValueMax==="16" &&
+      Math.abs(parseFloat(el("#gauge i").style.width)-100*Math.min(16,n)/16)<.01,"メーター");
     check(+document.body.dataset.lv===strength,"演出の強度");
   }
   function start(id,mode,draw) {
@@ -231,7 +231,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
         ui.press(ui.nextKey());
         flow.meter(i,i,total);
         const activated=changes.takeRecords().some(r=>!(r.oldValue||"").split(/\s+/).includes("hit"));
-        if((activated && levelUp.classList.contains("hit"))!==[3,7,12,17].includes(i)) throw Error("節目 "+i);
+        if((activated && levelUp.classList.contains("hit"))!==[3,7,12,16].includes(i)) throw Error("節目 "+i);
       }
       changes.disconnect();
       if(!document.querySelector("#finish:modal") || ui.text("#driveSummary")!=="Lv."+total+"MAX最高"+total+"COMBO")

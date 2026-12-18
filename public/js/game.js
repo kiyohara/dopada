@@ -555,7 +555,7 @@ function emitCue(type,details = {}) {
   const correct = type === "hit" || type === "finish";
   const data = {
     level:round?.lv || 1, count, total:round?.sequence.length ?? 0,
-    drive:round?.boss ? bossBeat(count) : count, boss:!!round?.boss,
+    drive:count, beat:round?.boss ? bossBeat(count) : count, boss:!!round?.boss,
     combo:round?.combo ?? 0, bestCombo:round?.bestCombo ?? 0,
     stars:round?.stars ?? starCount(),
     key:correct ? round.sequence[count-1] : "", up:false,
@@ -801,21 +801,33 @@ hint.onchange = () => {
   drawHint();
 };
 
-function updateMeter() {
+function updateMeter(restore = false) {
   if (round.boss) battle.progress();
   const level = drawDrive(round);
-  if (level !== round.lv) {
+  const beat = round.boss ? bossBeat(round.count) : round.count;
+  const partner = round.boss ? bossCompanion(beat,round.stars) : "";
+  // 幕の配色と仲間は、通算の強度が変わらない打鍵でも更新する。
+  const actChange = round.boss && (partner !== round.partner || beat === 1);
+  const refreshStill = round.boss && reduced.matches && bossMirrorSteps.includes(round.count);
+  if (restore || level !== round.lv || actChange || refreshStill) {
+    // 背景だけが次の幕へ残る場合も前幕の主役と進入方向は持ち越さない。
+    // 同じ描画フレーム内で通算の鏡球・花火を再設定する。
+    if (round.boss && round.partner && !partner) skyShow.stop();
+    round.partner = partner;
+    let show = level;
     for (const prize of prizes) {
       const replaced = prize.effect === "dragon" && itemLevel("dragon",round.stars) === 2;
-      const active = prize.effect === "manta" ? level === prize.level : level >= prize.level;
+      const active = round.boss && prize.watch ? partner === prize.effect :
+        prize.effect === "manta" ? level === prize.level : level >= prize.level;
+      if (active && prize.watch) show = Math.max(show,prize.level);
       document.body.classList.toggle(prize.effect,!replaced && round.stars >= prize.stars && active);
     }
     round.lv = level;
-    const use3d = skyShow.start(level);
+    const use3d = skyShow.start(show);
     const flight = $("#flight");
-    if (level === 4 && !use3d && document.body.classList.contains("dragon")) jump(flight);
+    if ((level === 4 || partner === "dragon") && !use3d && document.body.classList.contains("dragon")) jump(flight);
     else flight.classList.remove("hit");
-    setSky(level,use3d);
+    setSky(skyLevel(),use3d);
   }
 }
 

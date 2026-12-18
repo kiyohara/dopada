@@ -22,7 +22,7 @@ function exercise(ui,id,total) {
   let count=0,combo=0,best=0;
   function state(type) {
     const cue=events.at(-1);
-    const strength=1+[3,7,12,17].filter(x=>count>=x).length;
+    const strength=1+[3,7,12,16].filter(x=>count>=x).length;
     check(cue.type===type && cue.count===count && cue.drive===count && cue.level===strength &&
       cue.total===total && cue.combo===combo && cue.bestCombo===best && cue.stars===51,"演出通知 "+type+" "+count);
     if(type==="stop") {
@@ -30,13 +30,14 @@ function exercise(ui,id,total) {
       return;
     }
     check(+document.body.dataset.lv===strength && +el("#drive").dataset.count===count &&
-      ui.text("#lv")==="Lv."+count+(count===total?"MAX":"") &&
+      ui.text("#lv")==="Lv."+count+(count===total?"MAX":count>=16?"PEAK":"") &&
       ui.text("#combo")===combo+"COMBO","表示 "+count);
-    check(+el("#gauge").getAttribute("aria-valuenow")===count &&
-      +el("#gauge").getAttribute("aria-valuemax")===total &&
-      Math.abs(parseFloat(el("#gauge i").style.width)-100*count/total)<.001,"ゲージ "+count);
+    check(+el("#gauge").getAttribute("aria-valuenow")===Math.min(count,16) &&
+      +el("#gauge").getAttribute("aria-valuemax")===16 &&
+      Math.abs(parseFloat(el("#gauge i").style.width)-100*Math.min(count,16)/16)<.001,"ゲージ "+count);
     if(type==="hit") {
-      const up=[3,7,12,17].includes(count);
+      if (count>=16) check(el("#gauge i").offsetWidth===el("#gauge").clientWidth,"最高潮で満タン "+count);
+      const up=[3,7,12,16].includes(count);
       check(cue.up===up && +el("#target").dataset.power===strength,"強度 "+count);
       if(up) check(el("#levelUp.hit") && ui.text("#levelUp")==="LEVELUP!","昇格 "+count);
     }

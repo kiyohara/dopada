@@ -274,11 +274,21 @@
     sweep(t+.016,.88,.16,false,.24);
   }
 
-  // 20打目は小節の途中でも飛龍が現れる。予約済みの区間にだけ別音源で
-  // 咆哮を重ね、続きは同じ位相で伴奏に引き継ぐ。
-  function roar(t) {
+  // 仲間は小節の途中にも現れる。予約済みの区間だけ別音源で重ね、
+  // 続きは同じ位相で伴奏に引き継ぐ。昇格と同時なら最初から伴奏に合成。
+  function companion(t,data,opening) {
     const first = parts.length;
-    beast(0,true);
+    const beat = data.beat ?? data.drive;
+    if (beat === 12 && data.stars >= 8) beast(0,false);
+    else if (beat === 20 && data.stars >= 24) beast(0,true);
+    else if (beat === (data.boss ? 17 : 16) && data.stars >= 15) {
+      for (const side of [-1,1]) {
+        voice(cues,0,1.65,.077,side*.51,.51,x =>
+          sin(tau*(237*x+41*x*x)+side*.03*x)*sin(PI*x/1.65)**2);
+      }
+      sweep(0,1.2,.132,false,-.32);
+    } else return;
+    if (opening) return;
     const size = Math.round((next-t)*rate);
     if (size <= 0) return;
     const layers = parts.splice(first);
@@ -486,14 +496,7 @@
     step = 0;
     ending = finished;
     if (data.up) sweep(0,.61,.091);
-    if (data.up && data.drive === 12 && data.stars >= 8) beast(0,false);
-    if (data.up && data.drive === 17 && data.stars >= 15) {
-      for (const side of [-1,1]) {
-        voice(cues,0,1.65,.077,side*.51,.51,x =>
-          sin(tau*(237*x+41*x*x)+side*.03*x)*sin(PI*x/1.65)**2);
-      }
-      sweep(0,1.2,.132,false,-.32);
-    }
+    if (data.up) companion(t,data,true);
     if (timer == null) timer = setInterval(() => {
       try { schedule(); } catch { silence(); }
     },45);
@@ -525,7 +528,7 @@
     stamp(t,pitch,.262*gain,0,.148);
     stamp(t,62,.125*gain,0,.115,true);
     if (finished) {
-      if (data.drive > 0 && (data.boss ? data.count : data.drive) === data.total)
+      if (data.drive > 0 && data.drive === data.total)
         stamp(t+.032,90,.154,.25,.073);
       return;
     }
@@ -539,7 +542,7 @@
         [.28,-.4,.44][i],[.209,.425,.46][i]));
     }
     if (data.up) [62,69,76,81].forEach((n,i) => stamp(t+i*.066,n,.106,-.51+i*.34,.46));
-    if (data.drive === 20 && data.stars >= 24 && timer != null) roar(t);
+    if (!data.up && timer != null) companion(t,data,false);
   }
 
   function cue(type, data) {

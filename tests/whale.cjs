@@ -157,11 +157,11 @@ async function exercise(gl) {
   $("#collection").close();
   showMap(0);
   startStage(false,"none");
-  typeTo(16);
+  typeTo(15);
   check(round.lv===4 && !has("whale"),"OD4");
   if (gl) check(sky.flying,"飛龍と航跡");
-  typeTo(17);
-  check(round.lv===5 && has("whale") && round.sequence.length-round.count===7,"OD5 残り7文字");
+  typeTo(16);
+  check(round.lv===5 && has("whale") && round.sequence.length-round.count===8,"OD5 残り8文字");
   check(has("whale3d")===gl && (getComputedStyle($("#whaleSky")).display==="none")===gl,"3D・SVG切替");
   if (gl) {
     const rect=canvas.getBoundingClientRect();

@@ -28,7 +28,8 @@ async function exercise(gl,reduce,light) {
   // 静止画と平面表示も含め、実際に星空が使用した色を記録する。
   const fill=skyPen.fillRect;
   skyPen.fillRect=function(...args) {
-    if (round.count%40===12 && typeof this.fillStyle==="string" && this.fillStyle!=="#ffffff") hues.add(this.fillStyle);
+    const color=["#82faff","#90ffc9","#c9adff","#ffadcd","#ffdc74"][skyAct()];
+    if (round.count%40===12 && this.fillStyle===color) hues.add(color);
     return fill.apply(this,args);
   };
   function idle() {
@@ -38,23 +39,32 @@ async function exercise(gl,reduce,light) {
   function inspect(i,n) {
     const whale=stars>=15 && ((n>=17 && n<20) || (n>=27 && n<33));
     const lead=n<7 ? "" : n<12 ? (stars>=32?"manta":"") : whale?"whale":wing;
-    if (!gl || !lead) {
+    const hits=i*40+n;
+    check(skyHits()===hits && skyAct()===i,"通算強度・幕");
+    for (const name of ["whale","manta","dragon","crown"]) check(has(name)===(lead===name),"仲間 "+name);
+    const rank=[104,120,144,152,160].filter(t=>hits>=t).length;
+    const count=Math.min(stars<18 ? 1 : light ? 2 : 6,rank===5 ? 6 : rank);
+    const strength=Math.min(stars<12?0:stars<36?1:3,Math.max(0,rank-2));
+    check(has("disco")===(rank>0) && has("fireworks")===(strength>0),"通算の背景演出");
+    if (!gl) {
       idle();
-      check(visible("#mantaSky")===(lead==="manta"),"マンタの代替");
-      if (!gl && n>=12) check(visible(wing==="crown"?"#crownSky":"#flight"),"飛龍の代替");
+      for (const [name,selector] of [["manta","#mantaSky"],["whale","#whaleSky"],[wing,wing==="crown"?"#crownSky":"#flight"]])
+        check(visible(selector)===(lead===name),"平面の仲間 "+name);
       return;
     }
     sky.tick(100);
-    check(!canvas.hidden && sky.cast===lead,"主役 "+sky.cast+" / "+lead);
-    check(has("manta3d")===(lead==="manta") && !visible("#mantaSky"),"二重表示");
+    // 幕内の飛行に未対応の描画器では、2幕以降のマンタは平面で登場する。
+    const flat=lead==="manta" && i>0 && visible("#mantaSky");
+    const cast=flat ? "" : lead;
+    if (!cast && !count) { idle(); return; }
+    check(!canvas.hidden && sky.cast===cast,"主役 "+sky.cast+" / "+cast);
+    check(has("manta3d")===(cast==="manta") && visible("#mantaSky")===flat,"二重表示");
     check(sky.pending===Number(!reduce),"予約数");
-    const cap=stars<18 ? 1 : light ? (n>=17?2:1) : 6;
-    const count=Math.min(cap,n<12?0:n<15?1:n<17?2:n<20?3:n<22?4:6);
-    const strength=Math.min(stars<12?0:stars<36?1:3,n<17?0:n<20?1:n<22?2:3);
     check(sky.balls.length===count && sky.particles===(light?480:960)*[0,.25,.5,1][strength],"鏡球・花火の上限");
     if (reduce || light) check(!sky.trails,"航跡の省略");
     if (reduce) check(!sky.breath && !has("swoop"),"低減時の静止");
     for(const ball of sky.balls) balls.add(ball);
+    if (!cast) return;
     const root=sky.hero.root;
     if (!models.has(lead)) models.set(lead,root);
     check(root===models.get(lead) && balls.size<=6,"モデルの再利用");
@@ -66,7 +76,7 @@ async function exercise(gl,reduce,light) {
     if (n===12 && !reduce) {
       const x=sky.hero.mouth.getWorldPosition(new THREE.Vector3()).project(sky.camera).x;
       check(i%2 ? x>0 : x<0,"進入方向 "+x);
-      check(sky.balls[0].position.x*x<0,"鏡球の位置");
+      if (count===1) check(sky.balls[0].position.x*x<0,"鏡球の位置");
     }
     calls=Math.max(calls,sky.calls);
     triangles=Math.max(triangles,sky.triangles);
@@ -88,7 +98,7 @@ async function exercise(gl,reduce,light) {
         $("#bossResume").click();
         check(!$("#bossBreak").open && round.count===80,"再開");
       }
-      if ([1,6,7,11,12,15,17,20,22,27,32,33,39,40].includes(n)) inspect(i,n);
+      if ([1,6,7,11,12,15,17,20,22,23,24,27,31,32,33,39,40].includes(n)) inspect(i,n);
       if (gl && !reduce && !light && i===2 && n===22) {
         // 長いフレーム間隔を2区間連続で与え、自動画質が下がることを確認。
         select("auto");

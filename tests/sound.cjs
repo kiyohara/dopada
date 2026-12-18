@@ -84,7 +84,7 @@ async function exercise(source) {
   let normalPeak = 0;
   for (let count=1; count<=24; count++) {
     advance(count*.88);
-    const up = [3,7,12,17];
+    const up = [3,7,12,16];
     const level = 1+up.filter(x => count>=x).length;
     const before = voices;
     const data = {count,drive:count,combo:count,total:24,level,up:up.includes(count),kana:count%2===0,
@@ -174,7 +174,7 @@ async function exercise(source) {
     sample("hit",{count:12,drive:12,level:4,kana:true,word:true,romaji}));
   const maxima = [24,28,30,32,200].map(total => [
     sample("finish",{count:total,total}),
-    sample("finish",{count:total,total,drive:total===200 ? 40 : total,boss:total===200,combo:total,level:5})
+    sample("finish",{count:total,total,drive:total,beat:total===200 ? 40 : total,boss:total===200,combo:total,level:5})
   ]);
   check(next<=38,"検査区間");
 
@@ -189,18 +189,20 @@ async function exercise(source) {
     quiet("ループの停止");
   }
 
-  // 強度は幕ごとに戻る。幕間休止の有無と無関係に、祝奏は200打目だけ。
+  // 通算の強度を保つ。幕間休止の有無と無関係に、祝奏は200打目だけ。
   advance(76);
   cue("start",{boss:true,level:1});
   const acts = [];
   for (let count=1; count<=200; count++) {
-    const drive = (count-1)%40+1;
-    const level = [0,3,7,12,17].filter(n=>drive>=n).length;
-    const data = {boss:true,count,drive,total:200,stars:24,combo:count,level,up:[3,7,12,17].includes(drive)};
+    const beat = (count-1)%40+1;
+    const level = [0,24,64,104,144].filter(n=>count>=n).length;
+    const data = {boss:true,count,drive:count,beat,total:200,stars:24,combo:count,level,up:[24,64,104,144].includes(count)};
     advance(time+.09);
-    if (drive===1) acts.push(time);
+    if (beat===1) acts.push(time);
+    const cut = stops;
     cue(count===200 ? "finish" : "hit",data);
     check(timers.size===1 && [...active].some(v=>v.at===time),"幕内の打鍵 "+count);
+    if (beat===1 && count>1) check(cut===stops,"幕替わりで伴奏の切断 "+count);
     if (count===40 || count===160) {
       cue("pause",data);
       quiet("幕間");
@@ -233,7 +235,7 @@ async function exercise(source) {
     stereo += (l[i]-r[i])**2;
   }
   check(max>.1 && max<=.561 && stereo>1,"無音・上限・ステレオ "+max);
-  const stages = [0,2.64,6.16,10.56,14.96,21.12];
+  const stages = [0,2.64,6.16,10.56,14.08,21.12];
   const levels = stages.slice(1).map((t,i) => energy(stages[i],t));
   check(levels.every(x=>x>.003) && levels[4]>levels[0]*1.8 && levels[4]>levels[3]*1.15,"展開不足 "+levels);
   for(let i=1;i<=24;i++) check(energy(i*.88,i*.88+.02)>.01,"打鍵音 "+i);
@@ -279,9 +281,9 @@ async function exercise(source) {
     return Math.sqrt(sum/(.08*rate));
   }
   for (let i=0;i<16;i++) check(thump(66+i*.25)>(i%2 ? .042 : .07),"低域の刻み "+i);
-  for (const at of acts) {
-    check(energy(at+.03,at+.15)<energy(at+1.54,at+3.45),"幕内の強弱 "+at);
-  }
+  const openings = acts.map(t=>energy(t,t+.95));
+  check(openings.every(x=>x>.01) && openings[4]>openings[0]*1.5,"五幕の展開 "+openings);
+  for (let i=0;i<12;i++) check(thump(acts[4]-.09+i*.25)>(i%2 ? .03 : .06),"第五幕の倍速 "+i);
   check(energy(bossEnd+.15,bossEnd+.24)<.0001 && thump(bossEnd+.255)>.07,"全幕の決め");
   check(energy(bossEnd+3.01,length)<.0001,"全幕後の残音");
   const db = x => (20*Math.log10(x)).toFixed(1);

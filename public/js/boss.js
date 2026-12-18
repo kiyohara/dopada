@@ -5,8 +5,18 @@ const bossKey = "eclipse1";
 const bossLength = 200;
 const actLength = 40;
 const bossActs = ["中段","上段","左右交互","左左右右","総仕上げ"];
+// 幕末の休憩と昇格を重ねず、第4幕の後半から最終幕まで頂点を保つ。
+const bossDriveSteps = [0,24,64,104,144];
+const bossMirrorSteps = [bossDriveSteps[3],120,bossDriveSteps[4],152,160];
 function bossBeat(count) {
   return count ? (count-1)%actLength+1 : 0;
+}
+// 各幕の仲間だけを交代させる。来ていない仲間の代わりに別の仲間を先出ししない。
+function bossCompanion(beat,stars) {
+  if (beat < 7) return "";
+  if (beat < 12) return stars >= itemSteps.manta[0] ? "manta" : "";
+  if (stars >= itemSteps.whale[0] && ((beat >= 17 && beat < 20) || (beat >= 27 && beat < 33))) return "whale";
+  return itemLevel("crown",stars) ? "crown" : "dragon";
 }
 function bossQuestions() {
   const home = "ASDFGHJKL;", upper = "QWERTYUIOP";
@@ -137,8 +147,7 @@ function createBossBattle() {
   function resume() {
     if (!round?.boss || round.finished || document.hidden || guide.open || round.since != null) return;
     intermission.close();
-    round.lv = null;
-    updateMeter();
+    updateMeter(true);
     drawTarget();
     resumeClock();
   }

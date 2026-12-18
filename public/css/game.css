@@ -466,7 +466,7 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 [data-lv="5"] #keyboard { background:linear-gradient(120deg,#371957,#0f2349 50%,#571951);
   box-shadow:0 0 2rem #ffca4aaa,inset 0 0 1.2rem #ff9778 }
 [data-lv="5"] .key:not(.special,.active,.base) { background:linear-gradient(#4e487d,#312e5d); border-color:#baa4f8 }
-[data-lv="5"] #gauge i { animation:surge 1.4s ease-in-out infinite alternate }
+[data-lv="5"] #gauge i { transition:none; animation:surge 1.4s ease-in-out infinite alternate }
 [data-lv="5"] #energy rect { stroke-width:.46rem; stroke-dasharray:12 1 3 1; animation:race 3s infinite linear }
 @keyframes race { to {stroke-dashoffset:-102} }
 @keyframes surge { to {box-shadow:0 0 1.3rem #ffa63f;filter:brightness(1.5)} }
@@ -645,7 +645,7 @@ body[data-lv="5"] #energy rect {filter:none}
   left:.6vw; top:23dvh; width:min(18vw,calc(49vw - 40rem)); height:11dvh;
   background:url(../assets/manta.svg) center / contain no-repeat;
 }
-.playing.manta[data-lv="3"]:not(.manta3d) #mantaSky { display:block }
+.playing.manta:not(.manta3d) #mantaSky { display:block }
 @media(max-aspect-ratio:6/5) {
   #mantaSky { top:28dvh; width:14vw; height:7dvh }
 }

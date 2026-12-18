@@ -189,8 +189,7 @@
       guard.addColorStop(1,"#0000");
     }
     count = data.drive ?? data.count ?? 0;
-    // ボスの光と紙吹雪も、幕の40打を一つの波にする。
-    total = data.boss ? 40 : data.total || 24;
+    total = data.total || 24;
     const stars = data.stars ?? 0;
     confetti = itemLevel("confetti",stars);
     sticks = itemLevel("sticks",stars);

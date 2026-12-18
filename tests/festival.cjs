@@ -86,7 +86,7 @@ async function play(ui,stage,reduce,confetti=5) {
     let width=0;
     for (let n=1;n<=20;n++) {
       ui.press(ui.nextKey());
-      if ([3,7,12,17].includes(n)) {
+      if ([3,7,12,16].includes(n)) {
         const style=getComputedStyle(el("#levelUp"));
         check(style.animationName===(reduce ? "none" : "levelRush"),"昇格 "+n);
         check(canvas.dataset.pulse==="up","昇格の光 "+n);
@@ -109,7 +109,7 @@ async function play(ui,stage,reduce,confetti=5) {
     }
     await new Promise(resolve=>requestAnimationFrame(resolve));
   }
-  check(ui.text("#lv")==="Lv.20" && ui.text("#combo")==="20COMBO","打数");
+  check(ui.text("#lv")==="Lv.20PEAK" && ui.text("#combo")==="20COMBO","打数");
   const combo=el("#combo").getBoundingClientRect();
   const progress=el("#progress").getBoundingClientRect();
   check(el("#progress").nextElementSibling===el("#combo") && combo.top>=progress.bottom-1 &&
@@ -122,7 +122,7 @@ async function play(ui,stage,reduce,confetti=5) {
     check(box.top>=-1 && box.bottom<=innerHeight+1 && box.left>=-1 && box.right<=innerWidth+1,name);
   }
   ui.press("z");
-  check(canvas.hidden && !el("#levelUp.hit") && ui.text("#lv")==="Lv.20" && ui.text("#combo")==="0COMBO","誤打直後");
+  check(canvas.hidden && !el("#levelUp.hit") && ui.text("#lv")==="Lv.20PEAK" && ui.text("#combo")==="0COMBO","誤打直後");
   for (let n=21;n<=24;n++) ui.press(ui.nextKey());
   check(el("#finish").open && ui.text("#driveSummary").includes("Lv.24MAX"),"即時結果");
   if(stage==="romaji-zenith" && confetti===5) ui.growth(54);

@@ -37,8 +37,8 @@ async function exercise(gl,reduce,light) {
   };
   const apart=(a,b)=>a.right<=b.left || a.left>=b.right || a.top>=b.bottom || a.bottom<=b.top;
   function sample(n) {
-    const lead=n>=17 && n<20 ? "whale" : "crown";
-    const balls=light ? (n<17?1:2) : n<15 ? 1 : n<17 ? 2 : n<20 ? 3 : n<22 ? 4 : 6;
+    const lead=n>=16 && n<20 ? "whale" : "crown";
+    const balls=light ? (n<17?1:2) : n<15 ? 1 : n<16 ? 2 : n<20 ? 3 : n<22 ? 4 : 6;
     const targets=$$("header,#level,#location,#progress,#combo,#target,#finger,#recallHint,#romajiReading,#romajiReward,#message,#keyboard,#drive")
       .filter(node=>node.checkVisibility());
     // リサイズをきっかけとする再描画に頼らず、打鍵だけで更新されること。
@@ -87,7 +87,7 @@ async function exercise(gl,reduce,light) {
       if (i>=7 && i<12) {
         check(gl ? sky.cast==="manta" && !sky.balls.length : $("#mantaSky").checkVisibility(),"マンタの先行表示");
       }
-      if (![12,15,17,20,21,22].includes(i)) continue;
+      if (![12,15,16,17,20,21,22].includes(i)) continue;
       if (lesson===19) check($("#recallHint").checkVisibility() && !$(".key.active"),"想起のヒント漏れ");
       if (gl) sample(i);
       else check(!sky.pending && $("#show3d").hidden && !$("#flight").checkVisibility() && $("#crownSky").checkVisibility(),"平面代替");
@@ -137,9 +137,9 @@ function limits() {
     for (let n=1;n<=23;n++) {
       answer(round.sequence[n-1]);
       if (n<11) continue;
-      const rank=Math.min(cap,[12,15,17,20,22].filter(t=>n>=t).length);
+      const rank=Math.min(cap,[12,15,16,20,22].filter(t=>n>=t).length);
       const count=rank===5 ? 6 : rank;
-      const density=Math.min(fire,[17,20,22].filter(t=>n>=t).length);
+      const density=Math.min(fire,[16,20,22].filter(t=>n>=t).length);
       sky.tick(100);
       const message="★"+stars+" "+n+"打";
       if (sky.balls.length!==count || sky.particles!==[0,240,480,960][density])

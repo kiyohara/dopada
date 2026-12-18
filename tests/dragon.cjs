@@ -52,7 +52,7 @@ async function exercise(gl,reduce) {
   }
   function practice(total,level) {
     step="★"+total+" Lv."+level;
-    typeTo(({3:11,4:12,5:17})[level]);
+    typeTo(({3:11,4:12,5:16})[level]);
     check(Number(document.body.dataset.lv)===level && stars()===total,"開始時の合計");
     for(const [need,effect,lv] of rewards)
       check(has(effect)===(total>=need && level>=lv && (effect!=="dragon" || total<24)),effect+" 発動条件");
@@ -103,7 +103,7 @@ async function exercise(gl,reduce) {
         continue;
       }
       const label=effect==="dragon" && total>=24 ? "進化前" :
-        effect==="crown" ? "Lv.12・Lv.20" : "ODLv."+[0,3,7,12,17][lv-1];
+        effect==="crown" ? "Lv.12・Lv.20" : "ODLv."+[0,3,7,12,16][lv-1];
       check(text.includes(label),"発動レベル "+effect+" "+text);
       if(!gl) check(still && getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"代替カード "+effect);
       click(watch);

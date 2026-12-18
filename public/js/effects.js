@@ -51,20 +51,26 @@ const skyPen = skyCanvas.getContext("2d");
 const starPoints = Array.from({length:170},()=>[Math.random(),Math.random(),Math.random()]);
 // 3Dと平面表示で共通の、正解打数による演出段階。
 function skyHits() {
-  return round.boss ? window.bossBeat(round.count) : round.count;
+  return round.count;
+}
+function skyLevel() {
+  // 幕の星空だけは最初の仲間の出番から描く。
+  return round.boss && round.count >= 7 ? Math.max(3,round.lv) : round.lv;
 }
 function skyAct() {
-  return round.boss ? Math.floor(Math.max(0,round.count-1)/40) : 0;
+  return round.boss ? Math.floor(Math.max(0,round.count-1)/actLength) : 0;
 }
 const skyBreak = $("#bossBreak");
 function skyPaused() {
   return document.hidden || guide.open || skyBreak?.open;
 }
 function mirrorStep(hits) {
-  return hits>=22 ? 5 : hits>=20 ? 4 : hits>=17 ? 3 : hits>=15 ? 2 : hits>=12 ? 1 : 0;
+  const steps = round?.boss ? bossMirrorSteps : mirrorSteps;
+  for (let i=steps.length; i>0; i--) if (hits>=steps[i-1]) return i;
+  return 0;
 }
 function fireworkStep(hits) {
-  return hits>=22 ? 3 : hits>=20 ? 2 : hits>=17 ? 1 : 0;
+  return Math.max(0,mirrorStep(hits)-2);
 }
 let skyFrame;
 function setSky(lv,use3d = !$("#show3d").hidden) {
@@ -159,7 +165,7 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
   frame(performance.now());
 }
 function refreshSky() {
-  if (round?.lv >= 3 && !round.finished && !finish.open && !skyPaused()) setSky(round.lv);
+  if (round && skyLevel() >= 3 && !round.finished && !finish.open && !skyPaused()) setSky(skyLevel());
 }
 window.addEventListener("resize",refreshSky);
 document.addEventListener("visibilitychange",refreshSky);

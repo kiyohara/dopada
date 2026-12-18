@@ -101,7 +101,7 @@ function observe(ui) {
     const before=log.sound.length, last=count===total;
     ui.press(key);
     const e=event(last?"finish":"hit");
-    const levels=[3,7,12,17];
+    const levels=[3,7,12,16];
     check(log.sound.length===before+1 && e.count===count && e.drive===count && e.total===total &&
       e.key===key.toUpperCase() && e.active===!last && e.romaji===lesson &&
       e.level===1+levels.filter(n=>n<=count).length && e.up===levels.includes(count) &&

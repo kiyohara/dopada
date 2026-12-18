@@ -260,7 +260,7 @@ async function exercise(gl,reduce,light) {
     guideAt(text[i]);
     if (i && i%4===0) completed(i/4-1);
     if (i===12 || i===16 || i===17 || i===19 || i===20) {
-      check(round.lv===(i<17?4:5),"オーバードライブ");
+      check(round.lv===(i<16?4:5),"オーバードライブ");
       sample();
       if ((i===17 || i===20) && gl && !reduce) {
         for (let j=0;j<(i===17?4:10);j++) sample(150);
