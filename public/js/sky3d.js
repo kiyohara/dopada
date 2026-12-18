@@ -72,8 +72,6 @@ const skyShow = (() => {
     if (error) console.warn("3D 演出を休止",error);
     const playing = active && !cinema.open;
     stop();
-    $("#theater").disabled=true;
-    $("#theater").textContent="3D 非対応";
     if (cinema.open) cinema.close();
     else if (lost && $("#collection").open) previewPrizes(starCount());
     if (playing && round && !finish.open) {
@@ -118,8 +116,6 @@ const skyShow = (() => {
       });
       canvas.addEventListener("webglcontextrestored",()=>{
         lost=false;
-        $("#theater").disabled=false;
-        $("#theater").textContent="3Dショーを見る";
         if ($("#collection").open) previewPrizes(starCount());
         else if (round && !round.finished && !skyPaused() && !finish.open && round.lv>=3) {
           $("#flight").classList.remove("hit");
@@ -468,7 +464,6 @@ const skyShow = (() => {
     cinema.close();
     return false;
   }
-  $("#theater").onclick=()=>watch();
   $("#flyAgain").onclick=()=>{
     angle=swimTime=kick=fireTime=0;
     elapsed=reduced.matches ? 1.8 : 0;
@@ -502,6 +497,6 @@ const skyShow = (() => {
       if (active && (lead!==subject() || step)) resume();
       else if (!active && step) refreshSky();
     },
-    watchManta:()=>watch("manta"),watchDragon:()=>watch("dragon"),watchWhale:()=>watch("whale"),watchCrown:()=>watch("crown")
+    watchAll:()=>watch(),watchManta:()=>watch("manta"),watchDragon:()=>watch("dragon"),watchWhale:()=>watch("whale"),watchCrown:()=>watch("crown")
   };
 })();

@@ -20,39 +20,9 @@
 #unlockCutin:is([data-effect="sticks"],[data-effect="confetti"]) #unlockArt {
   filter:drop-shadow(0 0 1.6dvh var(--light))
 }
-#collection { width:min(95vw,132dvh); font-size:clamp(14px,min(2.1vw,2.14dvh),24px) }
-#collection #starGoal { margin-bottom:1dvh }
-/* タブレットは横で3+4枚、縦で3+2+2枚。狭幅は最後の1枚を横長にする。 */
-#collection #showcase { gap:1dvh; grid-template-columns:repeat(12,minmax(0,1fr)); --art-height:12.8dvh }
-#collection #showcase canvas,#collection #showcase .sealed.companion::after { height:var(--art-height) }
-#showcase > div { grid-column:span 3 }
-#showcase > div:nth-child(-n+3) { grid-column:span 4 }
-@media(max-aspect-ratio:1/1) {
-  #collection #showcase { --art-height:11dvh }
-  #showcase > div { grid-column:span 6 }
-}
 @media(max-width:735px) {
   #prizes { flex-direction:column; gap:0; font-size:12px; line-height:1.2 }
 }
-@media(max-width:650px) {
-  #collection #showcase { grid-template-columns:repeat(2,minmax(0,1fr)); --art-height:max(50px,7dvh); gap:4px }
-  #collection #showcase > div { grid-column:auto; gap:.15em; padding-bottom:.18em }
-  #collection #showcase > div:last-child { grid-column:1/-1 }
-  #collection .eyebrow { display:none }
-  #collection #starRule { font-size:12px }
-}
-#growthList { display:grid; grid-template-columns:repeat(5,1fr); gap:.5em; margin-top:1.2dvh }
-#growthList div {
-  padding:.55em .45em; border-radius:.6em; background:#081732; border:1px solid #609df655;
-  display:grid; gap:.18em; justify-items:stretch; line-height:1.25
-}
-#growthList b { font-size:.88em }
-#growthList strong { color:var(--mint) }
-#growthList i { display:flex; gap:3px; margin:.14em .4em }
-#growthList :is(em,u) { flex:1; height:.3em; border-radius:1em; background:#233c5b }
-#growthList em { background:var(--mint); box-shadow:0 0 .4em #5affec66 }
-#growthList small { color:var(--sun); font-size:.83em }
-#collection #starRule,.showOptions:has(button:not([hidden])) { margin-top:1dvh }
 #resetPlayer {
   margin-top:1em; min-height:44px; padding:0 1em; font-size:max(15px,1.4rem);
   color:#ffb5af; text-decoration:underline; text-underline-offset:.28em
@@ -80,10 +50,6 @@
   #nextReward { min-width:0; padding:.25em }
 }
 @media(max-width:650px) {
-  #growthList { grid-template-columns:repeat(3,1fr); gap:4px }
-  #growthList div { padding:.38em .2em }
-  #growthList b,#growthList small { font-size:12px }
-  #collection .companion button { padding:.28em .4em; margin:0; white-space:nowrap }
   #players { width:94vw; padding:18px }
   #players h2 { font-size:22px }
   #players #profiles { max-height:32dvh }
@@ -96,5 +62,109 @@
   #nextReward { font-size:12px; max-width:23vw; line-height:1.2 }
   #unlockCutin:has(#unlockMore:not([hidden])) #unlockArt { height:28dvh }
   #unlockCutin { gap:.7dvh }
-  #collection { width:95vw }
+}
+
+/* カードの中では、★で育つ段階と練習中の正解数を別の行に置く。 */
+#collection,#showPicker {
+  width:min(96vw,1220px); max-width:none; max-height:96dvh; padding:1.1em;
+  font-size:clamp(15px,min(1.65vw,2.18dvh),21px); line-height:1.35;
+  background:radial-gradient(ellipse at 12% 0,#224970,transparent 65%),linear-gradient(135deg,#101f3b,#080f27 62%,#27174b);
+  border:1px solid #7daacb; border-radius:1.1em; box-shadow:0 1em 5em #020c24;
+}
+#collection[open] { display:flex; flex-direction:column; gap:.75em }
+:is(#collection,#showPicker) .close { top:.65em; right:.65em; min-width:44px; min-height:44px; font-size:24px }
+:is(#collection,#showPicker,.skyStill) button:focus-visible,#showcase:focus-visible {
+  outline:3px solid white; outline-offset:3px;
+}
+.collectionHead { flex:none; display:flex; align-items:center; justify-content:space-between; gap:.5em; padding-right:56px; min-height:44px }
+#collectionTitle,#pickerTitle { margin:0; font-size:1.55em; letter-spacing:.04em }
+#starGoal { margin:0; color:#ffdf86; font-size:1.02em; line-height:1.4; text-wrap:balance }
+#showcase {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.7em;
+  overflow:auto; overscroll-behavior:contain; border-radius:.68em;
+}
+#showcase > div {
+  display:grid; grid-template-rows:clamp(78px,13.2dvh,142px) 1fr; border-radius:.68em;
+  background:linear-gradient(#112647,#0c1c38); border:1px solid #5284ac;
+}
+#showcase .sealed { border-color:#415572; background:#101b33; color:#d4e0f6 }
+#showcase .companion.available {border-color:#c19a61}
+.rewardArt {
+  display:grid; place-items:center; overflow:hidden; border-radius:inherit;
+  background:radial-gradient(ellipse at 50% 75%,#205772,#101f43 66%,#08142f);
+}
+.rewardArt :is(canvas,img) {
+  width:100%; height:100%; min-height:0; object-fit:contain; background:var(--art,none) center / contain no-repeat;
+}
+.sealed .rewardArt { background:radial-gradient(ellipse,#233555,#121e39) }
+.rewardArt svg { width:2em; height:2em; color:#97afcd }
+.rewardInfo { display:flex; flex-direction:column; align-items:center; gap:.25em; padding:.5em .6em }
+.rewardInfo b { font-size:1.1em }
+.rewardRank { display:flex; align-items:center; gap:.6em; font-size:.88em; color:#c5dbf5 }
+.rewardRank strong { color:var(--mint); background:#153f52; padding:.1em .48em; border-radius:.3em }
+.sealed .rewardRank strong {color:#d8e4ff;background:#304361}
+.rewardGoal { margin-top:.18em; color:#ffdb7c; font-size:.98em }
+.rewardInfo small { font-size:.84em; color:#c6daef }
+.rewardTiming {
+  margin-top:auto; width:100%; border-top:1px solid #7498c84a; padding-top:.35em;
+  font-size:.88em; color:#bae7ff;
+}
+#starRule { margin:0; font-size:.86em; line-height:1.35; color:#c5daef; text-wrap:balance }
+#collection .showOptions { gap:.7em; flex-wrap:wrap }
+.showOptions:not(:has(button:not([hidden]))) {display:none}
+#theater,#challenge { min-width:0; min-height:44px; height:auto; font-size:1em; padding:.63em 1.2em; transform:none; border-radius:.62em }
+#theater { border:1px solid #72eadd; color:#a5fff6; background:linear-gradient(120deg,#114963,#222653) }
+#theater::before { content:""; border:solid transparent; border-width:.42em 0 .42em .68em; border-left-color:currentColor }
+#showPicker { width:min(94vw,43em); padding:1.4em }
+#showPicker p { font-size:1em; margin:.5em auto 1em }
+#showPicker small { display:block; color:#c5daef; margin-top:1em; font-size:.88em }
+#showChoices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7em }
+#showChoices button {
+  background:radial-gradient(ellipse at 50% 20%,#214975,#0a1836); border:1px solid #77b4d9;
+  border-radius:.7em; min-height:48px; flex-direction:column; padding:.5em; gap:.3em;
+}
+#showChoices span,#crewImages { display:flex; justify-content:center; width:100% }
+#showChoices img { width:30%; height:clamp(60px,12dvh,155px); object-fit:contain }
+#showChoices button:not(#allWatch) img { width:100% }
+#showChoices button:nth-child(2):last-child { grid-column:1/-1 }
+#showChoices #allWatch { grid-column:1/-1; color:#ffe495; border-color:#ffdd95; background:radial-gradient(ellipse at 50% 0,#573770,#171939) }
+#showChoices button:hover,#theater:hover { filter:brightness(1.23) }
+#crewImages img { min-width:0; width:auto; max-width:100%; flex:1; height:46dvh }
+@media(max-width:960px),(max-aspect-ratio:1/1) {
+  #showcase { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #showcase > div { grid-template-columns:36% 1fr; grid-template-rows:auto }
+  .rewardArt { position:relative }
+  .rewardArt :is(canvas,img) { position:absolute; inset:0 }
+  .rewardInfo { align-items:flex-start; text-align:left }
+  .collectionHead { flex-direction:column; align-items:start; text-align:left }
+  #starGoal { font-size:.95em }
+}
+@media(max-width:670px),(max-height:540px) {
+  #collection,#showPicker { font-size:14px; padding:.78em }
+  #collection[open] {gap:.6em}
+  :is(#collection,#showPicker) .close {top:.32em;right:.32em}
+  #collectionTitle,#pickerTitle { font-size:1.32em }
+  #showcase { gap:.52em }
+  .rewardInfo { padding:.45em; gap:.15em }
+  #theater,#challenge { font-size:13px; padding:.55em }
+  #showChoices { gap:.5em }
+}
+@media(max-width:630px) {
+  #showcase {grid-template-columns:1fr}
+  #showPicker {padding-top:1.25em}
+  #crewImages { flex-direction:column }
+  #crewImages img { height:20dvh; flex:auto }
+}
+@media(max-height:480px) {
+  #collection[open] { gap:.4em }
+  #showcase {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #showcase > div { grid-template-columns:30% 1fr;grid-template-rows:auto }
+  #showPicker { padding-block:.8em }
+  #showPicker p,#showPicker small {margin:.35em auto}
+  #showChoices button {flex-direction:row; padding:.2em}
+  #showChoices span {width:28%}
+  #showChoices img {height:40px}
+  #showChoices #allWatch span {width:45%}
+  #crewImages {flex-direction:row}
+  #crewImages img {height:44dvh;flex:1}
 }

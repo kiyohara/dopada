@@ -90,7 +90,8 @@ async function exercise(gl,reduce,trace) {
     }
     showMap(0);
     openCollection();
-    for (const name of ["dragon","whale","crown"]) {
+    check(!$("#showcase canvas.dragonStill"),"進化前のカードが重複");
+    for (const name of ["whale","crown"]) {
       check($("#showcase canvas."+name+"Still"),"代替カード "+name);
     }
     return;
@@ -216,15 +217,16 @@ async function exercise(gl,reduce,trace) {
       sample(0,"crown",true);
       answer(round.sequence[15]);
       check($("#target[data-phase=single]") && $("#returnGuide").checkVisibility(),"単打への切替");
-      sample(0,"crown",true);
+      sample(0,"whale",true);
       answer(round.sequence[16]);
       check(round.sequence.length-round.count===7,"単打の残り7打");
       path(w===1 ? "上段単打" : "下段単打","whale",10,150);
       showMap(0);
     }
     openCollection();
+    $("#theater").click();
     for (const id of ["dragon","crown","whale","theater"]) {
-      $("#"+(id==="theater" ? id : id+"Watch")).click();
+      $("#"+(id==="theater" ? "allWatch" : id+"Watch")).click();
       const show=id==="theater";
       path(id,show ? pair : id,show ? 32 : 31,show ? 150 : 250);
       const closed=new Promise(resolve=>cinema.addEventListener("close",resolve,{once:true}));
@@ -265,6 +267,7 @@ async function exercise(gl,reduce,trace) {
   check(document.body.classList.contains("whale3d") && !$("#flight").classList.contains("hit"),"描画復帰");
   showMap(0);
   openCollection();
+  $("#theater").click();
   for (const id of ["dragon","crown"]) {
     $("#"+id+"Watch").click();
     check(cinema.open && sky.cast===id && !sky.particles,"単独鑑賞 "+id);
@@ -279,6 +282,7 @@ async function exercise(gl,reduce,trace) {
     await closed;
     check(!sky.pending && canvas.hidden && !sky.cast && !canvas.closest("dialog"),"鑑賞後の復帰");
   }
+  $("#showPicker .close").click();
   $("#collection").close();
   practice(0,17);
   check(!sky.cast && !sky.trails && !document.body.classList.contains("whale3d"),"切替後に残留");

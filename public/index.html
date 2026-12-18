@@ -169,16 +169,28 @@
   </dialog>
   <dialog id="collection" aria-labelledby="collectionTitle">
     <button class="square close" aria-label="閉じる">×</button>
-    <div class="eyebrow">OVERDRIVE　/　STAR COLLECTION</div>
-    <h2 id="collectionTitle">コレクション</h2>
-    <p id="starGoal"></p>
-    <div id="showcase"></div>
-    <div id="growthList" role="list" aria-label="演出のレベルと次の目標"></div>
+    <div class="collectionHead">
+      <h2 id="collectionTitle">コレクション</h2>
+      <p id="starGoal"></p>
+    </div>
+    <div id="showcase" tabindex="0" role="list" aria-label="解放と強化・通常練習での発動"></div>
     <p id="starRule"></p>
     <div class="showOptions">
-      <button class="slate" id="theater" hidden>3Dショーを見る</button>
+      <button class="slate" id="theater" hidden aria-haspopup="dialog">3Dショー</button>
       <button class="primary" id="challenge"></button>
     </div>
+  </dialog>
+  <dialog id="showPicker" aria-labelledby="pickerTitle">
+    <button class="square close" aria-label="コレクションへ戻る">×</button>
+    <h2 id="pickerTitle">3Dショー</h2>
+    <p>見たい仲間を選ぼう</p>
+    <div id="showChoices"></div>
+    <small>3Dが使えないときは、イラストで楽しめます。</small>
+  </dialog>
+  <dialog id="crewStill" class="skyStill" aria-labelledby="crewTitle">
+    <button class="square close" aria-label="集合の鑑賞を閉じる">×</button>
+    <h2 id="crewTitle">天空のショー</h2>
+    <div id="crewImages"></div>
   </dialog>
   <dialog id="dragonStill" class="skyStill" aria-labelledby="dragonTitle">
     <button class="square close" aria-label="飛龍の鑑賞を閉じる">×</button>
@@ -188,19 +200,19 @@
   </dialog>
   <dialog id="whaleStill" class="skyStill" aria-labelledby="whaleTitle">
     <button class="square close" aria-label="クジラの鑑賞を閉じる">×</button>
-    <div class="eyebrow">★ 15　/　OVERDRIVE Lv.16</div>
+    <div class="eyebrow">★ 15　/　16打から登場</div>
     <h2 id="whaleTitle">天空のクジラ</h2>
     <img src="assets/whale.svg" alt="星空を泳ぐクジラ">
   </dialog>
   <dialog id="mantaStill" class="skyStill" aria-labelledby="mantaTitle">
     <button class="square close" aria-label="マンタの鑑賞を閉じる">×</button>
-    <div class="eyebrow">★ 32　/　OVERDRIVE Lv.7</div>
+    <div class="eyebrow">★ 32　/　7打から登場</div>
     <h2 id="mantaTitle">星環のマンタ</h2>
     <img src="assets/manta.svg" alt="金色の星環をくぐる青緑の翼のマンタ">
   </dialog>
   <dialog id="crownStill" class="skyStill" aria-labelledby="crownTitle">
     <button class="square close" aria-label="天冠の飛龍の鑑賞を閉じる">×</button>
-    <div class="eyebrow">★ 24　/　飛龍 Lv.2　/　12打で登場</div>
+    <div class="eyebrow">★ 24　/　飛龍 Lv.2　/　12・20打で登場</div>
     <h2 id="crownTitle">天冠の飛龍</h2>
     <img src="assets/dragon-crown.svg" alt="光の冠をまとった飛龍">
   </dialog>

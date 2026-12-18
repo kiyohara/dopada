@@ -311,7 +311,9 @@ async function thresholds() {
       });
       await reveal(["tap","Enter","Escape"][i%3],"#routes button");
       if(["dragon","whale","crown","manta"].includes(effect)) await run((ui,effect)=>{
-        ui.click("#prizeResult"); ui.click("#"+effect+"Watch"); ui.click("#"+effect+"Still .close");
+        ui.click("#prizeResult"); ui.click("#theater");
+        ui.click("#"+effect+"Watch"); ui.click("#"+effect+"Still .close");
+        ui.focus("#"+effect+"Watch"); ui.click("#showPicker .close"); ui.focus("#theater");
         ui.click("#collection .close"); ui.result("#prizeResult");
       },effect);
       if(i===0) {

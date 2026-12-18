@@ -74,7 +74,7 @@ const prizes = [
   { level:3, name:"星環のマンタ", effect:"manta", art:"assets/manta.svg", watch:"watchManta" },
 ].map(p => ({ ...p, stars:p.effect === "crown" ? itemSteps.dragon[1] : itemSteps[p.effect][0] }));
 const dragonPrize = prizes.find(p => p.effect === "dragon");
-// 鑑賞用カードと違い、成長表では進化前後の飛龍を1体として数える。
+// 成長は飛龍の進化前後を1体として扱う。
 const growingItems = [
   ...prizes.filter(p => itemSteps[p.effect]?.length > 1),
   {effect:"confetti",name:"紙吹雪"},
@@ -179,7 +179,8 @@ function switchPlayer(index, persist = true) {
   current = index;
   ({ records,world } = profiles[index]);
   $("#showcase").replaceChildren();
-  $("#growthList").replaceChildren();
+  $("#showChoices").replaceChildren();
+  $("#crewImages").replaceChildren();
   $("#routes").replaceChildren();
   players.close();
   if (persist) save();
@@ -310,22 +311,83 @@ function updatePrizes() {
     "<b>あと ★"+((next?.stars ?? maxStars)-total)+"</b><span>"+(next ? rewardTitle(next) : "全島★3")+"</span>" :
     "<b>★ "+total+"　MAX</b><span>挑戦完了！</span>";
 }
-function drawGrowth(total) {
-  const list = $("#growthList");
+// ★で変わるアイテムの段階と、練習内の正解数は別々に案内する。
+function drawCollection(total) {
+  const list=$("#showcase");
   list.replaceChildren();
-  for (const {effect,name} of growingItems) {
-    const level = itemLevel(effect,total), steps = itemSteps[effect];
-    const row = document.createElement("div");
-    row.setAttribute("role","listitem");
-    row.dataset.effect = effect;
-    const title = effect === "dragon" ? "飛龍" : name;
-    const next = steps[level];
-    row.innerHTML = "<b>"+title+"</b><strong>"+(level ? "Lv."+level : "未解放")+"</strong>"+
-      '<i aria-hidden="true">'+steps.map((_,i) => i < level ? "<em></em>" : "<u></u>").join("")+"</i>"+
-      "<small>"+(next ? "★"+next+" で Lv."+(level+1) : "MAX")+"</small>";
-    list.append(row);
+  const crown=prizes.find(p=>p.effect==="crown");
+  const items=[...growingItems.filter(p=>!p.level),...prizes.filter(p=>p!==crown)];
+  for(const item of items) {
+    const effect=item.effect, steps=itemSteps[effect], level=itemLevel(effect,total);
+    const current=item===dragonPrize && level===2 ? crown : item;
+    const next=steps[level];
+    const card=document.createElement("div");
+    card.setAttribute("role","listitem");
+    card.dataset.effect=effect;
+    card.className=level ? "available" : "sealed";
+    if(item.watch) card.classList.add("companion");
+    const art=!level ? icon("lock") : current.level ?
+      '<canvas width="420" height="254" data-effect="'+current.effect+'"></canvas>' :
+      '<img alt="" src="'+festivalEmblem(effect)+'">';
+    const timing=current===crown ? "12・20打で登場" :
+      (current.level ? driveLevel(current) : 2)+"打から"+(item.watch ? "登場" : "発動");
+    const goal=!level ? "解放まで あと★"+(steps[0]-total) :
+      !next ? "MAX" : (item===dragonPrize ? "進化" : "強化")+"まで あと★"+(next-total);
+    card.innerHTML='<div class="rewardArt" aria-hidden="true">'+art+'</div>'+
+      '<div class="rewardInfo"><b>'+current.name+'</b>'+
+      '<div class="rewardRank"><strong>'+(level ? "Lv."+level : "未解放")+'</strong>'+
+      '<span>'+(current===crown ? "★"+current.stars+"で進化" : steps[0] ? "★"+steps[0]+"で解放" : "はじめから")+'</span></div>'+
+      '<div class="rewardGoal">'+goal+'</div>'+
+      (level && next ? '<small>★'+next+' で Lv.'+(level+1)+'</small>' : '')+
+      '<div class="rewardTiming">練習　'+timing+'</div></div>';
+    list.append(card);
   }
 }
+
+function drawShows(total) {
+  const picker=$("#showPicker"), choices=$("#showChoices");
+  choices.replaceChildren();
+  $("#crewImages").replaceChildren();
+  if(total<dragonPrize.stars) return;
+  const unlocked=prizes.filter(p=>p.watch && p.stars<=total);
+  const evolved=itemLevel("dragon",total)===2;
+  const team=unlocked.filter(p=>!evolved || p!==dragonPrize);
+  for(const prize of [null,...team,...(evolved ? [dragonPrize] : [])]) {
+    const button=document.createElement("button");
+    button.id=(prize?.effect || "all")+"Watch";
+    button.setAttribute("aria-haspopup","dialog");
+    const cast=prize ? [prize] : team;
+    const title=prize ? prize.name+(prize===dragonPrize && evolved ? "（進化前）" : "") : "集合ショー";
+    button.innerHTML='<span>'+cast.map(p=>'<img alt="" src="'+p.art+'">').join("")+'</span>'+title;
+    button.onclick=()=>{
+      if(!picker.open || !$("#collection").open || !choices.contains(button) ||
+         cast.some(p=>starCount()<p.stars) || $("#cinema[open],.skyStill[open]")) return;
+      button.focus({preventScroll:true});
+      if(prize) {
+        if(!skyShow[prize.watch]()) $("#"+prize.effect+"Still").showModal();
+      } else if(!skyShow.watchAll()) {
+        $("#crewImages").replaceChildren(...team.map(p=>{
+          const image=new Image();
+          image.src=p.art;
+          image.alt=p.name;
+          return image;
+        }));
+        $("#crewStill").showModal();
+      }
+    };
+    choices.append(button);
+  }
+}
+$("#theater").onclick=()=>{
+  const picker=$("#showPicker");
+  if(!$("#collection").open || picker.open || starCount()<dragonPrize.stars) return;
+  $("#theater").focus({preventScroll:true});
+  picker.showModal();
+  $("#allWatch").focus();
+};
+$("#showPicker").onclose=()=>{
+  if($("#collection").open) previewPrizes(starCount());
+};
 // ★1 の島を優先し、同じ星なら今の世界から選ぶ。
 function replayIsland() {
   for (const best of [1,2]) {
@@ -341,36 +403,8 @@ function openCollection() {
   if (collection.open) return;
   $("#starGoal").textContent = "合計 ★"+total+"　／　"+nextPrize(total);
   $("#starRule").textContent = "各島の最高★を合計。★1から★2で合計が1つ増えるよ。全"+islandCount+"島で最大★"+maxStars+"！";
-  drawGrowth(total);
-  const cards = $("#showcase");
-  cards.replaceChildren();
-  for (const prize of prizes) {
-    const got = total >= prize.stars;
-    const card = document.createElement("div");
-    card.className = got ? "available" : "sealed";
-    const form = prize.effect === "dragon" ? " Lv.1" : prize.effect === "crown" ? " Lv.2" : "";
-    card.innerHTML = '<canvas width="420" height="254" aria-hidden="true"></canvas>'+
-      '<strong>★ '+prize.stars+'</strong><b>'+prize.name+form+'</b><span>'+
-      (got ? 'OD Lv.'+driveLevel(prize)+' から発動' : icon("lock")+' あと★'+(prize.stars-total))+'</span>';
-    if (prize.watch) card.classList.add("companion");
-    if (got && prize.watch) {
-      const watch = document.createElement("button");
-      watch.id = prize.effect+"Watch";
-      watch.setAttribute("aria-haspopup","dialog");
-      watch.setAttribute("aria-label",prize.name+"を見る");
-      watch.textContent = "▶ 見る";
-      watch.onclick = () => {
-        if (!collection.open || !cards.contains(watch) || starCount() < prize.stars) return;
-        if ($("#cinema[open],.skyStill[open]")) return;
-        watch.focus({preventScroll:true});
-        if (!skyShow[prize.watch]?.()) $("#"+prize.effect+"Still").showModal();
-      };
-      const past = prize.effect === "dragon" && itemLevel("dragon",total) === 2;
-      const at = prize.effect === "crown" ? "Lv.12・Lv.20" : "OD Lv."+driveLevel(prize);
-      card.querySelector("span").replaceChildren(past ? "進化前" : at,watch);
-    }
-    cards.append(card);
-  }
+  drawCollection(total);
+  drawShows(total);
   const button = $("#challenge"), replay = replayIsland();
   button.hidden = finish.open || !replay;
   if (replay) {
@@ -385,16 +419,25 @@ function openCollection() {
     };
   }
   collection.showModal();
+  $("#showcase").scrollTop=0;
   previewPrizes(total);
 }
 $("#nextReward").onclick = $("#prizes").onclick = $("#prizeResult").onclick = event => {
   event.currentTarget.focus({preventScroll:true});
   openCollection();
 };
-$$(".skyStill").forEach(dialog => {
-  dialog.onclose = () => {
-    if ($("#collection").open) previewPrizes(starCount());
-  };
+// 結果から開いたときも背後の行き先を矢印で選択しない。
+$$('#collection,#showPicker,.skyStill,#cinema').forEach(dialog=>{
+  dialog.addEventListener("keydown",event=>{
+    event.stopPropagation();
+    if(event.repeat && ["Enter"," ","Escape"].includes(event.key)) event.preventDefault();
+    if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key)) return;
+    if(event.target.id==="showcase") return;
+    event.preventDefault();
+    const buttons=[...dialog.querySelectorAll("button")].filter(b=>!b.disabled && b.getClientRects().length);
+    const step=["ArrowUp","ArrowLeft"].includes(event.key) ? -1 : 1;
+    buttons[(buttons.indexOf(document.activeElement)+buttons.length+step)%buttons.length]?.focus();
+  });
 });
 function choose(i,w = world,center = true) {
   if (!unlocked(i,w)) return;

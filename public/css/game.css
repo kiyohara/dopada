@@ -510,74 +510,10 @@ header .square {flex-shrink:0}
 #nickname {max-width:9rem}
 #brand {font-size:2.86rem}
 #worlds {margin-left:.45rem}
-#collection {
-  width:min(94vw,122dvh); max-height:96dvh; max-width:96vw; padding:2dvh 2vw;
-  font-size:clamp(14px,min(2.2vw,2.3dvh),24px);
-  background:radial-gradient(ellipse at 32% 0,#254d74,transparent 55%),linear-gradient(155deg,#0d2341,#0b1530 70%,#24164f)
-}
-#collection .close,.skyStill .close {min-width:44px;min-height:44px;font-size:max(24px,2.6rem)}
-#collection .eyebrow {font-size:.7em}
-#collectionTitle {margin:.18em 0;font-size:1.55em;line-height:1.25}
-#starGoal {margin:0 auto 1.6dvh;color:var(--sun);font-size:1em;line-height:1.4}
-#showcase {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4dvh}
-#showcase > div {
-  position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);
-  grid-template-rows:auto auto 1.85em;justify-items:center;gap:.32em;padding-bottom:.44em;
-  background:#0a1b38;border:1px solid #8496b5;border-radius:.72em
-}
-#showcase canvas {
-  width:100%;height:16dvh;object-fit:contain;display:block;
-  background:radial-gradient(ellipse at 50% 76%,#313b78,#101b42 64%,#08142f)
-}
-#showcase strong {position:absolute;top:.45em;left:.45em;padding:.2em .5em;
-  border-radius:.4em;color:var(--sun);font:bold .85em Arial;background:#09162ee8}
-#showcase b {font-size:1.04em;line-height:1.25}
-#showcase span {display:flex;align-items:center;gap:.38em;color:#b4c9e2;font-size:.86em}
-#showcase .sealed canvas {filter:saturate(.22) brightness(.64)}
-#showcase .sealed svg {width:1.4rem;height:1.4rem}
-#showcase .available {border-color:var(--mint);box-shadow:0 0 1.5rem #60ffe842}
-#showcase .available span {color:var(--mint)}
-#showcase .sealed.companion::after {
-  content:"✦";position:absolute;top:0;height:16dvh;display:grid;align-items:center;
-  color:#9fbada;font:normal 2em Georgia,serif;text-shadow:0 0 .65em #74a8ff
-}
 #showcase .available canvas.dragonStill {--art:url(../assets/dragon.svg)}
 #showcase .available canvas.whaleStill {--art:url(../assets/whale.svg)}
 #showcase .available canvas.mantaStill {--art:url(../assets/manta.svg)}
 #showcase .available canvas.crownStill {--art:url(../assets/dragon-crown.svg)}
-#showcase .available.companion canvas {
-  background:var(--art,none) center / contain no-repeat,
-    radial-gradient(ellipse at 45% 85%,#37758a,#10274f 56%,#080e28)
-}
-#showcase .available.companion {
-  border-color:var(--sun);background:linear-gradient(#13244a,#133349);
-  box-shadow:0 0 1.5rem #ffe25730
-}
-.companion button {
-  margin-left:.35em;padding:.28em .82em;border-radius:2em;
-  background:var(--sun);color:#102344;font-size:1em
-}
-/* ボタンの押せる範囲をカード全体に広げる。 */
-.companion button::after {content:"";position:absolute;inset:0}
-.companion button:active {scale:none}
-#showcase .companion:has(:focus-visible) {outline:3px solid white;outline-offset:2px}
-.companion button:focus-visible {outline:none}
-#starRule {font-size:.85em;line-height:1.4;margin:1.5dvh 0 0;color:#dceaff}
-.showOptions:has(button:not([hidden])) {margin-top:1.6dvh}
-#theater,#challenge {font-size:.94em;min-width:0;min-height:44px;height:2.8em;line-height:1.3;padding:0 1em}
-#theater {color:var(--mint);border:1px solid #68ffe590}
-#theater:disabled {color:#b4c9e2;opacity:.8;cursor:default}
-@media(max-aspect-ratio:9/10) {
-  #showcase {grid-template-columns:repeat(2,minmax(0,1fr))}
-  #showcase canvas,#showcase .sealed.companion::after {height:13dvh}
-}
-@media(max-width:560px) {
-  #collection .eyebrow {letter-spacing:.08em}
-  #showcase {gap:1.5vw}
-  #showcase canvas,#showcase .sealed.companion::after {height:11dvh}
-  #showcase b {font-size:.95em}
-  #theater,#challenge {padding:0 .5em}
-}
 .rainbow #energy rect {stroke:url(#spectrum);opacity:1;stroke-width:.5rem;filter:drop-shadow(0 0 .4rem #b7eaff)}
 /* 動く破線にフィルターを掛けると毎フレーム枠全体を再描画する。光彩はキーボード側で描く。 */
 body[data-lv="5"] #energy rect {filter:none}
@@ -685,7 +621,12 @@ body[data-lv="5"] #energy rect {filter:none}
   width:min(91vw,118dvh);background:radial-gradient(ellipse at 45% 85%,#276580,#10274f 55%,#080e28);
   border-color:#a5e9ef
 }
+.skyStill .close,.cinemaBar .close {min-width:44px;min-height:44px;font-size:max(24px,2.6rem)}
 .skyStill .eyebrow {color:var(--sun);font-size:max(12px,1.25rem)}
+@media(max-width:600px),(max-height:480px) {
+  .skyStill .eyebrow {padding-right:42px;letter-spacing:.03em;text-wrap:balance}
+  .skyStill h2 {margin-top:12px}
+}
 .skyStill h2 {font-size:max(22px,3rem)}
 .skyStill img {display:block;width:100%;height:min(42vw,56dvh);object-fit:contain}
 #mantaStill {border-color:#acffeb;background:radial-gradient(ellipse at 45% 72%,#274b79,#271858 56%,#080e28)}
@@ -794,9 +735,11 @@ body[data-lv="5"] #energy rect {filter:none}
 }
 .cinemaBar {position:absolute;top:2rem;left:3rem;right:3rem;z-index:2}
 .cinemaBar .close {position:static}
-#showLabel {margin-right:auto;font-size:1.72rem;text-shadow:0 0 .7rem #091831}
+.cinemaBar #flyAgain {min-height:44px;font-size:max(14px,1.6rem)}
+.cinemaBar #showLabel {font-size:max(15px,1.72rem)}
+#showLabel {margin-right:auto;text-shadow:0 0 .7rem #091831}
 @media(max-aspect-ratio:6/5) {
-  #renderSettings,.cinemaBar .slate {font-size:2.1rem}
+  #renderSettings {font-size:2.1rem}
 }
 
 /* 計測ラボ */

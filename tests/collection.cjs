@@ -1,0 +1,66 @@
+// node tests/collection.cjs [Chrome実行ファイル]
+"use strict";
+const {checkInChrome}=require("./results.cjs");
+const ids=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5).concat(
+  "extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
+  "romaji-kana","romaji-word","romaji-trio","romaji-recall","romaji-zenith");
+
+checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
+  seeds[1].records={};
+  for(const [width,height,total] of [[1194,834,33],[834,1194,17],[390,844,24],[568,320,32],[320,568,10],[768,1024,60]]) {
+    await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+    seeds[0].records=Object.fromEntries(ids.slice(0,Math.ceil(total/3)).map((id,i)=>[id,Math.min(total-i*3,3)]));
+    await load(true);
+    const before=await run(ui=>JSON.stringify(ui.data()));
+    await tap("#prizes");
+    await run((ui,total)=>{
+      const el=s=>document.querySelector(s), list=el("#showcase");
+      if(el("#collection").scrollWidth>el("#collection").clientWidth || list.scrollWidth>list.clientWidth ||
+        el("#starGoal").getBoundingClientRect().bottom>list.getBoundingClientRect().top ||
+        (innerWidth>=768 && list.scrollHeight>list.clientHeight)) throw Error("一覧の表示範囲");
+      const beats={confetti:2,sticks:2,rainbow:3,disco:12,dragon:total>=24?"12・20":12,fireworks:16,whale:16,manta:7};
+      if(list.children.length!==8 || list.querySelector("button")) throw Error("アイテムと操作の分離");
+      for(const [effect,n] of Object.entries(beats)) {
+        const card=list.querySelector('[data-effect="'+effect+'"]');
+        card.scrollIntoView({block:"nearest"});
+        const r=card.getBoundingClientRect(), box=list.getBoundingClientRect();
+        if(r.top<box.top-1 || r.bottom>box.bottom+1 || card.scrollWidth>card.clientWidth ||
+          !card.querySelector(".rewardTiming").textContent.includes(n+"打")) throw Error("項目と発動 "+effect);
+      }
+      el("#dragonWatch").click();
+      if(el("#dragonStill").open) throw Error("選択前に鑑賞");
+    },total);
+    await tap("#theater");
+    await run(ui=>ui.focus("#allWatch"));
+    await key("Enter");
+    await run((ui,total)=>{
+      const names=Array.from(document.querySelectorAll("#crewStill[open] img"),im=>im.src.split("/").pop());
+      const team=total>=24 ? ["whale.svg","dragon-crown.svg"] : total>=15 ? ["dragon.svg","whale.svg"] : ["dragon.svg"];
+      if(total>=32) team.push("manta.svg");
+      if(names.join()!==team.join()) throw Error("集合の代替 "+names);
+    },total);
+    async function back(selector) {
+      await key("Escape"); await delay(45);
+      await run((ui,s)=>ui.focus(s),selector);
+    }
+    await back("#allWatch");
+    await key(total>=24?"ArrowUp":"ArrowDown");
+    // 進化前は末尾。先頭から戻ると閉じるボタンを経由する。
+    if(total>=24) await key("ArrowUp");
+    await run(ui=>ui.focus("#dragonWatch"));
+    await key("Enter");
+    await run(ui=>ui.focus("#dragonStill .close"));
+    await back("#dragonWatch");
+    await back("#theater");
+    await back("#prizes");
+    await run((ui,before)=>{
+      if(JSON.stringify(ui.data())!==before) throw Error("鑑賞で記録変更");
+      const old=document.querySelector("#dragonWatch");
+      ui.player(1); ui.click("#prizes");
+      old.click(); document.querySelector("#theater").click();
+      if(document.querySelector("#showChoices button,#showPicker[open],.skyStill[open],#showcase canvas") ||
+        !document.querySelector("#theater").hidden) throw Error("別プレイヤーに鑑賞が残留");
+    },before);
+    console.log(width+"×"+height+" ★"+total+" カード・集合・個別・戻り先・プレイヤー切替 OK");
+  }
+});

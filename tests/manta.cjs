@@ -1,7 +1,7 @@
 // node tests/manta.cjs [Chrome実行ファイル]
 // 合成した境界値の記録で、星環の通過と他の演出への引継ぎを検査する。
 "use strict";
-const {browser}=require("./whale.cjs");
+const {browser,watchInChrome}=require("./whale.cjs");
 const chrome=process.argv[2] || process.env.CHROME_BIN ||
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const ids=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5)
@@ -105,6 +105,7 @@ async function exercise(gl,reduce,light) {
     const rgba=card.getContext("2d").getImageData(0,0,card.width,card.height).data;
     check(rgba.some((v,i)=>i%4===3 && v>100),"一覧の描画");
   }
+  $("#theater").click();
   $("#mantaWatch").click();
   const view=$(gl?"#cinema":"#mantaStill");
   check(view.open,"個別鑑賞");
@@ -118,18 +119,20 @@ async function exercise(gl,reduce,light) {
   await close(view);
   check($("#collection").open && !sky.pending && !canvas.closest("dialog"),"一覧復帰");
   if(gl) {
-    for(const [button,cast] of [["#theater","whale crown manta"],["#crownWatch","crown"]]) {
+    for(const [button,cast] of [["#allWatch","whale crown manta"],["#crownWatch","crown"]]) {
       $(button).click();
       check(view.open && sky.cast===cast,"鑑賞切替 "+sky.cast);
       await close(view);
     }
   }
+  $("#showPicker .close").click();
   $("#collection").close();
   practice(0);
   typeTo(10);
   check(!sky.cast && !has("manta") && !sky.pending && !skyShow.watchManta(),"別プレイヤーへの残留");
   document.body.dataset.flight=encodeURIComponent([innerWidth,innerHeight,reduce?"静止":light?"軽量":"通常",detail,"OK"].join(" "));
 }
-for(const [size,gl,reduce=false,trace=false] of [
-  ["1194,921",true],["834,1281",true],["500,931",true,false,true],["1024,727",true,true],["500,931",false]
-]) browser(chrome,gl,exercise,profiles,reduce,{size,trace});
+browser(chrome,false,exercise,profiles,false,{size:"500,931"});
+watchInChrome(exercise,profiles,[
+  [1194,834],[834,1194],[500,844,false,true],[1024,640,true]
+]);

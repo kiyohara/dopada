@@ -310,27 +310,26 @@ function rainbowKeys(ctx,w,h,t) {
 let prizeFrame;
 function previewPrizes(total) {
   cancelAnimationFrame(prizeFrame);
-  const panels = $$("#showcase canvas");
-  // 初回は全枚を描き、以後は解放済みだけを交互に更新。描画先は全カードで共有。
-  const unlocked = prizes.filter(p=>total>=p.stars).length;
-  const groups = Math.max(1,Math.ceil(unlocked/2));
+  // 進化後は進化前のカードがない。並び順に依存せず、解放済みの絵だけを交互に更新。
+  const panels = $$("#showcase canvas").filter(panel=>
+    prizes.some(p=>p.effect===panel.dataset.effect && total>=p.stars));
+  const groups = Math.max(1,Math.ceil(panels.length/2));
   let last = -Infinity, group=0;
   function frame(now) {
-    if (!$("#collection").open || $("#cinema").open || $("dialog[id$=Still][open]")) return;
-    if (!reduced.matches && unlocked) prizeFrame = requestAnimationFrame(frame);
+    if (!$("#collection").open || $("#showPicker").open || $("#cinema").open || $("dialog[id$=Still][open]")) return;
+    if (!reduced.matches && panels.length) prizeFrame = requestAnimationFrame(frame);
     if (now-last<32) return;
     panels.forEach((panel,i)=>{
-      const {effect,stars} = prizes[i];
-      const locked = total < stars;
-      if (last !== -Infinity && (locked || i%groups!==group)) return;
-      const t = locked || reduced.matches ? .6 : now/1000;
+      const {effect} = panel.dataset;
+      if (last !== -Infinity && i%groups!==group) return;
+      const t = reduced.matches ? .6 : now/1000;
       const ctx = panel.getContext("2d"), w = panel.width, h = panel.height;
       ctx.clearRect(0,0,w,h);
       if (effect==="dragon" || effect==="crown" || effect==="whale") {
-        panel.classList.toggle(effect+"Still",!locked && !skyShow.preview(ctx,effect,t));
+        panel.classList.toggle(effect+"Still",!skyShow.preview(ctx,effect,t));
         return;
       }
-      if (!locked && effect!=="rainbow" && skyShow.preview(ctx,effect,t)) return;
+      if (effect!=="rainbow" && skyShow.preview(ctx,effect,t)) return;
       switch (effect) {
         case "rainbow": rainbowKeys(ctx,w,h,t); break;
         case "disco": mirrorBall(ctx,w*.5,h*.5,h*.36,t); break;

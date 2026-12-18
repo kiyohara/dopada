@@ -63,7 +63,8 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
     if (document.querySelectorAll("#islands .island").length!==1 ||
         !ui.text("#nextReward").includes("虹色") || ui.text("#nickname")!=="Test1") throw Error("地図の初期化");
     ui.click("#prizes");
-    if (document.querySelector("#showcase .available")) throw Error("消去後のごほうび");
+    if (Array.from(document.querySelectorAll("#showcase .available"),el=>el.dataset.effect).sort().join(" ")!=="confetti sticks" ||
+        document.querySelector("#showChoices button")) throw Error("消去後のごほうび");
     ui.click("#collection .close");
     ui.click("#start");
     if (!document.querySelector("#continue").hidden) throw Error("消去後の再開");

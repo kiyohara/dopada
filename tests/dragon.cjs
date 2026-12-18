@@ -1,9 +1,6 @@
 // node tests/dragon.cjs [Chrome実行ファイル]  架空の旧セーブと一時コピーで検査する。
 "use strict";
-const fs=require("node:fs");
-const path=require("node:path");
-const {checkInChrome}=require("./results.cjs");
-const {browser,instrumentedSite} = require("./whale.cjs");
+const {browser,watchInChrome}=require("./whale.cjs");
 const chrome = process.argv[2] || process.env.CHROME_BIN || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const totals = [0,5,7,8,11,12,14,15,23,24];
 // ★24 は未接続の旧記録の最高★も合算して到達する。
@@ -88,24 +85,28 @@ async function exercise(gl,reduce) {
     const before=localStorage.getItem("dopada.profiles.v4");
     click(fromResult?"#prizeResult":"#prizes");
     const cards=[...document.querySelectorAll("#showcase > *")];
-    check(cards.length===rewards.length,"ごほうび数");
-    for(const [i,[need,effect,lv,name,file]] of rewards.entries()) {
-      const card=cards[i], unlocked=total>=need;
+    check(cards.map(c=>c.dataset.effect).join(" ")==="confetti sticks rainbow disco dragon fireworks whale manta" &&
+      !get("#showcase button"),"項目の重複・順番と鑑賞の分離");
+    if(total>=8) click("#theater");
+    for(const [need,effect,lv,name,file] of rewards) {
+      const card=get('#showcase > [data-effect="'+(effect==="crown"?"dragon":effect)+'"]'), unlocked=total>=need;
       const text=card.textContent.replace(/\s+/g,"");
-      check(text.includes(name) && Number(text.match(/★(\d+)/)?.[1])===need &&
-        card.classList.contains(unlocked?"available":"sealed"),"順番・解放 "+effect);
+      const current=effect==="dragon" ? total<24 : effect!=="crown" || unlocked;
+      if(current) {
+        check(text.includes(name) && text.includes("★"+need+(effect==="crown"?"で進化":"で解放")) &&
+          card.classList.contains(unlocked?"available":"sealed"),"解放 "+effect);
+        if(!unlocked) check(!card.querySelector("canvas,img"),"未解放の画像 "+effect);
+      }
       if(!file) continue;
       const watch="#"+effect+"Watch", canvas=card.querySelector("canvas");
-      check(!!card.querySelector(watch)===unlocked && !!get(watch)===unlocked && canvas,"鑑賞ボタン "+effect);
-      const still=canvas.classList.contains(effect+"Still");
-      if(!unlocked) {
-        check(!canvas.matches(".dragonStill,.whaleStill,.crownStill,.mantaStill") && !getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"未解放の画像 "+effect);
-        continue;
-      }
-      const label=effect==="dragon" && total>=24 ? "進化前" :
-        effect==="crown" ? "Lv.12・Lv.20" : "ODLv."+[0,3,7,12,16][lv-1];
-      check(text.includes(label),"発動レベル "+effect+" "+text);
-      if(!gl) check(still && getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"代替カード "+effect);
+      check(!!get("#showChoices "+watch)===unlocked && !!get(watch)===unlocked,"鑑賞ボタン "+effect);
+      if(!unlocked) continue;
+      if(current) {
+        const label=effect==="crown" ? "12・20打で登場" : [0,3,7,12,16][lv-1]+"打から登場";
+        check(canvas?.dataset.effect===effect && text.includes(label),"発動時点 "+effect+" "+text);
+        if(!gl) check(canvas.classList.contains(effect+"Still") &&
+          getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"代替カード "+effect);
+      } else check(get(watch).textContent.includes("進化前"),"進化前の表示");
       click(watch);
       const viewer=gl?"#cinema":"#"+effect+"Still";
       check(get(viewer)?.open,"個別鑑賞 "+effect);
@@ -126,14 +127,15 @@ async function exercise(gl,reduce) {
     if(total<8) {
       check(!visible(show),"未解放のショー");
       show.click();
-      check(!get("#cinema").open,"未解放でショー開始");
+      check(!get("#cinema").open && !get("#showPicker").open,"未解放でショー開始");
     } else if(gl) {
-      click("#theater");
+      click("#allWatch");
       const team=rewards.filter(([need,id,,,file])=>file && total>=need && (id!=="dragon" || total<24)).map(([,effect])=>effect);
       check(get("#cinema").open && sky.cast===team.join(" "),"ショーの全員表示 "+sky.cast);
       check((sky.particles>0)===(total>=12),"ショーの花火条件");
       await close("#cinema");
     }
+    if(total>=8) click("#showPicker .close");
     const retry=get("#challenge");
     if(fromResult) check(!retry.getClientRects().length,"結果の一覧では再挑戦を隠す");
     if(!fromResult && total===8) {
@@ -208,15 +210,4 @@ for(const reduce of [false,true]) {
   console.log(reduce?"SVG・視差低減":"SVG","旧記録・段階解放・合流・鑑賞・再挑戦 OK");
 }
 
-// 仮想時間の終了時に DOM を採取すると、鑑賞の close 通知より先に判定することがある。
-// WebGL では実際の通知と検査全体の Promise が完了するまで CDP で待つ。
-const root=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"dopada-dragon-"));
-process.once("exit",()=>fs.rmSync(root,{recursive:true,force:true,maxRetries:3}));
-instrumentedSite(root);
-checkInChrome(async ({send,seeds,load,read})=>{
-  await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:1,mobile:false});
-  seeds.splice(0,seeds.length,...profiles);
-  await load(true);
-  await read("("+exercise.toString()+")(true,false)");
-  console.log("WebGL 2 旧記録・段階解放・合流・鑑賞・再挑戦 OK");
-},true,path.join(root,"index.html"));
+watchInChrome(exercise,profiles,[[1194,834]]);

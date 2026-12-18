@@ -98,9 +98,10 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
       for (const [effect,steps] of Object.entries(limits)) {
         if (steps.length===1) continue;
         const level=steps.filter(n=>total>=n).length;
-        const row='#growthList [data-effect="'+effect+'"]';
+        const row='#showcase > [data-effect="'+effect+'"]';
         if (ui.text(row+" strong")!==(level ? "Lv."+level : "未解放") ||
-            !ui.text(row+" small").includes(steps[level] ? "★"+steps[level]+"でLv."+(level+1) : "MAX"))
+            (level && steps[level] ? ui.text(row+" small")!=="★"+steps[level]+"でLv."+(level+1) :
+              ui.text(row+" .rewardGoal")!==(level ? "MAX" : "解放まであと★"+(steps[0]-total))))
           throw Error("成長と目標 "+effect);
       }
       if (!!document.querySelector("#mantaWatch")!==(total>=32)) throw Error("マンタの鑑賞条件");
@@ -148,8 +149,8 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     ui.click("#unlockCutin");ui.click("#prizeResult");
     if (ui.text("#collectionTitle")!=="コレクション" || !ui.text("#starRule").includes("全20島で最大★60"))
       throw Error("コレクションと上限");
-    ui.click("#mantaWatch");ui.click("#mantaStill .close");
-    ui.focus("#mantaWatch");
+    ui.click("#theater");ui.click("#mantaWatch");ui.click("#mantaStill .close");
+    ui.focus("#mantaWatch");ui.click("#showPicker .close");ui.focus("#theater");
     ui.click("#collection .close");ui.click("#return");ui.map(33,"extra-lower");
   });
   console.log("★0〜60・マンタの交代・同時解放・飛龍進化・再挑戦・体験・再読込 OK");

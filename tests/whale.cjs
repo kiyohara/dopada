@@ -115,7 +115,7 @@ async function exercise(gl) {
   $("#quality").dispatchEvent(new Event("change"));
   check(starCount()===14,"旧セーブ");
   openCollection();
-  check($("#dragonWatch") && !$("#whaleWatch") && !$("#crownWatch") && $$("#showcase > *").length===7 && !$("#mantaWatch"),"未解放");
+  check($("#dragonWatch") && !$("#whaleWatch") && !$("#crownWatch") && $$("#showcase > *").length===8 && !$("#mantaWatch"),"未解放");
   $("#collection").close();
   showMap(0);
   startStage(false,"none");
@@ -126,6 +126,7 @@ async function exercise(gl) {
   check(starCount()===16,"★14→16");
   unlockWhale();
   $("#prizeResult").click();
+  $("#theater").click();
   $("#whaleWatch").click();
   check(gl ? $("#cinema").open && $("#showLabel").textContent==="天空のクジラ" :
     $("#whaleStill").open,"単独鑑賞");
@@ -147,6 +148,8 @@ async function exercise(gl) {
   await closed;
   check(!viewer.open && $("#collection").open,"一覧へ復帰");
   if (gl) check(!canvas.closest("dialog") && !sky.pending,"鑑賞後の描画先復帰");
+  check($("#showPicker").open,"鑑賞の選択に復帰");
+  $("#showPicker .close").click();
   $("#collection").close();
   check(finish.open && $("#unlockCutin").hidden && !$("#resultPanel").hidden,"鑑賞後は通常の結果へ復帰");
   finish.close();
@@ -231,7 +234,28 @@ function browser(chrome,gl,exercise,profiles,reduce=false,{size="1194,834",trace
     fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});
   }
 }
-module.exports={browser,instrumentedSite};
+// 仮想時間での DOM 採取は、連続鑑賞の close 通知より先に終わることがある。
+// 実際の通知と検査全体の Promise が完了するまで CDP で待つ。
+function watchInChrome(exercise,profiles,screens) {
+  const {checkInChrome}=require("./results.cjs");
+  const root=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"dopada-show-"));
+  process.once("exit",()=>fs.rmSync(root,{recursive:true,force:true,maxRetries:3}));
+  instrumentedSite(root);
+  checkInChrome(async ({send,seeds,load,read})=>{
+    seeds.splice(0,seeds.length,...profiles);
+    for(const [width,height,reduce=false,trace=false] of screens) {
+      await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:false});
+      await send("Emulation.setEmulatedMedia",{features:[
+        {name:"prefers-reduced-motion",value:reduce?"reduce":"no-preference"}
+      ]});
+      await load(true);
+      await read("("+exercise.toString()+")(true,"+reduce+","+trace+")");
+      const metrics=await read("document.body.dataset.flight");
+      console.log(metrics ? decodeURIComponent(metrics) : "WebGL 2 鑑賞・復帰 OK");
+    }
+  },true,path.join(root,"index.html"));
+}
+module.exports={browser,instrumentedSite,watchInChrome};
 if (require.main===module) {
   checkModel();
   if (process.argv[2]) {
