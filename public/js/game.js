@@ -332,7 +332,7 @@ function drawCollection(total) {
       '<canvas width="420" height="254" data-effect="'+current.effect+'"></canvas>' :
       '<img alt="" src="'+festivalEmblem(effect)+'">';
     const timing=current===crown ? "12・20打で登場" :
-      (current.level ? driveLevel(current) : 2)+"打から"+(item.watch ? "登場" : "発動");
+      (current.level ? activationCount(current) : 2)+"打から"+(item.watch ? "登場" : "発動");
     const goal=!level ? "解放まで あと★"+(steps[0]-total) :
       !next ? "MAX" : (item===dragonPrize ? "進化" : "強化")+"まで あと★"+(next-total);
     card.innerHTML='<div class="rewardArt" aria-hidden="true">'+art+'</div>'+
@@ -657,6 +657,7 @@ function pauseClock(reason = "pause", now = performance.now()) {
   clearTimeout(hintTimer);
   if (reason !== "next") {
     $("#levelUp").classList.remove("hit");
+    $("#drive").classList.remove("hit");
     if (round?.romaji) romaji.clearReward();
     resetStrike();
     if (reason === "guide") feedback.clearMiss();
@@ -918,9 +919,9 @@ function setUnlock(prize, others = []) {
     $("#unlockLabel").textContent = title+"　条件 ★"+prize.stars;
     $("#unlockName").textContent = prize.name;
     const rank = rewardTitle(prize) === prize.name ? "" : "Lv."+prize.rank+"　／　";
-    const at = evolved ? "OD Lv.12 で登場・Lv.20 で再突進" :
+    const at = evolved ? "練習の12打で登場・20打で再突進" :
       prize.rank > 1 && prize.level ? "演出の上限アップ" :
-      prize.level ? "OD Lv."+driveLevel(prize)+" から"+(prize.watch ? "登場" : "発動") : "2打目から輝きアップ";
+      prize.level ? "練習の"+activationCount(prize)+"打から"+(prize.watch ? "登場" : "発動") : "2打目から輝きアップ";
     $("#unlockLevel").textContent = rank+at;
   } else {
     delete cutin.dataset.effect;
@@ -995,7 +996,7 @@ function complete() {
   prizeButton.innerHTML = trial ? "" : '<b>合計 ★'+total+'（+'+gain+'）</b><span>'+notice+'</span>'+icon("go");
   opened = locked.filter(({i,w}) => unlocked(i,w)).map(s => s.key);
   const best = records[key];
-  $("#driveSummary").textContent = "Lv."+n+" MAX　最高 "+round.bestCombo+" COMBO";
+  $("#driveSummary").textContent = "OD "+driveLabel(round.lv)+"　最高 "+round.bestCombo+" COMBO";
   $("#rank").textContent = trial ? "トレーニング" : "今回の成績";
   $("#resultTitle").textContent = s.name;
   $("#earned").hidden = $("#resultBest").hidden = trial;
@@ -1088,7 +1089,6 @@ function answer(letter,event,acceptedAt) {
   pauseClock("next",acceptedAt);
   if (round.boss) recordBeat(0,acceptedAt);
   if (round.hint !== "always" && !round.shown && !round.missed && (round.hint === "none" || round.time-round.questionStart < 2000)) round.unaided++;
-  strikeKey(keys.get(key),round.lv);
   // 次の組に進む前に、実際に打った側を記録する。
   const strike = round.pair ? round.count%2 : 0;
   round.count++;
@@ -1098,6 +1098,7 @@ function answer(letter,event,acceptedAt) {
   round.questionStart = round.time;
   const previous = round.lv;
   updateMeter();
+  strikeKey(keys.get(key),round.lv);
   skyShow.pulse();
   if (round.boss && round.rest && round.count%actLength === 0 && round.count < bossLength) {
     emitCue("hit",{up:round.lv > previous});

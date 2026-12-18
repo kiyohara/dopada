@@ -16,12 +16,13 @@ function install(ui,trio,pool) {
   const el=s=>document.querySelector(s);
   const {click,text,press}=ui;
   const check=(ok,msg)=>{if(!ok) throw Error(msg+" ("+text("#count")+"打)");};
-  function meter(n,combo,total=24) {
+  function meter(n,combo) {
     const strength=[0,3,7,12,16].filter(step=>n>=step).length;
-    check(+text("#count")===n && text("#lv")==="Lv."+n+(n===total?"MAX":n>=16?"PEAK":"") &&
+    check(+text("#count")===n && text("#lv")==="Lv."+strength+(strength===5?"MAX":"") &&
       text("#combo")===combo+"COMBO" && +el("#drive").dataset.count===n,"正解数・Lv・コンボ");
-    check(el("#gauge").ariaValueNow===String(Math.min(16,n)) && el("#gauge").ariaValueMax==="16" &&
-      Math.abs(parseFloat(el("#gauge i").style.width)-100*Math.min(16,n)/16)<.01,"メーター");
+    const span=[3,4,5,4,4][strength-1], charge=strength===5?4:n-[0,3,7,12][strength-1];
+    check(+el("#gauge").ariaValueNow===charge && +el("#gauge").ariaValueMax===span &&
+      Math.abs(parseFloat(el("#gauge i").style.width)-100*charge/span)<.01,"メーター");
     check(+document.body.dataset.lv===strength,"演出の強度");
   }
   function start(id,mode,draw) {
@@ -83,7 +84,7 @@ function install(ui,trio,pool) {
     check(el("#finish.romajiResult:modal") && el("#finish").matches(".allComplete")===first &&
       (first?text("#summary").includes("全20島クリア"):!/全\d+島クリア/.test(text("#summary"))) && !el("#romajiReward").checkVisibility() &&
       !el("#recallHint").checkVisibility(),"初回達成とヒント終了");
-    check(text("#driveSummary")==="Lv.24MAX最高"+best+"COMBO","結果の最高コンボ");
+    check(text("#driveSummary")==="ODLv.5MAX最高"+best+"COMBO","結果の最高コンボ");
     const images=Array.from(document.querySelectorAll("#romajiGallery img"));
     check(images.length===words.length && new Set(words).size===words.length,"絵の枚数と重複");
     await Promise.all(images.map(image=>image.decode()));
@@ -223,24 +224,24 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
     for(const [id,total] of [["0-4",32],["1-4",30],["extra-lower-all",28],["0-0",24],[null,20]]) {
       if(id) flow.start(id,1);
       else ui.click("#lab");
-      flow.meter(0,0,total);
+      flow.meter(0,0);
       const levelUp=document.querySelector("#levelUp");
       const changes=new MutationObserver(()=>{});
       changes.observe(levelUp,{attributes:true,attributeFilter:["class"],attributeOldValue:true});
       for(let i=1;i<=total;i++) {
         ui.press(ui.nextKey());
-        flow.meter(i,i,total);
+        flow.meter(i,i);
         const activated=changes.takeRecords().some(r=>!(r.oldValue||"").split(/\s+/).includes("hit"));
         if((activated && levelUp.classList.contains("hit"))!==[3,7,12,16].includes(i)) throw Error("節目 "+i);
       }
       changes.disconnect();
-      if(!document.querySelector("#finish:modal") || ui.text("#driveSummary")!=="Lv."+total+"MAX最高"+total+"COMBO")
+      if(!document.querySelector("#finish:modal") || ui.text("#driveSummary")!=="ODLv.5MAX最高"+total+"COMBO")
         throw Error("終端 "+total);
       ui.click("#return");
     }
   });
   assert.deepEqual(await saved(),[records(19)]);
-  console.log("指ガイド体験と全打数のLv・節目・コンボ・即時MAX OK");
+  console.log("指ガイド体験と全打数のLv・節目・コンボ・満タン維持 OK");
 }
 module.exports={install,records};
 if(require.main===module) checkInChrome(exercise);

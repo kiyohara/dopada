@@ -109,11 +109,11 @@ async function play(ui,stage,reduce,confetti=5) {
     }
     await new Promise(resolve=>requestAnimationFrame(resolve));
   }
-  check(ui.text("#lv")==="Lv.20PEAK" && ui.text("#combo")==="20COMBO","打数");
+  check(ui.text("#lv")==="Lv.5MAX" && ui.text("#combo")==="20COMBO","打数");
   const combo=el("#combo").getBoundingClientRect();
   const progress=el("#progress").getBoundingClientRect();
   check(el("#progress").nextElementSibling===el("#combo") && combo.top>=progress.bottom-1 &&
-    Math.abs(combo.right-progress.right)<1,"コンボの位置");
+    combo.left>innerWidth/2 && combo.right<=innerWidth,"コンボの位置");
   check(canvas.checkVisibility() && getComputedStyle(canvas).pointerEvents==="none","入力の透過");
   for (const name of ["#lv","#combo","#drive","#target","#romajiReading","#message","#keyboard",
     "#recallHint","#finger","#romajiReward","#progress","#location"]) {
@@ -122,9 +122,9 @@ async function play(ui,stage,reduce,confetti=5) {
     check(box.top>=-1 && box.bottom<=innerHeight+1 && box.left>=-1 && box.right<=innerWidth+1,name);
   }
   ui.press("z");
-  check(canvas.hidden && !el("#levelUp.hit") && ui.text("#lv")==="Lv.20PEAK" && ui.text("#combo")==="0COMBO","誤打直後");
+  check(canvas.hidden && !el("#levelUp.hit") && ui.text("#lv")==="Lv.5MAX" && ui.text("#combo")==="0COMBO","誤打直後");
   for (let n=21;n<=24;n++) ui.press(ui.nextKey());
-  check(el("#finish").open && ui.text("#driveSummary").includes("Lv.24MAX"),"即時結果");
+  check(el("#finish").open && ui.text("#driveSummary").includes("ODLv.5MAX"),"即時結果");
   if(stage==="romaji-zenith" && confetti===5) ui.growth(54);
   check(innerWidth===widthAtStart && el("#again").getBoundingClientRect().right<=widthAtStart+1,"結果のタップ位置");
   const gallery=el("#romajiGallery");

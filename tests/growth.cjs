@@ -107,8 +107,8 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     assert.equal(info[1],name);
     assert.ok(extra ? info[2].includes(extra) : !info[2]);
     assert.equal(info[4],1);
-    if (effect==="manta") assert.match(info[3],/Lv\.7/);
-    if (effect==="crown") assert.match(info[3],/Lv.2.*Lv.12.*Lv.20/);
+    if (effect==="manta") assert.match(info[3],/7打/);
+    if (effect==="crown") assert.match(info[3],/Lv\.2.*12打.*20打/);
     if ([17,35,51].includes(before)) assert.match(info[3],/上限アップ/);
     if (before===54) assert.match(info[3],/Lv.6/);
     await key("Enter",true);

@@ -27,8 +27,9 @@ function observe(ui) {
       if(name!=="bossArt") check(cue.boss===true && cue.total===200 &&
         cue.drive===n && cue.beat===beat && cue.level===level && cue.up===[24,64,104,144].includes(n),name+" の通算強度");
     }
-    check(ui.text("#lv")==="Lv."+n+(n===200?"MAX":n>=144?"PEAK":"") && ui.text("#combo")===n+"COMBO" &&
-      el("#gauge").ariaValueNow===String(Math.min(n,144)) && el("#gauge").ariaValueMax==="144" &&
+    const charge=level===5 ? 40 : n-[0,24,64,104][level-1];
+    check(ui.text("#lv")==="Lv."+level+(level===5?"MAX":"") && ui.text("#combo")===n+"COMBO" &&
+      el("#gauge").ariaValueNow===String(charge) && +el("#gauge").ariaValueMax===(level===1?24:40) &&
       +document.body.dataset.lv===level && (n===0 || n===200 || +el("#resonance").dataset.level===level),"通算進捗");
     check(document.querySelectorAll(".bossStars .found").length===won &&
       document.querySelectorAll(".bossPlate.broken").length===won,"星座と装甲");
@@ -64,7 +65,7 @@ function observe(ui) {
           throw Error("休憩・誤打前後の強度 "+act);
       }
       if(+document.body.dataset.lv!==act+1 || +el("#resonance").dataset.level!==act+1 ||
-        +el("#gauge").ariaValueNow!==Math.min(end+1,144)) throw Error("再開後の表示 "+act);
+        +el("#gauge").ariaValueNow!==(act===4?40:17)) throw Error("再開後の表示 "+act);
     }
   };
 }

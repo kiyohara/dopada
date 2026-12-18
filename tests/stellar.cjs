@@ -47,7 +47,7 @@ function hud(ui) {
   };
   const apart=(a,b)=>a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top;
   ui.click("#start"); ui.click("#modes button:last-child");
-  check(el(".status #progress + #combo") && document.querySelectorAll("#combo").length===1,"正解数の隣にコンボ");
+  check(el(".status #progress + #combo") && document.querySelectorAll("#combo").length===1,"進行バーとコンボを一つずつ表示");
   for(let n=1;n<=22;n++) {
     ui.press(ui.nextKey());
     check(!el(".key.active,.key.base") && el("#target .current.masked")?.textContent==="?" &&
@@ -73,7 +73,7 @@ function hud(ui) {
     }
   }
   ui.press("z");
-  check(ui.text("#combo")==="0COMBO" && ui.text("#lv")==="Lv.22PEAK" &&
+  check(ui.text("#combo")==="0COMBO" && ui.text("#lv")==="Lv.5MAX" &&
     el(".mistyped")?.dataset.key==="Z" && el("#target .current.masked"),"昇格後の誤打");
   ui.press(ui.nextKey());
   check(ui.text("#combo")==="1COMBO" && +ui.text("#count")===23 && !el(".mistyped"),"訂正");

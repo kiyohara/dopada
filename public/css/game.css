@@ -65,8 +65,6 @@ header > * { pointer-events: auto }
 .status { position:absolute; top:9rem; pointer-events:none; display:flex; width:100%; justify-content:space-between; align-items:center }
 .status h2 { font-size:1.92rem; letter-spacing:.07em }
 .status .eyebrow { font-size:1rem }
-#progress { display:flex; align-items:center; font: 800 1.65rem Arial; color:#c3d7eb; gap:.65rem }
-#count { color:white; font-size:2.4rem; margin-left:.7rem }
 .lesson { display:flex; align-items:center; justify-content:center; gap:1rem; height:16rem }
 #prompt { width:21rem; display:grid; place-items:center; gap:1.15rem }
 #target {
@@ -167,7 +165,7 @@ header > * { pointer-events: auto }
 #drive b { color:var(--ray); float:right; font:italic 900 1.46rem Arial }
 #gauge { height:.93rem; margin-top:.34rem; background:#2e4561; border-radius:.18rem; transform:skew(-15deg) }
 #gauge i { display:block; height:100%; background:linear-gradient(90deg,var(--ray),white);
-  box-shadow:0 0 .7rem var(--ray); transition:width .15s ease-out }
+  box-shadow:0 0 .7rem var(--ray); transition:width .12s ease-out }
 .hologram #drive {top:calc(100% + .85rem);right:0}
 #message { font-size:1.68rem; text-align:center; text-shadow:0 .15rem .35rem #061730; margin:.45rem 0 }
 .hit { animation:pop .2s ease-out !important }
@@ -324,14 +322,12 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   .hologram #message,.hologram #compat { font-size:max(11px,1.94rem) }
   .hologram #finger { font-size:max(12px,2.6rem) }
 }
-/* 縦長のときはステージと正解数を上の行に移し、2文字のお題と指の案内を大きくする。 */
+/* 縦長のときはステージとコンボを上の行に移し、2文字のお題と指の案内を大きくする。 */
 @media(max-aspect-ratio:4/5) and (min-height:520px) {
   .hologram #run { height:min(98dvh,110rem) }
   .hologram .status { position:static }
   .status .eyebrow {font-size:max(10px,1.5rem)}
   .status h2 {font-size:max(14px,2.6rem)}
-  #progress {font-size:max(12px,2rem)}
-  #count {font-size:max(16px,2.8rem)}
   .hologram .lesson {height:15rem}
   .hologram #target {width:14rem; height:13rem; font-size:8.5rem}
   .hologram #finger {font-size:max(14px,2.9rem)}
@@ -615,7 +611,6 @@ body[data-lv="5"] #energy rect {filter:none}
 /* 横長では島名をマップボタンの隣に固定し、飛龍の目が通る左側を空ける。 */
 @media(min-width:760px) and (min-height:500px) and (min-aspect-ratio:6/5) {
   .playing .status > :first-child { position:fixed; top:2.35rem; left:15vw }
-  .playing #progress { grid-column:2 }
 }
 /* 接近時だけ背後の光を通す。天板とキーキャップを別々に着色し、刻印は独立して保護する。 */
 .playing.swoop #keyboard {

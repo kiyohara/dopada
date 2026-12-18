@@ -28,6 +28,9 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
       if(data.boss) window.light.push({
         cue:[type,data.count,data.level,data.beat,data.combo,data.key],
         partner:["manta","crown","whale","dragon"].find(id=>document.body.classList.contains(id)) || "",
+        lv:ui.text("#lv"), combo:ui.text("#combo"),
+        progress:+document.querySelector("#progress").ariaValueNow,
+        charge:+document.querySelector("#gauge").ariaValueNow,
         glass:!document.querySelector("#glass").hidden,
         miss:document.querySelector(".mistyped")?.dataset.key,
         sky:!document.querySelector("#show3d").hidden,
@@ -48,6 +51,11 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
     const count=i+1, beat=i%40+1;
     assert.deepEqual(cue,[count===200?"finish":"hit",count,[0,24,64,104,144].filter(n=>count>=n).length,beat,count,questions[i]]);
     assert.equal(miss,undefined);
+    const level=cue[2];
+    assert.equal(hits[i].lv,"Lv."+level+(level===5?"MAX":""));
+    assert.equal(hits[i].combo,count+"COMBO");
+    assert.equal(hits[i].progress,count);
+    assert.equal(hits[i].charge,level===5 ? 40 : count-[0,24,64,104][level-1]);
     if(count===200) continue;
     assert.ok(glass,"マスターのガラスの手 "+count);
     assert.equal(partner,beat<7 ? "" : beat<12 ? "manta" :
@@ -64,7 +72,7 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
       ui.click("#bossMenu .watchReplay");
       const r=el("#replayBar").getBoundingClientRect();
       const stop=el("#stopReplay").getBoundingClientRect();
-      if(r.left<0 || r.right>innerWidth || r.bottom>el("#target").getBoundingClientRect().top ||
+      if(r.top<el("#progress").getBoundingClientRect().bottom || r.left<0 || r.right>innerWidth || r.bottom>el("#target").getBoundingClientRect().top ||
          !el("#stopReplay").contains(document.elementFromPoint(stop.x+stop.width/2,stop.y+stop.height/2)))
         throw Error("停止ボタンの表示 "+innerWidth);
       if(!el("#bossRest").hidden) throw Error("再生中の休憩操作");

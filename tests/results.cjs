@@ -128,14 +128,14 @@ function harness(storage,prizes,mute) {
   }
   function cutin() {
     stable();
-    const [threshold,effect,name,level]=finished.unlock;
+    const [threshold,effect,name,hits]=finished.unlock;
     const b=el("#finish.cutin > button#unlockCutin[type=button]"), art=el("#unlockArt");
     check(b && !b.hidden && b.dataset.effect===effect && el("#resultPanel").hidden,"カットイン "+effect);
     focus("#unlockCutin");
     for(const key of ["Label","Name","Level","Hint","Art"]) visible("#unlock"+key);
     check(text("#unlockName")===name && Number(text("#unlockLabel").match(/条件★(\d+)/)?.[1])===threshold &&
-      (level ? text("#unlockLevel").includes("Lv."+level) : text("#unlockLevel").includes("Lv.2")) && text("#unlockHint"),"解放内容 "+effect);
-    if(effect==="crown") check(text("#unlockLevel").includes("Lv.20") && text("#unlockLabel").includes("進化"),"天冠の再突進");
+      (hits ? text("#unlockLevel").includes(hits+"打") : text("#unlockLevel").includes("Lv.2")) && text("#unlockHint"),"解放内容 "+effect);
+    if(effect==="crown") check(text("#unlockLevel").includes("20打") && text("#unlockLabel").includes("進化"),"天冠の再突進");
     const file=({manta:"manta",whale:"whale",dragon:"dragon",crown:"dragon-crown"})[effect] || "unlock-"+effect;
     const inline=effect==="sticks" || effect==="confetti";
     const srcOK=inline ? art.currentSrc.startsWith("data:image/svg+xml,") :

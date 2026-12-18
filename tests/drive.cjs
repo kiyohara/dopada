@@ -30,15 +30,16 @@ function exercise(ui,id,total) {
       return;
     }
     check(+document.body.dataset.lv===strength && +el("#drive").dataset.count===count &&
-      ui.text("#lv")==="Lv."+count+(count===total?"MAX":count>=16?"PEAK":"") &&
+      ui.text("#lv")==="Lv."+strength+(strength===5?"MAX":"") &&
       ui.text("#combo")===combo+"COMBO","表示 "+count);
-    check(+el("#gauge").getAttribute("aria-valuenow")===Math.min(count,16) &&
-      +el("#gauge").getAttribute("aria-valuemax")===16 &&
-      Math.abs(parseFloat(el("#gauge i").style.width)-100*Math.min(count,16)/16)<.001,"ゲージ "+count);
+    const span=[3,4,5,4,4][strength-1], charge=strength===5?4:count-[0,3,7,12][strength-1];
+    check(+el("#gauge").getAttribute("aria-valuenow")===charge &&
+      +el("#gauge").getAttribute("aria-valuemax")===span &&
+      Math.abs(parseFloat(el("#gauge i").style.width)-100*charge/span)<.001,"ゲージ "+count);
     if(type==="hit") {
       if (count>=16) check(el("#gauge i").offsetWidth===el("#gauge").clientWidth,"最高潮で満タン "+count);
       const up=[3,7,12,16].includes(count);
-      check(cue.up===up && +el("#target").dataset.power===strength,"強度 "+count);
+      check(!!el("#drive.hit")===up && cue.up===up && +el("#target").dataset.power===strength,"強度 "+count);
       if(up) check(el("#levelUp.hit") && ui.text("#levelUp")==="LEVELUP!","昇格 "+count);
     }
   }
@@ -70,7 +71,7 @@ function exercise(ui,id,total) {
       check(!el("#levelUp.hit"),"再開で再昇格");
     }
   }
-  check(el("#finish:modal") && ui.text("#driveSummary")==="Lv."+total+"MAX最高"+best+"COMBO","最終結果");
+  check(el("#finish:modal") && ui.text("#driveSummary")==="ODLv.5MAX最高"+best+"COMBO","最終結果");
   const n=events.length;
   ui.press("a");
   check(events.length===n,"完了後に再発火");
@@ -86,7 +87,7 @@ checkInChrome(async({seeds,load,run,delay,key})=>{
   await load(true);
   for(const [id,total] of [["lab",20],["extra-lower",24],["extra-lower-all",28],["1-4",30],["0-4",32]]) {
     await run(exercise,id,total);
-    console.log(total+"打　毎打Lv・連続誤打・最高コンボ・即時MAX OK");
+    console.log(total+"打　段階別Lv・連続誤打・最高コンボ・満タン維持 OK");
   }
   await run(ui=>{
     ui.click("#lab");
@@ -105,7 +106,7 @@ checkInChrome(async({seeds,load,run,delay,key})=>{
     if(ui.text("#combo")!=="6COMBO") throw Error("時間経過でコンボ消失");
     ui.click("#back");
     ui.click("#lab");
-    if(ui.text("#combo")!=="0COMBO" || ui.text("#lv")!=="Lv.0") throw Error("次の練習へ持越し");
+    if(ui.text("#combo")!=="0COMBO" || ui.text("#lv")!=="Lv.1") throw Error("次の練習へ持越し");
   });
   console.log("経過時間・ヘルプ・次の練習への切替 OK");
 });
