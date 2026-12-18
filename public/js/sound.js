@@ -526,7 +526,9 @@
     const gain = t-lastHit < .095 ? .54 : 1;
     lastHit = t;
     const pitch = [81,79,86,81,76,79,81,86][((data.count || 1)-1)%8];
-    stamp(t,pitch,.262*gain,0,.148);
+    // 区間内の昇格では拍を戻さず、打鍵の高音を少しずつ前に出す。
+    const presence = .8+.2*(data.od?.intensity ?? 1);
+    stamp(t,pitch,.262*gain*presence,0,.148);
     stamp(t,62,.125*gain,0,.115,true);
     if (finished) {
       if (data.drive > 0 && data.drive === data.total)
@@ -543,7 +545,6 @@
         [.28,-.4,.44][i],[.209,.425,.46][i]));
     }
     if (data.up) [62,69,76,81].forEach((n,i) => stamp(t+i*.066,n,.106,-.51+i*.34,.46));
-    if (!data.up && timer != null) companion(t,data,false);
   }
 
   function cue(type, data) {
@@ -579,6 +580,7 @@
         break;
       case "hit":
         strike(t,data);
+        if (previous===level && timer != null) companion(t,data,false);
         break;
       case "miss":
         if (t-lastMiss >= .12) stamp(t,52,.112,0,.087,true);

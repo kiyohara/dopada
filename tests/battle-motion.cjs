@@ -15,7 +15,9 @@ function observe(ui) {
     };
   }
   const el=s=>document.querySelector(s);
+  const steps=[0,8,16,24,32,40,48,56,64,72,80,88,96,104,110,116,122,128,136,144];
   function verify(n) {
+    const od=steps.filter(t=>n>=t).length;
     const beat=n, won=[24,64,104,144,200].filter(t=>n>=t).length;
     const arrival=({7:"manta",28:"crown",56:"whale",87:"manta",115:"crown",142:"whale",171:"crown"})[n] || "";
     const level=[0,24,64,104,144].filter(v=>n>=v).length;
@@ -26,11 +28,13 @@ function observe(ui) {
       check(log.length===n+1 && cue.type===type && cue.count===n &&
         cue.combo===n && cue.stars===60,name+" の同期");
       if(name!=="bossArt") check(cue.boss===true && cue.total===200 &&
-        cue.arrival===arrival && cue.drive===n && cue.beat===beat && cue.level===level && cue.up===[24,64,104,144].includes(n),name+" の通算強度");
+        cue.arrival===arrival && cue.drive===n && cue.beat===beat && cue.level===level && cue.od.level===od &&
+        cue.od.intensity===(od-1)/19 && cue.od.mirrors===[104,116,128,136,144].filter(t=>n>=t).length &&
+        cue.od.fireworks===(n>=144 ? 3 : 0) && cue.up===(n>0 && steps.includes(n)),name+" の通算強度");
     }
-    const charge=level===5 ? 40 : n-[0,24,64,104][level-1];
-    check(ui.text("#lv")==="Lv."+level+(level===5?"MAX":"") && ui.text("#combo")===n+"COMBO" &&
-      el("#gauge").ariaValueNow===String(charge) && +el("#gauge").ariaValueMax===(level===1?24:40) &&
+    const charge=od===20 ? 8 : n-steps[od-1], span=od===20 ? 8 : steps[od]-steps[od-1];
+    check(ui.text("#lv")==="Lv."+od+(od===20?"MAX":"") && ui.text("#combo")===n+"COMBO" &&
+      el("#gauge").ariaValueNow===String(charge) && +el("#gauge").ariaValueMax===span && +document.body.dataset.od===od &&
       +document.body.dataset.lv===level && (n===0 || n===200 || +el("#resonance").dataset.level===level),"通算進捗");
     check(document.querySelectorAll(".bossStars .found").length===won &&
       document.querySelectorAll(".bossPlate.broken").length===won,"星座と装甲");
@@ -62,12 +66,12 @@ function observe(ui) {
       for(const log of [events.dopadaSound,events.dopadaLight]) {
         const last=log.slice(-5);
         if(last.map(e=>e.type).join()!=="hit,pause,resume,miss,hit" ||
-          last.some((e,i)=>e.drive!==end+Number(i===4) || e.level!==act+1 || e.up) ||
+          last.some((e,i)=>e.drive!==end+Number(i===4) || e.level!==act+1 || e.up!==(i===0 && steps.includes(end))) ||
           last[3].combo!==0 || last[4].combo!==1 || last[4].beat!==end+1)
           throw Error("中断・誤打前後の強度 "+act);
       }
       if(+document.body.dataset.lv!==act+1 || +el("#resonance").dataset.level!==act+1 ||
-        +el("#gauge").ariaValueNow!==(act===4?40:17)) throw Error("再開後の表示 "+act);
+        +el("#gauge").ariaValueNow!==[1,1,5,8][act-1]) throw Error("再開後の表示 "+act);
     }
   };
 }

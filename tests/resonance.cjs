@@ -101,15 +101,15 @@ function observe(ui) {
     const before=log.sound.length, last=count===total;
     ui.press(key);
     const e=event(last?"finish":"hit");
-    const levels=[3,7,12,16];
+    const levels=[2,4,7,9,12,14,16];
     check(log.sound.length===before+1 && e.count===count && e.drive===count && e.total===total &&
       e.key===key.toUpperCase() && e.active===!last && e.romaji===lesson &&
-      e.level===1+levels.filter(n=>n<=count).length && e.up===levels.includes(count) &&
+      e.level===1+[2,7,12,16].filter(n=>n<=count).length && e.od.level===1+levels.filter(n=>n<=count).length && e.up===levels.includes(count) &&
       e.kana===(lesson!==0 && count%2===0) && e.word===([18,20].includes(lesson) ? count%6===0 : [17,19].includes(lesson) && count%4===0),
       "打鍵情報 "+JSON.stringify(e));
     check(+ui.text("#count")===count && el("#finish").open===last,"即時反映 "+count);
     const pulse=last?"finish":e.up?"up":e.word?"word":e.kana?"kana":"hit";
-    check(!surface.hidden && surface.dataset.pulse===pulse && +surface.dataset.level===e.level,
+    check(!surface.hidden && surface.dataset.pulse===pulse && +surface.dataset.level===e.level && +surface.dataset.od===e.od.level,
       "光 "+pulse+" "+count);
     check(frames.size===(matchMedia("(prefers-reduced-motion:reduce)").matches?0:1),"光の描画予約 "+count);
     if (!last) check(el("#target .current")?.checkVisibility(),"次の文字 "+count);

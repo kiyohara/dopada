@@ -6,7 +6,7 @@ const {records}=require("./drive-flow.cjs");
 function exercise(ui,total,reduced) {
   const el=s=>document.querySelector(s);
   const bar=el("#progress"), meter=el("#gauge");
-  const boss=total===200, steps=boss ? [0,24,64,104,144] : [0,3,7,12,16];
+  const boss=total===200, steps=boss ? [0,8,16,24,32,40,48,56,64,72,80,88,96,104,110,116,122,128,136,144] : [0,2,4,7,9,12,14,16];
   if(boss) {
     ui.click("#bossGate");
     ui.click("#bossModes button");
@@ -26,8 +26,12 @@ function exercise(ui,total,reduced) {
        Math.abs(fill-length*n/total)>.1) throw Error("全体の進行 "+n);
     width=fill;
     const level=steps.filter(step=>n>=step).length;
-    const label="Lv."+level+(level===5?" MAX":"、あと"+(steps[level]-n)+"打でレベルアップ");
-    if(meter.ariaValueText!==label) throw Error("次の昇格 "+n);
+    const label="Lv."+level+(level===steps.length?" MAX":"、あと"+(steps[level]-n)+"打でレベルアップ");
+    const full=level===steps.length, k=full ? level-2 : level-1;
+    const span=steps[k+1]-steps[k], charge=full ? span : n-steps[k];
+    if(+document.body.dataset.od!==level || +meter.ariaValueMax!==span || +meter.ariaValueNow!==charge ||
+       Math.abs(parseFloat(el("#gauge i").style.width)-100*charge/span)>.001 ||
+       meter.ariaValueText!==label) throw Error("次の昇格 "+n);
   }
   check(0);
   for(let n=1;n<=total;n++) {
@@ -40,8 +44,8 @@ function exercise(ui,total,reduced) {
     if(steps.includes(n)) {
       const flash=getComputedStyle(meter,"::after");
       const strike=el("#strikes .strike:last-child");
-      if(strike.classList.contains("blast")!==(!reduced && n>=steps[3]) ||
-         strike.querySelectorAll("i").length!==(reduced ? 0 : [0,0,8,8,18][steps.indexOf(n)]))
+      if(strike.classList.contains("blast")!==(!reduced && n>=(boss?104:12)) ||
+         strike.querySelectorAll("i").length!==(reduced || n<(boss?64:7) ? 0 : n===steps.at(-1) ? 18 : 8))
         throw Error("昇格した打鍵からキーの光を強化 "+n);
       if(!el("#levelUp.hit") || !el("#drive.hit") ||
         (reduced ? flash.content!=="none" || el("#drive").getAnimations({subtree:true}).length :
@@ -65,6 +69,16 @@ function exercise(ui,total,reduced) {
   if(!el(boss?"#bossResult:modal":"#finish:modal")) throw Error("即時完走");
 }
 checkInChrome(async({seeds,load,run,send})=>{
+  await run(()=>{
+    for(const total of [100,200,216]) {
+      const plan=bossDrive(total);
+      if(plan.length!==20 || plan.at(-1).at!==Math.round(total*.72)) throw Error("戦いの長さ "+total);
+      for(const [i,od] of plan.entries()) {
+        if(od.level!==i+1 || od.span<1 || od.at!==(i?plan[i-1].at+plan[i-1].span:0) ||
+           od.intensity!==i/19 || od.full!==(i===19)) throw Error("戦いのOD "+total+"/"+i);
+      }
+    }
+  });
   seeds.splice(0,seeds.length,{name:"Test",world:1,records:records(20)});
   for(const [total,reduced] of [[24,false],[24,true],[200,false]]) {
     await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:reduced?"reduce":"no-preference"}]});

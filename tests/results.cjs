@@ -8,7 +8,7 @@ const {spawn} = require("node:child_process");
 const assert = require("node:assert/strict");
 
 const prizes = [
-  [2,"rainbow","虹色キーボード",3], [5,"disco","ミラーボール",12],
+  [2,"rainbow","虹色キーボード",2], [5,"disco","ミラーボール",12],
   [8,"dragon","天空の飛龍",12], [12,"fireworks","星空の大花火",16],
   [15,"whale","天空のクジラ",16], [24,"crown","天冠の飛龍",12],
   [32,"manta","星環のマンタ",7]

@@ -1,8 +1,18 @@
 "use strict";
 
 // 正解数が各境界に届いた打鍵で、表示・音・光・背景を同時に強める。
-const driveSteps = [0,3,7,12,16];
-const mirrorSteps = [driveSteps[3],15,driveSteps[4],20,22];
+// 曲・手・背景の5段階は共通。各段の中でもOD昇格時だけ装飾と打鍵音を強める。
+function drivePlan(steps,bands,mirrors) {
+  return steps.map((at,i)=>{
+    const level=i+1, full=level===steps.length;
+    const power=bands.filter(n=>level>=n).length;
+    return {at,level,full,power,span:full ? at-steps[i-1] : steps[i+1]-at,
+      intensity:i/(steps.length-1), mirrors:mirrors.filter(n=>level>=n).length,
+      fireworks:full ? 3 : 0};
+  });
+}
+// 鏡球は12・14・16打で段階を進め、★の上限まで増やす。
+const practiceDrive = drivePlan([0,2,4,7,9,12,14,16],[1,2,4,6,8],[6,7,7,8,8]);
 // ★で決まる演出の上限。練習中の正解数による強度とは別に扱う。
 const itemSteps = {
   rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24], whale:[15], manta:[32],
@@ -13,7 +23,7 @@ function itemLevel(effect,stars) {
   return Object.hasOwn(itemSteps,effect) ? itemSteps[effect].filter(n => stars >= n).length : 0;
 }
 function activationCount(prize) {
-  return driveSteps[prize.level-1];
+  return practiceDrive.find(step=>step.power===prize.level).at;
 }
 
 function drawCombo(r) {
@@ -22,8 +32,8 @@ function drawCombo(r) {
   combo.dataset.rank = [3,7,12,16,40,100].filter(n => r.combo >= n).length;
 }
 
-function driveLabel(level) {
-  return "Lv."+level+(level === driveSteps.length ? " MAX" : "");
+function driveLabel({level,full}) {
+  return "Lv."+level+(full ? " MAX" : "");
 }
 
 function drawDrive(r) {
@@ -35,26 +45,25 @@ function drawDrive(r) {
   $("#progress i").style.width = (count/total*100)+"%";
   drawCombo(r);
 
-  const steps = r.boss ? bossDriveSteps : driveSteps;
-  const level = steps.filter(n => count >= n).length;
-  const full = level === steps.length;
-  // 昇格の瞬間に次の区間へ。頂点では最後に満たした区間をそのまま保持する。
-  const end = full ? level-1 : level;
-  const span = steps[end]-steps[end-1];
-  const charge = full ? span : count-steps[end-1];
+  const previous = r.od;
+  r.od = r.plan.findLast(step=>count>=step.at);
+  const {level,full,power,span,intensity} = r.od;
+  const charge = full ? span : count-r.od.at;
   const drive = $("#drive"), gauge = $("#gauge");
   drive.dataset.count = count;
-  $("#lv").textContent = driveLabel(level);
+  $("#lv").textContent = driveLabel(r.od);
   gauge.setAttribute("aria-valuemax",span);
   gauge.setAttribute("aria-valuenow",charge);
-  gauge.setAttribute("aria-valuetext",driveLabel(level)+(full ? "" : "、あと"+(span-charge)+"打でレベルアップ"));
+  gauge.setAttribute("aria-valuetext",driveLabel(r.od)+(full ? "" : "、あと"+(span-charge)+"打でレベルアップ"));
   $("#gauge i").style.width = (charge/span*100)+"%";
-  document.body.dataset.lv = level;
-  if (r.lv && level > r.lv) {
+  document.body.dataset.lv = power;
+  document.body.dataset.od = level;
+  if (previous && level > previous.level) {
+    $("#levelUp").style.fontSize = (5.6+4.6*intensity)+"rem";
     jump(drive);
     jump($("#levelUp"));
   } else drive.classList.remove("hit");
-  return level;
+  return power;
 }
 
 // 紙吹雪とサイリウムの紋章。解放画面は3D描画が使えない端末でも同じ絵を出す。

@@ -52,7 +52,7 @@ function hud(ui) {
     ui.press(ui.nextKey());
     check(!el(".key.active,.key.base") && el("#target .current.masked")?.textContent==="?" &&
       !el("#recallHint").checkVisibility(),"想起の答えを先に出さない "+n);
-    if(![3,7,12,16,22].includes(n)) continue;
+    if(![2,4,7,9,12,14,16,22].includes(n)) continue;
     const combo=box("#combo"), progress=box("#progress"), target=box("#target");
     check(ui.text("#combo")===n+"COMBO" && +ui.text("#count")===n,"連続正解 "+n);
     check(apart(combo,progress) && apart(combo,target) && apart(combo,box("#romajiReading")),"コンボの重なり");
@@ -73,7 +73,7 @@ function hud(ui) {
     }
   }
   ui.press("z");
-  check(ui.text("#combo")==="0COMBO" && ui.text("#lv")==="Lv.5MAX" &&
+  check(ui.text("#combo")==="0COMBO" && ui.text("#lv")==="Lv.8MAX" &&
     el(".mistyped")?.dataset.key==="Z" && el("#target .current.masked"),"昇格後の誤打");
   ui.press(ui.nextKey());
   check(ui.text("#combo")==="1COMBO" && +ui.text("#count")===23 && !el(".mistyped"),"訂正");

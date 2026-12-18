@@ -36,7 +36,7 @@ async function exercise(ui) {
       const y=(parseFloat(cap.style.top)+parseFloat(cap.style.height)/2)/100;
       check(Math.abs(hit.x/front.width*innerWidth-x)<1 && Math.abs(hit.y/front.height-y)<.001,
         "直前の正解位置 "+n);
-      check(hit.fireworks===[12,16,20,22].indexOf(n),"花火の段階 "+n);
+      check(hit.fireworks===(n>=16 ? 3 : 0),"花火の段階 "+n);
     }
     for(const stars of [0,11,12,35,36,47,48,57]) {
       window.dopadaLight("hit",{stars,drive:22,total:24,level:5,key:"F"});

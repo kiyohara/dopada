@@ -476,6 +476,7 @@ function showMap(i, opened = [], from = null) {
   $("#strikes").replaceChildren();
   $("#repeatCue").hidden = true;
   delete document.body.dataset.lv;
+  delete document.body.dataset.od;
   delete document.body.dataset.lesson;
   $("#recallHint").hidden = true;
   $("#finger").hidden = false;
@@ -593,7 +594,7 @@ function emitCue(type,details = {}) {
   const count = round?.count ?? 0, lesson = round?.romaji || 0;
   const correct = type === "hit" || type === "finish";
   const data = {
-    level:round?.lv || 1, count, total:round?.sequence.length ?? 0,
+    level:round?.lv || 1, od:round?.od, count, total:round?.sequence.length ?? 0,
     drive:count, beat:count, boss:!!round?.boss,
     arrival:round?.boss && type==="hit" && round.entryCount===count ? round.partner : "",
     combo:round?.combo ?? 0, bestCombo:round?.bestCombo ?? 0,
@@ -732,7 +733,8 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   $("#location").textContent = s.name;
   $("#progress").setAttribute("aria-valuemax",round.sequence.length);
   $("#max").textContent = "/ "+round.sequence.length;
-  round.lv = null;
+  round.plan = round.boss ? bossDrive(round.sequence.length) : practiceDrive;
+  round.od = round.lv = null;
   updateMeter();
   drawTarget();
   resumeClock(resume ? "resume" : "start");
@@ -856,10 +858,11 @@ hint.onchange = () => {
 
 function updateMeter(restore = false) {
   if (round.boss) battle.progress();
+  const previous = round.od;
   const level = drawDrive(round);
   const partner = round.boss ? bossCompanion(round.count,round.stars) : "";
   const change = round.boss && partner !== round.partner;
-  const refreshStill = round.boss && reduced.matches && bossMirrorSteps.includes(round.count);
+  const refreshStill = reduced.matches && previous?.mirrors !== round.od.mirrors;
   if (restore || level !== round.lv || change || refreshStill) {
     if (change) round.entryCount = round.count;
     if (round.playback && (restore || change)) round.entryAt = round.time;
@@ -993,7 +996,7 @@ function complete() {
   prizeButton.innerHTML = trial ? "" : '<b>合計 ★'+total+'（+'+gain+'）</b><span>'+notice+'</span>'+icon("go");
   opened = locked.filter(({i,w}) => unlocked(i,w)).map(s => s.key);
   const best = records[key];
-  $("#driveSummary").textContent = "OD "+driveLabel(round.lv)+"　最高 "+round.bestCombo+" COMBO";
+  $("#driveSummary").textContent = "OD "+driveLabel(round.od)+"　最高 "+round.bestCombo+" COMBO";
   $("#rank").textContent = trial ? "トレーニング" : "今回の成績";
   $("#resultTitle").textContent = s.name;
   $("#earned").hidden = $("#resultBest").hidden = trial;
@@ -1093,7 +1096,7 @@ function answer(letter,event,acceptedAt) {
   round.bestCombo = Math.max(round.bestCombo,round.combo);
   round.missed = round.shown = false;
   round.questionStart = round.time;
-  const previous = round.lv;
+  const previous = round.od;
   updateMeter();
   strikeKey(keys.get(key),round.lv);
   skyShow.pulse();
@@ -1108,7 +1111,7 @@ function answer(letter,event,acceptedAt) {
   }
   // ボス戦では打鍵に伴う表示更新の時間も含めて連続で計る。
   resumeClock(null,round.boss ? acceptedAt : performance.now());
-  emitCue("hit",{up:round.lv > previous});
+  emitCue("hit",{up:round.od !== previous});
   if (round.lv >= 3) burst(round.lv*3);
 }
 

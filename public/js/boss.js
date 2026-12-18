@@ -4,8 +4,12 @@
 const bossKey = "eclipse1";
 const bossLength = 200;
 const deckSize = 40; // 旧記録と同じ出題配分。演出や進行は200打の通算。
-const bossDriveSteps = [0,24,64,104,144];
-const bossMirrorSteps = [bossDriveSteps[3],120,bossDriveSteps[4],152,160];
+// 200打の配置を基準に、短い戦いでも同じ順で昇格し終盤は頂点を保つ。
+function bossDrive(total) {
+  const steps=[0,8,16,24,32,40,48,56,64,72,80,88,96,104,110,116,122,128,136,144];
+  return drivePlan(steps.map(n=>Math.round(n*total/200)),[1,4,9,14,20],[14,16,18,19,20]);
+}
+const bossDriveSteps = bossDrive(bossLength).filter((step,i,plan)=>!i || step.power!==plan[i-1].power).map(step=>step.at);
 // 解放済みの仲間だけでつなぐ。交代がなければ進入方向や軌道も変えない。
 function bossCompanion(count,stars) {
   const manta = stars >= itemSteps.manta[0], whale = stars >= itemSteps.whale[0];

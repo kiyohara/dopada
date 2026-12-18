@@ -38,6 +38,7 @@
     if (overlay) overlay.clearRect(0,0,front.width,front.height);
     delete surface.dataset.pulse;
     delete surface.dataset.level;
+    delete surface.dataset.od;
     if (ctx) ctx.clearRect(0,0,w,h);
   }
 
@@ -149,7 +150,7 @@
     if (t>=1 || document.hidden) return clear();
     ctx.clearRect(0,0,w,h);
     fade = 1-t*t;
-    if (level>1 || kind!=="hit" || count>=2) passage(t);
+    if (level>1 || kind!=="hit" || impact.intensity>0) passage(t);
     strike(Math.min(1,t*1.6+.1));
     frame = requestAnimationFrame(paint);
   }
@@ -167,6 +168,7 @@
     kind = final ? "finish" : data.up ? "up" : data.word ? "word" : data.kana ? "kana" : "hit";
     accent = final || data.word ? "#ffcd64" : data.kana ? "#67ffe6" : colors[level-1];
     surface.dataset.level = level;
+    surface.dataset.od = data.od?.level ?? level;
     surface.dataset.pulse = kind;
     surface.style.setProperty("--ray",accent);
     surface.hidden = false;
@@ -198,7 +200,8 @@
     sticks = itemLevel("sticks",stars);
     impact.color = accent;
     impact.power = level;
-    impact.fireworks = Math.min(itemLevel("fireworks",stars),fireworkStep(count));
+    impact.intensity = data.od?.intensity ?? (level-1)/4;
+    impact.fireworks = Math.min(itemLevel("fireworks",stars),data.od?.fireworks ?? (level===5 ? 3 : 0));
     phase = count*.167%1;
     // キーの相対位置は固定。打鍵の処理中にはレイアウトを読み直さない。
     if (!positions.size) {
@@ -216,7 +219,7 @@
     frame = requestAnimationFrame(() => {
       const rect = board.getBoundingClientRect();
       origin = (rect.left+rect.width*(pos?.x ?? .5))*scale;
-      if (count>=2) {
+      if (impact.intensity>0) {
         const width = Math.min(compact ? 420 : 780,innerWidth);
         const height = Math.round(width*rect.height/innerWidth);
         if (width && height) {

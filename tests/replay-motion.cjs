@@ -51,11 +51,12 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
     const count=i+1, beat=count;
     assert.deepEqual(cue,[count===200?"finish":"hit",count,[0,24,64,104,144].filter(n=>count>=n).length,beat,count,questions[i]]);
     assert.equal(miss,undefined);
-    const level=cue[2];
-    assert.equal(hits[i].lv,"Lv."+level+(level===5?"MAX":""));
+    const steps=[0,8,16,24,32,40,48,56,64,72,80,88,96,104,110,116,122,128,136,144];
+    const level=steps.filter(t=>count>=t).length;
+    assert.equal(hits[i].lv,"Lv."+level+(level===20?"MAX":""));
     assert.equal(hits[i].combo,count+"COMBO");
     assert.equal(hits[i].progress,count);
-    assert.equal(hits[i].charge,level===5 ? 40 : count-[0,24,64,104][level-1]);
+    assert.equal(hits[i].charge,level===20 ? 8 : count-steps[level-1]);
     assert.ok(glass,"マスターのガラスの手 "+count);
     if(count===200) continue;
     assert.equal(partner,beat<7 ? "" : beat<28 || beat>=87 && beat<115 ? "manta" :

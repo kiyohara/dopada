@@ -17,10 +17,11 @@ function install(ui,trio,pool) {
   const {click,text,press}=ui;
   const check=(ok,msg)=>{if(!ok) throw Error(msg+" ("+text("#count")+"打)");};
   function meter(n,combo) {
-    const strength=[0,3,7,12,16].filter(step=>n>=step).length;
-    check(+text("#count")===n && text("#lv")==="Lv."+strength+(strength===5?"MAX":"") &&
+    const strength=[0,2,7,12,16].filter(step=>n>=step).length;
+    const steps=[0,2,4,7,9,12,14,16], od=steps.filter(x=>n>=x).length;
+    check(+text("#count")===n && text("#lv")==="Lv."+od+(od===8?"MAX":"") &&
       text("#combo")===combo+"COMBO" && +el("#drive").dataset.count===n,"正解数・Lv・コンボ");
-    const span=[3,4,5,4,4][strength-1], charge=strength===5?4:n-[0,3,7,12][strength-1];
+    const span=[2,2,3,2,3,2,2,2][od-1], charge=od===8?2:n-steps[od-1];
     check(+el("#gauge").ariaValueNow===charge && +el("#gauge").ariaValueMax===span &&
       Math.abs(parseFloat(el("#gauge i").style.width)-100*charge/span)<.01,"メーター");
     check(+document.body.dataset.lv===strength,"演出の強度");
@@ -84,7 +85,7 @@ function install(ui,trio,pool) {
     check(el("#finish.romajiResult:modal") && el("#finish").matches(".allComplete")===first &&
       (first?text("#summary").includes("全20島クリア"):!/全\d+島クリア/.test(text("#summary"))) && !el("#romajiReward").checkVisibility() &&
       !el("#recallHint").checkVisibility(),"初回達成とヒント終了");
-    check(text("#driveSummary")==="ODLv.5MAX最高"+best+"COMBO","結果の最高コンボ");
+    check(text("#driveSummary")==="ODLv.8MAX最高"+best+"COMBO","結果の最高コンボ");
     const images=Array.from(document.querySelectorAll("#romajiGallery img"));
     check(images.length===words.length && new Set(words).size===words.length,"絵の枚数と重複");
     await Promise.all(images.map(image=>image.decode()));
@@ -232,10 +233,10 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
         ui.press(ui.nextKey());
         flow.meter(i,i);
         const activated=changes.takeRecords().some(r=>!(r.oldValue||"").split(/\s+/).includes("hit"));
-        if((activated && levelUp.classList.contains("hit"))!==[3,7,12,16].includes(i)) throw Error("節目 "+i);
+        if((activated && levelUp.classList.contains("hit"))!==[2,4,7,9,12,14,16].includes(i)) throw Error("節目 "+i);
       }
       changes.disconnect();
-      if(!document.querySelector("#finish:modal") || ui.text("#driveSummary")!=="ODLv.5MAX最高"+total+"COMBO")
+      if(!document.querySelector("#finish:modal") || ui.text("#driveSummary")!=="ODLv.8MAX最高"+total+"COMBO")
         throw Error("終端 "+total);
       ui.click("#return");
     }

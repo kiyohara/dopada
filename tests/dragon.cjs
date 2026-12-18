@@ -103,7 +103,7 @@ async function exercise(gl,reduce) {
       check(!!get("#showChoices "+watch)===unlocked && !!get(watch)===unlocked,"鑑賞ボタン "+effect);
       if(!unlocked) continue;
       if(current) {
-        const label=effect==="crown" ? "12・20打で登場" : [0,3,7,12,16][lv-1]+"打から登場";
+        const label=effect==="crown" ? "12・20打で登場" : [0,2,7,12,16][lv-1]+"打から登場";
         check(canvas?.dataset.effect===effect && text.includes(label),"発動時点 "+effect+" "+text);
         if(!gl) check(canvas.classList.contains(effect+"Still") &&
           getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"代替カード "+effect);

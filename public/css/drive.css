@@ -77,9 +77,8 @@
   text-shadow:0 .04em #063465,0 .075em #071330,-.065em .08em var(--ray),0 0 .17em var(--ray);
   transform:translateX(-50%) skew(-10deg);
 }
-[data-lv="3"] #levelUp { font-size:7.5rem }
-[data-lv="4"] #levelUp { font-size:8.75rem; color:#fff3ff }
-[data-lv="5"] #levelUp { font-size:10.2rem; color:#fff4ad }
+[data-lv="4"] #levelUp { color:#fff3ff }
+[data-lv="5"] #levelUp { color:#fff4ad }
 #levelUp::before,#levelUp::after {
   content:""; position:absolute; z-index:-1; pointer-events:none;
 }
@@ -131,5 +130,5 @@ body:has(#finish[open]) #levelUp { visibility:hidden }
   #drive>div:first-child { font-size:0 }
   #drive b { margin:0 }
   #drive #lv { font-size:max(12px,2rem) }
-  #drive { padding:3px 5px; min-width:max(70px,16rem) }
+  #drive { padding:3px 5px; min-width:max(80px,16rem) }
 }

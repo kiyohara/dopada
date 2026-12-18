@@ -39,12 +39,12 @@ async function exercise(gl,reduce,light) {
   const settled=new Map();
   function sample(n) {
     const lead=n>=16 && n<20 ? "whale" : "crown";
-    const balls=light ? (n<17?1:2) : n<15 ? 1 : n<16 ? 2 : n<20 ? 3 : n<22 ? 4 : 6;
+    const balls=n<14 ? 1 : light ? 2 : n<16 ? 3 : 6;
     const targets=$$("header,#level,#location,#progress,#combo,#target,#finger,#recallHint,#romajiReading,#romajiReward,#message,#keyboard,#drive")
       .filter(node=>node.checkVisibility());
     // リサイズをきっかけとする再描画に頼らず、打鍵だけで更新されること。
     if (reduce && [15,20,22].includes(n)) {
-      check(sky.balls.length===balls && sky.particles===({15:0,20:480,22:960})[n],"静止中の鏡球と花火");
+      check(sky.balls.length===balls && sky.particles===({15:0,20:960,22:960})[n],"静止中の鏡球と花火");
     }
     if (!reduce) sky.tick(50);
     const falling=new Map();
@@ -155,9 +155,9 @@ function limits() {
     for (let n=1;n<=23;n++) {
       answer(round.sequence[n-1]);
       if (n<11) continue;
-      const rank=Math.min(cap,[12,15,16,20,22].filter(t=>n>=t).length);
+      const rank=Math.min(cap,[12,14,14,16,16].filter(t=>n>=t).length);
       const count=rank===5 ? 6 : rank;
-      const density=Math.min(fire,[16,20,22].filter(t=>n>=t).length);
+      const density=Math.min(fire,n>=16 ? 3 : 0);
       sky.tick(100);
       const message="★"+stars+" "+n+"打";
       if (sky.balls.length!==count || sky.particles!==[0,240,480,960][density])
@@ -169,11 +169,14 @@ function limits() {
       // 全打で同じ間隔とキックを与える。回転速度も段階に連動し、上限を超えない。
       const speed=(tile.rotation.y-previous)/.1;
       speeds[rank] ??= speed;
-      if (!(speed>speeds[rank-1]) || Math.abs(speed-speeds[rank])>.001)
+      if (Math.abs(speed-speeds[rank])>.001)
         throw Error(message+" 回転速度 "+speed);
     }
     showMap(0);
     if (sky.balls.length || sky.particles || sky.pending) throw Error("地図に残留");
+  }
+  for(let rank=1;rank<=5;rank++) {
+    if(!(speeds[rank]>speeds[rank-1])) throw Error("鏡球の回転速度 "+rank);
   }
 }
 browser(chrome,true,limits,saves);

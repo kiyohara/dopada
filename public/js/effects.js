@@ -49,25 +49,13 @@ function strikeKey(cap,lv) {
 const skyCanvas = $("#starscape");
 const skyPen = skyCanvas.getContext("2d");
 const starPoints = Array.from({length:170},()=>[Math.random(),Math.random(),Math.random()]);
-// 3Dと平面表示で共通の、正解打数による演出段階。
-function skyHits() {
-  return round.count;
-}
+// 仲間が早く登場しても、背景はODの強度を維持する。
 function skyLevel() {
-  // ボス戦では仲間の登場から星空を描く。
-  return round.boss && round.partner ? Math.max(3,round.lv) : round.lv;
+  return round.boss ? Math.max(3,round.lv) : round.lv;
 }
 const skyBreak = $("#bossBreak");
 function skyPaused() {
   return document.hidden || guide.open || skyBreak?.open;
-}
-function mirrorStep(hits) {
-  const steps = round?.boss ? bossMirrorSteps : mirrorSteps;
-  for (let i=steps.length; i>0; i--) if (hits>=steps[i-1]) return i;
-  return 0;
-}
-function fireworkStep(hits) {
-  return Math.max(0,mirrorStep(hits)-2);
 }
 // 球ごとに左右の空き領域を先に割り当てる。単位は画面比、半径だけ高さ比。
 function mirrorSlots(lanes,aspect,still) {
@@ -184,7 +172,7 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
     if (balls) {
       const radius = Math.min(w*.052,h*.072);
       const x=w*.073,y=h*.43;
-      const burst=Math.min(bursts,fireworkStep(skyHits()));
+      const burst=Math.min(bursts,round.od.fireworks);
       if (burst && reduced.matches) fireworks(ctx,w*.15,h*.66,r*.18,.42,205);
       else for (let i=0;i<burst*2;i++) {
         const age=t-skyBursts.launches[2*i], seed=skyBursts.launches[2*i+1];
@@ -193,7 +181,7 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
         if (age<.18) sparkle(ctx,cx,cy+h*.5*(1-age/.18)**2,5);
         else fireworks(ctx,cx,cy,r*(.23+.035*burst),(age-.18)/1.38,seed*83%360);
       }
-      const count=Math.min(2,balls,mirrorStep(skyHits()));
+      const count=Math.min(2,balls,round.od.mirrors);
       for (let i=0;i<count;i++) {
         if (flatDrops[i]==null) flatDrops[i]=t;
         const fall=reduced.matches ? 0 : mirrorFall(t-flatDrops[i]);

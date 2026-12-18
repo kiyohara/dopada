@@ -302,7 +302,7 @@ const skyShow = (() => {
     const demo=cinema.open;
     const t=elapsed;
     const aspect=camera.aspect;
-    const hits=demo ? Infinity : skyHits();
+    const od=demo ? null : round.od;
     const before=perfLab.measuring ? performance.now() : 0;
     swimTime=solo ? Math.min(duration,swimTime+dt) : swimTime+dt;
     hideTeam();
@@ -323,13 +323,13 @@ const skyShow = (() => {
     if (perfLab.measuring && team.length) perfLab.pose(performance.now()-before);
     const joined=team.includes("whale");
     kick*=Math.exp(-dt*4.4);
-    // 上限は開始時の★で固定し、打鍵数ではその範囲内だけを成長させる。
+    // 上限は開始時の★で固定し、OD昇格でその範囲内だけを成長させる。
     if (mirrorLimit) {
-      const rank=Math.min(mirrorLimit,mirrorStep(hits),demo ? 2 : quality===0 ? (hits>=17 ? 2 : 1) : 5);
+      const rank=Math.min(mirrorLimit,od?.mirrors ?? 5,demo || quality===0 ? 2 : 5);
       angle+=dt*(1.24+kick*3+(rank-1)*.5);
       mirrors(t,demo,aspect,rank===5 ? 6 : rank);
     } else for (const ball of disco.balls) ball.visible=false;
-    const burst=Math.min(fireworkLimit,fireworkStep(hits));
+    const burst=Math.min(fireworkLimit,od?.fireworks ?? 3);
     sparks.root.visible=burst>0;
     const particles=burst ? levels[quality].count * [0,.25,.5,1][burst] : 0;
     if (particles) {
@@ -517,14 +517,11 @@ const skyShow = (() => {
     start,stop,preview,pulse(){
       kick=1;
       if (round && !cinema.open && !reduced.matches && !round.finished) {
-        const rank=Math.min(itemLevel("fireworks",round.stars),fireworkStep(skyHits()));
+        const rank=Math.min(itemLevel("fireworks",round.stars),round.od.fireworks);
         if (rank) skyBursts.launch(active ? fireTime : performance.now()/1000,round.count,rank);
       }
       if (!reduced.matches || cinema.open || !round || round.lv<4) return;
-      const hits=skyHits();
-      const step=hits===15 || hits===20 || hits===22;
-      if (active && (lead!==subject() || step)) resume();
-      else if (!active && step) refreshSky();
+      if (active && lead!==subject()) resume();
     },
     watchAll:()=>watch(),watchManta:()=>watch("manta"),watchDragon:()=>watch("dragon"),watchWhale:()=>watch("whale"),watchCrown:()=>watch("crown")
   };

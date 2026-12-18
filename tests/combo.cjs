@@ -49,7 +49,7 @@ checkInChrome(async({seeds,load,run,send,delay})=>{
   await run(ui=>{
     ui.press("v");
     if(ui.text("#combo")!=="0COMBO" || document.querySelector("#combo").dataset.rank!=="0" ||
-       ui.text("#lv")!=="Lv.5MAX" || +document.querySelector("#progress").ariaValueNow!==199)
+       ui.text("#lv")!=="Lv.20MAX" || +document.querySelector("#progress").ariaValueNow!==199)
       throw Error("誤打でコンボだけリセット");
     ui.press(ui.nextKey());
     if(!document.querySelector("#bossResult:modal") || ui.text("#combo")!=="1COMBO") throw Error("最終打");

@@ -84,10 +84,10 @@ async function exercise(source) {
   let normalPeak = 0;
   for (let count=1; count<=24; count++) {
     advance(count*.88);
-    const up = [3,7,12,16];
-    const level = 1+up.filter(x => count>=x).length;
+    const up = [2,4,7,9,12,14,16];
+    const level = 1+[2,7,12,16].filter(x => count>=x).length;
     const before = voices;
-    const data = {count,drive:count,combo:count,total:24,level,up:up.includes(count),kana:count%2===0,
+    const data = {count,drive:count,combo:count,total:24,level,od:{intensity:up.filter(x=>count>=x).length/7},up:up.includes(count),kana:count%2===0,
       word:count%4===0,romaji:17,stars:24,active:count<24};
     cue(count===24 ? "finish" : "hit",data);
     check([...active].some(v => v.at===time),"打鍵の遅延 "+count);
@@ -95,7 +95,7 @@ async function exercise(source) {
     normalPeak = Math.max(normalPeak,active.size);
     if (count !== 24) check(timers.size===1,"再生の中断");
   }
-  check(counts[0]<counts[1] && counts[1]<counts[3] && counts[3]<counts[11],"かな・語・昇格の区別");
+  check(counts[0]<counts[5] && counts[5]<counts[7] && counts[7]<counts[11],"かな・語・昇格の区別");
   const finalCount = voices;
   cue("finish");
   check(voices === finalCount && timers.size===1,"祝奏二重開始");
@@ -197,7 +197,7 @@ async function exercise(source) {
   for (let count=1; count<=200; count++) {
     const beat = count;
     const level = [0,24,64,104,144].filter(n=>count>=n).length;
-    const data = {boss:true,count,drive:count,beat,arrival:({12:"crown",56:"whale",115:"crown",142:"whale",171:"crown"})[count],total:200,stars:24,combo:count,level,up:[24,64,104,144].includes(count)};
+    const data = {boss:true,count,drive:count,beat,arrival:({12:"crown",56:"whale",115:"crown",142:"whale",171:"crown"})[count],total:200,stars:24,combo:count,level,up:[8,16,24,32,40,48,56,64,72,80,88,96,104,110,116,122,128,136,144].includes(count)};
     advance(time+.09);
     if ((count-1)%40===0) samples.push(time);
     if (count===144) peakStart=time;
@@ -237,7 +237,7 @@ async function exercise(source) {
     stereo += (l[i]-r[i])**2;
   }
   check(max>.1 && max<=.561 && stereo>1,"無音・上限・ステレオ "+max);
-  const stages = [0,2.64,6.16,10.56,14.08,21.12];
+  const stages = [0,1.76,6.16,10.56,14.08,21.12];
   const levels = stages.slice(1).map((t,i) => energy(stages[i],t));
   check(levels.every(x=>x>.003) && levels[4]>levels[0]*1.8 && levels[4]>levels[3]*1.15,"展開不足 "+levels);
   for(let i=1;i<=24;i++) check(energy(i*.88,i*.88+.02)>.01,"打鍵音 "+i);

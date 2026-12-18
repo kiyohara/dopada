@@ -1,6 +1,6 @@
 "use strict";
 
-// 画面の奥と鍵盤の縁に同じ一組の粒を振り分ける。★で上限、今回の打数で勢いを決める。
+// 画面の奥と鍵盤の縁に同じ一組の粒を振り分ける。★で上限、ODの段階で勢いを決める。
 window.drawFestival = (() => {
   const palette = ["#44f5ff","#ffc753","#f47bff","#68ffc3","#ff838a","#967aff"];
   const flecks = Array.from({length:384},(_,i) => ({
@@ -115,9 +115,9 @@ window.drawFestival = (() => {
   }
 
   return (ctx,w,h,t,count,total,compact,confetti,sticks,front,up,hit) => {
-    if (count<2) return;
-    const progress = Math.min(1,count/Math.max(1,total-4));
-    const finale = total-count<=4;
+    const progress = hit.intensity;
+    if (!progress) return;
+    const finale = progress===1;
     const pairs = Math.min(pairCaps[sticks],compact ? 3 : 24,finale ? 24 : 1+Math.floor(progress*progress*15));
     const rapid = hit?.rapid ?? 0;
     const budget = Math.min(flakeCaps[confetti],compact ? 42 : flecks.length);
