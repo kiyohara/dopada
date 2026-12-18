@@ -1,9 +1,9 @@
 "use strict";
 
-// Tab で操作を呼び出す。ゲームの打鍵・ヒント・休憩予約には触れない。
+// Tab で操作を呼び出す。ゲームの打鍵・ヒントには触れない。
 function createPlayMenu() {
   const header = $("header");
-  const controls = "header button,header select,#bossRest,#recallHint";
+  const controls = "header button,header select,#recallHint";
   const choices = {
     difficulty:"#continue,#modes button",
     bossMenu:"#bossContinue,#bossModes button,.replayActions button",

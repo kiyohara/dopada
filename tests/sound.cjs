@@ -174,7 +174,7 @@ async function exercise(source) {
     sample("hit",{count:12,drive:12,level:4,kana:true,word:true,romaji}));
   const maxima = [24,28,30,32,200].map(total => [
     sample("finish",{count:total,total}),
-    sample("finish",{count:total,total,drive:total,beat:total===200 ? 40 : total,boss:total===200,combo:total,level:5})
+    sample("finish",{count:total,total,drive:total,beat:total,boss:total===200,combo:total,level:5})
   ]);
   check(next<=38,"検査区間");
 
@@ -189,30 +189,32 @@ async function exercise(source) {
     quiet("ループの停止");
   }
 
-  // 通算の強度を保つ。幕間休止の有無と無関係に、祝奏は200打目だけ。
+  // 通算の強度を保つ。中断の有無と無関係に、祝奏は200打目だけ。
   advance(76);
   cue("start",{boss:true,level:1});
-  const acts = [];
+  const samples = [];
+  let peakStart;
   for (let count=1; count<=200; count++) {
-    const beat = (count-1)%40+1;
+    const beat = count;
     const level = [0,24,64,104,144].filter(n=>count>=n).length;
-    const data = {boss:true,count,drive:count,beat,total:200,stars:24,combo:count,level,up:[24,64,104,144].includes(count)};
+    const data = {boss:true,count,drive:count,beat,arrival:({12:"crown",56:"whale",115:"crown",142:"whale",171:"crown"})[count],total:200,stars:24,combo:count,level,up:[24,64,104,144].includes(count)};
     advance(time+.09);
-    if (beat===1) acts.push(time);
+    if ((count-1)%40===0) samples.push(time);
+    if (count===144) peakStart=time;
     const cut = stops;
     cue(count===200 ? "finish" : "hit",data);
-    check(timers.size===1 && [...active].some(v=>v.at===time),"幕内の打鍵 "+count);
-    if (beat===1 && count>1) check(cut===stops,"幕替わりで伴奏の切断 "+count);
-    if (count===40 || count===160) {
+    check(timers.size===1 && [...active].some(v=>v.at===time),"通算の打鍵 "+count);
+    if ([41,81,121,161].includes(count)) check(cut===stops,"旧境界で伴奏の切断 "+count);
+    if (count===46 || count===135) {
       cue("pause",data);
-      quiet("幕間");
+      quiet("中断");
       advance(time+.5);
       cue("resume",{...data,active:true});
     }
   }
   const bossEnd = time;
   advance(bossEnd+3.1);
-  quiet("全幕終了");
+  quiet("連続戦終了");
   check(peak<=24 && time<=length,"予約上限・検査区間");
   check(opened===1 && !late && !duplicate,"Contextの作り直し・過去の発音・BGM重複");
   for (const Context of [undefined,function(){throw Error("Unavailable");}]) {
@@ -281,11 +283,11 @@ async function exercise(source) {
     return Math.sqrt(sum/(.08*rate));
   }
   for (let i=0;i<16;i++) check(thump(66+i*.25)>(i%2 ? .042 : .07),"低域の刻み "+i);
-  const openings = acts.map(t=>energy(t,t+.95));
-  check(openings.every(x=>x>.01) && openings[4]>openings[0]*1.5,"五幕の展開 "+openings);
-  for (let i=0;i<12;i++) check(thump(acts[4]-.09+i*.25)>(i%2 ? .03 : .06),"第五幕の倍速 "+i);
-  check(energy(bossEnd+.15,bossEnd+.24)<.0001 && thump(bossEnd+.255)>.07,"全幕の決め");
-  check(energy(bossEnd+3.01,length)<.0001,"全幕後の残音");
+  const openings = samples.map(t=>energy(t,t+.95));
+  check(openings.every(x=>x>.01) && openings[4]>openings[0]*1.5,"200打の展開 "+openings);
+  for (let i=0;i<12;i++) check(thump(peakStart+i*.25)>(i%2 ? .03 : .06),"終盤の倍速 "+i);
+  check(energy(bossEnd+.15,bossEnd+.24)<.0001 && thump(bossEnd+.255)>.07,"連続戦の決め");
+  check(energy(bossEnd+3.01,length)<.0001,"連続戦後の残音");
   const db = x => (20*Math.log10(x)).toFixed(1);
   return {normalPeak,peak,voices,db:db(max),levels:levels.map(db)};
 }

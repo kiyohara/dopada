@@ -18,14 +18,14 @@ function readBattleReplay(data,total) {
       typeof data.questions!=="string" || data.questions.length!==bossLength ||
       !Array.isArray(data.events) || data.events.length<bossLength || data.events.length>replayLimit) return;
   const {mode,stars,questions,events} = data;
-  // 各幕の出題数、左右順、キーの範囲も照合してから描画に渡す。
+  // 出題グループ別の文字数、左右順、キーの範囲も照合してから描画に渡す。
   const middle="ASDFGHJKL;", upper="QWERTYUIOP";
   for (let act=0; act<5; act++) {
-    const part=questions.slice(act*actLength,(act+1)*actLength);
+    const part=questions.slice(act*deckSize,(act+1)*deckSize);
     const keys=act===0 ? middle : act===1 ? upper : middle+upper;
-    for (const key of keys) if (part.split(key).length-1!==actLength/keys.length) return;
+    for (const key of keys) if (part.split(key).length-1!==deckSize/keys.length) return;
     if (act===2 || act===3) {
-      for (let i=0;i<actLength;i++) {
+      for (let i=0;i<deckSize;i++) {
         if ("ASDFGQWERT".includes(part[i]) !== (Math.floor(i/(act-1))%2===0)) return;
       }
     }
@@ -36,7 +36,7 @@ function readBattleReplay(data,total) {
     const [ms,code]=event;
     if (!Number.isSafeInteger(ms) || ms<last || ms>86400000 ||
         !Number.isInteger(code) || code<breakMark || code>=replayCaps.length) return;
-    if (code===restMark && (previous!==0 || count%actLength || ms!==last)) return;
+    if (code===restMark && (previous!==0 || count%deckSize || ms!==last)) return;
     if (code>1 && replayCaps[code]===questions[count]) return;
     if (code===0) count++;
     last=ms;
@@ -78,6 +78,8 @@ function createBattleReplay() {
       if (!dialog.open || session || document.hidden || !fresh(dialog)) return;
       const data=readBattleReplay(profiles[current].bossReplay,starCount());
       if (!data) return;
+      // 旧版の予約休憩は実働時間を含まない。再生用の列だけから外す。
+      data.events=data.events.filter(([,code])=>code!==restMark);
       session={dialog,play,previous:round,data,index:0};
       dialog.close();
       bar.hidden=false;
@@ -137,8 +139,8 @@ function createBattleReplay() {
       $("#replayTime").textContent=(ms/1000).toFixed(1)+" 秒";
       round.playback.index=s.index;
       if (code<0) {
-        status.textContent=code===restMark ? "幕間の休憩" : "中断";
-        if (code===breakMark) battle.pause("中断");
+        status.textContent="中断";
+        battle.pause("中断");
         s.timer=setTimeout(()=>{
           if (s!==session) return;
           if (document.hidden) return stop();
@@ -150,7 +152,6 @@ function createBattleReplay() {
         },1100);
         return;
       }
-      round.rest=s.data.events[s.index]?.[1]===restMark;
       const key=code===0 ? round.sequence[round.count] : replayCaps[code];
       answer(key,{key:key==="Space" ? " " : key},s.zero+ms);
       if (round.finished) {

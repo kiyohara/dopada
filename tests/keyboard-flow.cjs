@@ -83,12 +83,13 @@ checkInChrome(async ({read,run,key,load,send,seeds,delay})=>{
   await folded(true);
   await key("Tab");
   await key("ArrowLeft");
-  await focus("#bossRest");
+  await focus("#help");
   await key("ArrowRight");
   await focus("#back");
-  await key("ArrowLeft");
-  await enter();
+  await esc();
   await correct(40);
+  await playing(40);
+  await esc();
   await focus("#bossResume");
   await enter();
   await playing(40);
@@ -112,7 +113,7 @@ checkInChrome(async ({read,run,key,load,send,seeds,delay})=>{
   await focus("#bossModes button");
   await esc();
   await focus("#bossGate");
-  console.log("ボス・休憩予約・再開・200打・再挑戦 OK");
+  console.log("ボス・連続入力・再開・200打・再挑戦 OK");
 
   seeds.splice(0,seeds.length,{world:0,name:"Test0",records:{"0-0":1}});
   await resize(390,844);

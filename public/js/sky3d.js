@@ -119,7 +119,7 @@ const skyShow = (() => {
         if ($("#collection").open) previewPrizes(starCount());
         else if (round && !round.finished && !skyPaused() && !finish.open && (round.lv>=3 || round.partner)) {
           $("#flight").classList.remove("hit");
-          // ボスの幕内の仲間は通算の強度より先に登場する。再生時計は動かさない。
+          // ボス戦の仲間は通算の強度より先に登場する。再生時計は動かさない。
           start(Math.max(round.lv,prizeFor(round.partner)?.level ?? 0));
           refreshSky();
         }
@@ -155,16 +155,10 @@ const skyShow = (() => {
   function routes() {
     return lanes ??= {left:encounterLane(-1),right:encounterLane(1)};
   }
-  // 鏡球・花火の強度とは独立に、登場順は幕内の打数で決める。
-  const flightBeat=()=>round.boss ? window.bossBeat(round.count) : round.count;
   let route=0,entryAct=0;
   const reverse=()=>!reduced.matches && entryAct%2===1;
-  function subject(n=flightBeat()) {
-    if (round.boss) {
-      if (n>=7 && n<12 && team.includes("manta")) return "manta";
-      if (team.includes("whale") && ((n>=17 && n<20) || (n>=27 && n<33))) return "whale";
-      return team.includes("dragon") ? "dragon" : team[0];
-    }
+  function subject(n=round.count) {
+    if (round.boss) return team[0];
     // 20打で終わるガイド体験だけは、最終打で結果が出る前に天冠を見せる。
     if (team.includes("crown") && n>=Math.min(20,round.sequence.length-1)) return "crown";
     return team.includes("whale") ? "whale" : team[0];
@@ -275,12 +269,13 @@ const skyShow = (() => {
     swimTime=solo ? Math.min(duration,swimTime+dt) : swimTime+dt;
     hideTeam();
     if (!demo && team.length) {
-      const beat=flightBeat(), id=subject(beat);
-      // 幕内の打数は交代にだけ使う。同じ飛龍が続く場合は位置を巻き戻さない。
+      const id=subject();
+      // ODが昇格しても同じ仲間なら飛行を継続。再開時も登場時の航路を使う。
       if (id!==lead) {
         lead=id;
-        entryAct=skyAct();
-        route=(entryAct+(beat>=33 ? 2 : beat>=20 ? 1 : 0))%3;
+        const at=round.boss ? round.entryCount : round.count;
+        entryAct=round.boss ? bossDriveSteps.filter(n=>at>=n).length-1 : 0;
+        route=(entryAct+(at>=33 ? 2 : at>=20 ? 1 : 0))%3;
         entryTime=0;
       } else entryTime+=dt*(1+.065*entryAct);
       // 再生時は描画フレームの累積ではなく、登場からの実働時間を使う。
@@ -389,7 +384,7 @@ const skyShow = (() => {
     // 図鑑の個別鑑賞だけは進化前も選べる。集合では同じ飛龍を二重に出さない。
     const evolved=earned("crown",total);
     const members=companions.filter(effect=>enabled(effect) &&
-      (demo || effect!=="manta" || (flightBeat()>=7 && flightBeat()<12)) &&
+      (demo || round.boss || effect!=="manta" || (round.count>=7 && round.count<12)) &&
       (subject ? effect===subject : !(effect==="dragon" && evolved)));
     const balls=!subject && enabled("disco"), fireworks=!subject && enabled("fireworks");
     if (!members.length && !balls && !fireworks) { stop(); return false; }

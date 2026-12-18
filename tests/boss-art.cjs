@@ -26,11 +26,12 @@ function inspect(ui) {
     }
   }
   function layout() {
-    check(el("#bossHud").style.getPropertyValue("--beat")===(Number(ui.text("#count"))%40)*2.5+"%","幕内進捗");
-    check(el("#bossRest").hidden===(Number(ui.text("#count"))>=160),"最終幕で休憩予約を隠す");
-    if(!el("#bossRest").hidden) inside("#bossRest");
+    const n=Number(ui.text("#count"));
+    check(el("#bossHud").style.getPropertyValue("--hp")===(200-n)/2+"%" &&
+      +ui.text("#bossHP")===200-n,"巨影HP");
+    check(+el(".eclipseScene").style.getPropertyValue("--damage")===n/200,"累積ダメージ");
+    check(!el("#bossRest,#bossStep,#bossAct"),"旧操作");
     for(const s of ["#bossHud","#board .bossStars","#target","#keyboard","#progress"]) inside(s);
-    for(const s of ["#mode","#sound","#help","#back","#target"]) clear("#bossRest",s);
     for(const s of ["#target","#finger","#message","#keyboard"]) clear("#bossHud",s);
     for(const s of ["#compat","#drive","#keyboard"]) clear("#board .bossStars",s);
     check(getComputedStyle(el(".eclipseScene")).pointerEvents==="none","ボスにタップを取られない");
@@ -71,22 +72,26 @@ checkInChrome(async({send,run,tap,load,seeds,delay})=>{
       ui.press("z");
       stars(0);
       check(!document.querySelector(".eclipseScene").getAnimations({subtree:true}).length,"ミス時に星を戻さない");
-      ui.click("#bossRest");
-      play(39);
+      play(23);
       layout();
       stars(0);
       const scene=document.querySelector(".eclipseScene");
       check(!scene.hidden && getComputedStyle(scene).display!=="none","戦闘中の巨影");
       check(scene.getAnimations({subtree:true}).length===(low?0:2),"左右の打鍵反応・低減");
       play(1);
+      stars(1);
+      play(16);
+      layout();
+      check(!document.querySelector("dialog[open]"),"40打で自動停止");
+      ui.click("#back");
       dialog("#bossBreak");
       stars(1);
-      check(scene.hidden && !scene.getAnimations({subtree:true}).length,"休憩時の停止");
+      check(scene.hidden && !scene.getAnimations({subtree:true}).length,"中断時の停止");
       ui.click("#bossResume");
       layout();
       stars(1);
       for(let n=2;n<=5;n++) {
-        play(40);
+        play([0,0,24,40,40,56][n]);
         stars(n);
         if(n<5) {
           layout();
@@ -102,6 +107,6 @@ checkInChrome(async({send,run,tap,load,seeds,delay})=>{
       if(document.querySelector(".eclipseScene").checkVisibility() ||
          document.querySelector(".bossStars").checkVisibility()) throw Error("地図に演出が残留");
     });
-    console.log(width+"×"+height+" 入口・5幕・休憩・星座・帰還 OK");
+    console.log(width+"×"+height+" 入口・200打・中断・星座・帰還 OK");
   }
 });

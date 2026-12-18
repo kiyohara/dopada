@@ -278,10 +278,11 @@
   // 続きは同じ位相で伴奏に引き継ぐ。昇格と同時なら最初から伴奏に合成。
   function companion(t,data,opening) {
     const first = parts.length;
-    const beat = data.beat ?? data.drive;
-    if (beat === 12 && data.stars >= 8) beast(0,false);
-    else if (beat === 20 && data.stars >= 24) beast(0,true);
-    else if (beat === (data.boss ? 17 : 16) && data.stars >= 15) {
+    // ボス戦では交代した打鍵でだけ、通常と同じ登場音を鳴らす。
+    const who = data.boss ? data.arrival : ({12:"dragon",16:"whale",20:"crown"})[data.beat ?? data.drive];
+    if (who === "dragon" && data.stars >= 8) beast(0,false);
+    else if (who === "crown" && data.stars >= 24) beast(0,true);
+    else if (who === "whale" && data.stars >= 15) {
       for (const side of [-1,1]) {
         voice(cues,0,1.65,.077,side*.51,.51,x =>
           sin(tau*(237*x+41*x*x)+side*.03*x)*sin(PI*x/1.65)**2);

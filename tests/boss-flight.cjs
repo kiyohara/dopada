@@ -28,19 +28,19 @@ async function exercise(gl,reduce,light) {
   // 静止画と平面表示も含め、実際に星空が使用した色を記録する。
   const fill=skyPen.fillRect;
   skyPen.fillRect=function(...args) {
-    const color=["#82faff","#90ffc9","#c9adff","#ffadcd","#ffdc74"][skyAct()];
-    if (round.count%40===12 && this.fillStyle===color) hues.add(color);
+    const color=["#82faff","#90ffc9","#c9adff","#ffadcd","#ffdc74"][round.lv-1];
+    if (this.fillStyle===color) hues.add(color);
     return fill.apply(this,args);
   };
   function idle() {
     check(canvas.hidden && !sky.pending && !sky.cast && !sky.balls.length && !sky.particles,"停止");
     check(!has("manta3d") && !has("whale3d") && !has("swoop"),"残像");
   }
-  function inspect(i,n) {
-    const whale=stars>=15 && ((n>=17 && n<20) || (n>=27 && n<33));
-    const lead=n<7 ? "" : n<12 ? (stars>=32?"manta":"") : whale?"whale":wing;
-    const hits=i*40+n;
-    check(skyHits()===hits && skyAct()===i,"通算強度・幕");
+  function inspect(hits) {
+    const manta=stars>=32 && ((hits>=7 && hits<28) || (hits>=87 && hits<115));
+    const whale=stars>=15 && ((hits>=56 && hits<115) || (hits>=142 && hits<171));
+    const lead=manta?"manta":whale?"whale":hits>=12?wing:"";
+    check(skyHits()===hits && round.lv===[0,24,64,104,144].filter(n=>hits>=n).length,"通算強度");
     for (const name of ["whale","manta","dragon","crown"]) check(has(name)===(lead===name),"仲間 "+name);
     const rank=[104,120,144,152,160].filter(t=>hits>=t).length;
     const count=Math.min(stars<18 ? 1 : light ? 2 : 6,rank===5 ? 6 : rank);
@@ -53,12 +53,10 @@ async function exercise(gl,reduce,light) {
       return;
     }
     sky.tick(100);
-    // 幕内の飛行に未対応の描画器では、2幕以降のマンタは平面で登場する。
-    const flat=lead==="manta" && i>0 && visible("#mantaSky");
-    const cast=flat ? "" : lead;
+    const cast=lead;
     if (!cast && !count) { idle(); return; }
     check(!canvas.hidden && sky.cast===cast,"主役 "+sky.cast+" / "+cast);
-    check(has("manta3d")===(cast==="manta") && visible("#mantaSky")===flat,"二重表示");
+    check(has("manta3d")===(cast==="manta") && !visible("#mantaSky"),"二重表示");
     check(sky.pending===Number(!reduce),"予約数");
     check(sky.balls.length===count && sky.particles===(light?480:960)*[0,.25,.5,1][strength],"鏡球・花火の上限");
     if (reduce || light) check(!sky.trails,"航跡の省略");
@@ -73,53 +71,50 @@ async function exercise(gl,reduce,light) {
       objects=scene.children.length;
     }
     check(root.parent===scene && scene.children.length===objects,"シーンの蓄積");
-    if (n===12 && !reduce) {
+    if (lead===wing && hits===round.entryCount && !reduce) {
       const x=sky.hero.mouth.getWorldPosition(new THREE.Vector3()).project(sky.camera).x;
-      check(i%2 ? x>0 : x<0,"進入方向 "+x);
+      check([24,64,104,144].filter(n=>hits>=n).length%2 ? x>0 : x<0,"進入方向 "+x);
       if (count===1) check(sky.balls[0].position.x*x<0,"鏡球の位置");
     }
     calls=Math.max(calls,sky.calls);
     triangles=Math.max(triangles,sky.triangles);
     check(canvas.width*canvas.height<=2110000 && calls<=(light ? 18 : 25) && triangles<=26000,"描画負荷 "+calls+"/"+triangles);
   }
-  for(let i=0;i<5;i++) {
-    if (i===1) $("#bossRest").click();
-    for(let n=1;n<=40;n++) {
-      const count=40*i+n;
-      answer(round.sequence[count-1]);
-      check(round.count===count,"連打");
-      if (count===200) break;
-      if (count===80) {
-        check($("#bossBreak").open,"幕末の休憩");
-        window.dispatchEvent(new Event("resize"));
-        sky.tick(30000);
-        check($("#starscape").hidden,"休憩中の再描画");
-        idle();
-        $("#bossResume").click();
-        check(!$("#bossBreak").open && round.count===80,"再開");
-      }
-      if (gl && count===12) {
-        canvas.dispatchEvent(new Event("webglcontextlost",{cancelable:true}));
-        check(canvas.hidden,"第1幕の描画喪失");
-        canvas.dispatchEvent(new Event("webglcontextrestored"));
-        check(!canvas.hidden,"第1幕の飛龍が復帰しない");
-      }
-      if ([1,6,7,11,12,15,17,20,22,23,24,27,31,32,33,39,40].includes(n)) inspect(i,n);
-      if (gl && !reduce && !light && i===2 && n===22) {
-        // 長いフレーム間隔を2区間連続で与え、自動画質が下がることを確認。
-        select("auto");
-        sky.tick(1300);
-        sky.tick(1300);
-        sky.tick(100);
-        check(has("lightFX") && sky.balls.length<=2,"自動軽量化");
-        select("1");
-      }
+  for(let count=1;count<=200;count++) {
+    answer(round.sequence[count-1]);
+    check(round.count===count && !$("#bossBreak").open,"連打");
+    if (count===200) break;
+    if (count===82) {
+      $("#back").click();
+      check($("#bossBreak").open,"中断");
+      window.dispatchEvent(new Event("resize"));
+      sky.tick(30000);
+      check($("#starscape").hidden,"中断中の再描画");
+      idle();
+      $("#bossResume").click();
+      check(!$("#bossBreak").open && round.count===82,"再開");
+    }
+    if (gl && [12,88].includes(count)) {
+      canvas.dispatchEvent(new Event("webglcontextlost",{cancelable:true}));
+      check(canvas.hidden,"描画喪失");
+      canvas.dispatchEvent(new Event("webglcontextrestored"));
+      check(!canvas.hidden,"仲間が復帰しない");
+    }
+    if (count%3===0 || [1,6,7,11,12,23,24,27,28,39,40,41,55,56,63,64,79,80,81,82,86,87,88,
+        103,104,114,115,119,120,121,141,142,143,144,152,159,160,161,170,171,199].includes(count)) inspect(count);
+    if (gl && !reduce && !light && count===102) {
+      select("auto");
+      sky.tick(1300);
+      sky.tick(1300);
+      sky.tick(100);
+      check(has("lightFX") && sky.balls.length<=2,"自動軽量化");
+      select("1");
     }
   }
   check($("#bossResult").open && starCount()===stars,"完走");
   sky.tick(1000);
   idle();
-  check(hues.size===5,"幕の配色 "+[...hues]);
+  check(hues.size===5,"ODの配色 "+[...hues]);
   $("#bossReturn").click();
   check(!has("bossBattle") && !sky.pending,"地図への復帰");
   document.body.dataset.flight=encodeURIComponent([innerWidth,innerHeight,"★"+stars,

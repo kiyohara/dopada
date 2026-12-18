@@ -30,9 +30,9 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
         now+=70;
         document.body.dispatchEvent(new KeyboardEvent("keydown",{key:"語",code:"Unidentified",bubbles:true}));
       }
-      if(i===10) click("#bossRest");
       if(i===40) {
-        check(document.querySelector("#bossBreak").open,"幕間");
+        check(!document.querySelector("#bossBreak").open,"自動停止");
+        click("#back");
         press("z");
         now+=30000;
         click("#bossResume");
@@ -72,9 +72,15 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
   await run(ui=>ui.focus("#bossResult .watchReplay"));
   assert.equal(await read('ui.text("#bossStats")'),score);
   assert.deepEqual(await snapshot(),finished);
-  console.log("200打・中断と休憩・入力範囲・停止と結果復帰 OK");
+  console.log("200打・中断と再開・入力範囲・停止と結果復帰 OK");
 
-  await load();
+  assert.equal(first.events.filter(([,c])=>c===-1).length,0);
+  // 以前の予約休憩付きデータも読み込み、元の保存列は書き換えない。
+  const legacy=structuredClone(first);
+  legacy.events[42][1]=-1;
+  seeds[0].bossReplay=legacy;
+  seeds[0].bossBest={eclipse1:{always:7500}};
+  await load(true);
   await run(ui=>{
     ui.player(1);ui.click("#bossGate");
     if(!document.querySelector("#bossMenu .watchReplay").hidden) throw Error("他のプレイヤーのリプレイ");
@@ -85,6 +91,8 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
     window.pendingKey=ui.text("#bossContinue");
   });
   const before=await snapshot();
+  assert.deepEqual(before.profiles[0].bossReplay,legacy);
+  assert.equal(before.profiles[0].bossBest.eclipse1.always,7500);
   await run(ui=>{
     const storage=Storage.prototype.setItem;
     window.writes=0;
@@ -100,8 +108,8 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
   assert.equal(events.filter(e=>e[0]==="finish").length,1);
   assert.equal(events.filter(e=>e[0]==="hit").length,199);
   assert.equal(events.filter(e=>e[0]==="miss").length,2);
-  assert.equal(events.filter(e=>e[0]==="pause").length,2);
-  assert.equal(events.filter(e=>e[0]==="resume").length,2);
+  assert.equal(events.filter(e=>e[0]==="pause").length,1);
+  assert.equal(events.filter(e=>e[0]==="resume").length,1);
   assert.deepEqual(events.slice(1,4).map(e=>e.slice(0,3)),[["hit",1,1],["miss",1,0],["hit",2,1]]);
   assert.ok(Math.abs(events[1][4]-events[0][4]-400)<180,"初打までの速度");
   assert.equal(await read("window.writes"),0);

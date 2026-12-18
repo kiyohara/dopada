@@ -1,5 +1,5 @@
 // node tests/routes.cjs [Chrome実行ファイル]
-// ボス戦の強度だけ通算にした場合も、登場する仲間は幕内の打数で切り替わる。
+// 旧境界での連続性と解放済みの仲間の交代を実際の軌道で確認する。
 "use strict";
 const {browser}=require("./whale.cjs");
 const chrome=process.argv[2] || process.env.CHROME_BIN ||
@@ -11,7 +11,6 @@ const profiles=[1,3].map((stars,index)=>({
 
 function exercise() {
   const sky=window.skyTest;
-  window.skyHits=()=>round.count;
   const check=(ok,label)=>{if(!ok) throw Error(round.count+"打 "+label);};
   const start=player=>{
     switchPlayer(player);
@@ -25,7 +24,7 @@ function exercise() {
   start(0);
   playTo(12);
   // 仲間の交代がない場合に20打・33打で飛龍が出発点へ瞬間移動しない。
-  for(const n of [20,33]) {
+  for(const n of [20,33,40,41,80,81,120,121,160,161]) {
     playTo(n-1);
     for(let j=0;j<8;j++) sky.tick(50);
     const root=sky.hero.root;
@@ -36,26 +35,24 @@ function exercise() {
   $("#back").click();
   $("#bossLeave").click();
   start(1);
-  for(const offset of [0,40]) {
-    for(const [n,who] of [[7,"manta"],[12,"crown"],[17,"whale"],[20,"crown"],[27,"whale"],[33,"crown"]]) {
-      playTo(offset+n);
-      check(sky.cast===who,who+" への交代 "+sky.cast);
-      if(who==="whale") continue;
-      const node=sky.hero.body || sky.hero.root;
-      const from=node.position.clone();
-      check(offset ? from.x>0 : from.x<0,"進入側");
-      for(let i=0;i<20;i++) {
-        const previous=node.position.clone();
-        const direction=new THREE.Vector3(0,0,1).applyQuaternion(node.quaternion);
-        sky.tick(50);
-        check(direction.dot(node.position.clone().sub(previous))>0,who+" 逆走");
-      }
-      check(sky.pending===1,"予約の重複");
+  for(const [n,who] of [[7,"manta"],[28,"crown"],[56,"whale"],[87,"manta"],[115,"crown"],[142,"whale"],[171,"crown"]]) {
+    playTo(n);
+    check(sky.cast===who,who+" への交代 "+sky.cast);
+    if(who==="whale") continue;
+    const node=sky.hero.body || sky.hero.root;
+    const from=node.position.clone();
+    check([28,115].includes(n) ? from.x>0 : from.x<0,"進入側");
+    for(let i=0;i<20;i++) {
+      const previous=node.position.clone();
+      const direction=new THREE.Vector3(0,0,1).applyQuaternion(node.quaternion);
+      sky.tick(50);
+      check(direction.dot(node.position.clone().sub(previous))>0,who+" 逆走");
     }
+    check(sky.pending===1,"予約の重複");
   }
   $("#back").click();
   $("#bossLeave").click();
   check(!sky.pending && !sky.cast,"地図への残留");
 }
 browser(chrome,true,exercise,profiles);
-console.log("通算強度・幕内の交代・旋回の連続性 OK");
+console.log("通算強度・仲間の交代・旋回の連続性 OK");

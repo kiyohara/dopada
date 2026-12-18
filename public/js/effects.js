@@ -54,11 +54,8 @@ function skyHits() {
   return round.count;
 }
 function skyLevel() {
-  // 幕の星空だけは最初の仲間の出番から描く。
-  return round.boss && round.count >= 7 ? Math.max(3,round.lv) : round.lv;
-}
-function skyAct() {
-  return round.boss ? Math.floor(Math.max(0,round.count-1)/actLength) : 0;
+  // ボス戦では仲間の登場から星空を描く。
+  return round.boss && round.partner ? Math.max(3,round.lv) : round.lv;
 }
 const skyBreak = $("#bossBreak");
 function skyPaused() {
@@ -81,8 +78,8 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
   const disco = !use3d && document.body.classList.contains("disco");
   const balls = disco ? itemLevel("disco",round.stars) : 0;
   const bursts = disco && document.body.classList.contains("fireworks") ? itemLevel("fireworks",round.stars) : 0;
-  // 幕ごとに星の色を変える。静止表示でも幕が変わったことを伝える。
-  const accent = round?.boss && ["#82faff","#90ffc9","#c9adff","#ffadcd","#ffdc74"][skyAct()];
+  // ボス戦の星空も通算のOD昇格に合わせる。
+  const accent = round?.boss && ["#82faff","#90ffc9","#c9adff","#ffadcd","#ffdc74"][round.lv-1];
   let last = -Infinity;
   function frame(now) {
     if (skyCanvas.hidden || !round || round.finished || skyPaused()) return;

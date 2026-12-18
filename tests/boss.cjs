@@ -48,19 +48,9 @@ checkInChrome(async ({send,run,load,seeds,key,tap,delay})=>{
     window.dopadaSound=(event,d)=>{if(d.boss)cues.push({event,...d});sound(event,d);};
     window.bossArt=(event,d)=>{art.push(event);draw?.(event,d);};
     ui.click("#bossModes button[data-mode=none]");
-    ui.click("#bossRest"); ui.click("#bossRest");
-    check(get("#bossRest").ariaPressed==="false","予約取消");
+    check(!get("#bossRest,#bossAct,#bossStep"),"旧操作が残っている");
     for (let i=0;i<200;i++) {
-      if(i===0 || i===120) ui.click("#bossRest");
-      if(i===40 || i===160) {
-        ui.focus("#bossResume");
-        check(!ui.text("#target") && !get("#keyboard .active"),"幕間に次問が見える");
-        now+=80000;
-        if(i===40) {
-          ui.click("#bossLeave"); ui.map(10,"1-4");
-          ui.click("#bossGate"); ui.click("#bossContinue");
-        } else ui.click("#bossResume");
-      }
+      check(!get("dialog[open]") && ui.text("#target"),"中断なし "+i);
       if(i===25) {
         for(const init of [{repeat:true},{isComposing:true},{ctrlKey:true},{altKey:true},{metaKey:true}])
           document.body.dispatchEvent(new KeyboardEvent("keydown",{key:"v",code:"KeyV",bubbles:true,...init}));
@@ -68,7 +58,7 @@ checkInChrome(async ({send,run,load,seeds,key,tap,delay})=>{
         check(ui.text("#combo")==="0COMBO","誤打でコンボリセット");
       }
       check(!get("#keyboard .active") && ui.text("#finger")==="ヒントなし","マスターのヒント");
-      check(ui.text("#bossStep")===(i%40)+"/40" && +ui.text("#count")===i,"幕の進捗 "+i);
+      check(+ui.text("#bossHP")===200-i && +ui.text("#count")===i,"巨影の残りHP "+i);
       now+=i===25 ? 250 : 750;
       ui.press(ui.nextKey());
     }
@@ -79,15 +69,15 @@ checkInChrome(async ({send,run,load,seeds,key,tap,delay})=>{
     check(get("#bossResult[open]") && !get("#finish[open]") && !get("body.bossBattle"),"結果の分離");
     const beats=cues.filter(c=>c.event==="hit"||c.event==="finish");
     check(beats.length===200 && beats.at(-1).event==="finish","最終打で一度だけ確定");
-    check(beats.every((c,i)=>c.count===i+1 && c.total===200 && c.drive===i+1 && c.beat===i%40+1 &&
-      c.level===[0,24,64,104,144].filter(n=>n<=i+1).length),"通算強度と幕ごとの演出");
+    check(beats.every((c,i)=>c.count===i+1 && c.total===200 && c.drive===i+1 && c.beat===i+1 &&
+      c.level===[0,24,64,104,144].filter(n=>n<=i+1).length),"通算強度と演出");
     check(art.join()===cues.map(c=>c.event).join(),"背景と音の通知");
     delete performance.now;
     window.bossArt=draw; window.dopadaSound=sound;
     return ui.data();
   });
   before.profiles[0].bossBest={eclipse1:{none:8163}};
-  assert.equal(scored.profiles[0].bossReplay.events.length,212,"正解と誤打と休憩のみ");
+  assert.equal(scored.profiles[0].bossReplay.events.length,210,"正解と誤打のみ");
   delete scored.profiles[0].bossReplay;
   assert.deepEqual(scored,before,"ボス戦以外の記録変更");
   await run(ui=>{
@@ -146,5 +136,5 @@ checkInChrome(async ({send,run,load,seeds,key,tap,delay})=>{
     if(ui.text("#count")!=="1") throw Error("非表示後の再開");
   });
   assert.deepEqual((await run(ui=>ui.data())).profiles.map(p=>p.bossBest),before.profiles.map(p=>p.bossBest));
-  console.log("10島条件・任意挑戦・5幕の演出・計時・ヒント・中断・参考点と記録分離 OK");
+  console.log("10島条件・任意挑戦・200打の演出・計時・ヒント・中断・参考点と記録分離 OK");
 });

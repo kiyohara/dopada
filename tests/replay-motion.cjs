@@ -48,7 +48,7 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
   const hits=light.filter(x=>x.cue[0]==="hit" || x.cue[0]==="finish");
   assert.equal(hits.length,200);
   for(const [i,{cue,partner,glass,sky,miss}] of hits.entries()) {
-    const count=i+1, beat=i%40+1;
+    const count=i+1, beat=count;
     assert.deepEqual(cue,[count===200?"finish":"hit",count,[0,24,64,104,144].filter(n=>count>=n).length,beat,count,questions[i]]);
     assert.equal(miss,undefined);
     const level=cue[2];
@@ -58,12 +58,12 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
     assert.equal(hits[i].charge,level===5 ? 40 : count-[0,24,64,104][level-1]);
     if(count===200) continue;
     assert.ok(glass,"マスターのガラスの手 "+count);
-    assert.equal(partner,beat<7 ? "" : beat<12 ? "manta" :
-      beat>=17 && beat<20 || beat>=27 && beat<33 ? "whale" : "crown","登場 "+count);
+    assert.equal(partner,beat<7 ? "" : beat<28 || beat>=87 && beat<115 ? "manta" :
+      beat>=56 && beat<115 || beat>=142 && beat<171 ? "whale" : "crown","登場 "+count);
     if(partner) assert.ok(sky,"3Dの仲間 "+count);
   }
   assert.deepEqual(await run(ui=>ui.data()),before);
-  console.log("全5幕・実キーと誤打・ガラスの手・音光同期と強度・仲間の交代 OK");
+  console.log("連続200打・実キーと誤打・ガラスの手・音光同期と強度・仲間の交代 OK");
 
   for(const [width,height] of [[834,1194],[390,844],[844,390],[320,568]]) {
     await size(width,height);
@@ -75,7 +75,7 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
       if(r.top<el("#progress").getBoundingClientRect().bottom || r.left<0 || r.right>innerWidth || r.bottom>el("#target").getBoundingClientRect().top ||
          !el("#stopReplay").contains(document.elementFromPoint(stop.x+stop.width/2,stop.y+stop.height/2)))
         throw Error("停止ボタンの表示 "+innerWidth);
-      if(!el("#bossRest").hidden) throw Error("再生中の休憩操作");
+      if(el("#bossRest")) throw Error("再生中の休憩操作");
       ui.click("#stopReplay");
       ui.focus("#bossMenu .watchReplay");
     });

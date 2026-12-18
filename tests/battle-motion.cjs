@@ -1,4 +1,4 @@
-// node tests/battle-motion.cjs [Chrome実行ファイル]  五幕の切替と、速打ち時の表示・音・光を照合する。
+// node tests/battle-motion.cjs [Chrome実行ファイル]  200打の連続性と、速打ち時の表示・音・光を照合する。
 "use strict";
 const assert=require("node:assert/strict");
 const {checkInChrome}=require("./results.cjs");
@@ -16,7 +16,8 @@ function observe(ui) {
   }
   const el=s=>document.querySelector(s);
   function verify(n) {
-    const beat=n?(n-1)%40+1:0, won=Math.floor(n/40);
+    const beat=n, won=[24,64,104,144,200].filter(t=>n>=t).length;
+    const arrival=({7:"manta",28:"crown",56:"whale",87:"manta",115:"crown",142:"whale",171:"crown"})[n] || "";
     const level=[0,24,64,104,144].filter(v=>n>=v).length;
     const type=n===200?"finish":n?"hit":"start";
     const check=(ok,label)=>{if(!ok) throw Error(label+" "+n);};
@@ -25,7 +26,7 @@ function observe(ui) {
       check(log.length===n+1 && cue.type===type && cue.count===n &&
         cue.combo===n && cue.stars===60,name+" の同期");
       if(name!=="bossArt") check(cue.boss===true && cue.total===200 &&
-        cue.drive===n && cue.beat===beat && cue.level===level && cue.up===[24,64,104,144].includes(n),name+" の通算強度");
+        cue.arrival===arrival && cue.drive===n && cue.beat===beat && cue.level===level && cue.up===[24,64,104,144].includes(n),name+" の通算強度");
     }
     const charge=level===5 ? 40 : n-[0,24,64,104][level-1];
     check(ui.text("#lv")==="Lv."+level+(level===5?"MAX":"") && ui.text("#combo")===n+"COMBO" &&
@@ -35,7 +36,7 @@ function observe(ui) {
       document.querySelectorAll(".bossPlate.broken").length===won,"星座と装甲");
     if(n>=144 && n<200) check(el("#gauge i").offsetWidth===el("#gauge").clientWidth,"最高潮で満タン");
     if(n===200) {
-      check(el("#bossResult:modal .bossStars") && el(".eclipseScene").hidden,"最終幕の終わり");
+      check(el("#bossResult:modal .bossStars") && el(".eclipseScene").hidden,"200打完走");
     } else {
       check(!el(".eclipseScene").hidden && !el("#bossHud").hidden &&
         el("#target .current").checkVisibility() && el("#keyboard .active"),"次の入力");
@@ -46,14 +47,15 @@ function observe(ui) {
     ui.click("#bossGate");
     ui.click('#bossModes button[data-mode="always"]');
     for(let act=1;act<=4;act++) {
-      ui.click("#bossRest");
       const end=act*40;
       while(+ui.text("#count")<end) {
         const before=+ui.text("#count");
         ui.press(ui.nextKey());
-        if(+ui.text("#count")!==before+1) throw Error("幕内の進行 "+before);
+        if(+ui.text("#count")!==before+1) throw Error("通算進行 "+before);
       }
-      if(!el("#bossBreak").open) throw Error("幕間 "+act);
+      if(el("dialog[open]")) throw Error("不要な停止 "+end);
+      ui.click("#back");
+      if(!el("#bossBreak").open) throw Error("中断 "+end);
       ui.click("#bossResume");
       ui.press("v");
       ui.press(ui.nextKey());
@@ -61,8 +63,8 @@ function observe(ui) {
         const last=log.slice(-5);
         if(last.map(e=>e.type).join()!=="hit,pause,resume,miss,hit" ||
           last.some((e,i)=>e.drive!==end+Number(i===4) || e.level!==act+1 || e.up) ||
-          last[3].combo!==0 || last[4].combo!==1 || last[4].beat!==1)
-          throw Error("休憩・誤打前後の強度 "+act);
+          last[3].combo!==0 || last[4].combo!==1 || last[4].beat!==end+1)
+          throw Error("中断・誤打前後の強度 "+act);
       }
       if(+document.body.dataset.lv!==act+1 || +el("#resonance").dataset.level!==act+1 ||
         +el("#gauge").ariaValueNow!==(act===4?40:17)) throw Error("再開後の表示 "+act);
@@ -100,12 +102,9 @@ checkInChrome(async ({send,seeds,load,run,delay,tap,read,key})=>{
     if(act<4) {
       assert.equal(await read('!!document.querySelector("dialog[open]")'),false);
       await run((ui,act)=>{
-        const rest=document.querySelector("#bossRest");
-        if(rest.hidden!==(act===3) || !ui.text("#bossAct").includes("第"+(act+2)+"幕") ||
-          ui.text("#bossStep")!=="0/40" ||
-          document.querySelector("#bossHud").style.getPropertyValue("--beat")!=="0%") throw Error("次の幕と休憩予約 "+act);
-        const selectors=["#target .current","#finger","#keyboard .active","#bossAct"];
-        if(!rest.hidden) selectors.push("#bossRest");
+        if(document.querySelector("#bossRest,#bossAct,#bossStep") ||
+           +ui.text("#bossHP")!==200-(act+1)*40) throw Error("境界の残りHP "+act);
+        const selectors=["#target .current","#finger","#keyboard .active","#bossHP"];
         for(const s of selectors) {
           const b=document.querySelector(s), r=b.getBoundingClientRect();
           if(!b.checkVisibility() || r.left<0 || r.top<0 || r.bottom>innerHeight || r.right>innerWidth)
@@ -123,5 +122,5 @@ checkInChrome(async ({send,seeds,load,run,delay,tap,read,key})=>{
       throw Error("地図への演出残留");
     verifyRest();
   });
-  console.log("タップ・長押し・五幕の演出同期・通算コンボ・縦横・視差低減と終了 OK");
+  console.log("タップ・長押し・連続戦の演出同期・通算コンボ・縦横・視差低減と終了 OK");
 });

@@ -3,20 +3,16 @@
 // 同じ相手でも構成を変えた版とは自己ベストを分ける。
 const bossKey = "eclipse1";
 const bossLength = 200;
-const actLength = 40;
-const bossActs = ["中段","上段","左右交互","左左右右","総仕上げ"];
-// 幕末の休憩と昇格を重ねず、第4幕の後半から最終幕まで頂点を保つ。
+const deckSize = 40; // 旧記録と同じ出題配分。演出や進行は200打の通算。
 const bossDriveSteps = [0,24,64,104,144];
 const bossMirrorSteps = [bossDriveSteps[3],120,bossDriveSteps[4],152,160];
-function bossBeat(count) {
-  return count ? (count-1)%actLength+1 : 0;
-}
-// 各幕の仲間だけを交代させる。来ていない仲間の代わりに別の仲間を先出ししない。
-function bossCompanion(beat,stars) {
-  if (beat < 7) return "";
-  if (beat < 12) return stars >= itemSteps.manta[0] ? "manta" : "";
-  if (stars >= itemSteps.whale[0] && ((beat >= 17 && beat < 20) || (beat >= 27 && beat < 33))) return "whale";
-  return itemLevel("crown",stars) ? "crown" : "dragon";
+// 解放済みの仲間だけでつなぐ。交代がなければ進入方向や軌道も変えない。
+function bossCompanion(count,stars) {
+  const manta = stars >= itemSteps.manta[0], whale = stars >= itemSteps.whale[0];
+  if (manta && ((count>=7 && count<28) || (count>=87 && count<115))) return "manta";
+  if (whale && ((count>=56 && count<115) || (count>=142 && count<171))) return "whale";
+  if (count<12 || stars<itemSteps.dragon[0]) return "";
+  return stars>=itemSteps.dragon[1] ? "crown" : "dragon";
 }
 function bossQuestions() {
   const home = "ASDFGHJKL;", upper = "QWERTYUIOP";
@@ -30,7 +26,7 @@ function bossQuestions() {
   }
   function hands(stride) {
     const left = shuffle("ASDFGQWERT".repeat(2)), right = shuffle("HJKL;YUIOP".repeat(2));
-    return Array.from({length:actLength},(_,i) => (Math.floor(i/stride)%2 ? right : left).pop());
+    return Array.from({length:deckSize},(_,i) => (Math.floor(i/stride)%2 ? right : left).pop());
   }
   return [...shuffle(home.repeat(4)),...shuffle(upper.repeat(4)),...hands(1),...hands(2),
     ...shuffle((home+upper).repeat(2))];
@@ -53,7 +49,7 @@ function bossReady() {
 }
 
 function createBossBattle() {
-  const gate = $("#bossGate"), menu = $("#bossMenu"), rest = $("#bossRest");
+  const gate = $("#bossGate"), menu = $("#bossMenu");
   const intermission = $("#bossBreak"), result = $("#bossResult");
   const number = n => n.toLocaleString("ja-JP");
   const best = mode => profiles[current].bossBest?.[bossKey]?.[mode];
@@ -108,29 +104,17 @@ function createBossBattle() {
   };
 
   function progress() {
-    const n = round.count, act = Math.min(4,Math.floor(n/actLength));
-    $("#bossAct").textContent = "第"+(act+1)+"幕　"+bossActs[act];
-    $("#bossStep").textContent = (n-act*actLength)+" / 40";
-    rest.hidden = !!round.playback || act===bossActs.length-1;
-    rest.setAttribute("aria-pressed",String(!!round.rest));
-    rest.textContent = round.rest ? "休憩を取消" : (act+1)*actLength+"打で休む";
+    $("#bossHP").textContent = bossLength-round.count;
+    $("#bossHud").style.setProperty("--hp",(bossLength-round.count)*100/bossLength+"%");
   }
-  rest.onclick = () => {
-    if (!round?.boss || round.since == null || rest.hidden) return;
-    round.rest = !round.rest;
-    progress();
-    rest.blur();
-  };
 
-  // 次の問題を表示する前に予約休憩を取った場合だけ、記録の対象に残す。
   function pause(reason) {
     if (!round?.boss || round.finished || intermission.open) return;
-    if (reason) round.reason ||= reason;
-    else round.rest = false;
+    round.reason ||= reason;
     const running = round.since != null;
     pauseClock();
     if (!running) emitCue("pause");
-    if (running || !reason) recordBeat(reason ? breakMark : restMark);
+    if (running) recordBeat(breakMark);
     $("#target").replaceChildren();
     $("#message").textContent = $("#finger").textContent = "";
     $("#repeatCue").hidden = true;
@@ -141,9 +125,9 @@ function createBossBattle() {
     skyShow.stop();
     setSky(0,false);
     if (round.playback || guide.open) return;
-    $("#breakTitle").textContent = reason ? "一時停止" : "星座を "+round.count/actLength+" つ取り戻した！";
+    $("#breakTitle").textContent = "一時停止";
     $("#breakInfo").textContent = round.count+" / 200　計時を止めています。"+
-      (round.reason ? round.reason+"ため、今回は参考点です。" : "再開しても自己ベストに挑戦できます。");
+      round.reason+"ため、今回は参考点です。";
     intermission.showModal();
     $("#bossResume").focus();
   }

@@ -18,10 +18,10 @@ function setup(ui) {
     click('#bossModes button[data-mode="'+mode+'"]');
     check(document.body.classList.contains("bossBattle") && text("#count")==="0","開始");
   }
-  function finish(mode,ms,misses,points,rest=false) {
+  function finish(mode,ms,misses,points) {
     const saved=JSON.stringify(data()), prior=best()[mode] || 0;
     const middle="asdfghjkl;", upper="qwertyuiop", left="asdfgqwert";
-    let paused=0, line="";
+    let line="";
     const begin=now;
     const first=nextKey();
     for(const flags of [{repeat:true},{isComposing:true},{ctrlKey:true},{metaKey:true},{altKey:true}]) {
@@ -40,29 +40,19 @@ function setup(ui) {
       }
       if(beat===39) {
         const keys=[middle,upper][act] || middle+upper;
-        for(const c of keys) check(line.split(c).length-1===40/keys.length,"第"+(act+1)+"幕の頻度 "+c);
+        for(const c of keys) check(line.split(c).length-1===40/keys.length,"第"+(act+1)+"群の頻度 "+c);
       }
-      if(rest && i===28) {
-        click("#bossRest");
-        check(el("#bossRest").ariaPressed==="true","幕末休憩の予約");
-      }
-      now=begin+paused+ms*(i+.5)/200;
+      now=begin+ms*(i+.5)/200;
       if(i<misses) {
         press(k==="f"?"j":"f");
         check(text("#count")===String(i) && nextKey()===k && text("#combo")==="0COMBO","誤打");
         if(mode==="none") check(text("#finger")==="ヒントなし","マスター誤打");
         if(mode==="delay") check(text("#finger")!=="どの指かな？","誤打でヒント");
       }
-      now=begin+paused+ms*(i+1)/200;
+      now=begin+ms*(i+1)/200;
       press(k);
       check(+text("#count")===i+1,"正解");
-      if(rest && i===39) {
-        check(el("#bossBreak").open && !el("#bossResult").open,"予約休憩");
-        now+=90000; paused+=90000;
-        press("a");
-        check(text("#count")==="40" && !el("#target .current,.key.active"),"休憩中の入力と次問");
-        click("#bossResume");
-      }
+      if([39,79,119,159].includes(i)) check(el("#target .current") && +text("#bossHP")===199-i,"連続戦");
       if(i<199) check(!el("dialog[open]") && JSON.stringify(data())===saved,"早期終了・途中保存");
     }
     check(el("#bossResult:modal") && !el("#finish").open && !document.body.classList.contains("bossBattle"),"完走");
@@ -83,7 +73,7 @@ function setup(ui) {
 
 async function exercise({send,load,run,seeds,read,delay}) {
   await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:1,mobile:true});
-  // 多数の得点例は静止表示で検査。動きと各幕の同期は battle-motion で検査する。
+  // 多数の得点例は静止表示で検査。動きと通算演出の同期は battle-motion で検査する。
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
   const hole=records(20);
   delete hole["0-2"];
@@ -101,7 +91,7 @@ async function exercise({send,load,run,seeds,read,delay}) {
     ui.play("#start","1-4",1,30);
     ui.focus("#routes button");
     bossCheck.start("always","#bossFromResult");
-    bossCheck.finish("always",200000,0,8500,true);
+    bossCheck.finish("always",200000,0,8500);
     ui.click("#bossReturn");
     ui.map(28,"1-4");
     check(el('[data-stage="extra-lower"]') && !el("#bossGate").hidden,"本線とボスの両方を選べる");
@@ -224,6 +214,6 @@ async function exercise({send,load,run,seeds,read,delay}) {
       bossCheck.el("#bossResult:modal") && !bossCheck.el("#bossReason").hidden &&
       ui.text("#bossReason").includes("保存") && !/初記録|更新/.test(ui.text("#bossBest")),"保存競合");
   });
-  console.log("10島解放・五幕200問・実働時間と得点・休憩と再開・難易度別記録・リセット OK");
+  console.log("10島解放・連続200問・実働時間と得点・中断と再開・難易度別記録・リセット OK");
 }
 checkInChrome(exercise);

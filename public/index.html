@@ -118,8 +118,7 @@
   <button id="skipTrip" hidden>スキップ ≫</button>
   <main id="run" hidden>
     <div id="bossHud" hidden>
-      <b id="bossAct"></b><span id="bossStep"></span>
-      <button id="bossRest" aria-pressed="false">40打で休む</button>
+      <b>巨影 HP</b><span id="bossHP">200</span>
     </div>
     <div id="mantaSky" aria-hidden="true"></div>
     <div id="whaleSky" aria-hidden="true"></div>
@@ -279,7 +278,7 @@
     <p>光る指が、使う指とキーの場所を教えてくれるよ。「指ガイド体験」ではヒントの出るタイミングを選べるよ。</p>
     <p>地図を上下に動かして、島を選ぼう。選んだ島をもう一度押すと挑戦。★ 1つでクリア！ 同じ高さの3島はどの順でもOK。</p>
     <p>正解するとキーから光が飛ぶ。<b>もう1回</b> が出たら、同じキーをもう一度！ 連続正解でコンボ！ ミスしても進み具合とレベルはそのまま。</p>
-    <p>上のバーがいっぱいになったらクリア。右下のオーバードライブ（OD）がたまるたびにレベルが上がり、音と光が強くなるよ。通常は16打、ボス戦は通算144打で<b>Lv.5 MAX</b>！ ボス戦の仲間は各幕で登場するよ。</p>
+    <p>上のバーがいっぱいになったらクリア。右下のオーバードライブ（OD）がたまるたびにレベルが上がり、音と光が強くなるよ。通常は16打、ボス戦は通算144打で<b>Lv.5 MAX</b>！ ボス戦では仲間が次々に加勢するよ。</p>
     <p>★が増えると演出が育つよ。通常は7打で星環のマンタ（<b>★32</b>）、12打で天空の飛龍（<b>★8</b>）、16打でクジラ（<b>★15</b>）が登場。<b>★24</b> で飛龍が天冠の飛龍に進化！ 12打に加え、3Dでは20打（指ガイド体験は19打）でもう一度迫るよ。</p>
     <div id="renderSettings">
       <label>3D画質 <select id="quality">
@@ -426,13 +425,13 @@
   </dialog>
   <dialog id="bossMenu" class="bossDialog" aria-labelledby="bossTitle">
     <button class="square close" aria-label="閉じる">×</button>
-    <div class="eyebrow">BOSS　/　40打 × 5幕</div>
+    <div class="eyebrow">BOSS　/　200打</div>
     <h2 id="bossTitle">星をのむ巨影</h2>
-    <p>中段と上段を1文字ずつ、全200打。40打ごとに星座を取り戻そう。時間制限なし。島の★はそのまま。</p>
+    <p>中段と上段を1文字ずつ、全200打。1打で巨影のHPが1減る。OD昇格と完走で星座を取り戻そう。時間制限なし。島の★はそのまま。</p>
     <button class="primary" id="bossContinue" hidden></button>
     <div id="bossModes"></div>
     <div class="keyNav"><kbd>矢印</kbd> 選択　<kbd>Enter</kbd> 決定　<kbd>Esc</kbd> 戻る<wbr>　<span><kbd>Tab</kbd> 練習中のメニュー</span></div>
-    <p>難易度を選ぶと最初からスタート。正確さと速さで最大10,000点。休憩は「40打で休む」などで予約しよう。途中で中断したり、ヘルプや別の画面を開いたりすると参考点になります。</p>
+    <p>難易度を選ぶと最初からスタート。正確さと速さで最大10,000点。途中で中断したり、ヘルプや別の画面を開いたりすると参考点になります。</p>
   </dialog>
   <dialog id="bossBreak" class="bossDialog" aria-labelledby="breakTitle">
     <div class="eyebrow">星をのむ巨影</div>

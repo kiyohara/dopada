@@ -7,7 +7,7 @@
   if(!board || !sky) return;
   const quiet=matchMedia("(prefers-reduced-motion: reduce)");
   const quality=document.getElementById("quality");
-  const hud=document.getElementById("bossHud");
+  const milestones=[...bossDriveSteps.slice(1),bossLength];
   const result=document.getElementById("bossResult");
   const rest=document.getElementById("bossBreak");
   const shapes=[
@@ -68,26 +68,27 @@
     rack.hidden=event==="stop";
     if(event==="stop") {
       board.append(rack);
-      hud?.style.removeProperty("--beat");
       previous=-1;
       return;
     }
     const panel=finish ? result : event==="pause" ? rest : null;
     const host=panel || board;
     if(rack.parentNode!==host) host.insertBefore(rack,panel?.querySelector("h2") || null);
-    const won=Math.min(5,Math.floor(count/40));
-    const beat=count%40;
-    hud?.style.setProperty("--beat",beat*2.5+"%");
+    // 全体に広がる亀裂と空の光は1打ごとに蓄積。OD昇格・完走で装甲をはがす。
+    const damage=count/bossLength;
+    const won=milestones.filter(n=>count>=n).length;
+    const broken=won>previous && event==="hit";
+    scene.style.setProperty("--damage",damage);
     if(previous!==won) {
-      scene.dataset.won=won;
-      for(let i=0;i<5;i++) {
-        armor[i].style.removeProperty("--fracture");
+      for(let i=0;i<armor.length;i++) {
         stars[i].classList.toggle("found",i<won);
         armor[i].classList.toggle("broken",i<won);
       }
       previous=won;
     }
-    if(won<5) armor[won].style.setProperty("--fracture",beat/40);
+    for(let i=won;i<armor.length;i++) {
+      armor[i].style.setProperty("--fracture",count/milestones[i]);
+    }
     if(quiet.matches || document.hidden || quality?.value==="0" ||
        document.body.classList.contains("lightFX") || !(event==="hit" || finish)) return;
     if(finish) {
@@ -96,9 +97,9 @@
     }
     // 左右の光は各一つだけ。連打で直前の光を置き換え、節目の破片だけは残す。
     for(const flare of flares) {
-      animate(flare,[{opacity:.87,transform:"scale(.42)"},{opacity:0,transform:"scale(1.5)"}],330);
+      animate(flare,[{opacity:.87,transform:"scale(.42)"},{opacity:0,transform:"scale("+(1.1+.65*damage)+")"}],330);
     }
-    if(!beat && won) {
+    if(broken && won) {
       animate(armor[won-1],[{opacity:1,translate:"0 0"},{opacity:0,translate:(won%2?"-72%":"72%")+" -82%"}],680);
       animate(stars[won-1],[{transform:"scale(1.45)"},{transform:"scale(1)"}],740);
     }

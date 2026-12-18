@@ -10,7 +10,6 @@ function exercise(ui,total,reduced) {
   if(boss) {
     ui.click("#bossGate");
     ui.click("#bossModes button");
-    ui.click("#bossRest");
   } else {
     ui.click('[data-stage="0-0"]');
     ui.click("#start");
@@ -49,8 +48,10 @@ function exercise(ui,total,reduced) {
           flash.animationName!=="chargeFull" || parseFloat(flash.opacity)<.95))
         throw Error("満了と昇格の同時表示 "+n);
     }
-    if(boss && n===40) {
-      if(!el("#bossBreak:modal")) throw Error("幕間の休憩");
+    if(boss && [40,80,120,160].includes(n)) {
+      if(el("dialog[open],#bossRest") || +el("#bossHP").textContent!==total-n) throw Error("連続戦の進行");
+      ui.click("#back");
+      if(!el("#bossBreak:modal")) throw Error("中断");
       ui.click("#bossResume");
       check(n);
     }

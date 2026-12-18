@@ -594,7 +594,8 @@ function emitCue(type,details = {}) {
   const correct = type === "hit" || type === "finish";
   const data = {
     level:round?.lv || 1, count, total:round?.sequence.length ?? 0,
-    drive:count, beat:round?.boss ? bossBeat(count) : count, boss:!!round?.boss,
+    drive:count, beat:count, boss:!!round?.boss,
+    arrival:round?.boss && type==="hit" && round.entryCount===count ? round.partner : "",
     combo:round?.combo ?? 0, bestCombo:round?.bestCombo ?? 0,
     stars:round?.stars ?? starCount(),
     key:correct ? round.sequence[count-1] : "", up:false,
@@ -856,16 +857,12 @@ hint.onchange = () => {
 function updateMeter(restore = false) {
   if (round.boss) battle.progress();
   const level = drawDrive(round);
-  const beat = round.boss ? bossBeat(round.count) : round.count;
-  const partner = round.boss ? bossCompanion(beat,round.stars) : "";
-  // 幕の配色と仲間は、通算の強度が変わらない打鍵でも更新する。
-  const actChange = round.boss && (partner !== round.partner || beat === 1);
+  const partner = round.boss ? bossCompanion(round.count,round.stars) : "";
+  const change = round.boss && partner !== round.partner;
   const refreshStill = round.boss && reduced.matches && bossMirrorSteps.includes(round.count);
-  if (restore || level !== round.lv || actChange || refreshStill) {
-    // 背景だけが次の幕へ残る場合も前幕の主役と進入方向は持ち越さない。
-    // 同じ描画フレーム内で通算の鏡球・花火を再設定する。
-    if (round.boss && round.partner && !partner) skyShow.stop();
-    if (round.playback && (restore || actChange)) round.entryAt = round.time;
+  if (restore || level !== round.lv || change || refreshStill) {
+    if (change) round.entryCount = round.count;
+    if (round.playback && (restore || change)) round.entryAt = round.time;
     round.partner = partner;
     let show = level;
     for (const prize of prizes) {
@@ -878,7 +875,7 @@ function updateMeter(restore = false) {
     round.lv = level;
     const use3d = skyShow.start(show);
     const flight = $("#flight");
-    if ((level === 4 || partner === "dragon") && !use3d && document.body.classList.contains("dragon")) jump(flight);
+    if ((round.boss ? change || restore : level === 4) && !use3d && document.body.classList.contains("dragon")) jump(flight);
     else flight.classList.remove("hit");
     setSky(skyLevel(),use3d);
   }
@@ -1100,11 +1097,6 @@ function answer(letter,event,acceptedAt) {
   updateMeter();
   strikeKey(keys.get(key),round.lv);
   skyShow.pulse();
-  if (round.boss && round.rest && round.count%actLength === 0 && round.count < bossLength) {
-    emitCue("hit",{up:round.lv > previous});
-    battle.pause();
-    return;
-  }
   drawTarget(strike);
   const target = $("#target");
   target.dataset.strike = strike;

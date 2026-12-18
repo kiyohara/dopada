@@ -28,7 +28,7 @@ function layout(ui) {
   check(combo.top>=bar.bottom && combo.top<innerHeight*.4 && combo.left>innerWidth/2 &&
     combo.right<=innerWidth+1 && digits.left>=combo.left && digits.right<=combo.right &&
     digits.top>=combo.top && digits.bottom<=combo.bottom,"コンボの位置");
-  for(const s of ["#bossRest","#bossHud","#target","#finger","#returnGuide","#message","#keyboard"]) {
+  for(const s of ["#bossHud","#target","#finger","#returnGuide","#message","#keyboard"]) {
     if(!el(s).checkVisibility()) continue;
     const b=box(s);
     check(bar.bottom<=b.top+.1,"進行バーと"+s);

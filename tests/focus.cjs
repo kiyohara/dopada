@@ -34,7 +34,7 @@ function inspect(ui) {
       check(coords.length===reading.length && coords.every((v,i)=>Math.abs(v-reading[i])<.6),label+" かなの移動");
     }
     const items=["#target .current","#target .upcoming","#target .done","#finger","#returnGuide",
-      "#recallHint","#romajiReading","#message","#keyboard","#combo","#progress","#bossAct","#bossStep"];
+      "#recallHint","#romajiReading","#message","#keyboard","#combo","#progress","#bossHud b","#bossHP"];
     const visible=items.filter(s=>el(s)?.getClientRects().length);
     for (let i=0;i<visible.length;i++) {
       const a=visible[i], r=box(a);
@@ -75,7 +75,6 @@ function inspect(ui) {
   }
   ui.click("#bossGate");ui.click("#bossModes button");
   sample("ボス");
-  ui.click("#bossRest");
   for(let i=0;i<3;i++) type("ボス "+i);
   ui.press("z"); sample("ボス誤打");
   ui.click("#back");ui.click("#bossResume");sample("再開");

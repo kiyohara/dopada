@@ -227,12 +227,11 @@ async function battle(ui) {
   const acts=[];
   for(let act=0;act<5;act++) {
     let intro;
-    if(act===0) ui.click("#bossRest");
     for(let i=1;i<=40;i++) {
       const n=act*40+i, e=hit(n);
-      check(e.boss && e.drive===n && e.beat===i && e.level===[0,24,64,104,144].filter(x=>x<=n).length,"通算強度 "+n);
+      check(e.boss && e.drive===n && e.beat===n && e.level===[0,24,64,104,144].filter(x=>x<=n).length,"通算強度 "+n);
       if(i===2) {
-        await audible("幕の開始 "+n);
+        await audible("通算音量・前半 "+n);
         await sample(.5);
         intro=(await sample(.8)).rms;
         miss();
@@ -240,27 +239,27 @@ async function battle(ui) {
         check(failed.level===e.level && failed.drive===n && failed.combo===0,"誤打で強度低下");
       }
       if(i===29) {
-        await audible("幕の終盤 "+n);
-        // 最終幕では頂点を一周させ、倍速のまま次の周に入ることを検査。
+        await audible("通算音量・後半 "+n);
+        // 終盤では頂点を一周させ、倍速のまま次の周に入ることを検査。
         if (act===4) {
           await sample(8);
           const peak=await window.meter.rhythm();
-          check(peak.double>.17 && peak.offbeat>.32,"最終幕の倍速");
+          check(peak.double>.17 && peak.offbeat>.32,"終盤の倍速");
         } else await sample(1);
         acts.push({intro,late:(await sample(1)).rms});
       }
       if(n===40 || n===97 || n===145) {
         if(n===97) { visibility(true); visibility(false); }
-        if(n===145) ui.click("#back");
+        if(n!==97) ui.click("#back");
         event("pause");
-        await quiet("休憩 "+n);
+        await quiet("中断 "+n);
         if(n===145) {
           ui.click("#bossLeave");
           ui.click("#bossGate");
           ui.click("#bossContinue");
         } else ui.click("#bossResume");
         const resumed=event("resume");
-        check(resumed.count===n && resumed.level===e.level && resumed.drive===n && !resumed.up,"幕の復帰 "+n);
+        check(resumed.count===n && resumed.level===e.level && resumed.drive===n && !resumed.up,"中断からの復帰 "+n);
         await audible("ボス再開 "+n);
       }
     }
