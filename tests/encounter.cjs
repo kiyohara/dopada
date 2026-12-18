@@ -46,7 +46,11 @@ async function exercise(gl,reduce,light) {
     if (reduce && [15,20,22].includes(n)) {
       check(sky.balls.length===balls && sky.particles===({15:0,20:480,22:960})[n],"静止中の鏡球と花火");
     }
+    if (!reduce) sky.tick(50);
     const falling=new Map();
+    for (const ball of sky.balls) falling.set(ball,ball.position.y);
+    sky.enter(.1);
+    let peakJaw=0;
     for (let j=0;j<(reduce?1:5);j++) {
       boxes.clear();
       if (reduce) window.dispatchEvent(new Event("resize"));
@@ -70,7 +74,7 @@ async function exercise(gl,reduce,light) {
         for (const [key,other] of boxes) if (other!==b && (reduce || typeof key!=="string")) check(apart(b,other),name+" と他のモデル");
       }
       for (const ball of sky.balls) {
-        if (!j) falling.set(ball,ball.position.y);
+        if (!j && !falling.has(ball)) falling.set(ball,ball.position.y);
         if (settled.has(ball)) {
           const {position,size}=settled.get(ball);
           check(position.equals(ball.position) && size===ball.scale.x,"既存球の移動・縮小");
@@ -80,8 +84,9 @@ async function exercise(gl,reduce,light) {
         }
       }
       if (reduce) check(!sky.breath && !sky.trails,"低減時の残留");
+      if (lead==="crown") peakJaw=Math.max(peakJaw,sky.jaw);
       if (j===4) {
-        if (lead==="crown") check((n===12 || n===20) ? sky.jaw>.75 : sky.jaw<.6,"天冠の顎 "+sky.jaw);
+        if (lead==="crown") check((n===12 || n===20) ? peakJaw>.75 : sky.jaw<.6,"天冠の顎 "+[peakJaw,sky.jaw]);
         check(sky.breath===(light?72:192),"炎・潮");
       }
     }

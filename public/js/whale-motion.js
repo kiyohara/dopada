@@ -4,52 +4,50 @@
 function createWhaleMotion(model) {
   const {root}=model;
   const duration=8;
+  let lastTurn=0,lastPulse=0;
   const pose={bend:0,tail:0,fin:0,glow:0};
-  const defaultLanes={sky:.07,horizon:.25,side:.235,top:.2,bottom:.44};
-  function swim(view,time,aspect,pulse,still,count=1,lanes=defaultLanes) {
-    const solo=view==="cinema", width=10*aspect;
+  // 近くで横切り、遠くで回り込む。透視投影を戻した実際の進行方向に鼻を向ける。
+  function cruise(t,aspect,pulse,route=0,reverse=false,view="practice",count=1) {
+    const play=view==="practice", solo=view==="cinema";
+    const sign=reverse ? -1 : 1;
+    const speed=2*Math.PI/(play ? 3.6 : solo ? duration : 4.6);
+    const p=(t-(play ? .45 : solo ? 3.9 : 1.3))*speed;
+    const s=Math.sin(p), c=Math.cos(p);
+    const wave=4*p/3+route*2*Math.PI/3;
+    const depth=play ? 7 : solo ? 7.5 : 6;
+    const d=(play ? 7.65 : 11)+depth*(1-c), dd=depth*s;
+    const radius=play ? .34 : solo ? .126 : .085;
+    const rise=play ? .055 : count===3 ? .014 : .037;
+    const x=(count===2 ? -.25 : 0)+sign*radius*s;
+    const y=(play ? (aspect<.95 ? .225 : .12) : count===3 ? .215 : -.05)+rise*Math.sin(wave);
+    root.position.set(x*aspect*d/1.2,y*d/1.2,12-d);
+    const dx=aspect*(sign*radius*c*d+x*dd);
+    const dy=y*dd+rise*4/3*Math.cos(wave)*d;
+    const roll=sign*(.18+.27*Math.sin(wave-.55));
+    lastTurn=s;
+    lastPulse=pulse;
+    flex(t,s,pulse);
+    steerFlight(root,dx*speed/1.2,dy*speed/1.2,-dd*speed,roll,play ? t : 1,aspect,sign);
+  }
+  function swim(view,time,aspect,pulse,still,count=1) {
+    const card=view==="card", width=10*aspect;
     const t=still ? 2.2 : time;
-    const phase=t*2*Math.PI/3.6;
-    const lift=Math.sin(phase);
-    if (view==="card") {
-      root.position.set(-.01*width*13/12,(-.2+.22*lift)*13/12,-1);
+    if (card) {
+      root.position.set(-.01*width*13/12,(-.2+.22*Math.sin(t*2*Math.PI/3.6))*13/12,-1);
       root.scale.setScalar(Math.min(width*.76,14)*13/12);
       root.rotation.set(-.055,1.27+.10*Math.sin(.68*t),-.19,"YXZ");
     } else {
-      let x,y,w,h;
-      if (solo || view==="show") {
-        x=count===2 ? .25 : .5;
-        y=count===3 ? .285 : .55;
-        // 上段を泳ぐときは両脇のミラーボールの間を通す。
-        w=count===1 ? .93 : .46;
-        h=count===3 ? .30 : .77;
-      } else if (aspect<=.9) {
-        x=.5; y=(lanes.sky+lanes.horizon)*.5; w=.325; h=.82*(lanes.horizon-lanes.sky);
-      } else {
-        const {holo,side,top,bottom}=lanes;
-        const split=count===3;
-        w=split && holo ? .15 : side-.016;
-        x=split && holo ? .233 : w*.5+.008;
-        h=(bottom-top)*(split && !holo ? .36 : 1);
-        y=top+h*.5;
-      }
-      // 3体では天冠に少し遅れて浮上し、横向きのままゆっくり抜ける。
-      const orbit=still ? .3 : solo ? (t-3.9)*Math.PI/4 : (t-(count===3 ? 1.30 : 1.07))*2*Math.PI/4.6;
-      const turn=Math.sin(orbit), far=(1-Math.cos(orbit))*.5;
-      const close=view==="practice" && count===3 && aspect>.9;
-      const z=1-(solo ? 15 : close ? 8 : 12)*far;
-      const dx=w*width*(.12*turn-.04*far);
-      const dy=h*10*(.028*lift-.032*turn);
-      root.position.set((x-.5)*width*(12-z)/12+dx,(.5-y)*10*(12-z)/12+dy,z);
-      root.scale.setScalar(Math.min(width*w*.79,h*10*(close ? 2.12 : 1.60)));
-      if (close) root.rotation.set(-.02-.045*Math.cos(phase),1.47+.26*turn,-.04-.10*turn,"YXZ");
-      else root.rotation.set(-.055-.12*Math.cos(phase),1.2+.48*turn,-.13-.24*turn+.09*lift,"YXZ");
+      const w=count===1 ? .93 : .46, h=count===3 ? .30 : .77;
+      root.scale.setScalar(Math.min(width*w*.79,h*16));
+      if (!still) return cruise(t,aspect,pulse,0,false,view,count);
+      root.position.set(count===2 ? -.25*width : 0,count===3 ? 2.15 : -.5,0);
+      root.rotation.set(-.055,1.28,-.13,"YXZ");
     }
-    const card=view==="card";
-    pose.bend=(card ? .105 : .16)*lift;
-    pose.tail=(card ? .29 : .39)*Math.sin(phase-1.1);
-    pose.fin=(card ? .14 : .23)*Math.sin(phase*.5-.85);
-    pose.glow=.29+.09*Math.sin(phase*.5)+.62*(still ? 0 : pulse);
+    const phase=t*2*Math.PI/3.6;
+    pose.bend=.105*Math.sin(phase);
+    pose.tail=.29*Math.sin(phase-1.1);
+    pose.fin=.14*Math.sin(phase*.5-.85);
+    pose.glow=.29+.09*Math.sin(phase*.5);
     model.setPose(pose);
   }
   // 手前でロールし、尾と胸びれは胴体の回転に少し遅れて追従する。
@@ -58,11 +56,18 @@ function createWhaleMotion(model) {
     const roll=flat ? .42 : 1;
     root.rotation.set((-.12+.22*turn)*roll,-1.23-(flat ? .55 : .89)*turn,
       (.32*turn+.18*Math.sin(phase))*roll,"YXZ");
+    flex(time,turn,pulse);
+  }
+  function coast(t,fade) {
+    flex(t,lastTurn*fade,lastPulse*fade);
+  }
+  function flex(time,turn,pulse) {
+    const phase=time*2.9;
     pose.bend=.22*Math.sin(phase);
     pose.tail=.52*Math.sin(phase-1.23);
     pose.fin=.36*Math.sin(phase*.71-.8)-.2*turn;
     pose.glow=.38+.58*pulse;
     model.setPose(pose);
   }
-  return {root,duration,swim,bank};
+  return {root,duration,swim,bank,cruise,coast};
 }

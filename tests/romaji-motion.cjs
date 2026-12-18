@@ -144,6 +144,7 @@ async function exercise(gl,reduce,light) {
     boxes.clear();
     const evolved=round.stars>=24;
     if (gl) {
+      if (!reduce) sky.enter();
       board=$("#keyboard").getBoundingClientRect();
       measuring=true;
       if (ms) sky.tick(ms);

@@ -168,6 +168,50 @@ function buildBreath(T) {
   return {mesh,place};
 }
 
+// 画面の外から本来の軌道へ滑り込む。位置だけをずらすと横滑りするため、
+// 追加した変位の微分も速度に足す。合流時には変位・速度・加速度がすべてゼロ。
+function steerFlight(node,dx,dy,dz,bank,time,aspect,side) {
+  if (time<.4) {
+    const u=1-time/.4;
+    const offset=side*(8+aspect*5.5);
+    node.position.x-=offset*u*u*u;
+    dx+=offset*7.5*u*u;
+  }
+  node.rotation.set(-Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(dx,dz),bank,"YXZ");
+}
+
+// 前の個体の最後の姿勢から接線方向に飛び出し、カメラを通過する前に横へバンク。
+// 次の個体は退場側と逆の端から入る。一度に一体だけ描き、連打で待ち行列を作らない。
+function departFlight(model,id,age,aspect,power) {
+  const node=model.body || model.root;
+  const start=node.position.clone(), roll=node.rotation.z;
+  const nose=start.clone().set(0,0,1).applyQuaternion(node.quaternion);
+  const sign=nose.x<0 ? -1 : 1;
+  const reach=12+aspect*(12-start.z)+Math.abs(start.x);
+  const tangent=Math.min(3,(12-start.z)*.36);
+  const duration=.24;
+  function draw(seconds) {
+    const u=seconds/duration, t=age+seconds, strength=power*(1-u)**2;
+    model.root.visible=true;
+    if (id==="whale") model.coast(t,1-u);
+    else if (id==="manta") {
+      node.material.uniforms.phase.value=t*3.45;
+    } else model.pose(t*(id==="crown" ? .94 : 1)+.32,strength);
+    node.position.copy(start).addScaledVector(nose,tangent*u);
+    node.position.x+=sign*reach*u**3;
+    node.position.y+=2*u*u;
+    steerFlight(node,nose.x*tangent+sign*3*reach*u*u,nose.y*tangent+4*u,nose.z*tangent,
+      roll-sign*.48*u,1,aspect,sign);
+    if (id==="manta") {
+      model.ring.position.copy(node.position).multiplyScalar(12/(12-node.position.z));
+      model.ring.position.z=0;
+      model.ring.rotation.z=t*.32;
+    }
+    return strength;
+  }
+  return {id,age,sign,duration,draw};
+}
+
 // 楕円を水平に一周する間に高度の波をずらす。三周で同じ航路に戻る。
 // 周回の境界で乱数や前フレームの姿勢を使わず、再生時も同じ時刻から復元できる。
 // x,y は画面中心からの比率。奥行きを掛けた後の速度で鼻先（+Z）を向ける。
@@ -203,7 +247,8 @@ function flyOrbit(node,id,view,t,aspect,group,route,reverse) {
   const dz=-1.2*dd;
   node.position.set(x*aspect*d/1.2,y*d/1.2,12-d);
   const bank=-sign*((ray ? .31 : .42)+.23*Math.cos(wave+.5));
-  node.rotation.set(-Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(dx,dz),bank,"YXZ");
+  const speed=(play && !ray ? 1+.7*Math.cos(2*q)+.31*Math.cos(q) : 1)*2*Math.PI/period/1.2;
+  steerFlight(node,dx*speed,dy*speed,dz*speed,bank,play ? t : 1,aspect,sign);
   return p;
 }
 
@@ -232,26 +277,7 @@ function approach(model,id,time,lane,aspect,kick,still,light,route=0,reverse=fal
     model.pose(t*(royal ? .94 : 1)+.32,power);
     return power;
   }
-  const portrait=aspect<.95;
-  // 潜るクジラが尾をカメラに向けるときは、尾端がカメラを通り抜けない距離を保つ。
-  const dive=Math.max(0,turn)**2;
-  const d=7.4+4*size*dive+(light ? 9 : 15)*far;
-  const x=.5+(portrait ? .24 : .32)*Math.cos(phase+.38);
-  const y=(portrait ? .21 : .305)+.25*turn*turn+.055*turn;
-  root.position.set(0,0,0);
   root.scale.setScalar(size*11.5);
-  model.bank(t,turn,kick,false);
-  root.rotation.set(-.1+.53*turn-.22*dive,1.51+.84*turn+1.15*dive,.24-.86*turn,"YXZ");
-  // 偶数幕は進入方向を反転。口・目を基準にする前に姿勢も反転し、炎と潮を追従させる。
-  if (reverse) {
-    root.scale.x*=-1;
-    root.quaternion.set(root.quaternion.x,-root.quaternion.y,-root.quaternion.z,root.quaternion.w);
-  }
-  root.updateWorldMatrix(true,false);
-  const m=root.matrixWorld.elements;
-  root.position.set((reverse ? .5-x : x-.5)*aspect*d/1.2-m[12],(.5-y)*d/1.2-m[13],12-d-m[14]);
-  // 胴体ローカルの左目 (-.100,-.010,.267) を回転・拡大した分だけ戻す。
-  for (let i=0;i<3;i++) root.position.setComponent(i,
-    root.position.getComponent(i)+.1*m[i]+.01*m[i+4]-.267*m[i+8]);
+  model.cruise(t,aspect,kick,route,reverse);
   return power;
 }

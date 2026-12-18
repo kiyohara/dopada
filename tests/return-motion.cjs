@@ -143,6 +143,7 @@ function exercise(gl,reduce) {
     if (number===6 || number===11) {
       check(round.sequence.length-round.count===7 && round.lv===5,"残り7打");
       // ホームへ戻す操作から単打へ移った後も、主役の交代中に案内を保つ。
+      if (gl) skyTest.enter();
       if (gl) check(skyTest.cast==="whale","17打目のクジラ");
       while (round.count<20) {
         if (gl) check(skyTest.cast==="whale","再突進前のクジラ "+round.count);
@@ -153,6 +154,7 @@ function exercise(gl,reduce) {
       if (gl) {
         skyTest.tick(100);
         skyTest.tick(100);
+        skyTest.enter();
         check(skyTest.cast==="crown","20打目の天冠");
       }
     }

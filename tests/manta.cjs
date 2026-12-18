@@ -53,7 +53,7 @@ async function exercise(gl,reduce,light) {
   let detail="SVG";
   if (gl) {
     check(sky.cast==="manta" && !sky.trails && !sky.breath && !sky.balls.length,"単独滑空");
-    check(sky.calls===2 && sky.triangles<=6500 && canvas.width*canvas.height<=2110000,"負荷上限");
+    check(sky.calls<=2 && sky.triangles<=6500 && canvas.width*canvas.height<=2110000,"進入時の負荷上限");
     const {body,ring}=sky.hero;
     const phase=()=>body.material.uniforms.phase.value;
     const z=body.position.z, size=body.scale.x, start=phase();
@@ -62,6 +62,7 @@ async function exercise(gl,reduce,light) {
     if (reduce) check(phase()===start && body.position.z===z && !has("swoop"),"静止");
     else check(phase()!==start && z<ring.position.z && body.position.z>ring.position.z &&
       body.scale.x===size && has("swoop"),"羽ばたきと星環の通過");
+    check(sky.calls===2 && sky.triangles<=6500,"星環と本体の描画");
     detail=sky.calls+" calls "+sky.triangles+" triangles";
     // シェーダーで変形した後の翼端を読む。環は幅の集計から除く。
     const image=document.createElement("canvas"),ctx=image.getContext("2d");
@@ -91,6 +92,7 @@ async function exercise(gl,reduce,light) {
     typeTo(n);
     sky.tick(100);
     check(!has("manta") && !has("manta3d") && !$("#mantaSky").checkVisibility(),"交代後の残像");
+    if(gl) sky.enter();
     if(gl) check(sky.cast===lead && sky.balls.length===balls,"交代 "+sky.cast+" "+sky.balls.length);
   }
   typeTo(24);

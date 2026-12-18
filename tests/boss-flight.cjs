@@ -53,6 +53,7 @@ async function exercise(gl,reduce,light) {
       return;
     }
     sky.tick(100);
+    if (lead) sky.enter();
     const cast=lead;
     if (!cast && !count) { idle(); return; }
     check(!canvas.hidden && sky.cast===cast,"主役 "+sky.cast+" / "+cast);
@@ -79,7 +80,8 @@ async function exercise(gl,reduce,light) {
     check(root.parent===scene && scene.children.length===objects,"シーンの蓄積");
     if (lead===wing && hits===round.entryCount && !reduce) {
       const x=sky.hero.mouth.getWorldPosition(new THREE.Vector3()).project(sky.camera).x;
-      check([24,64,104,144].filter(n=>hits>=n).length%2 ? x>0 : x<0,"進入方向 "+x);
+      const nose=new THREE.Vector3(0,0,1).applyQuaternion(root.quaternion);
+      check(x*nose.x<0,"画面中央への進入 "+x);
     }
     calls=Math.max(calls,sky.calls);
     triangles=Math.max(triangles,sky.triangles);

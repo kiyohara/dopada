@@ -117,6 +117,7 @@ async function exercise(gl,reduce,trace) {
     drawn.set(root,box);
   };
   function sample(ms,expected,sweep=false) {
+    if (!cinema.open && !reduce) sky.enter();
     drawn.clear();
     observe=true;
     if (reduce || !ms) window.dispatchEvent(new Event("resize"));
@@ -158,11 +159,12 @@ async function exercise(gl,reduce,trace) {
     const report=[innerWidth+"×"+innerHeight+" 最大幅・幅比・中心の移動範囲・最接近時刻"];
     const pair="whale crown";
     function path(label,cast,steps,ms) {
-      const samples=[];
+      const samples=[],times=[],startClock=sky.clock;
       const solo=cinema.open && !cast.includes(" ");
       let calls=0,triangles=0;
       for (let i=0;i<=steps;i++) {
         samples.push(sample(i ? ms : 0,cast,true));
+        times.push(sky.clock-startClock); // 画面外からの進入も初回接近の所要時間に含める。
         calls=Math.max(calls,sky.calls);
         triangles=Math.max(triangles,sky.triangles);
       }
@@ -176,7 +178,7 @@ async function exercise(gl,reduce,trace) {
         const widths=values("width"), peak=Math.max(...widths);
         const travel=Math.hypot(span("x"),span("y"));
         const ratio=peak/Math.min(...widths);
-        const closest=values("z").indexOf(Math.max(...values("z")))*ms;
+        const closest=times[values("z").indexOf(Math.max(...values("z")))];
         arrivals.add(closest);
         const result=[label,id,Math.round(peak*100)+"%",ratio.toFixed(2)+"倍",
           (travel*100).toFixed(1)+"%",closest+"ms"].join(" ");

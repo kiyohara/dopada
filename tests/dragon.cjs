@@ -58,6 +58,7 @@ async function exercise(gl,reduce) {
     if(gl && level>=4 && !get("#show3d").hidden) {
       // 練習では解放済みの主役が交代する。鑑賞の全員表示とは別に照合。
       const expected=whale ? "whale" : crown ? "crown" : dragon ? "dragon" : "";
+      sky.enter();
       check(sky.cast===expected,"3D 主役 "+sky.cast+" / "+expected);
       check(dragon || !sky.trails.includes("dragon"),"未解放の航跡");
       check(crown || !sky.trails.includes("crown"),"上位の航跡");
@@ -169,6 +170,7 @@ async function exercise(gl,reduce) {
         typeTo(n);
         sky.tick(100);
         sky.tick(100);
+        sky.enter();
         check(sky.cast===lead,"体験 "+n+"打の主役 "+sky.cast);
       }
     }

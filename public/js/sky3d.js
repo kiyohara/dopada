@@ -31,7 +31,8 @@ const skyShow = (() => {
     if (disco) for (const ball of disco.balls) ball.visible=false;
     document.body.classList.remove("lightFX","whale3d","manta3d","swoop");
     team=[];
-    lead=null;
+    lead=departure=null;
+    arrivalDelay=entryTime=0;
     solo=null;
     active=false;
     last=0;
@@ -160,8 +161,10 @@ const skyShow = (() => {
   function routes() {
     return lanes ??= {left:encounterLane(-1),right:encounterLane(1)};
   }
-  let route=0,entryAct=0;
-  const reverse=()=>!reduced.matches && entryAct%2===1;
+  let route=0,flightRate=1,departure=null,arrivalDelay=0,fromRight=false;
+  let replayStart=0,powerAtExit=0;
+  const reverse=()=>!reduced.matches && fromRight;
+  const companion=id=>id==="manta" ? manta : id==="whale" ? whale : id==="crown" ? crown : dragon;
   function subject(n=round.count) {
     if (round.boss) return team[0];
     // 20打で終わるガイド体験だけは、最終打で結果が出る前に天冠を見せる。
@@ -178,11 +181,11 @@ const skyShow = (() => {
   function encounter(id,time) {
     if (id==="manta") {
       poseManta("practice",time);
-      return;
+      return 0;
     }
     const flipped=reverse();
     const lane=!reduced.matches && (id==="whale")!==flipped ? routes().right : routes().left;
-    const model=id==="whale" ? whale : id==="crown" ? crown : dragon;
+    const model=companion(id);
     model.root.visible=true;
     const power=approach(model,id,time,lane,camera.aspect,kick,reduced.matches,quality===0,route,flipped);
     if (model.wake && !reduced.matches && quality>0) {
@@ -190,6 +193,7 @@ const skyShow = (() => {
       model.wake.emit(time);
     }
     if (power) breath.place(model,id,time,power,null,scale,quality===0);
+    return power;
   }
   const stage={left:.025,right:.975,top:.2,bottom:.985};
   // 航路の中心だけを画面に固定し、飛龍の寸法は一定にする。
@@ -254,6 +258,46 @@ const skyShow = (() => {
       ball.scale.setScalar(r*10*depth);
     }
   }
+  function switchFlight(id,now,dt) {
+    if (id!==lead) {
+      // 再生では直前のフレームがいつ描かれたかによらず、交代打の接線から出る。
+      if (round.playback && !reduced.matches && lead) {
+        entryTime=((round.entryAt-replayStart)/1000-arrivalDelay)*flightRate;
+        if (entryTime>=0) {
+          departure=null;
+          powerAtExit=encounter(lead,entryTime);
+          hideTeam();
+        }
+      }
+      // 打鍵の判定は即座に進める。退場中に次の節目を越えたら、行き先だけを更新する。
+      if (lead && !reduced.matches && !departure && entryTime>.04) {
+        departure=departFlight(companion(lead),lead,entryTime,camera.aspect,powerAtExit);
+        arrivalDelay=departure.duration;
+      } else arrivalDelay=departure ? Math.max(0,-entryTime/flightRate) : 0;
+      lead=id;
+      const at=round.boss ? round.entryCount : round.count;
+      const act=round.boss ? bossDriveSteps.filter(n=>at>=n).length-1 : 0;
+      fromRight=departure ? departure.sign<0 : act%2===1;
+      route=(act+(at>=33 ? 2 : at>=20 ? 1 : 0))%3;
+      flightRate=1+.065*act;
+      replayStart=round.entryAt;
+      entryTime=-arrivalDelay*flightRate;
+    } else entryTime+=dt*flightRate;
+    if (round.playback && !reduced.matches) {
+      const activeMs=round.time-replayStart+(round.since==null ? 0 : now-round.since);
+      entryTime=(Math.max(0,activeMs)/1000-arrivalDelay)*flightRate;
+    }
+    if (departure && entryTime<0 && !reduced.matches) {
+      const seconds=departure.duration+entryTime/flightRate;
+      const strength=departure.draw(seconds);
+      if (strength) breath.place(companion(departure.id),departure.id,departure.age+seconds,
+        strength,null,scale,quality===0);
+    } else {
+      departure=null;
+      entryTime=Math.max(0,entryTime);
+      powerAtExit=encounter(id,entryTime);
+    }
+  }
   function draw(now,dt) {
     const demo=cinema.open;
     const t=elapsed;
@@ -262,23 +306,7 @@ const skyShow = (() => {
     const before=perfLab.measuring ? performance.now() : 0;
     swimTime=solo ? Math.min(duration,swimTime+dt) : swimTime+dt;
     hideTeam();
-    if (!demo && team.length) {
-      const id=subject();
-      // ODが昇格しても同じ仲間なら飛行を継続。再開時も登場時の航路を使う。
-      if (id!==lead) {
-        lead=id;
-        const at=round.boss ? round.entryCount : round.count;
-        entryAct=round.boss ? bossDriveSteps.filter(n=>at>=n).length-1 : 0;
-        route=(entryAct+(at>=33 ? 2 : at>=20 ? 1 : 0))%3;
-        entryTime=0;
-      } else entryTime+=dt*(1+.065*entryAct);
-      // 再生時は描画フレームの累積ではなく、登場からの実働時間を使う。
-      if (round.playback && !reduced.matches) {
-        const activeMs=round.time-round.entryAt+(round.since==null ? 0 : now-round.since);
-        entryTime=Math.max(0,activeMs)/1000*(1+.065*entryAct);
-      }
-      encounter(id,entryTime);
-    }
+    if (!demo && team.length) switchFlight(subject(),now,dt);
     const view=solo ? "cinema" : "show", count=team.length;
     if (demo) for (let i=0;i<count;i++) {
       const member=team[i];

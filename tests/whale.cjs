@@ -9,7 +9,7 @@ const site = path.resolve(__dirname,"../public");
 const read = name => fs.readFileSync(path.join(site,name),"utf8");
 function checkModel() {
   const {THREE,buildWhale,createWhaleMotion} = new Function("document",
-    ["vendor/three.min.js","js/whale.js","js/whale-motion.js"].map(read).join("\n")+
+    ["vendor/three.min.js","js/whale.js","js/whale-motion.js","js/encounter.js"].map(read).join("\n")+
     "\nreturn {THREE,buildWhale,createWhaleMotion};"
   )({body:{classList:{contains:()=>false}}});
 
@@ -60,6 +60,15 @@ function instrument(source) {
         const callbacks=[...pending.values()];
         pending.clear();
         for(const fn of callbacks) fn(now);
+      },
+      get clock(){ return now; },
+      get exit(){ return departure?.id; },
+      get entry(){ return entryTime; },
+      get target(){ return lead; },
+      // 退場直後と進入直後はまだ画面外。実際の予約を進め、次の主役が入るまで待つ。
+      enter(min=.17){
+        if (cinema.open || !team.length) return;
+        for(let i=0; i<10 && pending.size && (departure || entryTime<min || lead!==subject()); i++) this.tick(50);
       },
       identify(root){
         return root===manta?.root ? "manta" : root===whale?.root ? "whale" : root===dragon.root ? "dragon" : root===crown.root ? "crown" : "";
@@ -162,11 +171,14 @@ async function exercise(gl) {
   startStage(false,"none");
   typeTo(15);
   check(round.lv===4 && !has("whale"),"OD4");
+  if (gl) sky.enter();
   if (gl) check(sky.flying,"飛龍と航跡");
   typeTo(16);
   check(round.lv===5 && has("whale") && round.sequence.length-round.count===8,"OD5 残り8文字");
   check(has("whale3d")===gl && (getComputedStyle($("#whaleSky")).display==="none")===gl,"3D・SVG切替");
   if (gl) {
+    check(sky.exit==="dragon" && sky.cast==="dragon","飛龍が飛び去る前に消えた");
+    sky.enter();
     const rect=canvas.getBoundingClientRect();
     check(canvas.isConnected && !canvas.closest("dialog") && rect.width>0 && rect.height>0 &&
       getComputedStyle(canvas).visibility==="visible" && sky.cast==="whale","練習中の描画領域と交代");

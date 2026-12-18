@@ -58,6 +58,7 @@ function exercise() {
   function path(n,id) {
     while(round.count<n) answer(round.sequence[round.count]);
     if(n===20) sky.tick(34); // 強度の変わらない交代は次の描画で反映。
+    sky.enter(.12);
     const water=id==="whale",xs=[];
     let peak=0,inside=0,edge=false,area;
     for(let i=0;i<=12;i++) {
@@ -87,7 +88,7 @@ function exercise() {
         check(sky.breath && Math.hypot(jet.x-source.x,jet.y-source.y)<.001,"噴出口のずれ");
         if(!i) check(right-left>.4,"初回の大きさ");
       }
-      if(i===3) {
+      if(i===2) {
         const eye=water ? face : project(mouth.parent,-.402,.073,.27);
         for(const p of [face,eye]) {
           check(p.x>.01 && p.x<.99 && p.y>0 && p.y*innerHeight<$("#keyboard").getBoundingClientRect().top,
