@@ -23,6 +23,37 @@ function createRomaji() {
     20:{id:"romaji-zenith", romaji:20, name:"星環の頂", practice:"3文字のことばを思い出そう", example:"6語から4問",
       tip:recallTip, pool:[...trio,"なまこ","せなか"], draw:4},
   };
+  // 既習の12かなだけで組み立てる。各語は必ず3かな・6打。
+  const vocabulary = [...lessons[20].pool,"こねぎ","みなみ","なかみ","はかま","まねく","かくご",
+    "みなも","こまく","なごみ","こはく","こくご","みこみ"];
+  const byKeys = new Map(vocabulary.map(word=>[steps([word]).join(""),word]));
+  function wordBattle(saved) {
+    const size=vocabulary.length;
+    const readings=[];
+    if (saved != null) {
+      if (saved.length!==size*2*6) return null;
+      for (let i=0;i<saved.length;i+=6) {
+        const word=byKeys.get(saved.slice(i,i+6));
+        if (!word || word===readings.at(-1)) return null;
+        readings.push(word);
+      }
+      if (new Set(readings.slice(0,size)).size!==size ||
+          new Set(readings.slice(size)).size!==size) return null;
+    } else {
+      for (let pass=0;pass<2;pass++) {
+        const deck=[...vocabulary];
+        for (let i=size-1;i>0;i--) {
+          const j=Math.floor(Math.random()*(i+1));
+          [deck[i],deck[j]]=[deck[j],deck[i]];
+        }
+        // 18問の境目でも同じ語を続けない。
+        if (deck[0]===readings.at(-1)) [deck[0],deck[1]]=[deck[1],deck[0]];
+        readings.push(...deck);
+      }
+    }
+    // 演出とレイアウト用の識別値。島の一覧や保存用の島IDには加えない。
+    return {romaji:21,readings,steps:steps(readings)};
+  }
   // 抽選は新しい挑戦のときだけ。中断中の問題はプレイヤー別の練習に保持する。
   function recall(player,lesson) {
     const deck = [...lesson.pool];
@@ -82,7 +113,7 @@ function createRomaji() {
       return span;
     }));
     // 直前の語は余白に残す。次の出題・入力・時計には待ち時間を設けない。
-    if (romaji >= 17 && hit && count%size === 0 && count < sequence.length) {
+    if (romaji >= 17 && romaji !== 21 && hit && count%size === 0 && count < sequence.length) {
       const previous = readings[index-1];
       clearReward();
       reward.querySelector("img").replaceWith(pictures.get(previous));
@@ -106,5 +137,5 @@ function createRomaji() {
       gallery.append(figure);
     }
   }
-  return {lessons,recall,preload,draw,clearReward,reset,result};
+  return {lessons,wordBattle,recall,preload,draw,clearReward,reset,result};
 }

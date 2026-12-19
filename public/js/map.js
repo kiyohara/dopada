@@ -79,9 +79,10 @@ function drawAscent(opened) {
 // 上下は高度、左右は同じ段の島。閲覧だけなら選択は変えない。
 function navigateAscent(direction) {
   const active = $('.island[aria-pressed="true"]');
-  // 七星の階段の横へ寄り道する。上下の移動と本編の選択は変えない。
-  const gate = $("#bossGate");
-  if (active.dataset.stage==="extra-lower-all" && !gate.hidden && (direction==="ArrowLeft" || direction==="ArrowRight")) {
+  // ボスのいる島では左右で寄り道できる。上下と本編の選択は変えない。
+  const gate = active.dataset.stage==="romaji-zenith" ? $("#wordGate") :
+    active.dataset.stage==="extra-lower-all" ? $("#bossGate") : null;
+  if (gate && !gate.hidden && (direction==="ArrowLeft" || direction==="ArrowRight")) {
     const node = document.activeElement===gate ? active : gate;
     node.focus({preventScroll:true});
     node.scrollIntoView({block:"nearest"});

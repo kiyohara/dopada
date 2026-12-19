@@ -6,6 +6,9 @@ const battles = {
     detail:"上段10キーを往復 × 5",guide:"上段を往復して指の動きを確かめよう。Tabでヒントを切り替えられます。"},
   keys:{name:"星をのむ巨影",total:200,slot:"keysReplay",min:12,
     detail:"3段の英字とセミコロン",lock:"七星の階段までの12島をクリア",guide:"3段の英字26キーと ; に挑戦。正解で巨影のHPを減らし、星座を取り戻そう。"},
+  words:{name:"星詠みの幻影",total:216,slot:"wordsReplay",min:20,
+    detail:"ひらがな3文字 × 36問",lock:"星環の頂までの20島をクリア",
+    guide:"下線のかなをローマ字で入力。3文字ずつ36問、スペースや Enter は不要。"},
   eclipse1:{name:"星をのむ巨影・旧戦",total:200,slot:"bossReplay",min:10,
     detail:"中段と上段の総合戦",lock:"星の観測所までの10島をクリア",guide:"中段と上段を1文字ずつ。"},
 };
@@ -75,12 +78,14 @@ function clearedThrough(n) {
 function bossReady(key=mapBattle) {
   if (key==="training") return true;
   if (key==="keys") return clearedThrough(12);
+  if (key==="words") return bridgeReady(records) && orbit.every(s=>records[s.id]);
   return key==="eclipse1" && !profiles[current].newRoute && clearedThrough(10);
 }
 
 function createBossBattle() {
   let bossKey=mapBattle, origin=null;
-  const gate = $("#bossGate"), menu = $("#bossMenu");
+  const gates = {keys:$("#bossGate"),words:$("#wordGate")};
+  const menu = $("#bossMenu");
   const intermission = $("#bossBreak"), result = $("#bossResult");
   const number = n => n.toLocaleString("ja-JP");
   const best = mode => profiles[current].bossBest?.[bossKey]?.[bossKey==="training" ? "always" : mode];
@@ -88,7 +93,13 @@ function createBossBattle() {
 
   function placeGate() {
     replay.clear();
-    gate.hidden = !bossReady();
+    for (const [key,gate] of Object.entries(gates)) {
+      gate.hidden = !bossReady(key);
+      if (gate.hidden) continue;
+      const stage = key==="words" ? "romaji-zenith" : "extra-lower-all";
+      gate.style.top = $('.island[data-stage="'+stage+'"]').style.top;
+      gate.querySelector("small").textContent = attempts().has(key) ? "つづきあり" : "ボス戦";
+    }
     // プレイヤー切替・リセット後に前の人の点数や「つづき」を残さない。
     $("#bossModes").replaceChildren();
     $("#bossContinue").hidden = true;
@@ -96,9 +107,6 @@ function createBossBattle() {
       node.replaceChildren();
     }
     result.classList.remove("reference");
-    if (gate.hidden) return;
-    gate.style.top = $('.island[data-stage="extra-lower-all"]').style.top;
-    gate.querySelector("small").textContent = attempts().has(mapBattle) ? "つづきあり" : "ボス戦";
   }
   function showMenu(key=mapBattle,source=null) {
     if (!bossReady(key) || menu.open || round || !$("#skipTrip").hidden) return;
@@ -106,7 +114,11 @@ function createBossBattle() {
     origin=source;
     const {name,total,guide}=battles[key], training=key==="training";
     menu.classList.toggle("training",training);
+    menu.classList.toggle("wordBattle",key==="words");
     $("#bossTitle").textContent=name;
+    $("#bossHud b").textContent=training ? "残り" : key==="words" ? "幻影 HP" : "巨影 HP";
+    $("#bossBreak .eyebrow").textContent=name;
+    $("#bossResult .eyebrow").textContent=name+"　/　"+total+"打";
     $("#bossMenu .eyebrow").textContent=(training ? "TRAINING" : "BOSS")+"　/　"+total+"打";
     $("#bossMenu p").textContent=guide+" 時間制限なし。島の★はそのまま。";
     $("#bossMenu p:last-of-type").textContent="正確さと速さで最大10,000点。中断・ヘルプ・画面移動をすると参考点になります。";
@@ -115,6 +127,7 @@ function createBossBattle() {
     resume.hidden = !pending;
     resume.textContent = pending ? "つづきから　"+modes[pending.hint].title+"　"+pending.count+" / "+total+(pending.reason ? "　参考点" : "") : "";
     const labels = {always:"いつも指ガイド",delay:"2秒後かミスでヒント",none:"ヒントなし"};
+    if (key==="words") labels.always="いつでもヒント可";
     $("#bossModes").replaceChildren(...Object.entries(modes).slice(0,training?1:3).map(([mode,m])=>{
       const button = document.createElement("button");
       button.dataset.mode = mode;
@@ -132,7 +145,7 @@ function createBossBattle() {
     menu.close();
     startStage(bossKey==="training",mode,resume,true);
   }
-  gate.onclick = () => showMenu();
+  for (const [key,gate] of Object.entries(gates)) gate.onclick = () => showMenu(key);
   function backToList() {
     menu.close();
     if (origin) openArena(bossKey);
@@ -140,9 +153,10 @@ function createBossBattle() {
   menu.oncancel = e=>{e.preventDefault();backToList();};
   menu.querySelector(".close").onclick=backToList;
   $("#bossFromResult").onclick = () => {
-    if (!finish.open || !cutin.hidden || !bossReady()) return;
+    const key=$("#bossFromResult").dataset.encounter;
+    if (!finish.open || !cutin.hidden || !bossReady(key)) return;
     returnToMap();
-    showMenu();
+    showMenu(key);
   };
   $("#bossContinue").onclick = () => {
     const pending = attempts().get(bossKey);
@@ -163,6 +177,7 @@ function createBossBattle() {
     if (!running) emitCue("pause");
     if (running) recordBeat(breakMark);
     $("#target").replaceChildren();
+    if (round.romaji) $("#romajiReading").hidden = $("#recallHint").hidden = true;
     $("#message").textContent = $("#finger").textContent = "";
     $("#repeatCue").hidden = true;
     for (const cap of keys.values()) cap.classList.remove("active","base");
@@ -194,6 +209,7 @@ function createBossBattle() {
       $("#lab").focus({preventScroll:true});
       return;
     }
+    const gate=gates[bossKey];
     gate.focus({preventScroll:true});
     gate.scrollIntoView({block:"nearest"});
   }

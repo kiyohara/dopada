@@ -12,7 +12,7 @@
 }
 :is(#difficulty,#finish,.bossDialog) button:focus-visible,
 .playing :is(header,#bossHud) button:focus-visible,
-#world :is(.island,#bossGate):focus-visible {
+#world :is(.island,#bossGate,#wordGate):focus-visible {
   outline:3px solid var(--sun); outline-offset:3px;
   box-shadow:0 0 0 3px #041325,0 0 1.25em #ffd43566;
 }
@@ -25,7 +25,7 @@
   gap:1.3rem; align-items:center;
 }
 .playing #romajiReading { grid-area:1/1; font-size:6.2rem }
-.playing:is([data-lesson="18"],[data-lesson="20"]) #romajiReading { font-size:4.2rem }
+.playing:is([data-lesson="18"],[data-lesson="20"],[data-lesson="21"]) #romajiReading { font-size:4.2rem }
 .playing #prompt .fingerGuide {
   grid-area:1/3; width:100%; text-align:center; display:grid; justify-items:center; gap:.5rem;
 }
@@ -59,7 +59,7 @@
   .playing #prompt { --cap:11.7rem; --wing:25rem; --space:1.45rem; gap:2rem }
   .playing #prompt #target {height:12rem; font-size:7.7rem}
   .playing #romajiReading {font-size:10rem}
-  .playing:is([data-lesson="18"],[data-lesson="20"]) #romajiReading {font-size:7.3rem}
+  .playing:is([data-lesson="18"],[data-lesson="20"],[data-lesson="21"]) #romajiReading {font-size:7.3rem}
   .playing #prompt #finger {font-size:max(14px,2.9rem)}
   .playing #returnGuide {font-size:max(12px,2.12rem)}
   .playing #message {height:max(36px,4.8rem);font-size:max(13px,2.16rem)}

@@ -690,15 +690,16 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   $("#flight").classList.remove("hit");
   const key = boss ? battle.key : id(), previous = resume && attempts().get(key);
   let s = boss ? battles[key] : stage();
+  if (boss && key==="words" && !previous) s={...s,...romaji.wordBattle(recording?.questions)};
   if (s.pool && !previous) s = romaji.recall(profiles[current],s);
-  if (s.romaji >= 17) romaji.preload(s.romaji);
+  if (!boss && s.romaji >= 17) romaji.preload(s.romaji);
   $("#timing").hidden = !trial || !!recording;
   $("#mode").hidden = trial;
   $("#mode").textContent = modes[mode].title;
   round = previous || {
     boss, readings:s.readings, combo:0, bestCombo:0,
-    trial, romaji:s.romaji || 0, recall:!!s.pool, stars:recording?.stars ?? starCount(),
-    sequence:recording ? [...recording.questions] : boss ? bossQuestions(key) : questions(s),
+    trial, romaji:s.romaji || 0, recall:!!s.pool || s.romaji===21, stars:recording?.stars ?? starCount(),
+    sequence:recording ? [...recording.questions] : boss && !s.steps ? bossQuestions(key) : questions(s),
     count:0, unaided:0, mistakes:0, time:0,
     playback:recording && {events:recording.events,index:0},
     log:boss && !recording ? [] : null,
@@ -723,6 +724,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   if (round.romaji) document.body.dataset.lesson = round.romaji;
   $("#romajiHelp").textContent = round.recall ?
     "下線のかなをローマ字で入力。"+(round.hint === "none" ? "マスターはヒントなし。" :
+    boss && round.hint==="delay" ? "ハードは2秒後かミスしたときに、次の英字が見えます。" :
     "2秒後かミスしたときに、次の英字が見えます。ヒントボタンかスペースキーでも確認できます。") :
     "英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。";
   $("#level").textContent = trial ? "TRAINING" : boss ? "BOSS" : round.romaji ? "第"+round.romaji+"島" : !onRoute(selected) ? "再挑戦" :
@@ -789,7 +791,7 @@ function drawHint() {
     hintTimer = setTimeout(drawHint, Math.ceil(2000-age));
   }
   round.shown ||= visible;
-  const offer = recall && !visible && timed;
+  const offer = recall && !visible && timed && !(round.boss && round.hint==="delay");
   $("#recallHint").hidden = !offer;
   $("#finger").hidden = offer;
   if (recall && visible) {
@@ -821,6 +823,10 @@ function drawHint() {
     round.count === 0 ? "左の人さし指は f、右は j。ほかの指も横に並べよう" :
     round.missed ? $("#finger").textContent+"で "+letter+" を押そう" :
     round.count === round.sequence.length-1 ? "ラスト 1 文字！" : "指は元の位置に置いたまま打とう";
+  if (round.romaji===21) {
+    const i=Math.floor(round.count/6), next=round.readings[i+1];
+    $("#message").textContent=(i+1)+" / "+round.readings.length+"　"+(next ? "つぎ　"+next : "最後のことば");
+  }
   const again = visible && previous === key;
   const cue = $("#repeatCue");
   cue.hidden = !again;
@@ -981,7 +987,11 @@ function complete() {
   if (!hadTen && clearedThrough(10)) profiles[current].newRoute=true;
   save();
   updatePrizes();
-  $("#bossFromResult").hidden = !bossReady() || (hadKeys && key !== "extra-lower-all");
+  const encounter=key==="romaji-zenith" ? "words" : mapBattle;
+  const challenge=$("#bossFromResult");
+  challenge.dataset.encounter=encounter;
+  challenge.textContent="ボス戦　"+battles[encounter].name;
+  challenge.hidden = !bossReady(encounter) || (encounter===mapBattle && hadKeys && key !== "extra-lower-all");
   const total = starCount(), gain = total-before;
   const passed = milestones.filter(p => before < p.stars && p.stars <= total);
   // 同時に条件を満たしたときは、新しい演出を主役にして1画面でまとめて祝う。

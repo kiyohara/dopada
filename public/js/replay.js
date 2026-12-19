@@ -35,6 +35,8 @@ function readBattleReplay(data,total,key="eclipse1") {
       if(n<7 || n>8) return;
     }
     if(/[^A-Z;]/.test(questions)) return;
+  } else if(key==="words") {
+    if(!romaji.wordBattle(questions)) return;
   } else if(!validLegacyDeck(questions)) return;
   let count=0, last=0, previous;
   for (const event of events) {
@@ -199,6 +201,7 @@ function createBattleReplay() {
     for (const cap of keys.values()) cap.classList.remove("active","base");
     $("#strikes").replaceChildren();
     $("#particles").replaceChildren();
+    if (round.romaji && dialog===menu) romaji.reset();
     round=previous;
     if (dialog===menu) {
       showMap(selected);

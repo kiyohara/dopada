@@ -5,7 +5,7 @@ const {records}=require("./drive-flow.cjs");
 
 checkInChrome(async({send,seeds,load,run,read,key,tap})=>{
   seeds.splice(0,seeds.length,{name:"Test0",world:2,records:records(20)},{name:"Test1",records:{}});
-  for(const [width,height] of [[1194,834],[834,1194],[375,667],[568,320]]) {
+  for(const [width,height] of [[1194,834],[834,1194],[320,568],[375,667],[568,320]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await load(true);
     await tap("#lab");
