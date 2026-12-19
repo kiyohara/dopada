@@ -110,7 +110,7 @@ async function exercise(gl,reduce,light) {
       const expected=count===144 && !reduce && stars>=12 ? "144" : "";
       check(fired().join()===expected,"花火の初回打数");
       if (count===144) {
-        window.dispatchEvent(new KeyboardEvent("keydown",{key:"v",code:"KeyV"}));
+        window.dispatchEvent(new KeyboardEvent("keydown",{key:"1",code:"Digit1"}));
         check($(".mistyped") && fired().join()===expected,"誤打で花火が増えた");
       }
     }
@@ -142,10 +142,10 @@ async function exercise(gl,reduce,light) {
 }
 
 for(const [stars,size,gl,reduce=false,trace=false] of [
-  [60,"1194,921",true],[15,"834,1281",true,false,true],[10,"844,477",true],
+  [60,"1194,921",true],[15,"834,1281",true,false,true],[12,"844,477",true],
   [60,"1024,727",true,true],[60,"500,931",false]
 ]) {
-  const records=Object.fromEntries(ids.slice(0,stars===60?20:10).map((id,i)=>
-    [id,stars===60 ? 3 : i<stars-10 ? 2 : 1]));
+  const records=Object.fromEntries(ids.slice(0,stars===60?20:12).map((id,i)=>
+    [id,stars===60 ? 3 : i<stars-12 ? 2 : 1]));
   browser(chrome,gl,exercise,[{name:"Sky",world:1,records}],reduce,{size,trace});
 }

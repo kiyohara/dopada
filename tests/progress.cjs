@@ -36,7 +36,7 @@ function exercise(ui,total,reduced) {
   check(0);
   for(let n=1;n<=total;n++) {
     if(steps.includes(n)) {
-      ui.press("v");
+      ui.press(ui.nextKey()==="v"?"z":"v");
       check(n-1);
     }
     ui.press(ui.nextKey());

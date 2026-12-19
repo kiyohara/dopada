@@ -47,7 +47,7 @@ checkInChrome(async({seeds,load,run,send,delay})=>{
     await run(layout);
   }
   await run(ui=>{
-    ui.press("v");
+    ui.press(ui.nextKey()==="v"?"z":"v");
     if(ui.text("#combo")!=="0COMBO" || document.querySelector("#combo").dataset.rank!=="0" ||
        ui.text("#lv")!=="Lv.20MAX" || +document.querySelector("#progress").ariaValueNow!==199)
       throw Error("誤打でコンボだけリセット");

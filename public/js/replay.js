@@ -29,6 +29,12 @@ function readBattleReplay(data,total,key="eclipse1") {
   const {mode,stars,questions,events} = data;
   if(key==="training") {
     if(questions!==trainingKeys()) return;
+  } else if(key==="keys") {
+    for (const letter of keyDeck) {
+      const n=questions.split(letter).length-1;
+      if(n<7 || n>8) return;
+    }
+    if(/[^A-Z;]/.test(questions)) return;
   } else if(!validLegacyDeck(questions)) return;
   let count=0, last=0, previous;
   for (const event of events) {

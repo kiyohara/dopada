@@ -47,7 +47,7 @@ function inspect(ui) {
   const gate=el("#bossGate");
   gate.scrollIntoView({block:"center"});
   inside("#bossGate");
-  clear("#bossGate",'[data-stage="1-4"]');
+  clear("#bossGate",'[data-stage="extra-lower-all"]');
   clear("#bossGate","#altitudeRail");
   check(gate.querySelector("img").naturalWidth>0,"入口の絵");
   window.artCheck={check,dialog,layout,stars,play};
@@ -56,6 +56,7 @@ function inspect(ui) {
 checkInChrome(async({send,run,tap,load,seeds,delay})=>{
   seeds[0].world=1;
   seeds[0].records=Object.fromEntries(Array.from({length:10},(_,i)=>[Math.floor(i/5)+"-"+i%5,3]));
+  Object.assign(seeds[0].records,{"extra-lower":3,"extra-lower-all":3});
   for(const [width,height,low] of [[1194,834],[834,1194,"reduce"],[768,768],[568,320,"light"],[320,568,"reduce"]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:low==="reduce"?"reduce":"no-preference"}]});
@@ -69,7 +70,7 @@ checkInChrome(async({send,run,tap,load,seeds,delay})=>{
       ui.click('#bossModes button[data-mode="always"]');
       layout();
       stars(0);
-      ui.press("z");
+      ui.press(ui.nextKey()==="z"?"v":"z");
       stars(0);
       check(!document.querySelector(".eclipseScene").getAnimations({subtree:true}).length,"ミス時に星を戻さない");
       play(23);

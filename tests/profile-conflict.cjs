@@ -164,9 +164,10 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
 
     // 一方のタブで完走する前に、もう一方から同じ人の記録を消す。
     seeds[0].records=Object.fromEntries(Array.from({length:10},(_,i)=>[Math.floor(i/5)+"-"+i%5,1]));
-    seeds[0].bossBest={eclipse1:{none:1}};
+    Object.assign(seeds[0].records,{"extra-lower":1,"extra-lower-all":1});
+    seeds[0].bossBest={keys:{none:1}};
     await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
-    await openTabs(10);
+    await openTabs(12);
     await run(ui=>{ui.click("#bossGate");ui.click("#bossModes button[data-mode=none]");ui.press(ui.nextKey());});
     const afterReset=await resetOther();
     assert.equal(afterReset.profiles[0].bossBest,undefined);

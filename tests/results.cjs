@@ -373,7 +373,7 @@ async function bridgeMilestone() {
   await run((ui,index)=>{
     ui.player(index); ui.map(42,"extra-twin-bridge");
     ui.play("#start","extra-twin-bridge",3); ui.growth(45); ui.result("#routes button");
-    if(!document.querySelector("#finish.twinComplete") || !ui.text("#summary").includes("英字26キー達成") ||
+    if(!document.querySelector("#finish.twinComplete") || !ui.text("#summary").includes("3段の総復習をクリア") ||
       !ui.text("#summary").includes("星を描く島") || /全\d+島クリア/.test(ui.text("#summary")) || ui.text("#routes")!=="星を描く島") throw Error("橋の初回");
     ui.play("#again","extra-twin-bridge",3); ui.result();
     if(document.querySelector("#finish.twinComplete") || !document.querySelector("#summary").hidden || ui.text("#routes")!=="星を描く島") throw Error("橋の再挑戦");

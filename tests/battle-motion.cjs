@@ -61,7 +61,7 @@ function observe(ui) {
       ui.click("#back");
       if(!el("#bossBreak").open) throw Error("中断 "+end);
       ui.click("#bossResume");
-      ui.press("v");
+      ui.press(ui.nextKey()==="v"?"z":"v");
       ui.press(ui.nextKey());
       for(const log of [events.dopadaSound,events.dopadaLight]) {
         const last=log.slice(-5);

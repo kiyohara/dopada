@@ -8,7 +8,7 @@ function setup(ui) {
   const {click,press,nextKey,text,data}=ui;
   const el=s=>document.querySelector(s);
   const check=(ok,label)=>{if(!ok) throw Error(label+" ("+text("#count")+"打)");};
-  const best=()=>data().profiles[data().current].bossBest?.eclipse1 || {};
+  const best=()=>data().profiles[data().current].bossBest?.keys || {};
   // 出題・判定・保存は実装のまま、時間だけを入力の直前に進める。
   let now=10000;
   performance.now=()=>now;
@@ -30,18 +30,11 @@ function setup(ui) {
       check(text("#count")==="0" && nextKey()===first,"長押し・変換・ショートカット");
     }
     for(let i=0;i<200;i++) {
-      const k=nextKey(), beat=i%40, act=Math.floor(i/40);
-      check(text("#target")===k && k.length===1 && (middle+upper).includes(k),"1問1キー");
-      if(!beat) line="";
+      const k=nextKey();
+      check(text("#target")===k && k.length===1 && /^[a-z;]$/.test(k),"1問1キー");
       line+=k;
-      if(act===2 || act===3) {
-        const stride=act===2?1:2;
-        check(left.includes(k)===(Math.floor(beat/stride)%2===0),"左右の順序");
-      }
-      if(beat===39) {
-        const keys=[middle,upper][act] || middle+upper;
-        for(const c of keys) check(line.split(c).length-1===40/keys.length,"第"+(act+1)+"群の頻度 "+c);
-      }
+      if(i===199) for(const c of middle+upper+"zxcvbnm")
+        check([7,8].includes(line.split(c).length-1),"3段の頻度 "+c);
       now=begin+ms*(i+.5)/200;
       if(i<misses) {
         press(k==="f"?"j":"f");
@@ -77,26 +70,26 @@ async function exercise({send,load,run,seeds,read,delay}) {
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
   const hole=records(20);
   delete hole["0-2"];
-  seeds.splice(0,seeds.length,...[records(9),hole,records(10),records(20)].map((records,i)=>({
+  seeds.splice(0,seeds.length,...[records(11),hole,records(12),records(20)].map((records,i)=>({
     name:"Test"+i,world:i?2:1,records
   })));
   await load(true);
   await run(setup);
   await run(ui=>{
     const {el,check}=bossCheck;
-    check(el("#bossGate")?.hidden,"9島で未解放");
+    check(el("#bossGate")?.hidden,"11島で未解放");
     ui.player(1);
     check(el("#bossGate").hidden,"★57でも未達の島がある");
     ui.player(0);
-    ui.play("#start","1-4",1,30);
+    ui.play("#start","extra-lower-all",1,28);
     ui.focus("#routes button");
     bossCheck.start("always","#bossFromResult");
     bossCheck.finish("always",200000,0,8500);
     ui.click("#bossReturn");
-    ui.map(28,"1-4");
+    ui.map(34,"extra-lower-all");
     check(el('[data-stage="extra-lower"]') && !el("#bossGate").hidden,"本線とボスの両方を選べる");
     ui.player(2);
-    ui.map(30);
+    ui.map(36);
     bossCheck.start("delay");
     check(ui.text("#finger")==="どの指かな？","開始時のヒント");
     bossCheck.finish("delay",150000,10,8163);
@@ -126,7 +119,7 @@ async function exercise({send,load,run,seeds,read,delay}) {
   const after=await run(ui=>ui.data());
   assert.deepEqual(after.profiles.slice(0,3),saved.profiles.slice(0,3));
   assert.deepEqual(after.profiles[3].records,records(20));
-  assert.deepEqual(after.profiles.map(p=>p.bossBest?.eclipse1 || {}),
+  assert.deepEqual(after.profiles.map(p=>p.bossBest?.keys || {}),
     [{always:8500},{},{delay:8163},{none:9000,always:10000}]);
   await run(ui=>{
     const {el,check,start}=bossCheck;
@@ -163,7 +156,7 @@ async function exercise({send,load,run,seeds,read,delay}) {
   const reset=await read("ui.data()");
   assert.deepEqual(reset.profiles.slice(0,3),beforeReset.profiles.slice(0,3));
   assert.deepEqual(reset.profiles[3].records,{});
-  assert.ok(!reset.profiles[3].bossBest?.eclipse1?.always);
+  assert.ok(!reset.profiles[3].bossBest?.keys?.always);
   // 途中の本編とボス戦を交互に開く。ヘルプの close 通知後に同じお題から戻れる。
   await run(ui=>{
     ui.player(2);
@@ -206,7 +199,7 @@ async function exercise({send,load,run,seeds,read,delay}) {
     bossCheck.start("always");
     for(let i=0;i<199;i++) ui.press(ui.nextKey());
     const peer=ui.data();
-    peer.profiles[0].bossBest.eclipse1.always=9600;
+    peer.profiles[0].bossBest.keys.always=9600;
     const storage="dopada.profiles.v4", changed=JSON.stringify(peer);
     localStorage.setItem(storage,changed);
     ui.press(ui.nextKey());
@@ -214,6 +207,6 @@ async function exercise({send,load,run,seeds,read,delay}) {
       bossCheck.el("#bossResult:modal") && !bossCheck.el("#bossReason").hidden &&
       ui.text("#bossReason").includes("保存") && !/初記録|更新/.test(ui.text("#bossBest")),"保存競合");
   });
-  console.log("10島解放・連続200問・実働時間と得点・中断と再開・難易度別記録・リセット OK");
+  console.log("12島解放・連続200問・実働時間と得点・中断と再開・難易度別記録・リセット OK");
 }
 checkInChrome(exercise);

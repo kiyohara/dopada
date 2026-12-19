@@ -119,7 +119,7 @@ function makePlayer(name, data, old) {
   // 旧版で観測所まで進んだプレイヤーも、次の未クリア島から始められる。
   const region = !records["0-4"] || data?.world === 0 ? 0 : records["1-4"] ? 2 : 1;
   const firstVisit = bridgeReady(records) && orbit.some(s => !records[s.id]);
-  return { name, records, bossBest:bossRecords(data?.bossBest),
+  return { name, records, newRoute:data?.newRoute===true || undefined, bossBest:bossRecords(data?.bossBest),
     ...battleReplays(data,starCount(records)), world:firstVisit ? 2 : region, style:"D" };
 }
 let lastSave = readRaw(saveKey);
@@ -975,10 +975,13 @@ function complete() {
   const before = starCount(), previous = records[key] || 0;
   const locked = ascentBands(worlds).flat().filter(({i,w}) => !unlocked(i,w));
   attempts().delete(key);
+  // 旧版ですでに10島を終えた人だけが旧戦を持つ。新規到達は島と同時に保存する。
+  const hadTen=clearedThrough(10), hadKeys=bossReady();
   records[key] = Math.max(score,previous);
+  if (!hadTen && clearedThrough(10)) profiles[current].newRoute=true;
   save();
   updatePrizes();
-  $("#bossFromResult").hidden = key !== "1-4" || !bossReady();
+  $("#bossFromResult").hidden = !bossReady() || (hadKeys && key !== "extra-lower-all");
   const total = starCount(), gain = total-before;
   const passed = milestones.filter(p => before < p.stars && p.stars <= total);
   // 同時に条件を満たしたときは、新しい演出を主役にして1画面でまとめて祝う。
@@ -1006,6 +1009,7 @@ function complete() {
   routes.replaceChildren();
   const choices = destinations();
   const changes = [];
+  if (!hadKeys && bossReady()) changes.push("英字26キー達成！ ボス戦を解放");
   if (previous && gain) changes.push("自己ベスト更新");
   if (round.advance && !worlds[world].linear && branches.includes(selected)) {
     const left = branches.filter(i=>!won(i)).length;
@@ -1016,7 +1020,7 @@ function complete() {
   finish.classList.toggle("twinComplete",twinComplete);
   finish.classList.toggle("allComplete",allComplete);
   if (twinComplete) {
-    changes.push("英字26キー達成！ "+romaji.lessons[16].name+"への道が開いた");
+    changes.push("3段の総復習をクリア！ "+romaji.lessons[16].name+"への道が開いた");
   } else if (allComplete) {
     changes.push("全"+islandCount+"島クリア！");
   } else if (round.advance && selected === worlds[world].stages.length-1 && worlds[world+1]) {

@@ -4,10 +4,13 @@
 const battles = {
   training:{name:"指ガイド模擬戦",total:100,slot:"trainingReplay",min:0,
     detail:"上段10キーを往復 × 5",guide:"上段を往復して指の動きを確かめよう。Tabでヒントを切り替えられます。"},
-  eclipse1:{name:"星をのむ巨影",total:200,slot:"bossReplay",min:10,
+  keys:{name:"星をのむ巨影",total:200,slot:"keysReplay",min:12,
+    detail:"3段の英字とセミコロン",lock:"七星の階段までの12島をクリア",guide:"3段の英字26キーと ; に挑戦。正解で巨影のHPを減らし、星座を取り戻そう。"},
+  eclipse1:{name:"星をのむ巨影・旧戦",total:200,slot:"bossReplay",min:10,
     detail:"中段と上段の総合戦",lock:"星の観測所までの10島をクリア",guide:"中段と上段を1文字ずつ。"},
 };
-const mapBattle="eclipse1";
+const mapBattle="keys";
+const keyDeck="ABCDEFGHIJKLMNOPQRSTUVWXYZ;";
 function trainingKeys() {
   const row="RTYUEIWOQP";
   return (row+[...row].reverse().join("")).repeat(5);
@@ -40,6 +43,10 @@ function bossQuestions(key="eclipse1") {
     }
     return deck;
   }
+  if (key==="keys") {
+    // 全キーを7回ずつ。余りの11打も重複なしで選んでから全体を混ぜる。
+    return shuffle([...keyDeck.repeat(7),...shuffle(keyDeck).slice(0,11)]);
+  }
   function hands(stride) {
     const left = shuffle("ASDFGQWERT".repeat(2)), right = shuffle("HJKL;YUIOP".repeat(2));
     return Array.from({length:deckSize},(_,i) => (Math.floor(i/stride)%2 ? right : left).pop());
@@ -62,9 +69,13 @@ function bossRecords(data) {
   }
   return Object.keys(scores).length ? scores : undefined;
 }
+function clearedThrough(n) {
+  return bridgeKeys.slice(0,n).every(key=>records[key]);
+}
 function bossReady(key=mapBattle) {
   if (key==="training") return true;
-  return key==="eclipse1" && worlds.slice(0,2).every((w,n) => w.stages.every((_,i) => records[id(i,n)]));
+  if (key==="keys") return clearedThrough(12);
+  return key==="eclipse1" && !profiles[current].newRoute && clearedThrough(10);
 }
 
 function createBossBattle() {
@@ -86,7 +97,7 @@ function createBossBattle() {
     }
     result.classList.remove("reference");
     if (gate.hidden) return;
-    gate.style.top = $('.island[data-stage="1-4"]').style.top;
+    gate.style.top = $('.island[data-stage="extra-lower-all"]').style.top;
     gate.querySelector("small").textContent = attempts().has(mapBattle) ? "つづきあり" : "ボス戦";
   }
   function showMenu(key=mapBattle,source=null) {

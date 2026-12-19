@@ -46,6 +46,15 @@ for (let tries=0;tries<20;tries++) {
   }
 }
 assert.ok(decks.size>1);
+const keys=new Set();
+for (let i=0;i<10;i++) {
+  const sequence=bossQuestions("keys");
+  assert.equal(sequence.length,200);
+  for(const letter of "ABCDEFGHIJKLMNOPQRSTUVWXYZ;")
+    assert.ok([7,8].includes(sequence.filter(c=>c===letter).length));
+  keys.add(sequence.join(""));
+}
+assert.ok(keys.size>1);
 assert.equal(bossRecords({eclipse1:{always:10001,none:"123",delay:-1}}),undefined);
 assert.equal(JSON.stringify(bossRecords({eclipse1:{none:10000,other:23}})),'{"eclipse1":{"none":10000}}');
 console.log("ボス戦の配分、左右の順、採点例・上限・自己ベスト値 OK");

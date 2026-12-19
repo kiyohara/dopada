@@ -76,7 +76,7 @@ function inspect(ui) {
   ui.click("#bossGate");ui.click("#bossModes button");
   sample("ボス");
   for(let i=0;i<3;i++) type("ボス "+i);
-  ui.press("z"); sample("ボス誤打");
+  ui.press(ui.nextKey()==="z"?"v":"z"); sample("ボス誤打");
   ui.click("#back");ui.click("#bossResume");sample("再開");
 }
 

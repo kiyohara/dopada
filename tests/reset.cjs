@@ -175,8 +175,9 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
   }
   // 島と別に持つボス戦の続きと最高点も、選択した一人分だけ消す。
   const cleared=Object.fromEntries(Array.from({length:10},(_,i)=>[Math.floor(i/5)+"-"+i%5,1]));
+  Object.assign(cleared,{"extra-lower":1,"extra-lower-all":1});
   seeds.splice(0,seeds.length,...[0,1].map(i=>({
-    name:"Test"+i,world:2,style:"D",records:cleared,bossBest:{eclipse1:{none:8100+i}}
+    name:"Test"+i,world:2,style:"D",records:cleared,bossBest:{keys:{none:8100+i}}
   })));
   await load(true);
   await run(ui=>{

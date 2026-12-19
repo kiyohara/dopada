@@ -4,7 +4,7 @@
 function openArena(focus="training") {
   const arena=$("#arena");
   if (round || arena.open || !$("#skipTrip").hidden) return;
-  const entries=Object.entries(battles).map(([key,info])=>{
+  const entries=Object.entries(battles).filter(([k])=>k!=="eclipse1" || bossReady(k)).map(([key,info])=>{
     const button=document.createElement("button");
     button.dataset.battle=key;
     button.disabled=!bossReady(key);

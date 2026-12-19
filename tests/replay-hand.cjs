@@ -69,7 +69,7 @@ function exercise(ui,engine,reduce) {
     const tip=tips.find(t=>dx(t)<.04 && Math.abs(t.y-cap.offsetTop-cap.offsetHeight*.9)<cap.offsetHeight*.35);
     check(tip && (pressed ? tip.z<.16 : tip.z>.3),key+" "+now+" "+JSON.stringify(tips));
   }
-  ui.click("#bossGate");
+  ui.click("#lab");ui.click("[data-battle=eclipse1]");
   ui.click("#bossMenu .watchReplay");
   if(reduce) {
     at("V",true);

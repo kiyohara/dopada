@@ -7,25 +7,27 @@ checkInChrome(async ({send,run,load,seeds,key,tap,delay})=>{
   await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:1,mobile:true});
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
   const records=Object.fromEntries(Array.from({length:10},(_,i)=>[Math.floor(i/5)+"-"+i%5,1]));
+  Object.assign(records,{"extra-lower":1,"extra-lower-all":1});
   const nine={...records};
-  delete nine["1-4"];
+  delete nine["extra-lower-all"];
   seeds.splice(0,seeds.length,
     {name:"Test0",world:1,records:nine},
-    {name:"Test1",world:2,records,bossBest:{eclipse1:{none:7200}}},
+    {name:"Test1",world:2,records,bossBest:{keys:{none:7200}}},
     {name:"Test2",records:{...nine,"0-0":3,"extra-pair":3}});
   await load(true);
   await run(ui=>{
     ui.player(2);
     if (!document.querySelector("#bossGate").hidden) throw Error("飛び地や★で開放");
     ui.player(0);
-    ui.play("#start","1-4",1,30);
-    ui.growth(10);
+    ui.play("#start","extra-lower-all",1,28);
+    ui.click("#unlockCutin");
+    if(!ui.text("#summary").includes("英字26キー達成")) throw Error("英字達成");
     ui.focus("#routes button");
   });
   await tap("#bossFromResult");
   await key("Escape");
   await run(ui=>{
-    ui.map(10,"1-4");
+    ui.map(12,"extra-lower-all");
     ui.click("#start"); ui.click("#modes button");
     ui.press(ui.nextKey()); ui.click("#back");
   });
@@ -34,7 +36,7 @@ checkInChrome(async ({send,run,load,seeds,key,tap,delay})=>{
   await key("Enter");
   await key("Escape");
   await key("ArrowRight");
-  await run(ui=>ui.focus('.island[data-stage="1-4"]'));
+  await run(ui=>ui.focus('.island[data-stage="extra-lower-all"]'));
   await tap("#bossGate");
   await run(ui=>ui.focus("#bossModes button"));
   const before=await run(ui=>ui.data());
@@ -54,7 +56,7 @@ checkInChrome(async ({send,run,load,seeds,key,tap,delay})=>{
       if(i===25) {
         for(const init of [{repeat:true},{isComposing:true},{ctrlKey:true},{altKey:true},{metaKey:true}])
           document.body.dispatchEvent(new KeyboardEvent("keydown",{key:"v",code:"KeyV",bubbles:true,...init}));
-        for(let n=0;n<10;n++) { now+=50; ui.press("v"); }
+        for(let n=0;n<10;n++) { now+=50; ui.press(ui.nextKey()==="v"?"z":"v"); }
         check(ui.text("#combo")==="0COMBO","誤打でコンボリセット");
       }
       check(!get("#keyboard .active") && ui.text("#finger")==="ヒントなし","マスターのヒント");
@@ -76,12 +78,12 @@ checkInChrome(async ({send,run,load,seeds,key,tap,delay})=>{
     window.bossArt=draw; window.dopadaSound=sound;
     return ui.data();
   });
-  before.profiles[0].bossBest={eclipse1:{none:8163}};
-  assert.equal(scored.profiles[0].bossReplay.events.length,210,"正解と誤打のみ");
-  delete scored.profiles[0].bossReplay;
+  before.profiles[0].bossBest={keys:{none:8163}};
+  assert.equal(scored.profiles[0].keysReplay.events.length,210,"正解と誤打のみ");
+  delete scored.profiles[0].keysReplay;
   assert.deepEqual(scored,before,"ボス戦以外の記録変更");
   await run(ui=>{
-    ui.click("#bossReturn"); ui.map(10,"1-4");
+    ui.click("#bossReturn"); ui.map(12,"extra-lower-all");
     ui.click("#start");ui.click("#continue");
     if(ui.text("#count")!=="1") throw Error("通常練習の続き");
     ui.click("#back");
@@ -97,7 +99,7 @@ checkInChrome(async ({send,run,load,seeds,key,tap,delay})=>{
   await delay(2100);
   const paused=await run(ui=>{
     if(!document.querySelector("#keyboard .active")) throw Error("2秒後の案内");
-    ui.press(ui.nextKey());ui.press("v");
+    ui.press(ui.nextKey());ui.press(ui.nextKey()==="v"?"z":"v");
     if(!document.querySelector("#keyboard .active")) throw Error("誤打後の案内");
     return ui.nextKey();
   });
@@ -136,5 +138,5 @@ checkInChrome(async ({send,run,load,seeds,key,tap,delay})=>{
     if(ui.text("#count")!=="1") throw Error("非表示後の再開");
   });
   assert.deepEqual((await run(ui=>ui.data())).profiles.map(p=>p.bossBest),before.profiles.map(p=>p.bossBest));
-  console.log("10島条件・任意挑戦・200打の演出・計時・ヒント・中断・参考点と記録分離 OK");
+  console.log("12島条件・任意挑戦・200打の演出・計時・ヒント・中断・参考点と記録分離 OK");
 });

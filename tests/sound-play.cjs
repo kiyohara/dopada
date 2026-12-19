@@ -81,7 +81,7 @@ function observe(ui) {
   function miss() {
     const n=ui.text("#count");
     const before=starts;
-    ui.press("v");
+    ui.press(ui.nextKey()==="v"?"z":"v");
     event("miss");
     check(ui.text("#count")===n,"誤打で進行");
     if(audio) check(starts>before,"誤打音なし");

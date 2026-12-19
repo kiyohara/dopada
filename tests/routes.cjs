@@ -4,7 +4,7 @@
 const {browser}=require("./whale.cjs");
 const chrome=process.argv[2] || process.env.CHROME_BIN ||
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const islands=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5).concat("extra-lower");
+const islands=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5).concat("extra-lower","extra-lower-all");
 const profiles=[1,3].map((stars,index)=>({
   name:"Flight"+index,world:0,records:Object.fromEntries(islands.map(key=>[key,stars]))
 }));

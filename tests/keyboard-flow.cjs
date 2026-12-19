@@ -69,7 +69,8 @@ checkInChrome(async ({read,run,key,load,send,seeds,delay})=>{
   console.log("通常・つづき・長押し・再挑戦・分岐 OK");
 
   const records=Object.fromEntries(Array.from({length:10},(_,i)=>[Math.floor(i/5)+"-"+(i%5),1]));
-  seeds.splice(0,seeds.length,{world:1,name:"Test0",records});
+  Object.assign(records,{"extra-lower":1,"extra-lower-all":1});
+  seeds.splice(0,seeds.length,{world:2,name:"Test0",records});
   await resize(834,1194);
   await load(true);
   await key("ArrowDown");
