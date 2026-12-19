@@ -163,10 +163,10 @@ async function exercise(gl,reduce) {
   for(const [index,total] of totals.entries()) {
     player(index,total);
     await collection(total);
-    click("#lab");
+    click("#start");click("#modes button");
     for(const lv of [3,4,5]) practice(total,lv);
     if(gl && total>=24) {
-      for(const [n,lead] of [[18,"whale"],[19,"crown"]]) {
+      for(const [n,lead] of [[18,"whale"],[20,"crown"]]) {
         typeTo(n);
         sky.tick(100);
         sky.tick(100);
@@ -174,9 +174,7 @@ async function exercise(gl,reduce) {
         check(sky.cast===lead,"体験 "+n+"打の主役 "+sky.cast);
       }
     }
-    typeTo(20);
-    check(get("#finish").open && get("#prizeResult").hidden && get("#unlockCutin").hidden,"体験で解放");
-    click("#return");
+    click("#back");
     const scores=saved().profiles[index].records;
     check(Object.keys(scores).length===Object.keys(old[index]).length &&
       Object.entries(old[index]).every(([id,n])=>scores[id]===n),"旧記録の変更");

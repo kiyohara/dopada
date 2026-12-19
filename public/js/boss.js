@@ -1,7 +1,17 @@
 "use strict";
 
 // 同じ相手でも構成を変えた版とは自己ベストを分ける。
-const bossKey = "eclipse1";
+const battles = {
+  training:{name:"指ガイド模擬戦",total:100,slot:"trainingReplay",min:0,
+    detail:"上段10キーを往復 × 5",guide:"上段を往復して指の動きを確かめよう。Tabでヒントを切り替えられます。"},
+  eclipse1:{name:"星をのむ巨影",total:200,slot:"bossReplay",min:10,
+    detail:"中段と上段の総合戦",lock:"星の観測所までの10島をクリア",guide:"中段と上段を1文字ずつ。"},
+};
+const mapBattle="eclipse1";
+function trainingKeys() {
+  const row="RTYUEIWOQP";
+  return (row+[...row].reverse().join("")).repeat(5);
+}
 const bossLength = 200;
 const deckSize = 40; // 旧記録と同じ出題配分。演出や進行は200打の通算。
 // 200打の配置を基準に、短い戦いでも同じ順で昇格し終盤は頂点を保つ。
@@ -11,14 +21,16 @@ function bossDrive(total) {
 }
 const bossDriveSteps = bossDrive(bossLength).filter((step,i,plan)=>!i || step.power!==plan[i-1].power).map(step=>step.at);
 // 解放済みの仲間だけでつなぐ。交代がなければ進入方向や軌道も変えない。
-function bossCompanion(count,stars) {
+function bossCompanion(count,stars,total=bossLength) {
+  count=Math.floor(count*bossLength/total);
   const manta = stars >= itemSteps.manta[0], whale = stars >= itemSteps.whale[0];
   if (manta && ((count>=7 && count<28) || (count>=87 && count<115))) return "manta";
   if (whale && ((count>=56 && count<115) || (count>=142 && count<171))) return "whale";
   if (count<12 || stars<itemSteps.dragon[0]) return "";
   return stars>=itemSteps.dragon[1] ? "crown" : "dragon";
 }
-function bossQuestions() {
+function bossQuestions(key="eclipse1") {
+  if (key==="training") return [...trainingKeys()];
   const home = "ASDFGHJKL;", upper = "QWERTYUIOP";
   function shuffle(keys) {
     const deck = [...keys];
@@ -35,28 +47,32 @@ function bossQuestions() {
   return [...shuffle(home.repeat(4)),...shuffle(upper.repeat(4)),...hands(1),...hands(2),
     ...shuffle((home+upper).repeat(2))];
 }
-function bossScore(mistakes,ms) {
-  const accuracy = bossLength/(bossLength+mistakes);
-  const speed = Math.min(1,500*bossLength/ms);
+function bossScore(mistakes,ms,total=bossLength) {
+  const accuracy = total/(total+mistakes);
+  const speed = Math.min(1,500*total/ms);
   return Math.round(10000*accuracy**2*(.7+.3*speed));
 }
 function bossRecords(data) {
-  const entries = {};
-  for (const mode of ["always","delay","none"]) {
-    const value = data?.[bossKey]?.[mode];
-    if (Number.isInteger(value) && value >= 0 && value <= 10000) entries[mode] = value;
+  const scores={};
+  for (const key of Object.keys(battles)) {
+    for (const mode of key==="training" ? ["always"] : ["always","delay","none"]) {
+      const value=data?.[key]?.[mode];
+      if (Number.isInteger(value) && value>=0 && value<=10000) (scores[key]??={})[mode]=value;
+    }
   }
-  return Object.keys(entries).length ? {[bossKey]:entries} : undefined;
+  return Object.keys(scores).length ? scores : undefined;
 }
-function bossReady() {
-  return worlds.slice(0,2).every((w,n) => w.stages.every((_,i) => records[id(i,n)]));
+function bossReady(key=mapBattle) {
+  if (key==="training") return true;
+  return key==="eclipse1" && worlds.slice(0,2).every((w,n) => w.stages.every((_,i) => records[id(i,n)]));
 }
 
 function createBossBattle() {
+  let bossKey=mapBattle, origin=null;
   const gate = $("#bossGate"), menu = $("#bossMenu");
   const intermission = $("#bossBreak"), result = $("#bossResult");
   const number = n => n.toLocaleString("ja-JP");
-  const best = mode => profiles[current].bossBest?.[bossKey]?.[mode];
+  const best = mode => profiles[current].bossBest?.[bossKey]?.[bossKey==="training" ? "always" : mode];
   const record = mode => best(mode) == null ? "未記録" : "最高 "+number(best(mode))+" 点";
 
   function placeGate() {
@@ -71,19 +87,28 @@ function createBossBattle() {
     result.classList.remove("reference");
     if (gate.hidden) return;
     gate.style.top = $('.island[data-stage="1-4"]').style.top;
-    gate.querySelector("small").textContent = attempts().has(bossKey) ? "つづきあり" : "ボス戦";
+    gate.querySelector("small").textContent = attempts().has(mapBattle) ? "つづきあり" : "ボス戦";
   }
-  function showMenu() {
-    if (!bossReady() || menu.open || round || !$("#skipTrip").hidden) return;
+  function showMenu(key=mapBattle,source=null) {
+    if (!bossReady(key) || menu.open || round || !$("#skipTrip").hidden) return;
+    bossKey=key;
+    origin=source;
+    const {name,total,guide}=battles[key], training=key==="training";
+    menu.classList.toggle("training",training);
+    $("#bossTitle").textContent=name;
+    $("#bossMenu .eyebrow").textContent=(training ? "TRAINING" : "BOSS")+"　/　"+total+"打";
+    $("#bossMenu p").textContent=guide+" 時間制限なし。島の★はそのまま。";
+    $("#bossMenu p:last-of-type").textContent="正確さと速さで最大10,000点。中断・ヘルプ・画面移動をすると参考点になります。";
     const pending = attempts().get(bossKey);
     const resume = $("#bossContinue");
     resume.hidden = !pending;
-    resume.textContent = pending ? "つづきから　"+modes[pending.hint].title+"　"+pending.count+" / 200"+(pending.reason ? "　参考点" : "") : "";
+    resume.textContent = pending ? "つづきから　"+modes[pending.hint].title+"　"+pending.count+" / "+total+(pending.reason ? "　参考点" : "") : "";
     const labels = {always:"いつも指ガイド",delay:"2秒後かミスでヒント",none:"ヒントなし"};
-    $("#bossModes").replaceChildren(...Object.entries(modes).map(([mode,m])=>{
+    $("#bossModes").replaceChildren(...Object.entries(modes).slice(0,training?1:3).map(([mode,m])=>{
       const button = document.createElement("button");
       button.dataset.mode = mode;
       button.innerHTML = "<strong>"+m.title+"</strong><span>"+labels[mode]+"</span><small>"+record(mode)+"</small>";
+      if(training) button.innerHTML="<strong>最初から</strong><span>ヒント切替自由</span><small>"+record(mode)+"</small>";
       button.onclick = () => enter(mode,false);
       return button;
     }));
@@ -92,11 +117,17 @@ function createBossBattle() {
     (pending ? resume : $("#bossModes button")).focus();
   }
   function enter(mode,resume) {
-    if (!menu.open || !bossReady() || document.hidden) return;
+    if (!menu.open || !bossReady(bossKey) || document.hidden) return;
     menu.close();
-    startStage(false,mode,resume,true);
+    startStage(bossKey==="training",mode,resume,true);
   }
-  gate.onclick = showMenu;
+  gate.onclick = () => showMenu();
+  function backToList() {
+    menu.close();
+    if (origin) openArena(bossKey);
+  }
+  menu.oncancel = e=>{e.preventDefault();backToList();};
+  menu.querySelector(".close").onclick=backToList;
   $("#bossFromResult").onclick = () => {
     if (!finish.open || !cutin.hidden || !bossReady()) return;
     returnToMap();
@@ -108,8 +139,9 @@ function createBossBattle() {
   };
 
   function progress() {
-    $("#bossHP").textContent = bossLength-round.count;
-    $("#bossHud").style.setProperty("--hp",(bossLength-round.count)*100/bossLength+"%");
+    const total=round.sequence.length;
+    $("#bossHP").textContent = total-round.count;
+    $("#bossHud").style.setProperty("--hp",(total-round.count)*100/total+"%");
   }
 
   function pause(reason) {
@@ -130,7 +162,7 @@ function createBossBattle() {
     setSky(0,false);
     if (round.playback || guide.open) return;
     $("#breakTitle").textContent = "一時停止";
-    $("#breakInfo").textContent = round.count+" / 200　計時を止めています。"+
+    $("#breakInfo").textContent = round.count+" / "+round.sequence.length+"　計時を止めています。"+
       round.reason+"ため、今回は参考点です。";
     intermission.showModal();
     $("#bossResume").focus();
@@ -146,6 +178,11 @@ function createBossBattle() {
     intermission.close();
     result.close();
     showMap(selected);
+    if(origin) {
+      $("#map").scrollTop=origin.top;
+      $("#lab").focus({preventScroll:true});
+      return;
+    }
     gate.focus({preventScroll:true});
     gate.scrollIntoView({block:"nearest"});
   }
@@ -154,44 +191,46 @@ function createBossBattle() {
   intermission.oncancel = e => { e.preventDefault(); leave(); };
   $("#bossReturn").onclick = leave;
   result.oncancel = e => { e.preventDefault(); leave(); };
-  $("#bossAgain").onclick = () => { leave(); showMenu(); };
+  $("#bossAgain").onclick = () => { leave(); showMenu(bossKey,origin); };
 
   function complete() {
     attempts().delete(bossKey);
     const {time,mistakes,hint,reason,bestCombo} = round;
-    const points = bossScore(mistakes,time);
+    const {total,slot}=battles[bossKey];
+    const training=bossKey==="training";
+    const points = bossScore(mistakes,time,total);
     const previous = best(hint);
     const improved = !reason && (previous == null || previous < points);
     // リプレイも同じプレイヤーに含め、リセット・別タブの競合判定を共有する。
     const player=profiles[current];
     const recording=readBattleReplay({v:1,mode:hint,stars:round.stars,
-      questions:round.sequence.join(""),events:round.log},starCount());
+      questions:round.sequence.join(""),events:round.log},starCount(),bossKey);
     const updated=profiles.slice();
-    const bossBest=improved ? {[bossKey]:{...player.bossBest?.[bossKey],[hint]:points}} : player.bossBest;
+    const bossBest=improved ? {...player.bossBest,[bossKey]:{...player.bossBest?.[bossKey],[training?"always":hint]:points}} : player.bossBest;
     let failure="", warning=recording ? "" : "今回のリプレイは記録できませんでした。";
     function commit(data) {
-      updated[current]={...player,bossBest,bossReplay:data};
+      updated[current]={...player,bossBest,[slot]:data};
       if (!writeProfiles(updated)) { failure=conflictNotice; return; }
       Object.assign(player,updated[current]);
     }
     try {
-      if (recording || improved) commit(recording || player.bossReplay);
+      if (recording || improved) commit(recording || player[slot]);
     } catch {
       // 容量不足でも、新しい自己ベストだけなら残せることがある。
       warning="今回のリプレイを保存できませんでした。";
       if (improved) {
-        try { commit(player.bossReplay); }
+        try { commit(player[slot]); }
         catch { failure="保存できませんでした。前の記録はそのままです。"; }
       }
     }
     round.log=null;
-    if (warning && player.bossReplay) warning+=" 前回分を再生できます。";
+    if (warning && player[slot]) warning+=" 前回分を再生できます。";
     replay.refresh(result,failure || warning);
-    const accuracy = bossLength/(bossLength+mistakes);
+    const accuracy = total/(total+mistakes);
     const seconds = time/1000;
-    const bonus = Math.min(1,100/seconds);
+    const bonus = Math.min(1,total/2/seconds);
     $("#bossScore").textContent = number(points)+" 点";
-    $("#bossBest").textContent = modes[hint].title+"　"+record(hint)+
+    $("#bossBest").textContent = (training?"模擬戦":modes[hint].title)+"　"+record(hint)+
       (improved && !failure ? (previous == null ? "　初記録！" : "　自己ベスト更新！") : "");
     const stats = [["正確さ",(accuracy*100).toFixed(1)+"%"],["ミス",mistakes+" 回"],
       ["タイム",seconds.toFixed(1)+" 秒"],["最高コンボ",bestCombo]];
@@ -200,16 +239,16 @@ function createBossBattle() {
     result.classList.toggle("reference",!!reason);
     note.hidden = !reason && !failure;
     note.textContent = failure || (reason ? "参考点　"+reason+"ため、自己ベストには残りません。" : "");
-    const gain = mistakes ? bossScore(mistakes-1,time)-points : 0;
+    const gain = mistakes ? bossScore(mistakes-1,time,total)-points : 0;
     const tip = gain ? "同じ速さでミスを1回減らすと ＋"+gain+"点！" :
       mistakes ? "次はミスを減らそう。" : bonus<1 ? "ミスなし！ 次は少しだけ速く。" : "速さも正確さも満点！";
     $("#bossTip").replaceChildren(tip,document.createElement("br"),
-      "（基本7,000＋速さ "+number(Math.round(3000*bonus))+"）× 正確さ × 正確さ。100秒以内で速さ満点。");
+      "（基本7,000＋速さ "+number(Math.round(3000*bonus))+"）× 正確さ × 正確さ。"+total/2+"秒以内で速さ満点。");
     emitCue("finish");
     document.body.classList.remove("bossBattle");
     $("#bossHud").hidden = true;
     result.showModal();
     $("#bossReturn").focus();
   }
-  return {placeGate,showMenu,progress,pause,resume,complete};
+  return {get key(){return bossKey;},get origin(){return origin;},placeGate,showMenu,progress,pause,resume,complete};
 }

@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="css/boss.css">
   <link rel="stylesheet" href="css/focus.css">
   <link rel="stylesheet" href="css/replay.css">
+  <link rel="stylesheet" href="css/arena.css">
   <script defer src="js/keyboard.js"></script>
   <script defer src="js/glass.js"></script>
   <script defer src="js/ascent.js"></script>
@@ -28,6 +29,7 @@
   <script defer src="js/boss.js"></script>
   <script defer src="js/replay.js"></script>
   <script defer src="js/focus.js"></script>
+  <script defer src="js/arena.js"></script>
   <script defer src="js/game.js"></script>
   <script defer src="wasm/glass.wasm.js"></script>
   <script defer src="js/performance.js"></script>
@@ -76,7 +78,7 @@
     <h1 id="brand"><svg viewBox="0 0 52 40" aria-hidden="true"><path fill="#52ffe3" d="M0 35L21 1H30L9 35Z"/><path fill="white" d="M15 35L33 6L48 35H38L33 24L26 35Z"/><path d="M33 29L37 35L33 40L29 35Z" fill="#ffe255"/></svg>DOPADA</h1>
     <button id="back" class="slate" hidden><span>‹</span> マップ</button>
     <button id="worlds" class="slate" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12H22"/></svg>世界地図</button>
-    <button id="lab" class="slate">指ガイド体験</button>
+    <button id="lab" class="slate" aria-haspopup="dialog">アリーナ</button>
     <button id="player" class="slate" aria-haspopup="dialog"><span id="nickname"></span> ▾</button>
     <div id="controlBar">
       <div id="mode"></div>
@@ -275,11 +277,11 @@
     <p>左の人さし指を <b>f</b>、右を <b>j</b> に置こう。お題が2文字なら、左から順に打とう。</p>
     <p><b>戻って打つ</b> ときは、同じ指で2文字目も打つよ。<b>戻すだけ</b> に変わったら、お題の1文字だけ打って指を元の位置に置こう。</p>
     <p>小文字は Shift を押さずに打とう。押したキーに × がついたら、お題の文字をもう一度打とう。</p>
-    <p>光る指が、使う指とキーの場所を教えてくれるよ。「指ガイド体験」ではヒントの出るタイミングを選べるよ。</p>
+    <p>光る指が、使う指とキーの場所を教えてくれるよ。アリーナの「指ガイド模擬戦」ではヒントの出るタイミングを選べるよ。</p>
     <p>地図を上下に動かして、島を選ぼう。選んだ島をもう一度押すと挑戦。★ 1つでクリア！ 同じ高さの3島はどの順でもOK。</p>
     <p>正解するとキーから光が飛ぶ。<b>もう1回</b> が出たら、同じキーをもう一度！ 連続正解でコンボ！ ミスしても進み具合とレベルはそのまま。</p>
     <p>上のバーがいっぱいになったらクリア。右下のオーバードライブ（OD）がたまるたびにレベルが上がり、音と光が強くなるよ。通常は16打で<b>Lv.8 MAX</b>、ボス戦は通算144打で<b>Lv.20 MAX</b>！ ボス戦では仲間が次々に加勢するよ。</p>
-    <p>★が増えると演出が育つよ。通常は7打で星環のマンタ（<b>★32</b>）、12打で天空の飛龍（<b>★8</b>）、16打でクジラ（<b>★15</b>）が登場。<b>★24</b> で飛龍が天冠の飛龍に進化！ 12打に加え、3Dでは20打（指ガイド体験は19打）でもう一度迫るよ。</p>
+    <p>★が増えると演出が育つよ。通常は7打で星環のマンタ（<b>★32</b>）、12打で天空の飛龍（<b>★8</b>）、16打でクジラ（<b>★15</b>）が登場。<b>★24</b> で飛龍が天冠の飛龍に進化！ 12打に加え、3Dでは20打でもう一度迫るよ。</p>
     <div id="renderSettings">
       <label>3D画質 <select id="quality">
         <option value="auto">自動</option><option value="0">軽量</option><option value="1">標準</option><option value="2">高</option>
@@ -422,6 +424,13 @@
       <button class="slate" id="eraseCancel" autofocus>取り消し</button>
       <button class="slate" id="eraseConfirm">削除する</button>
     </div>
+  </dialog>
+  <dialog id="arena" aria-labelledby="arenaTitle">
+    <button class="square close" aria-label="地図へ戻る">×</button>
+    <div class="eyebrow">DOPADA　/　ARENA</div>
+    <h2 id="arenaTitle">アリーナ</h2>
+    <div id="arenaList"></div>
+    <p>★はそのまま。自己ベストと直近の完走を戦いごとにこの端末に保存。</p>
   </dialog>
   <dialog id="bossMenu" class="bossDialog" aria-labelledby="bossTitle">
     <button class="square close" aria-label="閉じる">×</button>

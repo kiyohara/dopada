@@ -295,7 +295,9 @@ async function journey() {
     ui.click("#skipTrip");
     if(!ui.text("#mission").includes("時空の門")) throw Error("次世界の入口");
     ui.click("#difficulty .close"); ui.map(5,"1-0");
-    ui.play("#lab",null,0,20); ui.result(); ui.click("#return"); ui.map(5,"1-0");
+    ui.click("#lab"); ui.click("[data-battle=training]"); ui.click("#bossModes button");
+    for(let i=0;i<100;i++) ui.press(ui.nextKey());
+    ui.click("#bossReturn"); ui.map(5,"1-0");
   });
   console.log("初回の分岐・世界遷移・体験 OK");
 }

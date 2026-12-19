@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const context = {};
+vm.runInNewContext(fs.readFileSync(require.resolve("../public/js/drive.js"),"utf8"),context);
 vm.runInNewContext(fs.readFileSync(require.resolve("../public/js/boss.js"),"utf8"),context);
 const {bossScore,bossQuestions,bossCompanion,bossRecords} = context;
 for (const [ms,miss,score] of [
@@ -14,7 +15,6 @@ for (const [ms,miss,score] of [
 for (let i=0;i<200;i++) {
   assert.ok(bossScore(i,170500)>=bossScore(i+1,170500));
 }
-vm.runInNewContext(fs.readFileSync(require.resolve("../public/js/drive.js"),"utf8"),context);
 for(const [stars,expected] of [
   [7,[]],[10,[[12,"dragon"]]],
   [15,[[12,"dragon"],[56,"whale"],[115,"dragon"],[142,"whale"],[171,"dragon"]]],

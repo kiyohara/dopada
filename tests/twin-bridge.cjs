@@ -146,7 +146,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await run(ui=>{
     ui.player(2);
     const saved=JSON.stringify(ui.data());
-    ui.click("#lab");
+    ui.click("#lab");ui.click("[data-battle=training]");ui.click("#bossModes button");
     const hint=document.querySelector("#timing #hint");
     if(!hint.checkVisibility() || !document.body.classList.contains("hologram") ||
       ui.text("#keyboard .active b")!=="r") throw Error("旧設定から体験開始");
@@ -158,11 +158,11 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
         throw Error("体験ヒント "+mode);
     }
     const keys="rtyueiwoqp";
-    for(const k of [...keys,...[...keys].reverse()]) ui.press(k);
-    if(!document.querySelector("#finish[open]") || document.querySelector("#finish.twinComplete") ||
-      /比較|切り替え|数字キー/.test(ui.text("#resultPanel")) || JSON.stringify(ui.data())!==saved)
+    for(const k of (keys+[...keys].reverse().join("")).repeat(5)) ui.press(k);
+    if(!document.querySelector("#bossResult[open]") || document.querySelector("#finish.twinComplete") ||
+      /比較|切り替え|数字キー/.test(ui.text("#resultPanel")) || JSON.stringify(ui.data().profiles[2].records)!==JSON.stringify(JSON.parse(saved).profiles[2].records))
       throw Error("体験結果と保存内容");
-    ui.click("#return");
+    ui.click("#bossReturn");
     ui.map(14,"extra-twin-bridge");
   });
   for(const [i,id] of previous.entries()) {

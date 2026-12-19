@@ -12,8 +12,7 @@ function exercise(ui,id,total) {
     original?.(type,data);
   };
   const before=JSON.stringify(ui.data());
-  if(id==="lab") ui.click("#lab");
-  else {
+  {
     const island='#islands [data-stage="'+id+'"]';
     if(el(island).ariaPressed!=="true") ui.click(island);
     ui.click("#start");
@@ -65,7 +64,7 @@ function exercise(ui,id,total) {
   while(count<total) {
     if(count===7 || count===total-2) {miss();miss();}
     correct();
-    if(count===12 && id!=="lab") {
+    if(count===12) {
       ui.click("#back");
       state("stop");
       ui.click("#start");
@@ -78,7 +77,7 @@ function exercise(ui,id,total) {
   const n=events.length;
   ui.press("a");
   check(events.length===n,"完了後に再発火");
-  check(JSON.stringify(ui.data())===before || id!=="lab","体験の保存");
+
   ui.click("#return");
   window.dopadaLight=original;
 }
@@ -88,12 +87,12 @@ checkInChrome(async({seeds,load,run,delay,key})=>{
     .concat("extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge","romaji-kana","romaji-word");
   seeds.splice(0,seeds.length,{name:"Test",world:2,records:Object.fromEntries(ids.map(id=>[id,3]))});
   await load(true);
-  for(const [id,total] of [["lab",20],["extra-lower",24],["extra-lower-all",28],["1-4",30],["0-4",32]]) {
+  for(const [id,total] of [["extra-lower",24],["extra-lower-all",28],["1-4",30],["0-4",32]]) {
     await run(exercise,id,total);
     console.log(total+"打　段階別Lv・連続誤打・最高コンボ・満タン維持 OK");
   }
   await run(ui=>{
-    ui.click("#lab");
+    ui.click("#start");ui.click("#modes button");
     for(let i=0;i<4;i++) ui.press(ui.text("#target .current"));
     ui.click("#help");
   });
@@ -108,7 +107,7 @@ checkInChrome(async({seeds,load,run,delay,key})=>{
     ui.press(ui.text("#target .current"));
     if(ui.text("#combo")!=="6COMBO") throw Error("時間経過でコンボ消失");
     ui.click("#back");
-    ui.click("#lab");
+    ui.click("#start");ui.click("#modes button");
     if(ui.text("#combo")!=="0COMBO" || ui.text("#lv")!=="Lv.1") throw Error("次の練習へ持越し");
   });
   console.log("経過時間・ヘルプ・次の練習への切替 OK");

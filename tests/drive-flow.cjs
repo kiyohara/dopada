@@ -222,9 +222,8 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
 
   await setup(records(19));
   await run(ui=>{
-    for(const [id,total] of [["0-4",32],["1-4",30],["extra-lower-all",28],["0-0",24],[null,20]]) {
-      if(id) flow.start(id,1);
-      else ui.click("#lab");
+    for(const [id,total] of [["0-4",32],["1-4",30],["extra-lower-all",28],["0-0",24]]) {
+      flow.start(id,1);
       flow.meter(0,0);
       const levelUp=document.querySelector("#levelUp");
       const changes=new MutationObserver(()=>{});
@@ -242,7 +241,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
     }
   });
   assert.deepEqual(await saved(),[records(19)]);
-  console.log("指ガイド体験と全打数のLv・節目・コンボ・満タン維持 OK");
+  console.log("通常練習の全打数のLv・節目・コンボ・満タン維持 OK");
 }
 module.exports={install,records};
 if(require.main===module) checkInChrome(exercise);

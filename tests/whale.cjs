@@ -200,10 +200,11 @@ async function exercise(gl) {
   showMap(0);
   switchPlayer(2);
   check(starCount()===0,"別プレイヤー");
-  startStage(true);
+  battle.showMenu("training");
+  $("#bossModes button").click();
   typeTo(round.sequence.length);
-  check(starCount()===0 && $("#prizeResult").hidden,"体験の記録除外");
-  finish.close();
+  check(starCount()===0 && $("#bossResult").open,"体験の記録除外");
+  $("#bossReturn").click();
   switchPlayer(3);
   showMap(0);
   startStage();

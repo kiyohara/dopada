@@ -135,7 +135,8 @@ async function audio({run,tap}) {
   await run(async ui=>{
     const {check,event,output,hit,miss}=window.probe;
     check(document.querySelector("#sound").getAttribute("aria-pressed")==="false","初期消音");
-    ui.click("#lab");
+    if(document.querySelector(".island[aria-pressed=true]").dataset.stage!=="0-0") ui.click(".island[data-stage=\"0-0\"]");
+  ui.click("#start"); ui.click("#modes button");
     event("start");
     miss();
     hit();
@@ -290,7 +291,8 @@ function unavailable(ui) {
   const fail=()=>{throw Error("演出停止");};
   const sound=window.dopadaSound;
   window.dopadaSound=fail;
-  ui.click("#lab");
+  if(document.querySelector(".island[aria-pressed=true]").dataset.stage!=="0-0") ui.click(".island[data-stage=\"0-0\"]");
+  ui.click("#start"); ui.click("#modes button");
   const press=()=>ui.press(ui.text("#target .current"));
   press();
   check(log.light.at(-1).count===1,"音なしの光");
@@ -299,8 +301,8 @@ function unavailable(ui) {
   press();
   check(log.sound.at(-1).count===2,"光なしの音");
   window.dopadaSound=fail;
-  for (let i=2;i<20;i++) press();
-  check(ui.text("#count")==="20" && document.querySelector("#finish").open,"演出なしの完走");
+  for (let i=2;i<24;i++) press();
+  check(ui.text("#count")==="24" && document.querySelector("#finish").open,"演出なしの完走");
 }
 
 checkInChrome(async api=>{

@@ -31,7 +31,6 @@ const lowerOrigin = { Z:"A", X:"S", C:"D", V:"F", B:"F", N:"J", M:"J" };
 const centerOrigin = { G:"F", H:"J" };
 const origin = { ...centerOrigin, Q:"A", W:"S", E:"D", R:"F", T:"F", Y:"J", U:"J", I:"K", O:"L", P:";", ...lowerOrigin };
 const fingers = ["小指", "薬指", "中指", "人さし指"];
-const lab = { name:"指ガイド体験", keys:"RTYUEIWOQP" };
 // 星の航路へ移した島も、以前の記録と同じIDを使う。
 const bridgeId = "extra-twin-bridge";
 const romaji = createRomaji();
@@ -121,7 +120,7 @@ function makePlayer(name, data, old) {
   const region = !records["0-4"] || data?.world === 0 ? 0 : records["1-4"] ? 2 : 1;
   const firstVisit = bridgeReady(records) && orbit.some(s => !records[s.id]);
   return { name, records, bossBest:bossRecords(data?.bossBest),
-    bossReplay:readBattleReplay(data?.bossReplay,starCount(records)), world:firstVisit ? 2 : region, style:"D" };
+    ...battleReplays(data,starCount(records)), world:firstVisit ? 2 : region, style:"D" };
 }
 let lastSave = readRaw(saveKey);
 const saved = parseSave(lastSave);
@@ -583,7 +582,7 @@ function pickMode() {
   (previous ? resume : $("#modes .recommended") || $("#modes button")).focus();
 }
 $("#start").onclick = () => pickMode();
-$("#lab").onclick = () => startStage(true);
+$("#lab").onclick = () => openArena();
 $("#back").onclick = () => round?.boss ? battle.pause("途中で中断した") : showMap(selected);
 
 const keyboard = $("#keyboard");
@@ -624,13 +623,11 @@ function jump(el) {
 function lengthOf(s) {
   if (s.pool) return s.draw*s.pool[0].length*2;
   if (s.steps) return s.steps.length*2 + (s.solo?.length || 0);
-  if (s === lab) return 20;
   return s.keys.length === 2 ? 24 : 30;
 }
 function questions(s) {
   if (s.steps) return [...s.steps.join(""), ...(s.solo || "")];
   // 最初は規則的に。2周目以降も各キーの出題数をそろえ、同じキーは2回まで。
-  if (s === lab) return [...s.keys, ...Array.from(s.keys).reverse()];
   if (s.keys.length === 2) {
     const patterns = ["010110010101","100110100101","011001011010","100100110101"];
     const first = won(selected) ? Math.floor(Math.random()*patterns.length) : 0;
@@ -689,19 +686,19 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function startStage(trial = false, mode = "always", resume = false, boss = false, recording = null) {
-  if (boss ? !bossReady() : !trial && !unlocked(selected)) return;
+  if (boss ? !bossReady(battle.key) : !unlocked(selected)) return;
   $("#flight").classList.remove("hit");
-  const key = boss ? bossKey : id(), previous = resume && attempts().get(key);
-  let s = boss ? {name:"星をのむ巨影"} : trial ? lab : stage();
+  const key = boss ? battle.key : id(), previous = resume && attempts().get(key);
+  let s = boss ? battles[key] : stage();
   if (s.pool && !previous) s = romaji.recall(profiles[current],s);
   if (s.romaji >= 17) romaji.preload(s.romaji);
-  $("#timing").hidden = !trial;
+  $("#timing").hidden = !trial || !!recording;
   $("#mode").hidden = trial;
   $("#mode").textContent = modes[mode].title;
   round = previous || {
     boss, readings:s.readings, combo:0, bestCombo:0,
     trial, romaji:s.romaji || 0, recall:!!s.pool, stars:recording?.stars ?? starCount(),
-    sequence:recording ? [...recording.questions] : boss ? bossQuestions() : questions(s),
+    sequence:recording ? [...recording.questions] : boss ? bossQuestions(key) : questions(s),
     count:0, unaided:0, mistakes:0, time:0,
     playback:recording && {events:recording.events,index:0},
     log:boss && !recording ? [] : null,
@@ -710,7 +707,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
     get pair() { return Math.min(this.count,this.sequence.length-1) < this.pairUntil; },
     since:null, questionStart:0, shown:false, missed:false, hint:mode,
   };
-  if (!trial && !recording) attempts().set(key,round);
+  if (!recording) attempts().set(key,round);
   feedback.clearMiss();
   resetStrike();
   hint.value = round.hint;
@@ -728,7 +725,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
     "下線のかなをローマ字で入力。"+(round.hint === "none" ? "マスターはヒントなし。" :
     "2秒後かミスしたときに、次の英字が見えます。ヒントボタンかスペースキーでも確認できます。") :
     "英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。";
-  $("#level").textContent = boss ? "BOSS" : round.romaji ? "第"+round.romaji+"島" : trial ? "TRAINING" : !onRoute(selected) ? "再挑戦" :
+  $("#level").textContent = trial ? "TRAINING" : boss ? "BOSS" : round.romaji ? "第"+round.romaji+"島" : !onRoute(selected) ? "再挑戦" :
     "WORLD 0"+(world+1)+" / 0"+(selected+1);
   $("#location").textContent = s.name;
   $("#progress").setAttribute("aria-valuemax",round.sequence.length);
@@ -849,7 +846,7 @@ function revealLetter() {
 $("#recallHint").onclick = revealLetter;
 
 hint.onchange = () => {
-  if (!round?.trial) return;
+  if (!round?.trial || round.playback || round.finished || round.since==null) return;
   feedback.clearMiss();
   round.hint = hint.value;
   hint.blur();
@@ -860,7 +857,7 @@ function updateMeter(restore = false) {
   if (round.boss) battle.progress();
   const previous = round.od;
   const level = drawDrive(round);
-  const partner = round.boss ? bossCompanion(round.count,round.stars) : "";
+  const partner = round.boss ? bossCompanion(round.count,round.stars,round.sequence.length) : "";
   const change = round.boss && partner !== round.partner;
   const refreshStill = reduced.matches && previous?.mirrors !== round.od.mirrors;
   if (restore || level !== round.lv || change || refreshStill) {
@@ -971,45 +968,43 @@ function complete() {
     if (round.playback) return emitCue("finish");
     return battle.complete();
   }
-  const { trial,sequence,unaided,mistakes,time,hint:mode } = round;
-  const s = trial ? lab : stage(), n = sequence.length;
+  const { sequence,unaided,mistakes,time,hint:mode } = round;
+  const s = stage(), n = sequence.length;
   const key = id(), score = rating(round);
-  round.advance = !trial && !won(selected);
+  round.advance = !won(selected);
   const before = starCount(), previous = records[key] || 0;
   const locked = ascentBands(worlds).flat().filter(({i,w}) => !unlocked(i,w));
-  if (!trial) {
-    attempts().delete(key);
-    records[key] = Math.max(score,previous);
-    save();
-    updatePrizes();
-  }
-  $("#bossFromResult").hidden = trial || key !== "1-4" || !bossReady();
+  attempts().delete(key);
+  records[key] = Math.max(score,previous);
+  save();
+  updatePrizes();
+  $("#bossFromResult").hidden = key !== "1-4" || !bossReady();
   const total = starCount(), gain = total-before;
   const passed = milestones.filter(p => before < p.stars && p.stars <= total);
   // 同時に条件を満たしたときは、新しい演出を主役にして1画面でまとめて祝う。
   const prize = passed.find(p => p.rank === 1) || passed[0];
   const prizeButton = $("#prizeResult");
   prizeButton.classList.toggle("discovered",!!prize);
-  prizeButton.hidden = $("#resultChange").hidden = trial;
+  prizeButton.hidden = $("#resultChange").hidden = false;
   const news = passed.map(p => rewardTitle(p)+(p.rank === 1 ? " 解放！" : " 達成！")).join("　");
   const notice = (news ? news+"<br>" : "")+nextPrize(total);
-  prizeButton.innerHTML = trial ? "" : '<b>合計 ★'+total+'（+'+gain+'）</b><span>'+notice+'</span>'+icon("go");
+  prizeButton.innerHTML = '<b>合計 ★'+total+'（+'+gain+'）</b><span>'+notice+'</span>'+icon("go");
   opened = locked.filter(({i,w}) => unlocked(i,w)).map(s => s.key);
   const best = records[key];
   $("#driveSummary").textContent = "OD "+driveLabel(round.od)+"　最高 "+round.bestCombo+" COMBO";
-  $("#rank").textContent = trial ? "トレーニング" : "今回の成績";
+  $("#rank").textContent = "今回の成績";
   $("#resultTitle").textContent = s.name;
-  $("#earned").hidden = $("#resultBest").hidden = trial;
-  $("#earned").textContent = trial ? "" : stars(score);
-  $("#earned").setAttribute("aria-label",trial ? "" : "今回の星 "+score+"個");
-  $("#resultBest").textContent = trial ? "" : "自己ベスト ★"+best;
+  $("#earned").hidden = $("#resultBest").hidden = false;
+  $("#earned").textContent = stars(score);
+  $("#earned").setAttribute("aria-label","今回の星 "+score+"個");
+  $("#resultBest").textContent = "自己ベスト ★"+best;
   const unit = s.romaji ? " 打" : " 文字";
   const detail = mode === "none" ? "正確さ "+Math.floor(100*n/(n+mistakes))+"%　平均 "+(Math.ceil(time/n/10)/100).toFixed(2)+"秒" :
     mode === "delay" ? "ヒント前に一発正解 "+unaided+" / "+n+unit : n+unit+"　ミス "+mistakes+" 回";
-  $("#record").textContent = trial ? "体験の成績は記録されません" : modes[mode].title+"　"+detail;
+  $("#record").textContent = modes[mode].title+"　"+detail;
   const routes = $("#routes");
   routes.replaceChildren();
-  const choices = trial ? [] : destinations();
+  const choices = destinations();
   const changes = [];
   if (previous && gain) changes.push("自己ベスト更新");
   if (round.advance && !worlds[world].linear && branches.includes(selected)) {
@@ -1031,8 +1026,7 @@ function complete() {
   }
   $("#summary").textContent = changes.join("　");
   $("#summary").hidden = !changes.length;
-  $("#goal").textContent = trial ? "ヒントの出るタイミングを変えて試そう" :
-    best === 1 ? "★2 ハード　"+modes.delay.goal(n,s) :
+  $("#goal").textContent = best === 1 ? "★2 ハード　"+modes.delay.goal(n,s) :
     best === 2 ? "★3 マスター　"+modes.none.goal(n,s) :
     choices.length ? "次のステージへ進むか、もう一度練習" : "もう一度練習するか、マップへ";
   for (const {i,w} of choices) {
@@ -1050,7 +1044,7 @@ function complete() {
     };
     routes.append(b);
   }
-  $("#again").textContent = trial || best === 3 ? "もう1回" : "★"+(best+1)+" に再挑戦";
+  $("#again").textContent = best === 3 ? "もう1回" : "★"+(best+1)+" に再挑戦";
   if (s.romaji) romaji.result(round);
   $("#message").textContent = "CLEAR";
   renderMotion("A");
@@ -1210,6 +1204,12 @@ $("#help").onclick = () => {
   else pauseClock("guide");
 };
 guide.onclose = () => round?.boss ? battle.resume() : resumeClock();
+// Esc直後の次打を非同期のclose通知待ちで落とさない。
+guide.oncancel = event => {
+  event.preventDefault();
+  guide.close();
+  guide.onclose();
+};
 function closeResult() {
   finish.close();
   finish.classList.remove("twinComplete","allComplete");
@@ -1226,10 +1226,9 @@ finish.oncancel = event => {
   else returnToMap();
 };
 $("#again").onclick = () => {
-  const {trial} = round;
   closeResult();
-  if (trial) { emitCue("stop"); startStage(true); }
-  else { showMap(selected); pickMode(); }
+  showMap(selected);
+  pickMode();
 };
 const playMenu = createPlayMenu();
 const replay = createBattleReplay();

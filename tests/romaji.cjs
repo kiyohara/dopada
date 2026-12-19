@@ -207,12 +207,12 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await start(16,1);
   await run(()=>lesson.play(16,1,0,1));
   await tap("#back");
-  await tap("#lab");
+  await tap("#lab"); await tap("[data-battle=training]"); await tap("#bossModes button");
   await run(ui=>{
     if(document.body.matches(".romaji") || document.querySelector("#timing").hidden ||
       document.querySelector("#romajiReading").checkVisibility()) throw Error("指ガイド体験への持ち越し");
     ui.press(ui.text("#target .current"));
-    ui.click("#back");
+    ui.click("#back"); ui.click("#bossLeave");
     ui.player(1);
   });
   await start(17,1);

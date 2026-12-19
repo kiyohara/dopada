@@ -159,7 +159,7 @@ async function rewards({run,load,key,delay},setup) {
         throw Error("飛龍の個別鑑賞");
       if(!!el("#mantaWatch")!==(total>=32)) throw Error("マンタの個別鑑賞");
       ui.click("#collection .close");
-      ui.click("#lab");
+      ui.click("#start");ui.click("#modes button");
       for(let i=1;i<=19;i++) {
         ui.press(ui.nextKey());
         const visible=s=>el(s).checkVisibility();

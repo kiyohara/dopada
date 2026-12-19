@@ -1,0 +1,34 @@
+#arena {
+  width:min(92vw,660px); padding:clamp(16px,4dvh,36px);
+  background:radial-gradient(ellipse at 90% 0,#22416b,transparent 68%),#07162c;
+  font-size:clamp(14px,min(2.5vw,2.4dvh),18px);
+}
+#arena h2 {margin:.2em 0 .6em;font-size:1.8em}
+#arena p {margin:1em 0 0;color:#bdd4eb;font-size:.86em}
+#arenaList {display:grid;gap:.7em}
+#arenaList button {
+  display:grid;grid-template-columns:1fr auto;align-items:center;gap:.2em .6em;
+  text-align:left;padding:.88em 1em;border-radius:.82em;line-height:1.4;
+  border:1px solid #8ac3fb77;background:linear-gradient(105deg,#1f345b,#0e1e38);color:white;
+}
+#arenaList button:first-child {background:linear-gradient(110deg,#125366,#102440);border-color:#5acbc6}
+#arenaList button:disabled {opacity:1;color:#b3c6de;background:#101e35}
+#arenaList button:is(:hover,:focus-visible):enabled {outline:3px solid var(--mint);outline-offset:2px}
+#arenaList strong {font-size:1.15em}
+#arenaList span {grid-column:1;color:#c1d8f5;font-size:.88em}
+#arenaList b {grid-area:1/2/3;color:var(--mint);font-size:.88em}
+#arenaList :disabled b {color:#ffdb94}
+#bossMenu.training #bossModes {grid-template-columns:1fr}
+#bossMenu.training #bossModes button {grid-template-columns:1fr 1.4fr 1fr;align-items:center}
+@media(max-width:540px) {
+  #arenaList button {grid-template-columns:1fr;padding:.6em .8em}
+  #arenaList b {grid-area:auto}
+}
+@media(max-height:550px) {
+  #arena {padding:12px 18px}
+  #arena .eyebrow {display:none}
+  #arena h2 {font-size:1.3em;margin:0 0 .45em}
+  #arenaList {gap:.4em}
+  #arenaList button {padding:.34em .65em}
+  #arena p {margin-top:.55em}
+}

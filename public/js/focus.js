@@ -6,6 +6,7 @@ function createPlayMenu() {
   const controls = "header button,header select,#recallHint";
   const choices = {
     difficulty:"#continue,#modes button",
+    arena:"#arenaList button",
     bossMenu:"#bossContinue,#bossModes button,.replayActions button",
     eraseReplay:"button",
     bossBreak:"button",

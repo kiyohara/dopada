@@ -216,7 +216,7 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 #atlas[open] #regions { animation:discover .45s ease-out }
 @keyframes discover { from { opacity:0; transform:scale(.87) } }
 
-/* 通常は難易度、記録外の体験ではヒントのタイミングを表示する。 */
+/* 通常は難易度、模擬戦ではヒントのタイミングを表示する。 */
 .playing #worlds,.playing #lab { display:none }
 #controlBar { display:none }
 .playing #controlBar { display:flex; margin:0 auto }

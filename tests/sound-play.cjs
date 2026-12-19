@@ -289,7 +289,7 @@ checkInChrome(async ({send,seeds,load,run,tap,key})=>{
   await run(ui=>{
     const {check,hit,miss,report}=window.meter;
     check(document.querySelector("#sound").ariaPressed==="false","初回消音");
-    ui.click("#lab");
+    ui.click("#lab"); ui.click("[data-battle=training]"); ui.click("#bossModes button");
     hit(1);
     miss();
     check(!report().starts,"初回OFF中に発音");

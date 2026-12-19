@@ -12,12 +12,40 @@ function recordBeat(code,now) {
   else round.log.push([ms,code]);
 }
 
-function readBattleReplay(data,total) {
+function battleReplays(profile,stars) {
+  const valid={};
+  for(const [key,{slot}] of Object.entries(battles)) {
+    const data=readBattleReplay(profile?.[slot],stars,key);
+    if(data) valid[slot]=data;
+  }
+  return valid;
+}
+function readBattleReplay(data,total,key="eclipse1") {
+  const {min,total:length}=battles[key];
   if (!data || data.v!==1 || !["always","delay","none"].includes(data.mode) ||
-      !Number.isInteger(data.stars) || data.stars<10 || data.stars>total ||
-      typeof data.questions!=="string" || data.questions.length!==bossLength ||
-      !Array.isArray(data.events) || data.events.length<bossLength || data.events.length>replayLimit) return;
+      !Number.isInteger(data.stars) || data.stars<min || data.stars>total ||
+      typeof data.questions!=="string" || data.questions.length!==length ||
+      !Array.isArray(data.events) || data.events.length<length || data.events.length>replayLimit) return;
   const {mode,stars,questions,events} = data;
+  if(key==="training") {
+    if(questions!==trainingKeys()) return;
+  } else if(!validLegacyDeck(questions)) return;
+  let count=0, last=0, previous;
+  for (const event of events) {
+    if (!Array.isArray(event) || event.length!==2 || count===length) return;
+    const [ms,code]=event;
+    if (!Number.isSafeInteger(ms) || ms<last || ms>86400000 ||
+        !Number.isInteger(code) || code<breakMark || code>=replayCaps.length) return;
+    if (code===restMark && (key!=="eclipse1" || previous!==0 || count%deckSize || ms!==last)) return;
+    if (code>1 && replayCaps[code]===questions[count]) return;
+    if (code===0) count++;
+    last=ms;
+    previous=code;
+  }
+  if (count===length) return {v:1,mode,stars,questions,events};
+}
+
+function validLegacyDeck(questions) {
   // 出題グループ別の文字数、左右順、キーの範囲も照合してから描画に渡す。
   const middle="ASDFGHJKL;", upper="QWERTYUIOP";
   for (let act=0; act<5; act++) {
@@ -30,22 +58,11 @@ function readBattleReplay(data,total) {
       }
     }
   }
-  let count=0, last=0, previous;
-  for (const event of events) {
-    if (!Array.isArray(event) || event.length!==2 || count===bossLength) return;
-    const [ms,code]=event;
-    if (!Number.isSafeInteger(ms) || ms<last || ms>86400000 ||
-        !Number.isInteger(code) || code<breakMark || code>=replayCaps.length) return;
-    if (code===restMark && (previous!==0 || count%deckSize || ms!==last)) return;
-    if (code>1 && replayCaps[code]===questions[count]) return;
-    if (code===0) count++;
-    last=ms;
-    previous=code;
-  }
-  if (count===bossLength) return {v:1,mode,stars,questions,events};
+  return true;
 }
 
 function createBattleReplay() {
+  const slot=()=>battles[battle.key].slot;
   const bar=$("#replayBar"), status=$("#replayStatus"), confirm=$("#eraseReplay");
   const menu=$("#bossMenu"), result=$("#bossResult");
   let session, deleting;
@@ -58,11 +75,11 @@ function createBattleReplay() {
   function refresh(dialog,notice="") {
     const box=dialog.querySelector(".replayActions");
     const stale=saveConflict || !sameSave(readRaw(saveKey),lastSave);
-    const data=!stale && profiles[current].bossReplay;
+    const data=!stale && profiles[current][slot()];
     if (stale) notice=conflictNotice;
     box.querySelector(".watchReplay").hidden=box.querySelector(".eraseReplay").hidden=!data;
     box.querySelector("small").textContent=notice || (data ?
-      modes[data.mode].title+"　"+(data.events.at(-1)[0]/1000).toFixed(1)+"秒　端末内の直近1戦" :
+      (battle.key==="training"?"模擬戦":modes[data.mode].title)+"　"+(data.events.at(-1)[0]/1000).toFixed(1)+"秒　端末内の直近1戦" :
       dialog===menu ? "完走すると、この端末に直近1戦のリプレイを保存します。" : "リプレイはありません。");
   }
   function fresh(dialog) {
@@ -76,7 +93,7 @@ function createBattleReplay() {
     const play=box.querySelector(".watchReplay");
     play.onclick=()=>{
       if (!dialog.open || session || document.hidden || !fresh(dialog)) return;
-      const data=readBattleReplay(profiles[current].bossReplay,starCount());
+      const data=readBattleReplay(profiles[current][slot()],starCount(),battle.key);
       if (!data) return;
       // 旧版の予約休憩は実働時間を含まない。再生用の列だけから外す。
       data.events=data.events.filter(([,code])=>code!==restMark);
@@ -92,9 +109,9 @@ function createBattleReplay() {
       schedule();
     };
     box.querySelector(".eraseReplay").onclick=event=>{
-      if (!dialog.open || !profiles[current].bossReplay || !fresh(dialog)) return;
+      if (!dialog.open || !profiles[current][slot()] || !fresh(dialog)) return;
       deleting={dialog,player:profiles[current]};
-      $("#eraseNotice").textContent="このプレイヤーの直近1戦だけを消します。元には戻せません。自己ベストと★は残ります。";
+      $("#eraseNotice").textContent="このプレイヤーの「"+battles[battle.key].name+"」の直近1戦だけを消します。元には戻せません。自己ベストと★は残ります。";
       guardRepeat(event,$("#eraseConfirm"));
       confirm.showModal();
       $("#eraseCancel").focus();
@@ -107,7 +124,7 @@ function createBattleReplay() {
     const {player,dialog}=deleting;
     const next=profiles.slice();
     next[current]={...player};
-    delete next[current].bossReplay;
+    delete next[current][slot()];
     try {
       if (!writeProfiles(next)) {
         $("#eraseNotice").textContent=conflictNotice;
@@ -119,7 +136,7 @@ function createBattleReplay() {
       $("#eraseCancel").focus();
       return;
     }
-    delete player.bossReplay;
+    delete player[slot()];
     clear();
     confirm.close();
     refresh(dialog,"リプレイを削除しました。");
@@ -179,13 +196,13 @@ function createBattleReplay() {
     round=previous;
     if (dialog===menu) {
       showMap(selected);
-      battle.showMenu();
+      battle.showMenu(battle.key,battle.origin);
     } else {
       drawDrive(round);
       drawTarget();
       $("#message").textContent=$("#finger").textContent="";
       // スコアと祝奏は再確定せず、元の結果に星座だけを戻す。
-      window.bossArt?.("finish",{count:bossLength});
+      window.bossArt?.("finish",{count:round.sequence.length});
       result.showModal();
     }
     refresh(dialog);

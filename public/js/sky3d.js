@@ -276,7 +276,7 @@ const skyShow = (() => {
       } else arrivalDelay=departure ? Math.max(0,-entryTime/flightRate) : 0;
       lead=id;
       const at=round.boss ? round.entryCount : round.count;
-      const act=round.boss ? bossDriveSteps.filter(n=>at>=n).length-1 : 0;
+      const act=round.boss ? bossDriveSteps.filter(n=>at>=Math.round(n*round.sequence.length/bossLength)).length-1 : 0;
       fromRight=departure ? departure.sign<0 : act%2===1;
       route=(act+(at>=33 ? 2 : at>=20 ? 1 : 0))%3;
       flightRate=1+.065*act;

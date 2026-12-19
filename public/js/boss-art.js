@@ -7,7 +7,7 @@
   if(!board || !sky) return;
   const quiet=matchMedia("(prefers-reduced-motion: reduce)");
   const quality=document.getElementById("quality");
-  const milestones=[...bossDriveSteps.slice(1),bossLength];
+
   const result=document.getElementById("bossResult");
   const rest=document.getElementById("bossBreak");
   const shapes=[
@@ -75,7 +75,9 @@
     const host=panel || board;
     if(rack.parentNode!==host) host.insertBefore(rack,panel?.querySelector("h2") || null);
     // 全体に広がる亀裂と空の光は1打ごとに蓄積。OD昇格・完走で装甲をはがす。
-    const damage=count/bossLength;
+    const total=round?.sequence.length || bossLength;
+    const milestones=[...bossDriveSteps.slice(1).map(n=>Math.round(n*total/bossLength)),total];
+    const damage=count/total;
     const won=milestones.filter(n=>count>=n).length;
     const broken=won>previous && event==="hit";
     scene.style.setProperty("--damage",damage);

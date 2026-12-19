@@ -142,7 +142,7 @@ checkInChrome(async ({read,run,key,load,send,seeds,delay})=>{
   console.log("格納と呼び出し・空白タップ透過なし・マウス・位置不変 OK");
 
   await esc();
-  await run(ui=>ui.click("#lab"));
+  await run(ui=>{ui.click("#lab");ui.click("[data-battle=training]");ui.click("#bossModes button")});
   await folded(true);
   await key("Tab");
   await key("ArrowRight");

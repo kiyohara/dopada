@@ -147,14 +147,14 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
   await load();
   await run(ui=>{
     ui.map(57);
-    ui.click("#lab");
-    for (let i=0;i<20;i++) {
+    ui.click("#lab");ui.click("[data-battle=training]");ui.click("#bossModes button");
+    for (let i=0;i<100;i++) {
       ui.press(ui.nextKey());
-      if (i===11 && !document.body.matches(".crown:not(.dragon)")) throw Error("体験の飛龍");
+      if (i===13 && !document.body.matches(".crown:not(.dragon)")) throw Error("体験の飛龍");
     }
-    if (!document.querySelector("#prizeResult").hidden || !document.querySelector("#unlockCutin").hidden)
+    if (!document.querySelector("#bossResult").open || !document.querySelector("#unlockCutin").hidden)
       throw Error("体験の解放");
-    ui.click("#return"); ui.map(57);
+    ui.click("#bossReturn"); ui.map(57);
   });
   // マンタと紙吹雪を別々の挑戦で順に解放する。マンタは強化時にも残る。
   seeds.splice(0,seeds.length,player(30,0));
