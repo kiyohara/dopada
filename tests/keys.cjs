@@ -32,9 +32,20 @@ checkInChrome(async({load,seeds,run,read,delay})=>{
   assert.equal(data.profiles[1].bossBest.eclipse1.always,6200);
   assert.equal(new Set(data.profiles[1].keysReplay.questions).size,27);
   await load();
-  await run(ui=>{ui.click("#bossGate");ui.click("#bossMenu .watchReplay");});
+  await run(ui=>{ui.click("#bossGate");ui.click("#bossMenu .watchReplay");
+    if(!document.body.matches(".replaying") || document.querySelector("#bossMenu").open) throw Error("再生開始");
+  });
   for(let i=0;i<240 && !await read('document.querySelector("#bossMenu").open');i++) await delay(50);
-  assert.ok(await read('document.querySelector("#bossMenu").open'));
+  assert.ok(await read('document.querySelector("#bossMenu").open && +ui.text("#count")===200'));
   assert.deepEqual(await run(ui=>ui.data()),data);
+  await run(ui=>{
+    ui.click("#bossMenu .close");
+    const map=document.querySelector("#map");
+    map.scrollTop=155;
+    const top=map.scrollTop;
+    ui.click("#lab");ui.click("[data-battle=keys]");ui.click("#bossMenu .watchReplay");
+    ui.click("#stopReplay");ui.click("#bossMenu .close");ui.click("#arena .close");
+    if(!top || Math.abs(map.scrollTop-top)>1) throw Error("再生停止後の高度 "+top+" → "+map.scrollTop);
+  });
   console.log("新規10島の保護・旧戦と3段の記録分離・200打再生 OK");
 });

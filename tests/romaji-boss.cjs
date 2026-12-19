@@ -41,7 +41,9 @@ function fullBattle(ui) {
 }
 
 checkInChrome(async({send,load,seeds,read,run,delay,tap})=>{
-  seeds.splice(0,seeds.length,{name:"Test0",world:2,records:records(19),bossBest:{keys:{none:7100}}},
+  const trainingReplay={v:1,stars:0,mode:"always",questions:"RTYUEIWOQPPQOWIEUYTR".repeat(5),
+    events:Array.from({length:100},(_,i)=>[i*200,0])};
+  seeds.splice(0,seeds.length,{name:"Test0",world:2,records:records(19),trainingReplay,bossBest:{keys:{none:7100}}},
     {name:"Test1",world:2,records:records(19)});
   for(const [width,height] of [[1194,834],[834,1194],[320,568],[568,320]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
@@ -116,6 +118,8 @@ checkInChrome(async({send,load,seeds,read,run,delay,tap})=>{
     ui.click("#bossMenu .close");ui.click("#arena .close");ui.player(1);ui.map(57);
     if(!document.querySelector("#wordGate").hidden) throw Error("別人の解放");
   });
+  await load();
+  assert.deepEqual(await read("ui.data().profiles[0].trainingReplay"),trainingReplay);
   const profile=data.profiles[0];
   profile.wordsReplay.questions=profile.wordsReplay.questions.slice(0,6).repeat(36);
   seeds[0]=profile;

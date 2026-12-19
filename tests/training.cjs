@@ -27,8 +27,11 @@ checkInChrome(async({seeds,load,run,delay,read})=>{
   assert.equal(first.bossBest.eclipse1.none,8100);
   assert.equal(first.bossBest.training.always,9803);
   await load(false);
-  await run(ui=>{ui.click("#lab");ui.click("[data-battle=training]");ui.click("#bossMenu .watchReplay");});
+  await run(ui=>{ui.click("#lab");ui.click("[data-battle=training]");ui.click("#bossMenu .watchReplay");
+    if(!document.body.matches(".replaying") || document.querySelector("#bossMenu").open) throw Error("再生開始");
+  });
   for(let i=0;i<200 && !await read('document.querySelector("#bossMenu").open');i++) await delay(50);
+  assert.ok(await read('document.querySelector("#bossMenu").open && +ui.text("#count")===100'));
   assert.deepEqual(await run(ui=>ui.data()),data);
   await run(ui=>{
     ui.click("#bossMenu .eraseReplay");ui.click("#eraseConfirm");

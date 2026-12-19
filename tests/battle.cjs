@@ -79,7 +79,10 @@ async function exercise({send,load,run,seeds,read,delay}) {
     const {el,check}=bossCheck;
     check(el("#bossGate")?.hidden,"11島で未解放");
     ui.player(1);
-    check(el("#bossGate").hidden,"★57でも未達の島がある");
+    check(el("#bossGate").hidden && el("#wordGate").hidden,"★57でも未達の島がある");
+    ui.click("#lab");
+    check(el("[data-battle=words]").disabled,"飛び地でことば戦が開いた");
+    ui.click("#arena .close");
     ui.player(0);
     ui.play("#start","extra-lower-all",1,28);
     ui.focus("#routes button");

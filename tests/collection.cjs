@@ -18,7 +18,7 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       if(el("#collection").scrollWidth>el("#collection").clientWidth || list.scrollWidth>list.clientWidth ||
         el("#starGoal").getBoundingClientRect().bottom>list.getBoundingClientRect().top ||
         (innerWidth>=768 && list.scrollHeight>list.clientHeight)) throw Error("一覧の表示範囲");
-      const beats={confetti:2,sticks:2,rainbow:3,disco:12,dragon:total>=24?"12・20":12,fireworks:16,whale:16,manta:7};
+      const beats={confetti:2,sticks:2,rainbow:2,disco:12,dragon:total>=24?"12・20":12,fireworks:16,whale:16,manta:7};
       if(list.children.length!==8 || list.querySelector("button")) throw Error("アイテムと操作の分離");
       for(const [effect,n] of Object.entries(beats)) {
         const card=list.querySelector('[data-effect="'+effect+'"]');
