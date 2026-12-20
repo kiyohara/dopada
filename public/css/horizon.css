@@ -1,0 +1,113 @@
+/* 奥から空・目印・航路・島。装飾は解放済みの高さで切り取る。 */
+#horizon {
+  position:absolute; inset:0; overflow:hidden; pointer-events:none; user-select:none;
+}
+#horizon > svg {position:absolute}
+.hzBand {
+  --light:#ffeeb0; --mist:#ff9a44; --haze:#bc6c3700;
+  position:absolute; left:0; right:0; height:80cqh; margin-top:-40cqh;
+}
+.hzBand[data-hz="1"] {--light:#ffdda6; --mist:#dc91ff; --haze:#3b256455}
+.hzBand[data-hz="2"] {--light:#87e9ff; --mist:#3e8aff; --haze:#0b205845}
+.hzBand[data-hz="3"] {--light:#81ffde; --mist:#12ddba; --haze:#022b40ea}
+.hzBand[data-hz="4"] {--light:#ffc285; --mist:#ff4e78; --haze:#230833ee}
+.hzBand::before {
+  content:""; position:absolute; inset:-18cqh 0; pointer-events:none;
+  background:linear-gradient(transparent,var(--haze) 26% 74%,transparent);
+}
+.hzFar,.hzNear {position:absolute; inset:0}
+.hzFar {opacity:.9}
+.hzHigh .hzFar {opacity:.66}
+.hzFar svg {
+  position:absolute; width:min(30vw,47cqh); left:2%; top:50%; transform:translateY(-50%);
+}
+.hzEast .hzFar svg {left:auto; right:6%}
+.hzFar::before {
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(ellipse 36% 48% at 15% 50%,var(--mist),transparent);
+  opacity:.38;
+}
+.hzEast .hzFar::before {transform:scaleX(-1)}
+/* 天空の試練。手前に森の稜線、雲海には光の差す薄雲を重ねる。 */
+.hzBand[data-hz="0"]:first-of-type .hzFar svg {top:78%; width:min(29vw,42cqh); left:0}
+.hzBand[data-hz="0"]:first-of-type .hzNear {
+  top:85%; height:32cqh;
+  background:linear-gradient(120deg,#082641 10%,#051932 30%,#061939 72%,#163758);
+  clip-path:polygon(0 0,6% 42%,9% 38%,12% 49%,15% 33%,16% 52%,22% 70%,34% 82%,47% 100%,77% 64%,82% 54%,85% 32%,86% 50%,90% 39%,94% 41%,97% 12%,98% 26%,100% 17%,100% 100%,0 100%);
+}
+.hzBand[data-hz="0"]:not(:first-of-type) .hzNear {
+  opacity:.68;
+  background:
+    radial-gradient(ellipse 33% 7% at 4% 82%,white,transparent),
+    radial-gradient(ellipse 48% 9% at 94% 22%,#fffdda,transparent),
+    radial-gradient(ellipse 22% 4% at 10% 18%,#d6ffff,transparent);
+}
+.hzBand:not([data-hz="0"]) .hzFar::after {
+  content:""; position:absolute; inset:0;
+  background:
+    radial-gradient(circle at 13% 20%,#fffc 1px,transparent 1.6px) 0 0 / 153px 143px,
+    radial-gradient(circle at 74% 43%,var(--light) 1px,transparent 1.5px) 0 0 / 83px 101px,
+    radial-gradient(circle at 35% 86%,#fffb 1px,transparent 1.7px) 0 0 / 217px 69px;
+  opacity:.65;
+}
+/* 斜めに割れた結晶の、明るい縁と陰の面。 */
+.hzBand:not([data-hz="0"]) .hzNear {
+  top:10%; left:73%; width:min(18vw,30cqh); height:80%; opacity:.78;
+}
+.hzBand.hzEast:not([data-hz="0"]) .hzNear {left:6%; scale:-1 1}
+.hzBand:not([data-hz="0"]) .hzNear::before,
+.hzBand:not([data-hz="0"]) .hzNear::after {
+  content:""; position:absolute; top:63%; left:53%; width:28%; aspect-ratio:1/1.6;
+  transform:rotate(26deg);
+  background:
+    conic-gradient(from 0deg at 47% 40%,var(--light),var(--mist) 75deg,#0a2357 76deg 179deg,#362271 180deg,var(--mist) 273deg,var(--light) 274deg,#fff);
+  clip-path:polygon(47% 0,100% 35%,90% 57%,47% 100%,0 39%);
+}
+.hzBand:not([data-hz="0"]) .hzNear::after {
+  top:18%; left:21%; width:14%; transform:rotate(-41deg);
+}
+.hzBand.hzHigh:not([data-hz="0"]) .hzNear {scale:.73; rotate:14deg}
+.hzBand:is([data-hz="3"],[data-hz="4"]) .hzFar {
+  background:
+    radial-gradient(ellipse 57% 28% at 96% 70%,var(--mist),transparent 86%),
+    radial-gradient(circle at 27% 62%,#fff 1px,transparent 4px),
+    radial-gradient(circle at 79% 31%,#e1fff9 1px,transparent 3px);
+}
+.hzBand:is([data-hz="3"],[data-hz="4"]) .hzFar::before {
+  background:
+    radial-gradient(ellipse 69% 22% at 28% 47%,transparent 70%,var(--light) 70.6%,transparent 71.4%),
+    radial-gradient(ellipse 52% 38% at 18% 42%,var(--mist),transparent);
+  opacity:.53;
+}
+.hzGate {
+  position:absolute; top:98%; z-index:1; left:0; width:100%; display:flex;
+  align-items:center; justify-content:center; color:var(--light);
+  transform:translateY(-50%);
+}
+.hzBand[data-hz="0"] .hzGate {top:1%}
+.hzGate b {
+  display:block; padding:.56em 1.8em; white-space:nowrap;
+  font:800 clamp(11px,min(1.45vw,2.7cqh),21px)/1.2 system-ui,sans-serif;
+  letter-spacing:.1em; color:var(--light);
+  border-block:1px solid; background:linear-gradient(90deg,#10416a,#041730 35% 65%,#10416a);
+  clip-path:polygon(0 50%,1% 40%,6% 40%,10% 0,90% 0,94% 40%,99% 40%,100% 50%,90% 100%,10% 100%);
+}
+.hzGate::before,.hzGate::after {
+  content:""; flex:1; height:1em;
+  background:linear-gradient(90deg,transparent,currentColor) center / 100% 2px no-repeat,
+    repeating-linear-gradient(115deg,transparent 0 .52em,currentColor .55em .74em) right center / 3em 65% no-repeat;
+}
+.hzGate::after {transform:scaleX(-1)}
+#horizon.hzStill .hzNear {display:none}
+#horizon.hzStill .hzFar {transform:none !important}
+#horizon.hzStill .hzFar::after {display:none}
+
+@media (max-width:640px) {
+  .hzGate {width:calc(100% - var(--rail) + 5px)}
+}
+@container (height < 440px) {
+  .hzBand[data-hz="0"] .hzGate {top:-2.5%}
+}
+@container (height < 290px) {
+  .hzGate b {font-size:10px; padding-block:.22em}
+}

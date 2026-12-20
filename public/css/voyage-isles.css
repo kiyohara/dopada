@@ -1,0 +1,19 @@
+/* 上段は星の港へ、下段は深宇宙の物語。寸法と操作は地図の共通指定を使う。 */
+.isleArt:is(
+  [data-isle="romaji-phrase"], [data-isle="voyage-vowels"], [data-isle="voyage-words"],
+  [data-isle="voyage-particles"], [data-isle="voyage-sail"], [data-isle="voyage-signal"],
+  [data-isle="voyage-echo"], [data-isle="story-spray"], [data-isle="story-chart"], [data-isle="story-bells"]
+) {
+  background-image:url(../assets/voyage-isles.svg);
+  background-size:500% 200%;
+}
+.isleArt[data-isle="romaji-phrase"]    { background-position:0% 0% }
+.isleArt[data-isle="voyage-vowels"]    { background-position:25% 0% }
+.isleArt[data-isle="voyage-words"]     { background-position:50% 0% }
+.isleArt[data-isle="voyage-particles"] { background-position:75% 0% }
+.isleArt[data-isle="voyage-sail"]      { background-position:100% 0% }
+.isleArt[data-isle="voyage-signal"]    { background-position:0% 100% }
+.isleArt[data-isle="voyage-echo"]      { background-position:25% 100% }
+.isleArt[data-isle="story-spray"]     { background-position:50% 100% }
+.isleArt[data-isle="story-chart"]     { background-position:75% 100% }
+.isleArt[data-isle="story-bells"]     { background-position:100% 100% }

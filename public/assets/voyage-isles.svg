@@ -1,0 +1,339 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="480" viewBox="0 0 1800 480" preserveAspectRatio="none" stroke-linejoin="round" stroke-linecap="round">
+  <title>星の港へ、深宇宙の物語</title>
+  <defs>
+    <linearGradient id="basalt" x2=".27" y2="1">
+      <stop stop-color="#a3deff"/><stop offset=".34" stop-color="#446493"/><stop offset=".68" stop-color="#152147"/><stop offset="1" stop-color="#080d2c"/>
+    </linearGradient>
+    <linearGradient id="steel" x2="1" y2=".24">
+      <stop stop-color="#1265ac"/><stop offset=".21" stop-color="#c7fbff"/><stop offset=".35" stop-color="#fff"/><stop offset=".58" stop-color="#7eabdc"/><stop offset=".8" stop-color="#193972"/><stop offset="1" stop-color="#63cefa"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".94" y2=".32">
+      <stop stop-color="#9c381d"/><stop offset=".2" stop-color="#ffad42"/><stop offset=".4" stop-color="#fffdda"/><stop offset=".54" stop-color="#ffe384"/><stop offset=".83" stop-color="#e97b21"/><stop offset="1" stop-color="#ffe78d"/>
+    </linearGradient>
+    <linearGradient id="ice" x2=".35" y2="1">
+      <stop stop-color="#fff"/><stop offset=".25" stop-color="#8affff"/><stop offset=".55" stop-color="#159cef"/><stop offset=".86" stop-color="#2642bf"/><stop offset="1" stop-color="#812ce0"/>
+    </linearGradient>
+    <linearGradient id="orchid" x2=".18" y2="1">
+      <stop stop-color="#fff6fe"/><stop offset=".28" stop-color="#eea6ff"/><stop offset=".54" stop-color="#a353f3"/><stop offset=".83" stop-color="#4623a9"/><stop offset="1" stop-color="#1b1448"/>
+    </linearGradient>
+    <linearGradient id="fire" x2=".54" y2="1">
+      <stop stop-color="#fffabd"/><stop offset=".29" stop-color="#ffbf57"/><stop offset=".55" stop-color="#ff644d"/><stop offset=".82" stop-color="#da214f"/><stop offset="1" stop-color="#67215b"/>
+    </linearGradient>
+    <linearGradient id="jade" x2=".3" y2="1">
+      <stop stop-color="#fcffb6"/><stop offset=".3" stop-color="#9df568"/><stop offset=".63" stop-color="#09bf99"/><stop offset="1" stop-color="#0a4f70"/>
+    </linearGradient>
+    <radialGradient id="water" cx=".45" cy=".35" r=".69">
+      <stop stop-color="#1b48ab"/><stop offset=".42" stop-color="#078cce"/><stop offset=".84" stop-color="#35f4ec"/><stop offset="1" stop-color="#bdffff"/>
+    </radialGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fff"/><stop offset=".12" stop-color="#fbffff"/><stop offset=".38" stop-color="#56abff" stop-opacity=".84"/><stop offset="1" stop-color="#56abff" stop-opacity="0"/>
+    </radialGradient>
+    <g id="spark">
+      <circle r="19" fill="url(#light)"/>
+      <path fill="white" d="M0-15Q1-1 11 0Q1 1 0 15Q-1 1-11 0Q-1-1 0-15"/>
+    </g>
+    <g id="prism">
+      <path d="M0 0L-13-22 -10-48 0-66 11-46 13-19Z" fill="currentColor" stroke="#d7faff" stroke-width="1.3"/>
+      <path d="M0-65L-2-40 -11-23 -10-47Z" fill="#fff" opacity=".9"/>
+      <path d="M0-65L10-46 -2-40Z" fill="#fff" opacity=".5"/>
+      <path d="M-2-40L11-46 12-19 0 0Z" fill="#100d57" opacity=".54"/>
+      <path d="M-12-22L-2-40 0 0Z" fill="#4b3ae7" opacity=".46"/>
+      <path d="M-2-40L0-9" stroke="#fff" opacity=".66"/>
+    </g>
+    <g id="spire">
+      <path fill="url(#steel)" d="M-12 0L-9-35 -4-43 0-71 5-43 11-33 13 0Z"/>
+      <path fill="#15275e" d="M-7-2L-5-36 7-36 10-2Z"/>
+      <path stroke="#89fffa" stroke-width="2" d="M-4-28H5M-4-20H5M-4-12H5"/>
+      <path fill="url(#gold)" d="M-13-34L0-52 13-34Z"/>
+    </g>
+    <g id="stone">
+      <path d="M-131 0L-116 26 -96 28 -80 52 -61 45 -40 66 -29 60 -9 76 3 91 20 65 43 63 53 46 76 51 87 32 108 30 131 0Z" fill="url(#basalt)" stroke="url(#steel)" stroke-width="2"/>
+      <path fill="#091637" d="M-113 17L-81 49 -95 19 -51 34 -39 65 -28 60 -10 74 -8 42 24 36 3 89 43 62 54 45 75 50 87 30 108 30 124 6Z"/>
+      <path fill="currentColor" opacity=".72" d="M-126 4L-80 19 -82 39 -99 21 -113 24ZM-70 21L-35 28 -28 58 -53 37 -65 43ZM-10 31L6 83 26 28ZM46 30L40 61 63 24ZM85 18L79 38 107 12Z"/>
+      <path fill="url(#steel)" d="M-102 13L-79 23 -80 34ZM-57 25L-35 29 -41 50ZM-15 32L0 36 4 78ZM43 33L56 26 41 48ZM86 23L115 8 103 22Z"/>
+      <path d="M-116 18Q0 62 116 18" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="1 9 13 5"/>
+      <ellipse rx="131" ry="31" fill="#102343" stroke="url(#steel)" stroke-width="3"/>
+      <ellipse rx="125" ry="26" fill="currentColor" opacity=".47"/>
+    </g>
+    <g id="pad">
+      <path d="M-76 0V11Q-74 29 0 31Q75 30 76 11V0Z" fill="url(#steel)" stroke="#092357" stroke-width="2"/>
+      <path d="M-73 10Q0 36 73 10" stroke="#09265a" stroke-width="7" fill="none"/>
+      <path d="M-72 12Q0 36 72 12" stroke="currentColor" stroke-width="3" stroke-dasharray="7 4" fill="none"/>
+      <ellipse rx="77" ry="18" fill="url(#basalt)" stroke="currentColor" stroke-width="3"/>
+      <ellipse rx="58" ry="12" fill="none" stroke="url(#gold)" stroke-width="2"/>
+    </g>
+    <g id="foam" fill="none" stroke="#d6ffff" stroke-width="2">
+      <path d="M-39 0H-22L-18-2H-2M13 3H38M-9 5H2M26-5H35M-33 6H-30M-7-6H-3"/>
+    </g>
+    <g id="gull">
+      <path d="M-27-9Q-7-12 0 0Q13-15 29-10Q6-6 0 9Q-10-6-27-9" fill="#fff" stroke="#7899d7"/>
+    </g>
+    <g id="bell">
+      <circle cy="-21" r="5" fill="none" stroke="url(#gold)" stroke-width="3"/>
+      <circle cy="13" r="6" fill="#ffb246" stroke="#fff9b2"/>
+      <path d="M-20 11C-9 1-18-18 0-19C17-18 10 1 20 11Z" fill="url(#gold)" stroke="#fff9c9" stroke-width="1.5"/>
+      <path d="M-14 3Q0 6 14 3" stroke="#a65316" stroke-width="2" fill="none"/>
+      <ellipse cy="11" rx="21" ry="4" fill="#592049" stroke="#ffe290" stroke-width="2"/>
+      <path d="M-7-9L-9-1" stroke="#fff" stroke-width="3"/>
+    </g>
+  </defs>
+
+  <!-- ことばの星路。二つの岩棚を渡る、星を踏み石にした道。 -->
+  <g color="#aa70ff">
+    <ellipse cx="196" cy="106" rx="156" ry="94" fill="url(#light)" opacity=".52"/>
+    <use href="#stone" transform="translate(234 91) scale(.67 .75)"/>
+    <use href="#prism" transform="translate(289 91) rotate(19) scale(.67)" color="#7afaff"/>
+    <use href="#prism" transform="translate(177 85) rotate(-16) scale(.58)"/>
+    <use href="#pad" transform="translate(228 85) scale(.69 .47)" color="#84faff"/>
+    <g transform="translate(228 52)">
+      <circle r="37" fill="none" stroke="url(#gold)" stroke-dasharray="37 6 3 12" stroke-width="3"/>
+      <circle r="29" fill="#251653" stroke="#ddbcff" stroke-width="2"/>
+      <path d="M0-36L9-10 35-9 15 6 22 30 0 16 -22 30 -15 6 -35-9 -9-10Z" fill="url(#gold)" stroke="white" stroke-width="2"/>
+      <path d="M0-36V2L-22 30 0 16 22 30 0 2 35-9 9-10Z" fill="#fa8122" opacity=".75"/>
+      <use href="#spark" transform="scale(.66)"/>
+    </g>
+    <use href="#stone" transform="translate(143 157) scale(.87 .70)"/>
+    <use href="#prism" transform="translate(66 151) rotate(-24) scale(.78)"/>
+    <use href="#prism" transform="translate(86 151) rotate(7) scale(1.12)" color="#9c46fb"/>
+    <use href="#prism" transform="translate(209 158) rotate(26) scale(.81)" color="#36d6ff"/>
+    <path d="M59 168C98 112 249 157 215 92L242 92C293 161 154 140 136 182Z" fill="#291964" stroke="url(#gold)" stroke-width="5"/>
+    <path d="M61 164C141 117 233 157 220 92L239 92C262 150 138 137 132 180Z" fill="url(#orchid)"/>
+    <path d="M85 172Q175 119 223 129Q259 119 228 87" fill="none" stroke="white" stroke-width="3" stroke-dasharray="1 9"/>
+    <path d="M81 147L150 166M117 139L174 151M150 135L198 144M183 129L219 137M206 123L237 126M216 112L245 109" stroke="#9cffff" stroke-width="3"/>
+    <use href="#spark" x="113" y="165"/><use href="#spark" x="186" y="138"/><use href="#spark" x="242" y="111"/>
+    <use href="#spark" x="112" y="72"/>
+  </g>
+
+  <!-- 青の入り江。五つの水晶に囲まれた入り江から滝が宇宙へほどける。 -->
+  <g transform="translate(360)" color="#4de5ff">
+    <ellipse cx="179" cy="102" rx="148" ry="94" fill="url(#light)" opacity=".38"/>
+    <use href="#stone" transform="translate(179 137) scale(1.07 .89)" color="#0d72cf"/>
+    <path d="M53 131L79 80 104 64 135 79 163 48 182 65 211 33 256 65 309 122 240 135Z" fill="url(#basalt)" stroke="#84ffff" stroke-width="2"/>
+    <path d="M57 123L85 79 101 72 86 124 139 84 112 131ZM148 91L163 49 183 68 154 121ZM195 59L211 33 256 66 229 59 224 85Z" fill="url(#ice)"/>
+    <use href="#prism" transform="translate(105 114) rotate(-14) scale(1.22)"/>
+    <use href="#prism" transform="translate(133 119) scale(1.65)" color="#337efa"/>
+    <use href="#prism" transform="translate(155 118) rotate(13) scale(.86)"/>
+    <use href="#prism" transform="translate(259 110) rotate(16) scale(1.1)"/>
+    <use href="#prism" transform="translate(277 119) rotate(32) scale(.79)"/>
+    <path d="M54 134Q120 104 177 107Q284 91 302 137Q270 178 178 166T54 134" fill="url(#water)" stroke="#c1ffff" stroke-width="3"/>
+    <path d="M126 111Q36 158 196 154Q107 148 166 118M217 111Q273 124 222 142Q288 130 274 110" fill="#62ffff" opacity=".72"/>
+    <path d="M42 143L72 112 112 105 94 126 130 153 177 157 155 179 95 169 63 158ZM205 174L247 149 269 123 259 98 296 107 317 140 292 162Z" fill="url(#jade)" stroke="#b8ffff" stroke-width="2"/>
+    <path d="M52 144L87 137 99 160 72 153ZM261 161L276 128 302 121 317 142Z" fill="#185284"/>
+    <path d="M141 153Q179 160 235 144L219 170 205 214 193 187 182 221 164 198 156 211Z" fill="url(#ice)"/>
+    <path d="M155 158L162 186M173 158L179 210M194 156L192 182M210 155L205 191" stroke="#e0ffff" stroke-width="3"/>
+    <g transform="translate(221 92)">
+      <path fill="#d8fcff" d="M-27-6L5-28 28-10V14L0 21 -27 16Z"/>
+      <path fill="#385aa5" d="M0-3L28-13V14L0 21Z"/>
+      <path d="M-34-5L-12-33 12-34 34-12 3-5 -12-24Z" fill="url(#ice)" stroke="#a6ffff" stroke-width="2"/>
+      <path d="M-18 16V0H-8V17ZM7 0L19-4V6L7 10Z" fill="#ffcc53"/>
+    </g>
+    <use href="#foam" x="186" y="132"/><use href="#spark" x="131" y="36"/><use href="#spark" x="174" y="162"/>
+  </g>
+
+  <!-- 潮風の浜。白い貝の扇と星を宿す真珠。 -->
+  <g transform="translate(720)" color="#ff8656">
+    <circle cx="196" cy="83" r="78" fill="url(#light)"/>
+    <use href="#stone" transform="translate(180 151) scale(1.02 .68)"/>
+    <path d="M41 148Q92 126 134 124Q251 105 316 148Q305 170 218 182Q119 195 41 148" fill="url(#water)" stroke="#beffff" stroke-width="2"/>
+    <path d="M63 136C120 103 211 109 284 135C272 174 168 144 148 168Q100 175 63 136Z" fill="url(#gold)" stroke="white" stroke-width="3"/>
+    <path d="M100 138Q161 155 249 140L208 153 134 156Z" fill="#c9624b"/>
+    <path d="M113 145Q117 99 90 76Q134 88 125 145" fill="url(#gold)" stroke="#843343" stroke-width="2"/>
+    <path d="M100 82Q73 69 44 95Q46 64 88 69Q57 52 45 67Q68 35 101 67Q119 33 151 54Q125 56 109 76Q141 61 152 96Q128 77 111 85Q78 82 73 111Q60 83 100 82Z" fill="url(#jade)" stroke="#a4ffbc" stroke-width="2"/>
+    <path d="M108 115L119 112M114 131L124 129" stroke="#9e4a21" stroke-width="4"/>
+    <g transform="translate(198 132) rotate(9)">
+      <path d="M-13 6Q-99-31-73-55Q-76-77-51-75Q-45-94-24-86Q-3-107 18-88Q41-97 49-77Q77-78 71-54Q101-31 15 6Z" fill="url(#fire)" stroke="#ffeaca" stroke-width="4"/>
+      <path d="M0 0L-71-55 -38-34 -50-74 -18-39 -25-86 -1-44 17-88 14-41 49-75 29-31 71-54Z" fill="#fff4ee" opacity=".84"/>
+      <path d="M-65-4Q-4-25 68-6Q18 35-65-4" fill="url(#fire)" stroke="#fff6ce" stroke-width="3"/>
+      <circle cy="-20" r="22" fill="url(#ice)" stroke="#fff" stroke-width="2"/>
+      <use href="#spark" x="-6" y="-26"/>
+    </g>
+    <use href="#gull" transform="translate(120 33) rotate(-12) scale(.8)"/><use href="#gull" transform="translate(277 57) rotate(15) scale(.57)"/>
+    <use href="#foam" x="228" y="167"/><use href="#spark" x="287" y="151"/>
+    <path d="M102 178Q166 203 256 177M58 163Q87 189 125 193" fill="none" stroke="#8ffaff" stroke-width="2"/>
+  </g>
+
+  <!-- 風を結ぶ港。風車の三枚羽と両岸を結ぶ旗索。 -->
+  <g transform="translate(1080)" color="#ff9056">
+    <use href="#stone" transform="translate(179 151) scale(1.08 .79)"/>
+    <ellipse cx="179" cy="150" rx="133" ry="21" fill="url(#water)"/>
+    <use href="#foam" x="214" y="156"/>
+    <path d="M52 146L116 127H268L301 145 244 160 220 153 256 140H122L153 156 107 166Z" fill="url(#basalt)" stroke="url(#gold)" stroke-width="4"/>
+    <path d="M60 149L109 161 125 157M294 146L243 157" stroke="#fff4b4" stroke-width="3" stroke-dasharray="4 6"/>
+    <use href="#spire" x="250" y="129"/>
+    <path d="M194 132V111L215 95 238 113V135Z" fill="url(#steel)"/>
+    <path d="M185 113L215 87 246 114Z" fill="url(#fire)" stroke="#ffdb83" stroke-width="2"/>
+    <path d="M204 130V119M216 130V119M228 130V119" stroke="#29254d" stroke-width="6"/>
+    <path d="M68 146V89M281 145V67" stroke="url(#gold)" stroke-width="6"/>
+    <path d="M68 94Q95 137 145 83Q225 109 281 77" stroke="#fff3ae" stroke-width="2" fill="none"/>
+    <path d="M68 90L33 82 40 95 30 101 68 105ZM281 68L321 51 313 65 328 69 281 83ZM74 101L92 113 73 123ZM242 94L256 89 256 105ZM261 88L277 80 274 98Z" fill="url(#fire)" stroke="#ffdb88"/>
+    <path d="M115 145L131 66H153L177 145Z" fill="url(#steel)" stroke="white" stroke-width="2"/>
+    <path d="M122 112H166L169 125H120Z" fill="#ba293a"/>
+    <path d="M138 141V128H151V141" fill="#242554"/>
+    <use href="#pad" transform="translate(144 148) scale(.54 .42)"/>
+    <g transform="translate(141 74) rotate(26)">
+      <circle r="56" fill="none" stroke="#ffcf78" stroke-width="2" stroke-dasharray="79 14 3 21"/>
+      <g id="blade">
+        <path d="M-4 0L-13-44 2-69 10-29Z" fill="url(#steel)" stroke="white" stroke-width="2"/>
+        <path d="M-12-45L2-69 6-49Z" fill="#ff4838"/>
+      </g>
+      <use href="#blade" transform="rotate(120)"/><use href="#blade" transform="rotate(240)"/>
+      <circle r="14" fill="url(#fire)" stroke="#ffebb9" stroke-width="3"/>
+      <use href="#spark"/>
+    </g>
+    <use href="#spark" x="282" y="69"/>
+  </g>
+
+  <!-- 星明かりの帆。帆の内側に星をつないだ光帆船。 -->
+  <g transform="translate(1440)" color="#ffc660">
+    <path d="M26 170Q165 226 332 127Q165 240 26 170" fill="url(#ice)"/>
+    <path d="M54 195Q172 228 301 167M28 148L95 178" fill="none" stroke="#95e9ff" stroke-width="3" stroke-dasharray="22 9 2 8"/>
+    <path d="M182 25V160M69 118L174 36 296 139" stroke="url(#gold)" stroke-width="5" fill="none"/>
+    <path d="M172 34Q115 102 53 128Q122 120 171 148Q138 96 172 34" fill="url(#ice)" stroke="#dcffff" stroke-width="3"/>
+    <path d="M160 54Q119 115 93 122L123 128Z" fill="#a5ffff" opacity=".65"/>
+    <path d="M183 26Q286 62 281 130Q244 114 189 146Q221 76 183 26Z" fill="url(#orchid)" stroke="url(#gold)" stroke-width="5"/>
+    <path d="M190 32Q250 82 241 124M194 44Q254 74 272 109" stroke="#fcd6ff" stroke-width="2" opacity=".7" fill="none"/>
+    <path d="M216 61L238 80 219 102 249 110 258 93" fill="none" stroke="#b9ffff" stroke-width="2"/>
+    <use href="#spark" x="238" y="80"/><use href="#spark" x="219" y="102"/><use href="#spark" x="249" y="110"/>
+    <path d="M181 24Q134 1 89 33Q132 25 149 45Z" fill="url(#gold)"/>
+    <use href="#spark" x="182" y="26"/>
+    <path d="M41 129Q174 186 319 105L253 173 177 198 94 176Z" fill="url(#basalt)" stroke="url(#gold)" stroke-width="5"/>
+    <path d="M79 149Q157 190 285 134L257 157 178 187 108 171Z" fill="url(#steel)"/>
+    <path d="M86 155Q160 187 265 149" fill="none" stroke="#062c60" stroke-width="8" stroke-dasharray="6 9"/>
+    <path d="M134 182L175 220 210 182 177 195Z" fill="url(#gold)"/>
+    <use href="#spark" x="315" y="109"/><use href="#spark" x="51" y="173"/>
+  </g>
+
+  <!-- 光の信号塔。四方に信号を送る朱の灯。 -->
+  <g transform="translate(0 240)" color="#ff526d">
+    <path d="M74 160L111 201 180 222 249 201 286 160" fill="url(#basalt)" stroke="#80c7ff" stroke-width="2"/>
+    <path d="M112 188L180 221 248 188 218 208 180 215 142 208" fill="url(#fire)"/>
+    <use href="#pad" transform="translate(180 155) scale(1.6 1.25)"/>
+    <g id="relay">
+      <use href="#spire" transform="translate(86 158) scale(.92 .8)"/>
+      <path d="M90 115L149 147H127L93 127Z" fill="url(#steel)"/>
+      <path d="M85 102Q55 63 85 24M113 94Q90 63 113 32M138 82Q125 63 138 44" fill="none" stroke="#ff4664" stroke-width="9"/>
+      <path d="M84 99Q57 63 84 27M112 91Q92 63 112 35M137 80Q128 63 137 46" fill="none" stroke="#ffedb0" stroke-width="3"/>
+    </g>
+    <use href="#relay" transform="translate(360) scale(-1 1)"/>
+    <use href="#pad" transform="translate(180 150) scale(.89 .78)"/>
+    <path d="M132 150L163 77H197L228 150Z" fill="url(#fire)" stroke="url(#steel)" stroke-width="4"/>
+    <path d="M145 150L196 115 163 93 154 115 212 150M172 86L154 149M188 86L206 149" fill="none" stroke="#30224c" stroke-width="7"/>
+    <path d="M146 150L196 115 163 93 154 115 212 150" fill="none" stroke="#ffd7a5" stroke-width="3"/>
+    <path d="M180 13L185 29 211 40 200 86 180 97 160 86 149 40 175 29Z" fill="url(#fire)" stroke="#fff4a1" stroke-width="3"/>
+    <path d="M153 41L207 41 200 83 160 83Z" fill="#ff273f"/>
+    <path d="M180 38L197 61 180 84 163 61Z" fill="#ffb531"/>
+    <path d="M180 45L191 61 180 78 169 61Z" fill="#fffdd9"/>
+    <path d="M147 43H213M147 83H213M137 152H223" stroke="url(#steel)" stroke-width="8"/>
+    <path d="M30 62H330" stroke="#ffc490" stroke-width="2" stroke-dasharray="5 12 60 9"/>
+    <use href="#spark" transform="translate(180 62) scale(.7)"/>
+    <use href="#spark" x="86" y="111"/><use href="#spark" x="274" y="111"/>
+  </g>
+
+  <!-- こだまの岬。風を切る岩棚の上で耳を澄ます集音器。 -->
+  <g transform="translate(360 240)" color="#7cffa9">
+    <path d="M32 109L87 159 120 207 135 181 168 223 223 167 231 183 253 151 314 134 233 108Z" fill="url(#basalt)" stroke="#9af3ff" stroke-width="2"/>
+    <path d="M46 116L118 190 97 141 134 154 166 218 177 133 193 182 227 144 250 147 305 134Z" fill="#04234c"/>
+    <path d="M76 140L107 169 91 139ZM131 145L169 215 163 144ZM180 187L222 143 180 157ZM234 139L231 180 253 145Z" fill="url(#jade)"/>
+    <path d="M34 108L87 69 134 102 203 104 235 119 319 133 180 155 95 138Z" fill="url(#jade)" stroke="#d7ffc9" stroke-width="3"/>
+    <path d="M54 110L86 73 79 118 107 103 131 125 223 126 281 134 184 144 141 132Z" fill="#007572"/>
+    <use href="#prism" transform="translate(78 118) rotate(-14) scale(.78)"/>
+    <use href="#prism" transform="translate(99 124) rotate(13) scale(.58)"/>
+    <path d="M261 133L248 178 231 199 241 161Z" fill="url(#ice)"/>
+    <use href="#pad" transform="translate(164 129) scale(.76 .56)"/>
+    <path d="M127 130L149 80 182 81 198 130Z" fill="url(#steel)"/>
+    <path d="M140 118H191L196 129H134Z" fill="#0c4a6a"/>
+    <g transform="translate(184 72) rotate(-29)">
+      <path d="M-64-9L-39-14Q-20-17 0-59V59Q-22 18-38 14L-64 10Z" fill="url(#steel)" stroke="#dcffff" stroke-width="2"/>
+      <ellipse rx="30" ry="59" fill="#003e55" stroke="url(#gold)" stroke-width="6"/>
+      <ellipse rx="20" ry="46" fill="url(#jade)"/>
+      <path d="M0-49L42 0 0 49" fill="none" stroke="white" stroke-width="2"/>
+      <path d="M-4 0H44" stroke="url(#steel)" stroke-width="8"/>
+      <use href="#spark" x="43"/>
+      <path d="M59-16Q72 0 59 16M75-23Q94 0 75 23M92-19Q111 8 87 35" fill="none" stroke="#95ffbf" stroke-width="6"/>
+    </g>
+    <use href="#spark" x="253" y="134"/>
+  </g>
+
+  <!-- くじらの噴水。星のしぶきを受け止める二段の水盤。 -->
+  <g transform="translate(720 240)" color="#99efff">
+    <use href="#stone" transform="translate(180 163) scale(.86 .66)" color="#7674ff"/>
+    <use href="#pad" transform="translate(180 154) scale(1.65 1.2)"/>
+    <ellipse cx="180" cy="153" rx="118" ry="19" fill="url(#water)"/>
+    <path d="M85 165Q114 175 123 174Q125 192 142 213L111 199 104 206ZM246 169L221 215 218 192 199 221 203 173Z" fill="url(#orchid)"/>
+    <path d="M112 176L125 202M220 177L212 201M231 173L225 192" stroke="#a3ffff" stroke-width="3"/>
+    <use href="#pad" transform="translate(181 136) scale(.92 .78)"/>
+    <path d="M199 94C202 0 114 12 95 71C128-4 143 101 55 150Q121 128 124 62M208 95C212 8 299 36 309 111C287 47 252 96 292 153" fill="none" stroke="url(#ice)" stroke-width="7"/>
+    <path d="M204 96Q177 4 133 61M206 94Q257-10 287 53M203 81Q181 40 193 18M204 83Q208 31 224 20" fill="none" stroke="#bdffff" stroke-width="4"/>
+    <path d="M119 115Q82 106 80 88L51 74Q79 66 94 80Q98 63 116 56Q116 85 102 90Q110 104 137 94C196 68 265 76 266 109C266 147 160 153 119 115Z" fill="url(#ice)" stroke="white" stroke-width="3"/>
+    <path d="M125 115Q169 145 265 111C251 151 156 147 125 115" fill="#c1faff"/>
+    <path d="M186 117Q185 139 138 148Q165 133 164 119" fill="url(#ice)" stroke="white" stroke-width="2"/>
+    <circle cx="223" cy="106" r="5" fill="#0a225c" stroke="#aafaff" stroke-width="2"/>
+    <use href="#spark" x="201" y="81"/><use href="#spark" x="109" y="43"/><use href="#spark" x="280" y="50"/>
+    <use href="#foam" x="90" y="154"/><use href="#foam" x="268" y="154"/>
+    <path d="M48 119h1M81 51h1M170 26h1M311 133h1M244 23h1M151 72h1M64 132h1" stroke="#86f5ff" stroke-width="8"/>
+  </g>
+
+  <!-- 逆さの海図。地図から逆重力で立ち上がる三島と羅針盤。 -->
+  <g transform="translate(1080 240)" color="#ffc56f">
+    <use href="#stone" transform="translate(177 155) scale(.89 .75)"/>
+    <g transform="translate(180 134) rotate(-9)">
+      <path d="M-131-52L-59-68 49-44 132-57 130 44 48 59 -53 37 -129 50Z" fill="#9c4227" stroke="url(#gold)" stroke-width="7"/>
+      <path d="M-129-55L-60-74 46-51 129-63 129 34 47 53 -54 29 -129 44Z" fill="url(#gold)" stroke="#fff5bf" stroke-width="3"/>
+      <path d="M-119-47L-61-63 45-42 119-52 119 26 47 41 -54 19 -119 32Z" fill="#0b3964"/>
+      <path d="M-60-63L-54 19 47 41 45-42Z" fill="#147093"/>
+      <path d="M-109 6Q-65-3-78-26C-92-54 21 41 55-12Q71-38 92-27" fill="none" stroke="#f9fbaf" stroke-width="4" stroke-dasharray="2 9"/>
+      <path d="M-110-17L-87-11 -103-5ZM-50-53L-9-36 -44-25ZM17 19L29-15 40 30ZM68 19L106 4 108 22Z" fill="url(#jade)"/>
+      <g transform="translate(83 13) rotate(27)">
+        <circle r="36" fill="url(#basalt)" stroke="url(#gold)" stroke-width="6"/>
+        <circle r="29" fill="none" stroke="#ffdbab" stroke-width="3" stroke-dasharray="2 6"/>
+        <path d="M0-44L9-8 32 0 9 8 0 44 -9 8 -32 0 -9-8Z" fill="#fff3c2"/>
+        <path d="M0-44V0L9-8ZM0 44V0L-9 8Z" fill="#fb4737"/>
+      </g>
+    </g>
+    <path d="M93 83L135 134 125 79ZM135 55L179 126 225 55ZM233 60L241 95 294 62Z" fill="url(#ice)" opacity=".6"/>
+    <use href="#stone" transform="translate(109 80) scale(.26 -.43)" color="#53f8ff"/>
+    <use href="#stone" transform="translate(180 56) scale(.39 -.47)" color="#65f7ff"/>
+    <use href="#stone" transform="translate(267 57) scale(.23 -.31)" color="#53f8ff"/>
+    <path d="M85 79Q103 66 135 80Q111 92 85 79M138 53Q164 39 222 56Q177 73 138 53M245 57Q267 46 292 58Q263 66 245 57" fill="url(#water)"/>
+    <use href="#spire" transform="translate(182 57) scale(.9 -.78)"/>
+    <use href="#prism" transform="translate(115 80) rotate(164) scale(.5)" color="#72eeff"/>
+    <use href="#prism" transform="translate(271 56) rotate(190) scale(.43)" color="#c9a8ff"/>
+    <use href="#spark" x="182" y="115"/><use href="#spark" x="58" y="95"/>
+  </g>
+
+  <!-- 星鈴の門。星環を貫く光と、海・火山・雲の鈴。 -->
+  <g transform="translate(1440 240)" color="#fb88fa">
+    <use href="#stone" transform="translate(180 151) scale(1.12 .8)"/>
+    <use href="#pad" transform="translate(180 158) scale(1.06 .78)"/>
+    <g transform="translate(180 107)">
+      <circle r="92" fill="#231743" stroke="url(#gold)" stroke-width="4" stroke-dasharray="33 5 2 8"/>
+      <circle r="82" fill="url(#orchid)" stroke="#ffeebf" stroke-width="3"/>
+      <circle r="70" fill="#120c46" stroke="#4033a1" stroke-width="5"/>
+      <circle r="67" fill="url(#light)" opacity=".74"/>
+      <path d="M-68-3Q0-26 68-3M-65 16Q0-12 65 16M-62 29Q0 1 62 29" fill="none" stroke="#e8d6ff" stroke-width="2" opacity=".38"/>
+      <path d="M0 2L42 59H-42Z" fill="url(#orchid)"/>
+      <path d="M-12 21H12M-20 31H20M-27 43H27M-35 53H35" stroke="#ffefff" stroke-width="3"/>
+      <use href="#spark" transform="scale(2)"/>
+    </g>
+    <g id="pillar">
+      <use href="#prism" transform="translate(74 151) rotate(-42) scale(.92)"/>
+      <use href="#prism" transform="translate(89 154) rotate(-14) scale(1.44)" color="#9c6dff"/>
+      <path d="M83 160L100 65 117 51 125 128 142 164Z" fill="url(#steel)" stroke="url(#gold)" stroke-width="4"/>
+      <path d="M92 156L110 79 115 138 130 162Z" fill="url(#orchid)"/>
+      <use href="#spark" x="98" y="142"/>
+    </g>
+    <use href="#pillar" transform="translate(360) scale(-1 1)"/>
+    <path d="M66 62L121 57 180 15 239 57 294 62 233 72 180 46 127 72Z" fill="url(#gold)" stroke="#fffdbf" stroke-width="2"/>
+    <path d="M132 64V81M180 26V53M228 63V81" stroke="#ffeaa0" stroke-width="4"/>
+    <path d="M131 75L134 80 125 111ZM228 75L236 111 224 81Z" fill="#fff9be"/>
+    <use href="#bell" transform="translate(132 98) rotate(13) scale(.94)"/>
+    <use href="#bell" transform="translate(228 98) rotate(-13) scale(.94)"/>
+    <use href="#bell" transform="translate(180 75) scale(1.35)"/>
+    <g stroke="white" stroke-width="2">
+      <path d="M132 83L143 97 132 106 121 97Z" fill="#0071ff"/>
+      <path d="M228 83L239 97 228 106 217 97Z" fill="#ff2136"/>
+      <path d="M180 58L190 74 180 84 170 74Z" fill="url(#steel)"/>
+    </g>
+    <use href="#spark" x="180" y="25"/><use href="#spark" x="227" y="155"/>
+  </g>
+</svg>
