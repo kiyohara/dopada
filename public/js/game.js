@@ -80,8 +80,16 @@ const prizes = [
   { level:5, name:"星空の大花火", effect:"fireworks", art:"assets/unlock-fireworks.svg" },
   { name:"天空のクジラ", effect:"whale", art:"assets/whale.svg", watch:"watchWhale" },
   { name:"天冠の飛龍", effect:"crown", art:"assets/dragon-crown.svg", watch:"watchCrown" },
-  { name:"星環のマンタ", effect:"manta", art:"assets/manta.svg", watch:"watchManta" },
+  { name:"蒼穹のマンタ", effect:"manta", art:"assets/manta-azure.svg", watch:"watchManta" },
 ].map(p => ({ ...p, stars:p.effect === "crown" ? itemSteps.dragon[1] : itemSteps[p.effect][0] }));
+const evolvedForm = {
+  whale:{name:"星海のクジラ",art:"assets/whale-crown.svg"},
+  manta:{name:"星環のマンタ",art:"assets/manta.svg"},
+};
+function companionForm(p,rank) {
+  return rank===2 && evolvedForm[p.effect] ?
+    {...p,...evolvedForm[p.effect],stars:itemSteps[p.effect][1],rank} : p;
+}
 const dragonPrize = prizes.find(p => p.effect === "dragon");
 // 成長は飛龍の進化前後を1体として扱う。
 const growingItems = [
@@ -93,7 +101,7 @@ const growingItems = [
 const milestones = [
   ...prizes.map(p => ({...p, rank:p.effect === "crown" ? 2 : 1})),
   ...growingItems.filter(p => p !== dragonPrize).flatMap(p =>
-    itemSteps[p.effect].slice(1).map((stars,i) => ({...p,stars,rank:i+2}))),
+    itemSteps[p.effect].slice(1).map((stars,i) => companionForm({...p,stars,rank:i+2},i+2))),
 ].sort((a,b) => a.stars-b.stars);
 const starCount = (scores = records) => Object.values(scores).reduce((a,b)=>a+b,0);
 const modes = {
@@ -350,19 +358,19 @@ function drawCollection(total) {
   const items=[...growingItems.filter(p=>!prizes.includes(p)),...prizes.filter(p=>p!==crown)];
   for(const item of items) {
     const effect=item.effect, steps=itemSteps[effect], level=itemLevel(effect,total);
-    const current=item===dragonPrize && level===2 ? crown : item;
+    const current=item===dragonPrize && level===2 ? crown : companionForm(item,level);
     const next=steps[level];
     const card=document.createElement("div");
     card.setAttribute("role","listitem");
     card.dataset.effect=effect;
     card.className=level ? "available" : "sealed";
     if(item.watch) card.classList.add("companion");
-    const art=effect==="kiibo" ? "" : !level ? icon("lock") : prizes.includes(current) ?
+    const art=effect==="kiibo" ? "" : !level ? icon("lock") : prizes.includes(item) ?
       '<canvas width="420" height="254" data-effect="'+current.effect+'"></canvas>' :
       '<img alt="" src="'+festivalEmblem(effect)+'">';
-    const evolution=current===crown || (effect==="kiibo" && level>1);
+    const evolution=current!==item || (effect==="kiibo" && level>1);
     const goal=!level ? "解放まで あと★"+(steps[0]-total) :
-      !next ? "MAX" : (item===dragonPrize || effect==="kiibo" ? "進化" : "強化")+"まで あと★"+(next-total);
+      !next ? "MAX" : (item.watch || effect==="kiibo" ? "進化" : "強化")+"まで あと★"+(next-total);
     card.innerHTML='<div class="rewardArt" aria-hidden="true">'+art+'</div>'+
       '<div class="rewardInfo"><b>'+current.name+'</b>'+
       '<div class="rewardRank"><strong>'+(level ? "Lv."+level : "未解放")+'</strong>'+
@@ -371,6 +379,7 @@ function drawCollection(total) {
       (level && next ? '<small>★'+next+' で Lv.'+(level+1)+'</small>' : '')+
       '<div class="rewardTiming">'+timingLabel(current,total)+'</div></div>';
     if (effect==="kiibo") kiibo.mount(card.querySelector(".rewardArt"),level);
+    if (evolvedForm[effect] && level) card.querySelector("canvas").style.setProperty("--art","url("+new URL(current.art,document.baseURI).href+")");
     list.append(card);
   }
 }
@@ -382,24 +391,28 @@ function drawShows(total) {
   if(total<dragonPrize.stars) return;
   const unlocked=prizes.filter(p=>p.watch && p.stars<=total);
   const evolved=itemLevel("dragon",total)===2;
-  const team=unlocked.filter(p=>!evolved || p!==dragonPrize);
-  for(const prize of [null,...team,...(evolved ? [dragonPrize] : [])]) {
-    if (prize) {
-      const form=prize===dragonPrize ? "飛龍 Lv.1　" : prize.effect==="crown" ? "飛龍 Lv.2　" : "";
-      $("#"+prize.effect+"Still .eyebrow").textContent="★"+prize.stars+"　"+form+timingLabel(prize,total);
-    }
+  const team=unlocked.filter(p=>!evolved || p!==dragonPrize)
+    .map(p=>companionForm(p,itemLevel(p.effect,total)));
+  const history=unlocked.filter(p=>!team.includes(p)).reverse();
+  for(const prize of [null,...team,...history]) {
+    const former=history.includes(prize);
     const button=document.createElement("button");
-    button.id=(prize?.effect || "all")+"Watch";
+    button.id=(prize?.effect || "all")+(former && prize!==dragonPrize ? "FirstWatch" : "Watch");
     button.setAttribute("aria-haspopup","dialog");
     const cast=prize ? [prize] : team;
-    const title=prize ? prize.name+(prize===dragonPrize && evolved ? "（進化前）" : "") : "集合ショー";
+    const title=prize ? prize.name+(former ? "（進化前）" : "") : "集合ショー";
     button.innerHTML='<span>'+cast.map(p=>'<img alt="" src="'+p.art+'">').join("")+'</span>'+title;
     button.onclick=()=>{
       if(!picker.open || !$("#collection").open || !choices.contains(button) ||
          cast.some(p=>starCount()<p.stars) || $("#cinema[open],.skyStill[open]")) return;
       button.focus({preventScroll:true});
       if(prize) {
-        if(!skyShow[prize.watch]()) $("#"+prize.effect+"Still").showModal();
+        const still=$("#"+prize.effect+"Still");
+        still.querySelector(".eyebrow").textContent="★"+prize.stars+"　"+(former ? "進化前・個別鑑賞" : timingLabel(prize,total));
+        still.querySelector("h2").textContent=prize.name;
+        still.querySelector("img").src=prize.art;
+        still.querySelector("img").alt=prize.name;
+        if(!skyShow[prize.watch](prize.rank || 1)) still.showModal();
       } else if(!skyShow.watchAll()) {
         $("#crewImages").replaceChildren(...team.map(p=>{
           const image=new Image();
@@ -660,7 +673,7 @@ function emitCue(type,details = {}) {
     try { window.bossArt?.(type,data); }
     catch { /* 背景が描けなくてもプレイを続ける */ }
   }
-  for (const name of ["dopadaSound","dopadaLight"]) {
+  for (const name of ["dopadaSound","dopadaLight","dopadaArrival"]) {
     try { window[name]?.(type,{...data}); }
     catch { /* 採点と表示を優先 */ }
   }
@@ -787,6 +800,10 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   $("#progress").setAttribute("aria-valuemax",round.sequence.length);
   $("#max").textContent = "/ "+round.sequence.length;
   round.plan = lessonDrive(round);
+  for (const effect of ["whale","manta"]) {
+    const base=prizes.find(p=>p.effect===effect);
+    $("#"+effect+"Sky").style.backgroundImage='url("'+companionForm(base,itemLevel(effect,round.stars)).art+'")';
+  }
   round.lineup = driveLineup(round.stars,round.boss);
   round.od = round.lv = null;
   updateMeter();
@@ -976,8 +993,8 @@ function setUnlock(prize, others = []) {
   finish.setAttribute("aria-labelledby",prize ? "unlockLabel unlockName unlockLevel unlockMore" : "resultTitle");
   if (prize) {
     cutin.dataset.effect = prize.effect;
-    const evolved = prize.effect === "crown";
-    const title = partner ? "キーボが進化" : evolved ? "飛龍が進化" : prize.rank > 1 ? "レベルアップ" : "新規解放";
+    const evolved = prize.effect === "crown" || (prize.watch && prize.rank>1);
+    const title = partner ? "キーボが進化" : evolved ? ({crown:"飛龍",manta:"マンタ",whale:"クジラ"}[prize.effect]+"が進化") : prize.rank > 1 ? "レベルアップ" : "新規解放";
     if (!partner) $("#unlockArt").src = prize.art || festivalEmblem(prize.effect);
     $("#unlockLabel").textContent = title+"　条件 ★"+prize.stars;
     $("#unlockName").textContent = prize.name;

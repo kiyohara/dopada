@@ -183,17 +183,198 @@ function buildWhale(T) {
       position.needsUpdate=normal.needsUpdate=true;
     };
   }
+  // 星海の胸びれ。翼端へ分かれる三枚の結晶を片側一つのバッファにまとめる。
+  // 肩の原点と回転は従来の胸びれと共通。面の法線で反射、断面上の位置で縁の光を描く。
+  function crystal(s,material) {
+    const uv=[];
+    const mesh=part("whale-crystal",material,loft=>{
+      for(let j=0;j<3;j++) {
+        loft(20,12,t=>{
+          const x=77+(373-59*j)*t;
+          const y=-39-(128+21*j)*sin(1.9*t)+76*t**4-7*j*t;
+          const z=165-31*j-(366+68*j)*t**1.68;
+          const chord=(j?28:53)*(1-t**3)*(1+1.3*sin(t*PI));
+          return u=>{
+            const k=cos(2*PI*u), h=sin(2*PI*u);
+            uv.push(t,k);
+            return [s*x,y+13*h*(1-t)+12*k*sin(PI*t),z+chord*k];
+          };
+        },s>0);
+      }
+    });
+    mesh.geometry.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+    return mesh;
+  }
+
+  function upgrade() {
+    const glow={value:0}, phase={value:0};
+    const glass=new T.ShaderMaterial({
+      uniforms:{glow,phase},transparent:true,depthWrite:false,
+      vertexShader:`
+        varying vec2 angle;
+        varying float rim;
+        void main(){
+          angle=uv;
+          vec4 v=modelViewMatrix*vec4(position,1.);
+          rim=1.-abs(dot(normalize(normalMatrix*normal),normalize(v.xyz)));
+          gl_Position=projectionMatrix*v;
+        }`,
+      fragmentShader:`
+        varying vec2 angle;
+        varying float rim;
+        uniform float glow,phase;
+        void main(){
+          float u=angle.x,v=angle.y;
+          float edge=smoothstep(.85,.98,abs(v));
+          float ray=abs(v-.62+1.44*u);
+          float cut=1.-smoothstep(.01,.039,ray);
+          float prism=pow(.5+.5*cos(15.*u-3.*v-phase),6.);
+          vec3 c=mix(vec3(.11,.21,.67),vec3(.02,.86,1.),.5+.5*v);
+          c+=vec3(.41,.21,.58)*prism+vec3(.46,.68,.78)*rim*rim;
+          c+=vec3(.64,1.,1.)*(edge+cut+.22*glow);
+          gl_FragColor=vec4(c,.59+.32*edge+.17*prism+.19*rim);
+        }`
+    });
+    const wings=[crystal(-1,glass),crystal(1,glass)];
+
+    // 三筋の星雲が背を巡る。星粒も同じ曲面と背骨の変形に追従。
+    const dust=new T.ShaderMaterial({
+      vertexColors:true,uniforms:{phase,glow},transparent:true,depthWrite:false,
+      vertexShader:`
+        varying vec3 tint;
+        void main(){
+          tint=color;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`
+        varying vec3 tint;
+        uniform float phase,glow;
+        void main(){
+          if(tint.b>=0.) {
+            gl_FragColor=vec4(sqrt(tint)*(1.+.22*glow),1.);
+            return;
+          }
+          float t=tint.r,v=tint.g;
+          float drift=sin(23.*t+5.*v+phase);
+          float density=clamp(1.-abs(v+.18*drift),0.,1.)*sin(3.14159*t);
+          vec3 haze=mix(vec3(.28,.14,1.),vec3(.06,.82,1.),.5+.5*drift);
+          gl_FragColor=vec4(haze+density*density*.28,density*(.62+.27*glow));
+        }`
+    });
+    const sky=part("whale-galaxy",dust,(loft,oval)=>{
+      for(const s of [-1,1]) {
+        function spot(t,offset,depth=1.8) {
+          const [z,w,top,,lip]=section(4+11.8*t);
+          const a=.84+.35*sin(10*t-.78)+offset;
+          return [s*(w+depth)*sin(a),lip+(top-lip+depth)*cos(a),z];
+        }
+        // 負の青成分を目印に、星粒と同じ描画で薄い星雲の帯を重ねる。
+        loft(54,12,t=>u=>{
+          const v=cos(2*PI*u);
+          const coords=spot(t,.43*v,1.25+.7*sin(2*PI*u));
+          return [...coords,{r:t,g:v,b:-1}];
+        },s>0);
+        for(let j=-1;j<=1;j++) {
+          loft(48,6,t=>{
+            const [x,y,z]=spot(t,j*(.13+.16*sin(8*t)));
+            const r=(j?1.5:3.6)*sin(PI*t)**.5;
+            const color=mix(j?0x7846ef:0x129eff,0xb8ffff,.5+.5*sin(17*t+j));
+            return u=>[x+r*sin(2*PI*u),y+r*cos(2*PI*u),z,color];
+          });
+        }
+        for(let i=0;i<66;i++) {
+          const [x,y,z]=spot((i*29%67)/67,.57*sin(12.17*i)*cos(7.31*i));
+          const size=i%9 ? 1.6 : 3.9;
+          oval(x,y,z,size,size,size,i%3?0xa2ffff:0xffe6a5,4);
+          if(i%9===0) {
+            oval(x,y,z,1.2,8,1.2,0xfff9e7,4);
+            oval(x,y,z,1,1,10,0xfff9e7,4);
+          }
+        }
+      }
+    });
+    const sweep=spine(sky);
+
+    // 尾端の水流を三本ずつ、一回で描く。位相は尾の関節から復元し、壁時計に依存しない。
+    const stream=new T.ShaderMaterial({
+      uniforms:{phase,glow},side:T.FrontSide,transparent:true,depthWrite:false,
+      vertexShader:`
+        varying vec2 coord;
+        void main(){
+          coord=uv;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`
+        varying vec2 coord;
+        uniform float phase,glow;
+        void main(){
+          float t=coord.x,v=abs(coord.y);
+          float x=abs(fract(4.*t-phase*.47746483)-.5)*3.;
+          float star=1.-smoothstep(.72,1.,min(x+v*6.,v+x*6.));
+          float veil=(1.-v)*(1.-v);
+          float core=1.-smoothstep(.06,.11,v);
+          vec3 c=mix(vec3(.12,.38,1.),vec3(.54,1.,1.),core)+star;
+          gl_FragColor=vec4(c,(1.-smoothstep(.42,1.,t))*(star+.55*core+veil*(.35+.3*glow)));
+        }`
+    });
+    const uv=[];
+    const wake=part("whale-stardust",stream,loft=>{
+      for(const s of [-1,1]) for(let j=0;j<3;j++) {
+        loft(18,4,t=>{
+          const x=188-43*j+68*t, y=26-j*10+46*t*t+10*sin(5*t+j);
+          uv.push(t,1,t,-1,t,1,t,-1);
+          return u=>[s*(x+11*cos(2*PI*u)),y+12*sin(2*PI*u),-475+21*j-t*(220-24*j)];
+        });
+      }
+    });
+    wake.geometry.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+    const trail=spine(wake);
+    return {wings,sky,wake,sweep,trail,glow,phase};
+  }
+
+  let stars=null, active=fins;
+  // 静止配置では全子メッシュの頂点を計測するため、非表示の姿はツリーから外す。
+  function include(mesh,on) {
+    if(mesh.visible===on) return;
+    mesh.visible=on;
+    if(on) root.add(mesh);
+    else root.remove(mesh);
+  }
+  function setForm(rank,light=false) {
+    const evolved=rank===2;
+    if(evolved && !stars) stars=upgrade();
+    if(!stars) return;
+    const next=evolved ? stars.wings : fins;
+    if(next!==active) {
+      for(let i=0;i<2;i++) {
+        next[i].rotation.copy(active[i].rotation);
+        next[i].position.copy(active[i].position);
+        include(active[i],false);
+        include(next[i],true);
+      }
+      active=next;
+    }
+    include(stars.sky,evolved);
+    include(stars.wake,evolved && !light);
+  }
   const back=spine(trunk), pattern=spine(marks);
   const dim=new T.Color(0xd9c79f), bright=new T.Color(0xfffbea);
   function setPose({bend=0,tail=0,fin=0,glow=0}={}) {
     back(bend,tail);
     pattern(bend,tail);
-    fins.forEach((mesh,i)=>{
+    if(stars?.sky.visible) {
+      stars.glow.value=glow;
+      stars.phase.value=Math.atan2(bend*2.5,bend-tail);
+      stars.sweep(bend,tail);
+      if(stars.wake.visible) stars.trail(bend,tail);
+    }
+    active.forEach((mesh,i)=>{
       const s=i?1:-1;
       mesh.rotation.z=s*fin;
       mesh.position.set(s*(.085*(1-cos(fin))-.04*sin(fin)),.04*(cos(fin)-1)-.085*sin(fin),0);
     });
     pearl.color.lerpColors(dim,bright,T.MathUtils.clamp(glow,0,1));
   }
-  return {root,setPose};
+  root.setForm=setForm;
+  return {root,setPose,setForm};
 }

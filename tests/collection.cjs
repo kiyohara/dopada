@@ -19,7 +19,7 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
         el("#starGoal").getBoundingClientRect().bottom>list.getBoundingClientRect().top ||
         (innerWidth>=768 && list.scrollHeight>list.clientHeight)) throw Error("一覧の表示範囲");
       const timing={confetti:[2,2],sticks:[2,2],rainbow:[2,4],disco:[6,14],dragon:[2,2],
-        fireworks:[8,20],whale:total>=32?[5,10]:[6,14],manta:[8,19]};
+        fireworks:[8,20],whale:total>=26?[5,10]:[6,14],manta:[8,19]};
       if(list.children.length!==9 || list.querySelector("button")) throw Error("アイテムと操作の分離");
       const partner=list.querySelector('[data-effect="kiibo"]');
       const rank=total>=20?3:total>=6?2:1;
@@ -57,7 +57,8 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
     await run((ui,total)=>{
       const names=Array.from(document.querySelectorAll("#crewStill[open] img"),im=>im.src.split("/").pop());
       const team=total>=24 ? ["whale.svg","dragon-crown.svg"] : total>=15 ? ["dragon.svg","whale.svg"] : ["dragon.svg"];
-      if(total>=32) team.push("manta.svg");
+      if(total>=26) team.push(total>=32?"manta.svg":"manta-azure.svg");
+      if(total>=40) team[0]="whale-crown.svg";
       if(names.join()!==team.join()) throw Error("集合の代替 "+names);
     },total);
     async function back(selector) {

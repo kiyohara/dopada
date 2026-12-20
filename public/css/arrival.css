@@ -1,0 +1,67 @@
+/* 昇格の斜体とは違う、銀箔の縦画と軌道線。中央のお題と鍵盤より奥に置く。 */
+#arrivalName {
+  --halo:#48d2ff;
+  --ink:#b6eeff;
+  position:fixed; inset:0; overflow:hidden; pointer-events:none;
+  user-select:none; contain:strict;
+  display:flex; justify-content:space-between; align-items:center;
+  padding:0 1.4vw 42rem;
+}
+#arrivalName[data-partner="dragon"] {--halo:#937bff; --ink:#d2cbff}
+#arrivalName[data-partner="crown"] {--halo:#ffa541; --ink:#ffe5a5}
+#arrivalName[data-partner="whale"][data-rank="2"] {--halo:#856bff; --ink:#adfff7}
+#arrivalName[data-partner="manta"][data-rank="2"] {--halo:#cb82ff; --ink:#ffedaf}
+#arrivalName span {
+  position:relative; display:grid; place-items:center; width:3.3em; padding-block:.24em;
+  color:var(--ink); font:900 5vw/1.2 "Hiragino Mincho ProN","Yu Mincho",serif;
+  letter-spacing:.04em; white-space:nowrap; opacity:.85;
+  text-shadow:0 .037em #082259,0 0 .16em var(--halo);
+  background:radial-gradient(ellipse,#071836bf 0%,transparent 71%);
+}
+#arrivalName span:last-child {letter-spacing:.08em}
+#arrivalName span::before,#arrivalName span::after {
+  content:""; position:absolute; top:5%; width:100%; height:90%; border-radius:50%;
+  border-top:1px solid var(--halo); border-bottom:1px solid #d8ffff80;
+  transform:rotate(-14deg) scaleX(1.12);
+}
+#arrivalName span::after {
+  width:.16em; height:.16em; left:76%; top:-4%; background:white;
+  clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);
+  transform:none; border:0;
+}
+#arrivalName.simple span {text-shadow:0 .04em #07183b}
+#arrivalName.simple span::before,#arrivalName.simple span::after {display:none}
+/* 横長は鍵盤の左端に沿って一続きの縦書き。縦長は上空を横断する。 */
+@media not all and (max-aspect-ratio:6/5) {
+  #arrivalName {
+    flex-direction:column; align-items:center; justify-content:center;
+    width:calc(50vw - 40rem); padding:3dvh 0 0;
+  }
+  #arrivalName span {
+    writing-mode:vertical-rl; width:1.34em; height:auto; padding:.05em 0;
+    font-size:min(7vw,10dvh); letter-spacing:.03em;
+  }
+  #arrivalName span::before {transform:rotate(17deg); border:0; border-inline:1px solid var(--halo)}
+  #show3d[hidden] ~ #arrivalName:not([data-partner="whale"]) {left:auto}
+}
+@media(max-aspect-ratio:4/5) {
+  #arrivalName {padding:0 3vw 79dvh; --sweep:6dvh}
+  #arrivalName span {width:auto; font-size:min(8.4vw,5.5dvh)}
+  /* 静止代替が上空の片側を使う場合は、名前を反対側に寄せて一続きに。 */
+  #show3d[hidden] ~ #arrivalName[data-partner="whale"] {justify-content:flex-start}
+  #show3d[hidden] ~ #arrivalName:is([data-partner="dragon"],[data-partner="manta"]) {justify-content:flex-end}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #arrivalName span {animation:arrivalDrift 1.76s ease-in-out both}
+  #arrivalName.simple span {animation-name:arrivalFade}
+}
+@keyframes arrivalDrift {
+  0%,18% {opacity:0; transform:translateY(var(--sweep,15dvh))}
+  40% {opacity:.92; transform:translateY(1.8dvh)}
+  74% {opacity:.85; transform:translateY(-1.8dvh)}
+  100% {opacity:0; transform:translateY(calc(-1 * var(--sweep,13dvh)))}
+}
+@keyframes arrivalFade {
+  0%,100% {opacity:0}
+  22%,77% {opacity:.82}
+}

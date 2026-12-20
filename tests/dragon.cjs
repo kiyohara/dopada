@@ -20,7 +20,7 @@ async function exercise(gl,reduce) {
     [2,"rainbow",2,"虹色キーボード"],[5,"disco",4,"ミラーボール"],
     [8,"dragon",4,"天空の飛龍","dragon"],[12,"fireworks",5,"星空の大花火"],
     [15,"whale",5,"天空のクジラ","whale"],[24,"crown",4,"天冠の飛龍","dragon-crown"],
-    [32,"manta",3,"星環のマンタ","manta"]
+    [26,"manta",3,"蒼穹のマンタ","manta-azure"]
   ];
   const visible=node=>!!node?.checkVisibility({visibilityProperty:true,opacityProperty:true});
   const has=name=>document.body.classList.contains(name);

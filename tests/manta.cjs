@@ -7,7 +7,7 @@ const chrome=process.argv[2] || process.env.CHROME_BIN ||
 const ids=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5)
   .concat("extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
     "romaji-kana","romaji-word","romaji-trio","romaji-recall","romaji-zenith");
-const profiles=[31,32,60].map((total,i)=>({name:"Sky"+i,world:0,records:
+const profiles=[25,32,60].map((total,i)=>({name:"Sky"+i,world:0,records:
   Object.fromEntries(ids.slice(0,Math.ceil(total/3)).map((id,n)=>[id,Math.min(3,total-n*3)]))}));
 
 async function exercise(gl,reduce,light) {
@@ -33,7 +33,7 @@ async function exercise(gl,reduce,light) {
   }
   $("#quality").value=light?"0":"1";
   $("#quality").dispatchEvent(new Event("change"));
-  check(starCount()===31 && !skyShow.watchManta(),"解放前の直接鑑賞");
+  check(starCount()===25 && !skyShow.watchManta(),"解放前の直接鑑賞");
   openCollection();
   check(!$("#mantaWatch") && !$(".mantaStill"),"解放前の一覧");
   $("#collection").close();

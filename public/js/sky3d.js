@@ -389,7 +389,7 @@ const skyShow = (() => {
     updateSize();
     loop(windowStart);
   }
-  function start(level,subject=null) {
+  function start(level,subject=null,rank=null) {
     const demo=cinema.open;
     if (!demo && level<3 && !round?.partner) {
       if (active) stop();
@@ -416,6 +416,9 @@ const skyShow = (() => {
       elapsed=reduced.matches?1.8:0;
       angle=kick=fireTime=0;
     }
+    for (const id of ["whale","manta"]) if (members.includes(id)) {
+      companion(id).root.setForm(subject===id && rank ? rank : itemLevel(id,total),quality===0);
+    }
     team=members;
     solo=subject;
     swimTime=0;
@@ -440,6 +443,7 @@ const skyShow = (() => {
       hideTeam();
       sparks.root.visible=effect==="fireworks";
       disco.balls.forEach((ball,i)=>{ball.visible=i===0 && effect==="disco";});
+      if (effect==="manta" || effect==="whale") companion(effect).root.setForm(itemLevel(effect,starCount()),quality===0);
       if (effect==="manta") poseManta("card",t);
       else if (effect==="whale") {
         whale.root.visible=true;
@@ -470,15 +474,16 @@ const skyShow = (() => {
     quality=event.target.value==="auto"?1:Number(event.target.value);
     resume();
   };
-  function watch(subject=null) {
+  function watch(subject=null,rank=null) {
+    if (rank && rank>itemLevel(subject,starCount())) return false;
     if (cinema.open || active || !earned(subject || "dragon") || !prepare() ||
         (subject==="whale" && !whale) || (subject==="manta" && !manta)) return false;
     stop();
     cinema.append(canvas,stats);
     $("#flyAgain").textContent=subject==="whale" ? "もう一度泳ぐ" : "もう一度飛ぶ";
-    $("#showLabel").textContent=subject ? prizeFor(subject).name : "天空のショー";
+    $("#showLabel").textContent=subject ? companionForm(prizeFor(subject),rank).name : "天空のショー";
     cinema.showModal();
-    if (start(5,subject)) return true;
+    if (start(5,subject,rank)) return true;
     cinema.close();
     return false;
   }
@@ -516,6 +521,6 @@ const skyShow = (() => {
       if (!reduced.matches || cinema.open || !round) return;
       if (active && lead!==subject()) resume();
     },
-    watchAll:()=>watch(),watchManta:()=>watch("manta"),watchDragon:()=>watch("dragon"),watchWhale:()=>watch("whale"),watchCrown:()=>watch("crown")
+    watchAll:()=>watch(),watchManta:rank=>watch("manta",rank??itemLevel("manta",starCount())),watchDragon:()=>watch("dragon"),watchWhale:rank=>watch("whale",rank??itemLevel("whale",starCount())),watchCrown:()=>watch("crown")
   };
 })();

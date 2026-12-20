@@ -46,18 +46,24 @@ function buildManta(T) {
   geometry.setAttribute("ink",new T.Float32BufferAttribute(ink,1));
   geometry.setIndex(index);
   geometry.computeVertexNormals();
-  const uniforms={phase:{value:0},pulse:{value:0},bend:{value:0},fold:{value:0}};
+  const uniforms={phase:{value:0},pulse:{value:0},bend:{value:0},fold:{value:0},azure:{value:false}};
   const body=new T.Mesh(geometry,new T.ShaderMaterial({
     uniforms,side:T.DoubleSide,
     vertexShader:`
       attribute float ink;
       uniform float phase,bend,fold;
+      uniform bool azure;
       varying vec3 p,N,V;
       varying float layer;
       void main(){
         p=position;
         layer=ink;
         vec3 pos=p,n=normal;
+        // 蒼穹は背の宝石と尾の槍を薄く畳み、一枚の翼のように見せる。
+        if(azure && ink>1.5 && p.z<.29) {
+          if(p.z<0.) pos.xy=vec2(p.x*.34,(p.y+.036)*.38-.036);
+          else pos.y*=.64;
+        }
         float r=abs(p.x)*.8;
         float beat=phase-3.4*r+1.4*p.z;
         pos.x*=1.-fold*r*r;
@@ -79,6 +85,7 @@ function buildManta(T) {
       varying vec3 p,N,V;
       varying float layer;
       uniform float phase,pulse;
+      uniform bool azure;
       float line(float v,float w){
         return 1.-smoothstep(w,w+max(.001,fwidth(v)),abs(v));
       }
@@ -88,6 +95,27 @@ function buildManta(T) {
         float rim=pow(1.-min(1.,abs(dot(eye,n))),3.);
         vec3 cyan=vec3(.08,1.,.93), violet=vec3(.68,.28,1.);
         float env=ray.y+.34*ray.x;
+        if(azure) {
+          float r=abs(p.x)*.8;
+          float leading=.46-.83*r+.075*exp(-34.*r*r)-p.z;
+          float trailing=p.z+.61-.24*r-.092*sin(3.14159*r);
+          vec3 ice=vec3(.22,.77,1.),blue=vec3(.025,.31,1.);
+          vec3 hull=mix(vec3(.012,.037,.124),vec3(.035,.19,.38),smoothstep(-.7,.65,env));
+          hull+=ice*(.4*line(env-.44,.035)+.11*line(env-.34,.14)+.55*rim);
+          float swell=.5+.5*cos(8.*r-phase*1.8);
+          if(layer<.5) {
+            float edge=min(leading,trailing);
+            hull+=blue*(.42+swell*.4+pulse)*(1.-smoothstep(.0,.099,edge));
+            hull+=ice*(line(edge,.014)+.55*line(leading-.042,.005));
+            float bow=p.z+.71*r-.165+.06*sin(4.3*r);
+            hull+=smoothstep(.08,.25,r)*(.18+.53*swell)*(ice*line(bow,.007)+blue*line(bow+.036,.016));
+          } else if(layer<1.5) hull+=blue*(.15+rim)+ice*line(p.y+.03,.009);
+          else if(layer<2.5) hull=blue*(.5+rim);
+          else if(layer<3.5) hull=ice*(1.3+pulse);
+          else hull=vec3(.01,.03,.09)+line(p.y-.126,.002);
+          gl_FragColor=vec4(hull,1.);
+          return;
+        }
         vec3 color=vec3(.045,.022,.13)+vec3(.095,.045,.21)*smoothstep(-.5,.5,env);
         color+=vec3(.26,.13,.46)*line(env-.36,.064)+vec3(.14,.52,.63)*line(env+.46,.018);
         color+=vec3(.51,.79,1.)*pow(max(0.,dot(ray,vec3(-.33,.64,.69))),22.);
@@ -184,5 +212,15 @@ function buildManta(T) {
     ring.position.set(body.position.x*parallax,body.position.y*parallax,0);
     ring.rotation.set(-.65,reverse ? -.22 : .22,t*.32,"YXZ");
   }
-  return {root,body,ring,glide};
+  // 既存の引数なしの鑑賞は星環のまま。切替時にメッシュを作り直さない。
+  function setForm(rank) {
+    uniforms.azure.value=rank===1;
+    if(ring.visible===(rank!==1)) return;
+    ring.visible=rank!==1;
+    // 静止画の画角計算も、現在の姿の寸法だけを使う。
+    if(ring.visible) root.add(ring);
+    else root.remove(ring);
+  }
+  root.setForm=setForm;
+  return {root,body,ring,glide,setForm};
 }

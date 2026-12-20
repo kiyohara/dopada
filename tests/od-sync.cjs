@@ -20,7 +20,7 @@ for (const total of [24,28,30,32,100,200,216]) {
     const team=game.driveLineup(stars,arena);
     const expected=stars<8 ? [] : [stars<24?"dragon":"crown"];
     if(stars>=15) expected.push("whale");
-    if(stars>=32) expected.push("manta");
+    if(stars>=26) expected.push("manta");
     assert.deepEqual(Array.from(team,s=>s.partner),expected);
     const levels=expected.length===3 ? (arena?[2,10,19]:[2,5,8]) : (arena?[2,14]:[2,6]);
     assert.deepEqual(Array.from(team,s=>s.entryLevel),levels.slice(0,expected.length));
@@ -40,7 +40,7 @@ for (const total of [24,28,30,32,100,200,216]) {
 checkInChrome(async({seeds,send,load,run})=>{
   await send("Emulation.setDeviceMetricsOverride",{width:390,height:844,deviceScaleFactor:1,mobile:true});
   // 進化の前後で交代の位置を変えず、登場直後に中断しても登場音を重ねない。
-  for(const stars of [7,8,15,23,24,31,32]) {
+  for(const stars of [7,8,15,23,24,25,26,31,32,39,40]) {
     const scores=records(Math.ceil(stars/3));
     scores[Object.keys(scores).at(-1)]=(stars-1)%3+1;
     seeds.splice(0,seeds.length,{name:"Test0",world:0,records:scores});
@@ -65,8 +65,8 @@ checkInChrome(async({seeds,send,load,run})=>{
       return entries;
     },stars);
     const expected=stars<8 ? [] : [["hit",4,stars<24?"dragon":"crown"]];
-    if(stars>=15) expected.push(["hit",stars>=32?36:52,"whale"]);
-    if(stars>=32) expected.push(["hit",68,"manta"]);
+    if(stars>=15) expected.push(["hit",stars>=26?36:52,"whale"]);
+    if(stars>=26) expected.push(["hit",68,"manta"]);
     assert.deepEqual(arrivals,expected);
   }
   console.log("模擬戦の解放・進化・中断と続き OK");

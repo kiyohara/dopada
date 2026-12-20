@@ -15,6 +15,7 @@ const prizes = [
 ];
 // 既存の初解放を優先し、同じ完走で通過した強化も区別する。
 const upgrades=[
+  [26,"manta","蒼穹のマンタ",8],[40,"whale","星海のクジラ",5],
   [6,"kiibo","キーボ"],[20,"kiibo","キーボ"],
   [10,"confetti","紙吹雪"],[13,"sticks","サイリウム"],[18,"disco","ミラーボール"],
   [21,"confetti","紙吹雪"],[27,"sticks","サイリウム"],[30,"disco","ミラーボール"],
@@ -108,7 +109,7 @@ function harness(storage,prizes,mute) {
     if(score) check(records()[id]===Math.max(best,score),"自己ベスト保存 "+id);
     else check(localStorage.getItem(storage)===saved,"体験で記録が変化");
     finished={score,mode,best,gain,n,total:sum(),writes,saved:localStorage.getItem(storage),
-      unlock:prizes.find(([threshold])=>before<threshold && threshold<=before+gain)};
+      unlock:prizes.find(([threshold])=>threshold===26 && before<threshold && threshold<=before+gain) || prizes.find(([threshold])=>before<threshold && threshold<=before+gain)};
     const show=!!finished.unlock;
     check(el("#finish").classList.contains("cutin")===show &&
       el("#finish > #unlockCutin").hidden===!show && el("#finish > #resultPanel").hidden===show,
@@ -145,7 +146,7 @@ function harness(storage,prizes,mute) {
     check(text("#unlockName")===name && Number(text("#unlockLabel").match(/条件★(\d+)/)?.[1])===threshold &&
       (od ? text("#unlockLevel").includes("通常練習ODLv."+od) : text("#unlockLevel").includes("Lv.2")) && text("#unlockHint"),"解放内容 "+effect);
     if(effect==="crown") check(text("#unlockLevel").includes("アリーナODLv.2") && text("#unlockLabel").includes("進化"),"天冠への進化");
-    const file=({manta:"manta",whale:"whale",dragon:"dragon",crown:"dragon-crown"})[effect] || "unlock-"+effect;
+    const file=threshold===26?"manta-azure":threshold===40?"whale-crown":({manta:"manta",whale:"whale",dragon:"dragon",crown:"dragon-crown"})[effect] || "unlock-"+effect;
     const inline=effect==="sticks" || effect==="confetti";
     const srcOK=inline ? art.currentSrc.startsWith("data:image/svg+xml,") :
       art.currentSrc===new URL("assets/"+file+".svg",location.href).href;

@@ -1,0 +1,177 @@
+// node tests/arrival.cjs [Chrome実行ファイル]
+"use strict";
+const assert=require("node:assert/strict");
+const {checkInChrome}=require("./results.cjs");
+const {records}=require("./drive-flow.cjs");
+
+async function install() {
+  if(!window.dopadaArrival) {
+    // 単体検査のときだけ、既存の通知と同じタイミングに接続する。
+    for(const [tag,key,src] of [["link","href","css/arrival.css"],["script","src","js/arrival.js"]]) {
+      await new Promise((resolve,reject)=>{
+        const el=document.createElement(tag);
+        if(tag==="link") el.rel="stylesheet";
+        el[key]=src;
+        el.onload=resolve; el.onerror=reject;
+        document.head.append(el);
+      });
+    }
+    const light=window.dopadaLight;
+    window.dopadaLight=(type,data)=>{ window.dopadaArrival(type,data); light?.(type,data); };
+  }
+  for(const name of ["whale-crown","manta-azure"]) {
+    const img=new Image();
+    img.src="assets/"+name+".svg";
+    await img.decode();
+    if(img.naturalWidth<900 || !img.naturalHeight) throw Error("解放絵 "+name);
+  }
+}
+
+function models() {
+  const T=THREE, whale=buildWhale(T), swim=createWhaleMotion(whale), manta=buildManta(T);
+  const check=(ok,msg)=>{ if(!ok) throw Error(msg); };
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(2*Math.atan(5/12)*180/Math.PI,1.5,.1,100);
+  camera.position.z=12;
+  const r=new T.WebGLRenderer({alpha:true,preserveDrawingBuffer:true});
+  r.setSize(360,240);
+  r.debug.onShaderError=(gl,p,v,f)=>{throw Error(gl.getShaderInfoLog(v)+gl.getShaderInfoLog(f)+gl.getProgramInfoLog(p));};
+  scene.add(whale.root,manta.root,new T.HemisphereLight(0xd7faff,0x9e6dff,2));
+  const gl=r.getContext(),pixels=new Uint8Array(360*240*4);
+  const stats=[];
+  function draw(model,time,still=false,light=false) {
+    whale.root.visible=model===whale;
+    manta.root.visible=model===manta;
+    if(model===whale) swim.swim("card",time,1.5,.5,still);
+    else manta.glide("card",time,1.5,.5,still,light);
+    r.render(scene,camera);
+    gl.readPixels(0,0,360,240,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    let hash=0,visible=0;
+    for(let i=0;i<pixels.length;i++) {
+      hash=Math.imul(hash^pixels[i],16777619);
+      if(i%4===3 && pixels[i]>10) visible++;
+    }
+    check(visible>600 && gl.getError()===gl.NO_ERROR,"実描画");
+    return hash;
+  }
+  for(const [model,normal,other] of [[whale,1,2],[manta,2,1]]) {
+    const before=draw(model,1);
+    model.root.setForm(other);
+    const changed=draw(model,1);
+    check(changed!==before && changed!==draw(model,2),"異なる形態・遊泳");
+    check(draw(model,1,true)===draw(model,5,true),"静止の再現性");
+    const full=r.info.render.calls;
+    model.setForm(other,true);
+    draw(model,1,true,true);
+    const lite=r.info.render.calls;
+    stats.push([full,lite,r.info.render.triangles]);
+    if(model===whale) {
+      check(lite<full && full<=6 && !model.root.getObjectByName("whale-stardust"),"星の尾の軽量化");
+      const wings=model.root.children.filter(m=>m.name==="whale-crystal");
+      const angle=wings[0].rotation.z;
+      swim.bank(1,.25,.5,false);
+      check(wings.length===2 && wings[0].rotation.z!==angle && wings[0].rotation.z===-wings[1].rotation.z,"胸びれの関節");
+    } else check(!manta.ring.visible && lite===1,"蒼穹の輪郭");
+    const cached=model.root.children.slice();
+    for(let i=0;i<5;i++) {
+      model.setForm(normal);
+      check(draw(model,1)===before,"従来の姿への復帰");
+      model.setForm(other,true);
+      check(cached.every(mesh=>mesh.parent===model.root),"再利用");
+    }
+    model.setForm(other);
+    check(draw(model,1)===changed,"時間・形態の再現性");
+  }
+  r.dispose();
+  return stats;
+}
+
+function inspect(ui,reduced) {
+  const el=s=>document.querySelector(s);
+  const cue=window.dopadaArrival;
+  const check=(ok,msg)=>{ if(!ok) throw Error(innerWidth+"×"+innerHeight+" "+msg); };
+  const before=ui.text("#count"),focus=document.activeElement;
+  cue("start");
+  const trigger=(arrival,stars,up=true,arrivalRank)=>cue("hit",{arrival,stars,count:7,up,arrivalRank});
+  trigger("whale",14);trigger("manta",25);trigger("dragon",7);trigger("crown",23);trigger("whale",40,false);
+  check(!el("#arrivalName"),"未解放または昇格なし");
+  for(const [id,stars,title,rank] of [
+    ["dragon",8,"天空の飛龍"],["crown",24,"天冠の飛龍"],
+    ["whale",39,"天空のクジラ"],["whale",40,"星海のクジラ"],
+    ["manta",26,"蒼穹のマンタ"],["manta",32,"星環のマンタ"],["whale",52,"天空のクジラ",1]
+  ]) {
+    trigger(id,stars,true,rank);
+    const name=el("#arrivalName");
+    check(name && name.textContent===title && name.getAttribute("aria-hidden")==="true",title);
+    trigger(id,stars,true,rank);
+    check(name===el("#arrivalName") && document.querySelectorAll("#arrivalName").length===1,"二重再生");
+    check(name.nextElementSibling===el("#run") && getComputedStyle(name).pointerEvents==="none","背景の位置");
+    const runs=name.getAnimations({subtree:true});
+    check(reduced ? !runs.length : runs.length===2,"低減");
+    for(const a of runs) {a.pause();a.currentTime=920;}
+    for(const span of name.children) {
+      const r=span.getBoundingClientRect();
+      check(r.left>=-1 && r.top>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight,"見切れ");
+      for(const selector of ["#target","#finger","#keyboard"]) {
+        const b=el(selector).getBoundingClientRect();
+        check(r.right<=b.left+1 || b.right<=r.left+1 || r.bottom<=b.top+1 || b.bottom<=r.top+1,
+          title+" 重複 "+selector);
+      }
+    }
+  }
+  check(document.activeElement===focus && before===ui.text("#count"),"進行への干渉");
+  for(const type of ["pause","resume","finish","stop"]) {
+    cue("start");
+    trigger("manta",32);
+    cue(type);
+    check(!el("#arrivalName"),"残留 "+type);
+  }
+  document.body.classList.add("lightFX");
+  trigger("whale",40);
+  check(el("#arrivalName.simple").getAnimations({subtree:true}).every(a=>a.animationName==="arrivalFade"),"軽量");
+  document.body.classList.remove("lightFX");
+  cue("stop");
+}
+
+checkInChrome(async({run,send,load,seeds,delay})=>{
+  const row="RTYUEIWOQP";
+  const trainingReplay={v:1,stars:32,mode:"always",questions:(row+[...row].reverse().join("")).repeat(5),
+    events:Array.from({length:100},(_,i)=>[i<99 ? 5*i : 60000,0])};
+  seeds.splice(0,seeds.length,{name:"Test",world:0,records:records(20),trainingReplay});
+  const size=(width,height)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+  await size(520,390);
+  await load(true);
+  await run(install);
+  console.log("WebGL 形態・関節・再現性 OK（標準/軽量の描画回数と軽量三角形数）",await run(models));
+  await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  await run(ui=>{
+    window.titles=[];
+    const arrive=window.dopadaArrival;
+    window.dopadaArrival=(type,data)=>{
+      arrive(type,data);
+      if(type==="hit" && data.arrival) window.titles.push([data.stars,document.getElementById("arrivalName")?.textContent]);
+    };
+    ui.click("#lab");ui.click("[data-battle=training]");ui.click("#bossMenu .watchReplay");
+  });
+  for(let i=0;i<120 && await run(ui=>Number(ui.text("#count"))<99);i++) await delay(50);
+  assert.deepEqual(await run(()=>window.titles),[[32,"天冠の飛龍"],[32,"天空のクジラ"],[32,"星環のマンタ"]]);
+  await run(ui=>ui.click("#stopReplay"));
+  assert.deepEqual(await run(ui=>ui.data().profiles[0].trainingReplay),trainingReplay);
+  await load(true);
+  await run(install);
+  await run(ui=>{ui.click("#start");ui.click("#modes button");});
+  await size(1194,834);
+  await run(inspect,true);
+  await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"no-preference"}]});
+  for(const dims of [[1194,834],[834,1194],[1024,900],[390,844],[667,375]]) {
+    await size(...dims);
+    await run(inspect,false);
+  }
+  await run(ui=>{
+    window.dopadaArrival("hit",{up:true,count:4,arrival:"whale",stars:40});
+    ui.press(ui.nextKey());
+    if(ui.text("#count")!=="1") throw Error("登場中の打鍵");
+  });
+  await delay(2000);
+  assert.ok(await run(()=>!document.getElementById("arrivalName")),"自然消失");
+  console.log("旧録画の★・解放・縦横・縮小・再通知・軽量・低減・操作・解除 OK");
+},true);
