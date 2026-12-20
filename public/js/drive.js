@@ -46,6 +46,11 @@ function itemLevel(effect,stars) {
   if (effect === "crown") return Number(stars >= itemSteps.dragon[1]);
   return Object.hasOwn(itemSteps,effect) ? itemSteps[effect].filter(n => stars >= n).length : 0;
 }
+// 練習と録画は開始時の★で決まる段階と現在のODの小さい方。最終段だけ2球加わる。
+function mirrorCount(limit,od) {
+  const rank=Math.min(limit,od.mirrors);
+  return rank===5 ? 6 : rank;
+}
 // 解放順に一度ずつ。飛龍の進化で枠数と出番は変わらない。
 function driveLineup(stars,boss) {
   const team=[];

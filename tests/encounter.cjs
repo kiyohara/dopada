@@ -39,7 +39,7 @@ async function exercise(gl,reduce,light) {
   const settled=new Map();
   function sample(n) {
     const lead=n<9 ? "crown" : n<16 ? "whale" : "manta";
-    const balls=n<12 ? 0 : n<14 ? 1 : light ? 2 : n<16 ? 3 : 6;
+    const balls=n<12 ? 0 : n<14 ? 1 : n<16 ? 3 : 6;
     const targets=$$("header,#level,#location,#progress,#combo,#target,#finger,#recallHint,#romajiReading,#romajiReward,#message,#keyboard,#drive")
       .filter(node=>node.checkVisibility());
     // リサイズをきっかけとする再描画に頼らず、打鍵だけで更新されること。

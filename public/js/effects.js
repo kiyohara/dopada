@@ -65,6 +65,9 @@ function mirrorSlots(lanes,aspect,still) {
   const top=Math.max(lanes.left.top,lanes.right.top);
   const height=Math.min(lanes.left.bottom,lanes.right.bottom)-top;
   const width=(inner-outer)*aspect;
+  // 透視投影で端に近い球ほど横に広がる。高さ10・カメラ距離12の投影で
+  // 画面の端でも隣の球に届かない幅を、球数や画質に関係なく確保する。
+  const safeWidth=width/Math.hypot(1,(.5-outer)*aspect/1.2);
   return Array.from({length:6},(_,i)=>{
     const portrait=outer>.06;
     // 1→3→6球でも余分な1球が毎回同じ側に来ないよう、各対で先頭を交代。
@@ -79,8 +82,8 @@ function mirrorSlots(lanes,aspect,still) {
     const inset=outer+(stack ? .5 : u)*width/aspect;
     const x=side<0 ? inset : 1-inset;
     // 動く球は下段から埋める。静止時は下半分を仲間のために空ける。
-    const y=top+(stack ? (!still && lanes.left.bottomFirst ? 1-u : u) : .5)*height;
-    const r=Math.min(.074,.42*(stack ? width : height),.43*(stack ? height : width)/count);
+    const y=top+(stack ? (still ? u : 1-u) : .5)*height;
+    const r=Math.min(.074,.42*(stack ? safeWidth : height),.43*(stack ? height : safeWidth)/count);
     return {x,y,r};
   });
 }
@@ -88,11 +91,33 @@ function mirrorFall(age) {
   return Math.max(0,1-age/.38)**3;
 }
 
+// 同じ練習を再開・描画方式変更しても既存の球を降らせ直さない。
+// 描画した時間だけ進める。配置は画面の寸法か視差設定が変わったときだけ測り直す。
+const mirrorStages=new WeakMap();
+function mirrorStage(r,count,aspect,dt) {
+  let state=mirrorStages.get(r);
+  if (!state) {
+    state={ages:[]};
+    mirrorStages.set(r,state);
+  }
+  const still=reduced.matches;
+  if (state.width!==innerWidth || state.height!==innerHeight || state.still!==still) {
+    state.width=innerWidth;
+    state.height=innerHeight;
+    state.still=still;
+    state.slots=mirrorSlots({left:encounterLane(-1),right:encounterLane(1)},aspect,still);
+  }
+  for (let i=0;i<count;i++) {
+    const age=state.ages[i];
+    state.ages[i]=still ? .38 : age==null ? 0 : Math.min(.38,age+dt);
+  }
+  return state;
+}
+
 // 打鍵からの経過時間と通し番号だけを渡し、描画オブジェクトを打鍵ごとに増やさない。
-const flatDrops=[];
 const skyBursts = (() => {
   const launches=new Float32Array(12);
-  function reset() { launches.fill(-100); flatDrops.length=0; }
+  function reset() { launches.fill(-100); }
   reset();
   return {launches,reset,launch(time,count,rank) {
     let i=0;
@@ -119,6 +144,7 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
     if (skyCanvas.hidden || !round || round.finished || skyPaused()) return;
     if (!reduced.matches && !finish.open) skyFrame = requestAnimationFrame(frame);
     if (now-last < (use3d?64:40)) return;
+    const dt = Number.isFinite(last) ? Math.min(.15,(now-last)/1000) : 0;
     last = now;
     const w = skyCanvas.clientWidth, h = skyCanvas.clientHeight;
     if (skyCanvas.width !== w || skyCanvas.height !== h) {
@@ -177,8 +203,6 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
     }
     ctx.restore();
     if (balls) {
-      const radius = Math.min(w*.052,h*.072);
-      const x=w*.073,y=h*.43;
       const burst=Math.min(bursts,round.od.fireworks);
       if (burst && reduced.matches) fireworks(ctx,w*.15,h*.66,r*.18,.42,205);
       else for (let i=0;i<burst*2;i++) {
@@ -188,11 +212,11 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
         if (age<.18) sparkle(ctx,cx,cy+h*.5*(1-age/.18)**2,5);
         else fireworks(ctx,cx,cy,r*(.23+.035*burst),(age-.18)/1.38,seed*83%360);
       }
-      const count=Math.min(2,balls,round.od.mirrors);
+      const count=mirrorCount(balls,round.od);
+      const {slots,ages}=mirrorStage(round,count,w/h,dt);
       for (let i=0;i<count;i++) {
-        if (flatDrops[i]==null) flatDrops[i]=t;
-        const fall=reduced.matches ? 0 : mirrorFall(t-flatDrops[i]);
-        mirrorBall(ctx,i ? w-x : x,y-(y+radius)*fall,radius,t);
+        const {x,y,r}=slots[i];
+        mirrorBall(ctx,w*x,h*(y-(y+2*r)*mirrorFall(ages[i])),h*r,t,count>2);
       }
     }
   }
@@ -244,7 +268,7 @@ function sparkle(ctx,x,y,r) {
   }
   ctx.fill();
 }
-function mirrorBall(ctx,x,y,r,t) {
+function mirrorBall(ctx,x,y,r,t,compact=false) {
   ctx.save();
   ctx.translate(x,y);
   const halo = ctx.createRadialGradient(0,0,r*.85,0,0,r*2);
@@ -254,7 +278,8 @@ function mirrorBall(ctx,x,y,r,t) {
   ctx.fillStyle = halo;
   ctx.fillRect(-r*2,-r*2,r*4,r*4);
   // 光の帯は外側に広がるほど薄く、入力中の文字にかからないようにする。
-  for (let i=0;i<12;i++) {
+  // 多数の球でも合計の光線数とタイル数を従来の2球分以内に抑える。
+  for (let i=0;i<12;i+=compact ? 3 : 1) {
     ctx.save();
     ctx.rotate(i*Math.PI/6+t*.36);
     const beam = ctx.createLinearGradient(0,0,r*6,0);
@@ -271,12 +296,13 @@ function mirrorBall(ctx,x,y,r,t) {
   ctx.fillStyle = "#11295f";ctx.fill();
   ctx.strokeStyle = "#fff";ctx.lineWidth = r*.035;ctx.stroke();
   // 経線と緯線の交点を投影し、手前のタイルだけを描画する。
-  const step = Math.PI/12;
+  const divisions=compact ? 6 : 12;
+  const step = Math.PI/divisions;
   const offset = (t*.7)%step;
-  for (let col=-1;col<12;col++) {
+  for (let col=-1;col<divisions;col++) {
     const lon = Math.max(0,col*step+offset), next = Math.min(Math.PI,(col+1)*step+offset);
     const left = -Math.cos(lon), right = -Math.cos(next);
-    for (let j=0;j<12;j++) {
+    for (let j=0;j<divisions;j++) {
       const top = j*step, bottom = top+step, a = (lon+next)/2;
       const h = (j*21+col*9+200+60*Math.sin(t*.43))%360;
       const shine = Math.pow(Math.max(0,Math.cos(a-1.1)*Math.cos(top-.86)),12);

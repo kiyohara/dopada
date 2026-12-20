@@ -58,7 +58,7 @@ async function exercise(gl,reduce,light) {
   check(has("manta") && has("manta3d")===gl && $("#mantaSky").checkVisibility()!==gl,"代替の排他");
   let detail="SVG";
   if (gl) {
-    check(sky.cast==="manta" && !sky.trails && !sky.breath && sky.balls.length===(light?2:3),"滑空と鏡球");
+    check(sky.cast==="manta" && !sky.trails && !sky.breath && sky.balls.length===3,"滑空と鏡球");
     check(sky.calls<=32 && sky.triangles<=32000 && canvas.width*canvas.height<=2110000,"進入時の負荷上限");
     const {body,ring}=sky.hero;
     const phase=()=>body.material.uniforms.phase.value;
@@ -100,7 +100,7 @@ async function exercise(gl,reduce,light) {
     typeTo(n);
     sky.tick(100);
     check(has("manta") && has("manta3d")===gl && $("#mantaSky").checkVisibility()!==gl,"MAX中の代替");
-    if(gl) check(sky.cast==="manta" && sky.balls.length===(light?2:3),"MAX中の主役と鏡球");
+    if(gl) check(sky.cast==="manta" && sky.balls.length===3,"MAX中の主役と鏡球");
   }
   typeTo(24);
   check(finish.open && !sky.pending && !sky.cast && canvas.hidden,"終了");

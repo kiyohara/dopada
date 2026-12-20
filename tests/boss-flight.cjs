@@ -43,7 +43,7 @@ async function exercise(gl,reduce,light) {
     check(round.count===hits && round.lv===[0,24,64,104,144].filter(n=>hits>=n).length,"通算強度");
     for (const name of ["whale","manta","dragon","crown"]) check(has(name)===(lead===name),"仲間 "+name);
     const rank=[104,116,128,136,144].filter(t=>hits>=t).length;
-    const count=Math.min(stars<18 ? 1 : light ? 2 : 6,rank===5 ? 6 : rank);
+    const count=Math.min(stars<18 ? 1 : 6,rank===5 ? 6 : rank);
     const strength=Math.min(stars<12?0:stars<36?1:3,hits>=144?3:0);
     check(has("disco")===(rank>0) && has("fireworks")===(strength>0),"通算の背景演出");
     if (!gl) {
@@ -127,7 +127,7 @@ async function exercise(gl,reduce,light) {
       sky.tick(1300);
       sky.tick(1300);
       sky.tick(100);
-      check(has("lightFX") && sky.balls.length<=2,"自動軽量化");
+      check(has("lightFX") && sky.balls.length===0,"自動軽量化");
       select("1");
     }
   }

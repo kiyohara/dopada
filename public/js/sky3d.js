@@ -18,11 +18,7 @@ const skyShow = (() => {
   let frame,active=false,elapsed=0,last=0,angle=0,kick=0;
   let quality=1,windowStart=0,frames=0,slow=0,fast=0;
   let scale,mirrorLimit,fireworkLimit,sampledRate,fireTime=0;
-  const drops=new Float64Array(6);
-  let layoutKey="", slots;
   function stop() {
-    layoutKey="";
-    drops.fill(-1);
     skyBursts.reset();
     cancelAnimationFrame(frame);
     canvas.hidden = true;
@@ -235,27 +231,24 @@ const skyShow = (() => {
       breath.place(whale,"whale",time,power,stage,scale,quality===0);
     }
   }
-  function mirrors(t,demo,aspect,n) {
+  function mirrors(t,demo,aspect,n,dt) {
     const still=reduced.matches;
     disco.spin(t,still ? 0 : kick,still ? 0 : angle);
-    // 仲間の向きや球数では並べ直さない。端末の回転・表示設定変更時にだけ再配置。
-    const key=innerWidth+"x"+innerHeight+":"+still;
-    if (!demo && layoutKey!==key) {
-      slots=mirrorSlots(routes(),aspect,still);
-      layoutKey=key;
-    }
+    const stage=demo ? null : mirrorStage(round,n,aspect,dt);
+    const light=!demo && quality===0;
     for (const [i,ball] of disco.balls.entries()) {
       ball.visible=i<n;
       if (!ball.visible) continue;
-      ball.children[2].visible=n<=4;
+      // 軽量時は球面だけ残し、光線ときらめきの描画を省く。
+      ball.children[1].visible=!light;
+      ball.children[2].visible=!light && n<=4;
       if (demo) {
         ball.position.set((i?1:-1)*3.65*aspect,2.75+.09*Math.sin(2*t+i),0);
         ball.scale.setScalar(Math.min(.92,aspect*.78));
         continue;
       }
-      const {x,y,r}=slots[i];
-      if (drops[i]<0) drops[i]=t;
-      const fall=still ? 0 : mirrorFall(t-drops[i]);
+      const {x,y,r}=stage.slots[i];
+      const fall=mirrorFall(stage.ages[i]);
       const z=-2, depth=(12-z)/12;
       ball.position.set((x-.5)*10*aspect*depth,(.5-y+fall*(y+2*r))*10*depth,z);
       ball.scale.setScalar(r*10*depth);
@@ -328,9 +321,10 @@ const skyShow = (() => {
     kick*=Math.exp(-dt*4.4);
     // 上限は開始時の★で固定し、OD昇格でその範囲内だけを成長させる。
     if (mirrorLimit) {
-      const rank=Math.min(mirrorLimit,od?.mirrors ?? 5,demo || quality===0 ? 2 : 5);
-      angle+=dt*(1.24+kick*3+(rank-1)*.5);
-      mirrors(t,demo,aspect,rank===5 ? 6 : rank);
+      // 集合鑑賞は左右の2球で額縁を作る。練習の数は画質に依存しない。
+      const n=demo ? Math.min(mirrorLimit,2) : mirrorCount(mirrorLimit,od);
+      angle+=dt*(1.24+kick*3+(Math.min(n,5)-1)*.5);
+      mirrors(t,demo,aspect,n,dt);
     } else for (const ball of disco.balls) ball.visible=false;
     const burst=Math.min(fireworkLimit,od?.fireworks ?? 3);
     sparks.root.visible=burst>0;
@@ -421,7 +415,6 @@ const skyShow = (() => {
       members.splice(members.indexOf(id),1);
     }
     if (!active) {
-      drops.fill(-1);
       elapsed=reduced.matches?1.8:0;
       angle=kick=fireTime=0;
     }
@@ -463,6 +456,7 @@ const skyShow = (() => {
         poseDragon(model,"card",t,1);
       } else if (sparks.root.visible) sparks.update(t,.74,1,720,0);
       else {
+        disco.balls[0].children[1].visible=true;
         disco.balls[0].children[2].visible=true;
         disco.balls[0].position.set(0,0,0);
         disco.balls[0].scale.setScalar(3.45);
