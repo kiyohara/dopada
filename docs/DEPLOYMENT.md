@@ -37,7 +37,7 @@ GitHub の [Pages 設定](https://github.com/kiyohara/dopada/settings/pages) の
 
 担当は初回だけ各専用 worktree で設定する。`git config --get extensions.worktreeConfig` が有効なリポジトリで使う。ブランチ名を変えてもポートは変わらない。worktree を作り直す場合は旧担当の設定を `git config --worktree --unset dopada.preview` で外すか、旧 worktree を整理してから新しい場所で設定する。未登録の追加 worktree は一括配信に含まれない。
 
-- `./ipad.command --list` で配信中の URL を確認する。`./ipad.command` は現在の環境だけ、`./ipad.command --all` は登録した全環境をブラウザを開かずに起動する。使用中のポートがあると起動を中止する。単独配信から一括配信へ切り替える際は先に元の配信を終了する。
+- `./ipad.command --list` で配信中の URL を確認する。`./ipad.command` は現在の環境だけ、`./ipad.command --all` は登録した全環境をブラウザを開かずに起動する。使用中のポートがあると起動を中止する。配信中の版はそのまま再利用する。他の担当の配信を終了しない。
 - URL は起動ごとに変わる。一覧の URL を知る人はすべての配信先を開けるので、公開しない。記録は同じブラウザでも IP アドレスやポートごとに分かれる。ブランチを切り替えても同じ接続先なら記録を共有する。
 - QR コードは Mac 上の Swift と Core Image で生成する。生成できない場合はターミナルに表示された URL を使う。プレビュー用の一覧や QR コードは GitHub Pages の配信対象に含めない。
 - 自動テスト用の `--local` はループバックの空きポートのみを使う。Wi-Fi 配信の一覧には表示されない。
@@ -65,12 +65,19 @@ git show --stat "$rev"
 git merge-base --is-ancestor "$rev" origin/main
 ```
 
-公開対象を確認してから、未使用の版番号でタグを作る。例の番号は次のリリースに合わせて変更する。
+対象の SHA と main のテスト結果を [Actions](https://github.com/kiyohara/dopada/actions/workflows/pages.yml) で照合する。ローカルとリモートで未使用の版番号を選び、同じ SHA に注釈付きタグを作る。次の例では `vX.Y.Z` を承認された版番号に置き換える。照合に失敗したら送信しない。
 
 ```sh
-tag=v0.7.1
-git tag -a "$tag" "$rev" -m "DOPADA $tag"
-git push origin "refs/tags/$tag"
+tag=vX.Y.Z
+if printf '%s\n' "$tag" | grep -Eq '^v[0-9]+[.][0-9]+[.][0-9]+$' &&
+   git merge-base --is-ancestor "$rev" origin/main &&
+   ! git show-ref --verify --quiet "refs/tags/$tag" &&
+   remote_tag=$(git ls-remote --refs origin "refs/tags/$tag") &&
+   test -z "$remote_tag"
+then
+  git tag -a "$tag" "$rev" -m "DOPADA $tag" &&
+    git -c push.followTags=false push origin "refs/tags/$tag"
+fi
 ```
 
 [実行結果](https://github.com/kiyohara/dopada/actions/workflows/pages.yml) で test と deploy の成功を確認する。手元の `public/` が公開対象と一致していれば `python3 scripts/pages.py --verify` で配信ファイルを照合できる。共有作業中の未コミット変更やキャッシュによる差分にも注意する。
@@ -87,4 +94,6 @@ gh workflow run pages.yml --ref v0.7.0
 
 物理キーボードをつないで「挑戦する」→「ノーマル」を選ぶ。名前は「プレイヤー1」のままで遊べる。ニックネームと進み具合はブラウザ内に保存される。同じ端末・ブラウザを共有する場合はプレイヤーを切り替える。自宅内の試用URLから公開版に記録は自動で移らない。
 
-ゲームから感想や打鍵内容を送る機能はない。遊んだ後に「一番おもしろかったのはどこ？」「何をしたらいいか迷ったところはあった？」と聞き、島の名前や画面の様子と一緒にメモすると改善に使いやすい。
+プレイ中に打鍵を自動送信する機能はない。アリーナの「共有」で作る録画リンクには出題・打鍵・誤打や時間の情報が含まれ、リンクを知る人が再生できる。ゲーム内の公開版QRと録画リンクは用途が異なる。試遊の報告には実際の録画リンクを貼らず、架空の入力で再現できる手順を書く。
+
+初見の操作を観察するときは、説明やマニュアルを先に渡さない。独立したセッションで試した後、どの操作で迷ったかを画面上の要素とともに整理する。[実装とテストの対応](qa/implementation.md) で確認範囲を切り分ける。

@@ -1,0 +1,90 @@
+# 実装から挙動を確かめる
+
+対象は DOPADA v0.20.0。初見のUI評価は、仕様やマニュアルを読んでいない独立したセッションで先に行う。このページは観察後に、操作を再現して原因を調べるための索引である。
+
+[ルート](../../README.md) · [操作](../game/manual.md) · [進行表](../game/progression.md) · [計測](performance.md) · [資料台帳](coverage.md)
+
+## 確認したいことから選ぶ
+
+| 症状・問い | 最初の切り分け | 再現用の検査 |
+| --- | --- | --- |
+| スクロール後に違う島が始まる | 選択中の島と、キーボードのフォーカスがある島を分けて確認 | [map-scroll](../../tests/map-scroll.cjs)・[keyboard-flow](../../tests/keyboard-flow.cjs) |
+| 同じ発音なのに進捗と打った回数が違う | 別綴りを受け付けたときの実打数と規定綴りの進捗を比較 | [spelling](../../tests/spelling.cjs)・[alternate](../../tests/alternate.cjs) |
+| 語の完成絵が短い、キーがずれる | 次の正解を待った場合と続けて打った場合を比較。文章表示、通常表示、画面幅を記録 | [reading-layout](../../tests/reading-layout.cjs)・[encounter](../../tests/encounter.cjs) |
+| クリア後に記録が残らない | 通常の島、参考点、模擬戦、再生を区別。保存競合の警告と再読み込み後の値を確認 | [profile-conflict](../../tests/profile-conflict.cjs)・[reset](../../tests/reset.cjs) |
+| リンクを受け取った側だけ動かない | 同じ配信版か、リンク全文か、受信・再生・音のどの段階で止まるかを確認 | [replay-link](../../tests/replay-link.cjs)・[replay-share](../../tests/replay-share.cjs) |
+
+## 起動から結果まで
+
+[public/index.html](../../public/index.html) が画面、スタイル、スクリプトの読み込み順を定める。相対パスと `defer` を使い、各スクリプトは同じページの状態を共有する。たとえば `game.js` は `romaji.js` の関数を使い、後から読み込む描画コードは練習中の `round` を参照する。JSファイルを単独で開いても同じ環境にはならない。
+
+1. **起動**　[game.js](../../public/js/game.js) の `makePlayer` が既知の島IDと★を復元する。通常は地図、`#replay=` 付きの起動は録画の受信画面に進む。
+2. **選択**　`onRoute` は本線の到達可否、`unlocked` は旧記録による再挑戦も含めて判定する。`choose` は表示と選択を更新する。手動スクロールに追従するだけでは保存しない。
+3. **開始と中断**　`confirmRestart` は中断済みなら新規開始を確認する。`startStage` は新しいお題を作るか、同じプレイヤー・島または戦いの状態を再利用する。再開時には再抽選しない。
+4. **入力**　`keydown` から `answer` へ進む。英字とセミコロンは物理キーの位置を優先。変換中・修飾キーの組み合わせ・長押しの扱いと、ダイアログや再生中のキー操作は分岐する。実際にどの指を使ったかは計測しない。
+5. **計時と確定**　`pauseClock` と `resumeClock` が実働時間を管理する。非表示時は通常練習を一時停止し、戦いは中断扱い、録画は停止する。最終正解で `complete` が一度だけ結果を確定する。カットインを閉じる操作で再採点しない。
+
+### 保存の境界
+
+| 寿命 | 内容 | 注意点 |
+| --- | --- | --- |
+| 同じオリジンのブラウザ保存 | `dopada.profiles.v4` に選択中のプレイヤー、各人の名前・島別最高★・世界・旧戦の扱い・ドパと所持品・自己ベスト・録画 | プレイヤーは同じブラウザ内の区分。別の配信先や別端末に進行を同期しない |
+| 同じブラウザ保存、全員共通 | `dopada.sound.v1` に音のオン・オフ | 選んだ打鍵音は個人別。初期消音、復元時はユーザー操作とブラウザの音声制約を考慮 |
+| 開いているページ内 | `sessions` の中断位置、`layouts` の表示設定、描画・計測設定 | ページ再読み込みで中断位置は失われる。別タブで続きを開く機能はない |
+| 匿名再生 | リンクから検証した一戦と再生中の一時設定 | 既存プレイヤーの保存を読み書きせず、結果・解放・ドパも更新しない |
+
+`readRaw` と `makePlayer` は有効なプロフィールがない場合に旧形式 `dopada.worlds.v3` と `dopada.sky.v1` も参照する。`sameSave` はオブジェクトの項目順や空白を無視し、プレイヤーの配列順を区別する。`writeProfiles` は書き込み直前に前回の内容と照合し、別タブで変更されていれば保存を停止する。複数タブを同時にロックする仕組みはない。
+
+保存に失敗しても画面上だけで島の成績が進む場合がある。ドパの確定、購入、プレイヤーのリセットは保存成功を確認する。リセットは選んだ人の名前を残して初期化する。録画の保存に失敗したときは、従来の録画を保って成績等の保存を再試行する場合がある。再読み込み、ほかのプレイヤーへの切り替え、元のプレイヤーへの復帰を別々に試す。
+
+## 機能ごとの責務と検査
+
+以下の実装名は [public/js/](../../public/js/) 内、検査名は [tests/](../../tests/) 内の `.cjs` ファイルを指す。各行は実装上の境界と検査の所在を示す。検査名の掲載だけで、すべての端末での合格を意味しない。
+
+| 領域 | 主な実装と確認点 | 関連検査 |
+| --- | --- | --- |
+| 地図・分岐 | `map.js` の島配置と中央選択、`ascent.js` の高度計と移動、`horizon.js` の遠景。解放前の露出、タッチ中の選択、回転、到着とスキップを区別 | ascent、ascent-motion、horizon、map-scroll、meteors、routes |
+| 英字・指と入力 | `game.js` の `questions`、`keyboard.js` のキー表示と誤打、`focus.js` のプレイ中メニュー。往復から単打への移行、同字連続、Shift両側を確認 | curriculum、twin-bridge、stages、return-motion、key-feedback、press、focus |
+| 日本語 | `romaji.js` が出題・想起・語の絵、`voyage.js` と `story.js` が文章、`phrases.js` が表示、`spelling.js` が綴りを扱う。単語戦内部の数値21と第21島のIDは別 | romaji、romaji-motion、recall、zenith、chart、arc、voyage、story、phrases、reading-layout、spelling、alternate |
+| 成績・解放 | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回の★、過去最高、純増、複数解放、再挑戦を分ける | results、result-motion、celebrate、stellar、progress |
+| ODと仲間 | `drive.js` の昇格境界と編成、`arrival.js` の登場名、`kiibo.js` と `kiibo-art.js` の相棒。録画では記録時の★を使う | drive、drive-flow、combo、od-sync、growth、arrival、kiibo、kiibo-art |
+| 描画 | `sky3d.js`、`encounter.js`、`lights.js`、`dragon.js`、`manta.js`、`whale.js`、`whale-motion.js` のモデルと動き。`effects.js` の平面描画。練習・鑑賞・録画、画質変更、描画復帰を別に確認 | dragon、dragon-motion、whale、manta、flight、swoop、skyline、encounter、mirror-wave、fireworks、collection |
+| 音と光 | `game.js` の `emitCue` から `sound.js`・`star-tide.js`、`resonance.js`・`festival.js` へ。ミュート、休止、再開、最終打、視差低減を切り分ける | sound、sound-play、star-tide、resonance、festival、afterglow |
+| 装備・購入 | `dopa.js` の残高・権利・装備、`key-art.js`・`cosmic-art.js` の見た目。無料試用、購入、再選択、閉じたときのフォーカスを確認 | dopa、wallet、key-art、cosmic-art |
+| アリーナ | `arena.js` の一覧、`boss.js` の出題・得点・戦いごとの記録、`boss-art.js` の演出。島の★は変えない | arena、training、keys、battle、battle-motion、boss、boss-art、boss-flight、romaji-boss、score |
+| 再生・共有 | `replay.js` の記録検証・時刻・再生、`replay-link.js` のリンク形式。旧録画、破損、停止、再生後の画面と保存を確認 | replay、replay-link、replay-share、replay-hand、replay-motion |
+
+### 打鍵の数と評価の数
+
+たとえば「っつ」は `ttu` と `ttsu` で実打数が異なる。`round.combo` と打鍵の反応は実際の正解ごとに進む。`round.count`、残り打数、`ratedCombo` と `ratedBest` は規定綴り換算で進む。誤打でコンボは途切れるが、それまでの正解は失わない。旧録画に `typed` がなければ規定綴りを使う。
+
+島ではヒントなし・正確さ90%以上・規定1打平均2秒以内なら★3。それ以外では、ヒントや誤打の前に正解した分が規定打数の60%以上なら★2、残りは★1。各島の最高値だけを合算する。ドパの計算は `dopa.reward` を参照。模擬戦とリプレイの獲得額はゼロで、島の★は買い物で減らない。
+
+戦いは `bossReady` で判定する。模擬戦100打、12島後の200打、20島後の216打、30島後の物語431打を区別する。移行対象の旧戦200打は独立した保存枠を持つ。`bossScore` は規定打数、実働時間、誤打から算出する。中断などで参考点になれば自己ベストを更新しない。模擬戦は共通のベスト枠、それ以外は難易度別。録画は各戦の直近の記録で、最高得点の記録とは限らない。
+
+### 録画リンクを検証するとき
+
+架空の模擬戦を完走し、共有の説明を開いてリンクを作成する。別の隔離ブラウザへ全文を渡して、音付き・無音をそれぞれ選び、途中停止と完走の両方で保存が変わらないことを確認する。コピー失敗時の手動案内と実際の貼り付け成功を分けて記録する。
+
+- HTTP(S) の配信から作成する。HTTPS で利用できる Clipboard API、同期コピー、手動コピーにはそれぞれ別の確認が必要。自動テストでコピー処理を置き換えた結果だけでは実クリップボードを確認できない。
+- `#replay=` 以降はページ取得時にサーバーに送られない。リンクには出題、打鍵と時間、誤打などが含まれる。圧縮しても閲覧者を制限できない。検査報告にリンクや実データを貼らない。
+- `replay-link.js` の上限はバイナリ24,576バイト、4,096イベント、時刻86,400,000ミリ秒。上限内でも受け渡し先で文字列が切れる可能性がある。受信時は形式と内容を検査し、URLから断片を取り除く。
+
+## 依存と再現手順
+
+- ゲームは [public/](../../public/) 内で完結する。画像は [assets](../../public/assets/)、表示規則は [css](../../public/css/)。[Three.js の同梱手順](../../vendor/README.md) と [ガラスの手の生成手順](../../hands/README.md) に従い、生成物 `vendor/three.min.js` と `wasm/glass.wasm.js` の由来を追う。
+- `glass.js` が手の形状計算、`motion.js` が表示を担う。`performance.js` と `stress.js` の測定対象は [性能QA](performance.md) で確認する。平面の代替表示、WebGL 2 の描画、実機の体感は分けて記録する。
+- **CPU単体比較の制約**　v0.20.0 の [performance.js](../../public/js/performance.js) の `samples` は `home + lab.keys` を走査するが、[HTML](../../public/index.html) の `lab` はアリーナボタンで、上段のキー列を提供しない。単体比較が「Wasm を休止」と表示しても、それだけで端末の非対応とは判定できない。6方式の負荷テスト、[手の一致検査](../../tests/hands.cjs) の結果を別に記録する。
+- 基本検査は [リリース手順](../DEPLOYMENT.md#リリース手順) にある5コマンド。WebGL は [tests/hands.html](../../tests/hands.html) をブラウザで開く。[tests/whale.html](../../tests/whale.html) は描画検査の補助ページ。Chrome を必要とする検査は、対応する起動方法を各ファイル冒頭で確認する。
+
+リポジトリのルートから、目的に応じて実行する例。
+
+```sh
+node tests/spelling.cjs
+node tests/reading-layout.cjs
+READING_FLAT=1 node tests/reading-layout.cjs
+node tests/replay-share.cjs
+node tests/profile-conflict.cjs
+```
+
+**報告の単位**　版、起動方法、画面寸法・向き、入力条件、架空の開始状態、操作、期待と実際、繰り返し回数を記す。コードから読める条件は「実装確認」、実行した環境と結果は「再現確認」、原因の推定は「仮説」、試せなかった条件は「未確認」とする。Chrome の画面寸法エミュレーションでは iPad Safari の物理キー、音声開始、クリップボード、保存の継続性は確定できない。
