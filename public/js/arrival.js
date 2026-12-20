@@ -17,6 +17,7 @@ window.dopadaArrival=(()=>{
     banner=null;
   }
   document.addEventListener("visibilitychange",clear);
+  reduced.addEventListener("change",clear);
   return function dopadaArrival(type,data={}) {
     if(type==="start" || type==="stop" || type==="finish") {
       previous=null;

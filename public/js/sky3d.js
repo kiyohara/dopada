@@ -160,6 +160,15 @@ const skyShow = (() => {
   function routes() {
     return lanes ??= {left:encounterLane(-1),right:encounterLane(1)};
   }
+  // 静止時の横長レイアウトでは両端のレーンの前半を鏡球3個ずつに予約。
+  // 担当する半分は球数に依存せず、増加や交代のたびに移動させない。
+  function stillLane() {
+    const lane=routes().left;
+    if (!mirrorLimit || lane.left>.06) return lane;
+    const {left,right,top,bottom}=lane;
+    return bottom-top>(right-left)*camera.aspect ?
+      {...lane,top:(top+bottom)/2} : {...lane,left:(left+right)/2};
+  }
   let route=0,flightRate=1,departure=null,arrivalDelay=0,fromRight=false;
   let replayStart=0,powerAtExit=0;
   const reverse=()=>!reduced.matches && fromRight;
@@ -170,7 +179,7 @@ const skyShow = (() => {
     const play=view==="practice";
     manta.glide(view,time,camera.aspect,kick,reduced.matches,quality===0,group,
       play ? route : 0,play && reverse());
-    if (view==="practice" && reduced.matches) fitStill(manta.root,routes().left,camera.aspect);
+    if (view==="practice" && reduced.matches) fitStill(manta.root,stillLane(),camera.aspect);
   }
   function encounter(id,time) {
     if (id==="manta") {
@@ -178,7 +187,7 @@ const skyShow = (() => {
       return 0;
     }
     const flipped=reverse();
-    const lane=!reduced.matches && (id==="whale")!==flipped ? routes().right : routes().left;
+    const lane=reduced.matches ? stillLane() : (id==="whale")!==flipped ? routes().right : routes().left;
     const model=companion(id);
     model.root.visible=true;
     const power=approach(model,id,time,lane,camera.aspect,kick,reduced.matches,quality===0,route,flipped);

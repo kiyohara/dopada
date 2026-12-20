@@ -107,14 +107,20 @@ function inspect(ui,reduced) {
     check(name.nextElementSibling===el("#run") && getComputedStyle(name).pointerEvents==="none","背景の位置");
     const runs=name.getAnimations({subtree:true});
     check(reduced ? !runs.length : runs.length===2,"低減");
-    for(const a of runs) {a.pause();a.currentTime=920;}
-    for(const span of name.children) {
-      const r=span.getBoundingClientRect();
-      check(r.left>=-1 && r.top>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight,"見切れ");
-      for(const selector of ["#target","#finger","#keyboard"]) {
-        const b=el(selector).getBoundingClientRect();
-        check(r.right<=b.left+1 || b.right<=r.left+1 || r.bottom<=b.top+1 || b.bottom<=r.top+1,
-          title+" 重複 "+selector);
+    let last;
+    for(const time of reduced ? [0] : [120,520,920,1360,1620]) {
+      for(const a of runs) {a.pause();a.currentTime=time;}
+      const boxes=Array.from(name.children,node=>node.getBoundingClientRect());
+      check(boxes[0].right<innerWidth/2 && boxes[1].left>innerWidth/2,"画面の両側");
+      if(last) check(boxes.every((box,i)=>box.top<last[i].top),"下から上へ");
+      last=boxes;
+      for(const r of boxes) {
+        check(r.left>=-1 && r.top>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight,"見切れ");
+        for(const selector of ["#target","#finger","#keyboard","#combo","#message","#romajiReading","#kiiboPlay","#progress","#drive"]) {
+          const b=el(selector).getBoundingClientRect();
+          check(r.right<=b.left+1 || b.right<=r.left+1 || r.bottom<=b.top+1 || b.bottom<=r.top+1,
+            title+" 重複 "+selector+" "+time);
+        }
       }
     }
   }
@@ -162,9 +168,12 @@ checkInChrome(async({run,send,load,seeds,delay})=>{
   await size(1194,834);
   await run(inspect,true);
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"no-preference"}]});
-  for(const dims of [[1194,834],[834,1194],[1024,900],[390,844],[667,375]]) {
+  for(const dims of [[1194,834],[834,1194],[1024,900],[390,844],[667,375],[568,320],[800,1000],[320,568],[768,1024],[520,390]]) {
     await size(...dims);
     await run(inspect,false);
+    await run(()=>document.body.classList.add("reading"));
+    await run(inspect,false);
+    await run(()=>document.body.classList.remove("reading"));
   }
   await run(ui=>{
     window.dopadaArrival("hit",{up:true,count:4,arrival:"whale",stars:40});

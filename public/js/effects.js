@@ -59,21 +59,27 @@ function skyPaused() {
 }
 // 球ごとに左右の空き領域を先に割り当てる。単位は画面比、半径だけ高さ比。
 function mirrorSlots(lanes,aspect,still) {
+  // 左右の小数ピクセルの端数や余白差を小さい側に揃えてから反転する。
+  const outer=Math.max(lanes.left.left,1-lanes.right.right);
+  const inner=Math.min(lanes.left.right,1-lanes.right.left);
+  const top=Math.max(lanes.left.top,lanes.right.top);
+  const height=Math.min(lanes.left.bottom,lanes.right.bottom)-top;
+  const width=(inner-outer)*aspect;
   return Array.from({length:6},(_,i)=>{
-    const portrait=lanes.left.left>.06;
-    const side=i%2 ? 1 : -1;
-    const lane=still || side>0 ? lanes.right : lanes.left;
-    const width=(lane.right-lane.left)*aspect, height=lane.bottom-lane.top;
+    const portrait=outer>.06;
+    // 1→3→6球でも余分な1球が毎回同じ側に来ないよう、各対で先頭を交代。
+    const side=i%4===0 || i%4===3 ? -1 : 1;
     if (portrait) {
-      if (still) return {x:.5+side*.43,y:lane.top+height*(Math.floor(i/2)+.5)/3,r:Math.min(.052*aspect,height*.14)};
-      return {x:.5+side*(.406-.162*Math.floor(i/2)),y:lane.top+height*.5,r:Math.min(.068*aspect,height*.43)};
+      if (still) return {x:.5+side*.43,y:top+height*(Math.floor(i/2)+.5)/3,r:Math.min(.052*aspect,height*.14)};
+      return {x:.5+side*(.406-.162*Math.floor(i/2)),y:top+height*.5,r:Math.min(.068*aspect,height*.43)};
     }
     const stack=height>width;
     const count=still ? 6 : 3;
-    const u=((still ? i : Math.floor(i/2))+.5)/count;
-    const x=lane.left+(stack ? .5 : side<0 && !still ? u : 1-u)*width/aspect;
-    // 縦に積む場合は下段から埋め、新しい球が降りる途中で既存の球を横切らない。
-    const y=lane.top+(stack ? (lane.bottomFirst ? 1-u : u) : .5)*height;
+    const u=(Math.floor(i/2)+.5)/count;
+    const inset=outer+(stack ? .5 : u)*width/aspect;
+    const x=side<0 ? inset : 1-inset;
+    // 動く球は下段から埋める。静止時は下半分を仲間のために空ける。
+    const y=top+(stack ? (!still && lanes.left.bottomFirst ? 1-u : u) : .5)*height;
     const r=Math.min(.074,.42*(stack ? width : height),.43*(stack ? height : width)/count);
     return {x,y,r};
   });
