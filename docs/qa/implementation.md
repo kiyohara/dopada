@@ -74,7 +74,7 @@
 
 - ゲームは [public/](../../public/) 内で完結する。画像は [assets](../../public/assets/)、表示規則は [css](../../public/css/)。[Three.js の同梱手順](../../vendor/README.md) と [ガラスの手の生成手順](../../hands/README.md) に従い、生成物 `vendor/three.min.js` と `wasm/glass.wasm.js` の由来を追う。
 - `glass.js` が手の形状計算、`motion.js` が表示を担う。`performance.js` と `stress.js` の測定対象は [性能QA](performance.md) で確認する。平面の代替表示、WebGL 2 の描画、実機の体感は分けて記録する。
-- **CPU単体比較の制約**　v0.20.0 の [performance.js](../../public/js/performance.js) の `samples` は `home + lab.keys` を走査するが、[HTML](../../public/index.html) の `lab` はアリーナボタンで、上段のキー列を提供しない。単体比較が「Wasm を休止」と表示しても、それだけで端末の非対応とは判定できない。6方式の負荷テスト、[手の一致検査](../../tests/hands.cjs) の結果を別に記録する。
+- **CPU単体比較の制約**　[performance.js](../../public/js/performance.js) の `samples` は `home + lab.keys` を走査するが、[HTML](../../public/index.html) の `lab` はアリーナボタンで、上段のキー列を提供しない。失敗時に `unavailable` が出す「Wasm を休止」はコンソールの警告。画面での確認方法と切り分けは [CPU単体比較](performance.md#cpuで両手を生成) に従い、[手の一致検査](../../tests/hands.cjs) の結果と分けて記録する。
 - 基本検査は [リリース手順](../DEPLOYMENT.md#リリース手順) にある5コマンド。WebGL は [tests/hands.html](../../tests/hands.html) をブラウザで開く。[tests/whale.html](../../tests/whale.html) は描画検査の補助ページ。Chrome を必要とする検査は、対応する起動方法を各ファイル冒頭で確認する。
 
 リポジトリのルートから、目的に応じて実行する例。

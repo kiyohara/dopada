@@ -53,6 +53,13 @@
 | 6 | 「星でひらく光のショー」で★集めとOD中の演出を接続 | [★](../prototype-06-stars.png)・[解放](../prototype-06-unlock.png)・[ショー](../prototype-06-show.png) |
 | 7 | 「飛龍と光の大空」で飛龍・鏡球・花火を立体化し、鑑賞を追加 | [練習](../prototype-07-play.png)・[鑑賞](../prototype-07-show.png) |
 
+### 以前の試遊と比較する場合
+
+- **初回の連打**　[出題処理](../../public/js/game.js) では未クリアの第1島が `f j f j j` で始まる。説明の前に、同じ文字をもう一度打つ合図、OD 最大から完走までの長さ、移動後の現在地が伝わるかを観察する。クリア後の再挑戦では開始順が変わる。
+- **手の動き**　旧体験は `r t y u e i w o q p` とその逆順の20打。今は [指ガイド模擬戦](../../public/js/boss.js) で同じ往復を5周する。折り返しの `p` 連打、`t` と `q` の指の違い、キーを離した後の戻りを比較できる。
+- **配列**　[キーボードの座標](../../public/js/keyboard.js) の基準は [400-SKB073 の正面図と配列図](https://cdn.sanwa.co.jp/support/setsumeisyo/pdf/direct/400-SKB073_ver1-0.pdf#page=2)。2段にまたがる Enter、かな、記号と矢印の位置を比較する。配色や一部の刻印はゲーム用に簡略化している。
+- **描画条件**　旧資料の比較対象は [11インチ iPad Pro 第3世代](https://support.apple.com/ja-jp/108043)（[M1・8コアGPU](https://support.apple.com/ja-jp/111897)）。機種は参考条件で、実測結果や必須要件を示すものではない。[WebGLRenderer の参考資料](https://threejs.org/docs/pages/WebGLRenderer) と同梱版に差があれば、[同梱版](../../vendor/README.md) を基準に挙動を確認する。
+
 ## 図版・手順・付随ファイル
 
 - **図版**　上の20枚と [旧相棒](../archive/buddy.svg)・[旧ロゴ](../archive/logo.svg)・[旧背景](../archive/sky.svg) はアーカイブ。[単体比較](../hand-benchmark.png)・[モニター](../hand-monitor.png)・[負荷テスト](../hand-stress.png) の画像3枚も過去の表示例で、現在のベンチマーク値の根拠には使わない。現在の画面は [視覚設計](../game/visuals.md) に集約する。
