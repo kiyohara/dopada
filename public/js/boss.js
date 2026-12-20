@@ -3,9 +3,9 @@
 // 同じ相手でも構成を変えた版とは自己ベストを分ける。
 const battles = {
   training:{name:"指ガイド模擬戦",total:100,slot:"trainingReplay",min:0,
-    detail:"上段10キーを往復 × 5",guide:"上段を往復して指の動きを確かめよう。Tabでヒントを切り替えられます。"},
+    detail:"上段10キーを往復 × 5",guide:"上段を往復して指の動きを確認。Tabでヒントを切り替えられます。"},
   keys:{name:"星をのむ巨影",total:200,slot:"keysReplay",min:12,
-    detail:"3段の英字とセミコロン",lock:"七星の階段までの12島をクリア",guide:"3段の英字26キーと ; に挑戦。正解で巨影のHPを減らし、星座を取り戻そう。"},
+    detail:"3段の英字とセミコロン",lock:"七星の階段までの12島をクリア",guide:"3段の英字26キーと ; に挑戦。正解で巨影のHPを減らし、星座を奪還。"},
   words:{name:"星詠みの幻影",total:216,slot:"wordsReplay",min:20,
     detail:"ひらがな3文字 × 36問",lock:"星環の頂までの20島をクリア",
     guide:"下線のかなをローマ字で入力。3文字ずつ36問、スペースや Enter は不要。"},
@@ -196,12 +196,14 @@ function createBossBattle() {
     showMap(selected);
     if(origin) {
       $("#map").scrollTop=origin.top;
+      anchorAscent();
       $("#lab").focus({preventScroll:true});
       return;
     }
     const gate=gates[bossKey];
     gate.focus({preventScroll:true});
     gate.scrollIntoView({block:"nearest"});
+    anchorAscent();
   }
   $("#bossLeave").onclick = leave;
   $("#bossResume").onclick = resume;
@@ -258,7 +260,7 @@ function createBossBattle() {
     note.textContent = failure || (reason ? "参考点　"+reason+"ため、自己ベストには残りません。" : "");
     const gain = mistakes ? bossScore(mistakes-1,time,total)-points : 0;
     const tip = gain ? "同じ速さでミスを1回減らすと ＋"+gain+"点！" :
-      mistakes ? "次はミスを減らそう。" : bonus<1 ? "ミスなし！ 次は少しだけ速く。" : "速さも正確さも満点！";
+      mistakes ? "次の目標はミスを減らすこと。" : bonus<1 ? "ミスなし！ 次は少しだけ速く。" : "速さも正確さも満点！";
     $("#bossTip").replaceChildren(tip,document.createElement("br"),
       "（基本7,000＋速さ "+number(Math.round(3000*bonus))+"）× 正確さ × 正確さ。"+total/2+"秒以内で速さ満点。");
     emitCue("finish");

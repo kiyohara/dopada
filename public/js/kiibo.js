@@ -121,11 +121,11 @@ const kiibo = (() => {
     if (type==="start" || type==="resume") {
       if (departure) fly(play,departure);
       departure=null;
-      tell("hello",type==="start" ? "いっしょに行こう！" : "ここから再開！");
+      tell("hello",type==="start" ? "出発準備、完了！" : "ここから再開！");
     } else if (type==="miss") {
       if (voice?.motion!=="miss") silence();
       misses++;
-      if (misses===2) tell("miss","おちついて！",true);
+      if (misses===2) tell("miss","ひと呼吸。",true);
       else if (misses===1) act(play,"miss");
     } else {
       if (misses || voice?.motion==="hint") silence();
@@ -143,7 +143,7 @@ const kiibo = (() => {
     }
     hesitation=setTimeout(()=>{
       if (round?.since!=null && !round.finished && !round.playback && !document.hidden)
-        tell("hint","あせらず、ひとつずつ");
+        tell("hint","一打ずつ、確実に");
     },3600);
   }
   function evolve(level) {

@@ -9,18 +9,18 @@ function createRomaji() {
   const words = ["ねこ","はな","くも","かぎ","ごま","みせ"];
   const steps = list => list.flatMap(word => Array.from(word,c => spellings[c]));
   const trio = ["こねこ","はなみ","なかま","もなか"];
-  const recallTip = "かなを見て英字を打とう。2秒後・ミス・ヒントボタンで今の1打を表示。マスターはヒントなし。";
+  const recallTip = "かなを見て英字で入力。2秒後・ミス・ヒントボタンで今の1打を表示。マスターはヒントなし。";
   const lastDraw = new WeakMap();
   const lessons = {
     16:{id:"romaji-kana", romaji:16, name:"星を描く島", practice:"ひらがな", example:"か ka　ね ne　ぎ gi",
       tip:"英字2つで、ひらがな1文字。左から順に入力し、指は元のキーに置くだけ。", readings:Object.keys(spellings), steps:Object.values(spellings)},
     17:{id:"romaji-word", romaji:17, name:"ことばの星都", practice:"ひらがな2文字", example:"ねこ neko　はな hana",
-      tip:"かな2文字で1語。下線のかなを英字で打とう。スペースや Enter は不要。", readings:words, steps:steps(words)},
+      tip:"かな2文字で1語。下線のかなを英字で入力。スペースや Enter は不要。", readings:words, steps:steps(words)},
     18:{id:"romaji-trio", romaji:18, name:"星結びの庭", practice:"ひらがな3文字", example:"こねこ koneko　はなみ hanami",
-      tip:"3文字のことばを4つ。下線のかなを1文字ずつ、英字で打とう。", readings:trio, steps:steps(trio)},
-    19:{id:"romaji-recall", romaji:19, name:"記憶の星図", practice:"ローマ字を思い出そう", example:"12語から6問",
+      tip:"3文字のことばを4つ。下線のかなを1文字ずつ、英字で入力。", readings:trio, steps:steps(trio)},
+    19:{id:"romaji-recall", romaji:19, name:"記憶の星図", practice:"かなからローマ字へ", example:"12語から6問",
       tip:recallTip, pool:[...words,"かみ","こま","はこ","かご","はね","せみ"], draw:6},
-    20:{id:"romaji-zenith", romaji:20, name:"星環の頂", practice:"3文字のことばを思い出そう", example:"6語から4問",
+    20:{id:"romaji-zenith", romaji:20, name:"星環の頂", practice:"かな3文字をローマ字で入力", example:"6語から4問",
       tip:recallTip, pool:[...trio,"なまこ","せなか"], draw:4},
   };
   // 既習の12かなだけで組み立てる。各語は必ず3かな・6打。

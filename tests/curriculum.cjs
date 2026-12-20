@@ -114,13 +114,13 @@ async function exercise({send,run,load,seeds,delay}) {
       /[a-z]|左|右|小指|中指|薬指|人さし指/i.test(ui.text("#message")+ui.text("#returnGuide")))
       throw Error("指ヒントの漏れ "+ui.text("#count"));
   }
-  await run(hidden,"どの指かな？");
+  await run(hidden,"ヒント待機中");
   await delay(2150);
   await run(ui=>{
     if(ui.text("#keyboard .active b")!=="j" || ui.text("#target .done")!=="y") throw Error("戻りの遅延ヒント");
     ui.press("j");
   });
-  await run(hidden,"どの指かな？");
+  await run(hidden,"ヒント待機中");
   await run(ui=>{
     ui.press("f");
     if(ui.text("#keyboard .active b")!=="r" || ui.text("#keyboard .base b")!=="f") throw Error("単打の誤打ヒント");

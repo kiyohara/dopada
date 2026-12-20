@@ -256,7 +256,7 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   }
 
   await start("1-1",2);
-  assert.equal(await text("#finger"),"どの指かな？");
+  assert.equal(await text("#finger"),"ヒント待機中");
   assert.equal(await read('document.querySelector("#keyboard .active")===null'),true);
   await delay(2100);
   assert.equal(await text("#keyboard .active b"),await prompt());
@@ -264,14 +264,14 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   const back=await prompt();
   assert.equal(back,"d");
   assert.equal(await text("#target .done"),"e");
-  assert.equal(await text("#finger"),"どの指かな？");
+  assert.equal(await text("#finger"),"ヒント待機中");
   await miss("KeyL","l","L");
   assert.equal(await text("#keyboard .active b"),back);
   assert.equal(await read('document.querySelector("#keyboard .base")===null'),true);
   await correct();
   const next=await prompt();
   assert.equal(next,"i");
-  assert.equal(await text("#finger"),"どの指かな？");
+  assert.equal(await text("#finger"),"ヒント待機中");
   await miss("KeyL","l","L");
   await shape('#keyboard [data-key="L"] b',"l");
   assert.equal(await text("#keyboard .active b"),next);

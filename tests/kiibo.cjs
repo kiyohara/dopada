@@ -79,7 +79,7 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
     ui.press("z");ui.press("z");
     if(motion()!=="miss" || !ui.text("#message").includes("左の人さし指はf")) throw Error("連続ミス");
     ui.press("f");ui.press("z");ui.press("z");
-    if(!ui.text("#message").includes("右手の人さし指でjを押そう")) throw Error("指の助言を優先");
+    if(!ui.text("#message").includes("右手の人さし指でjを押す")) throw Error("指の助言を優先");
     for(let i=2;i<=16;i++) {
       ui.press(ui.nextKey());
       if(i===11 && (motion()!=="spin" || ui.text("#message")!=="10連続！")) throw Error("10コンボ");
@@ -102,7 +102,7 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
     const saved=JSON.stringify(ui.data());
     ui.click("#bossResult .watchReplay");
     if(!document.body.matches(".replaying") || document.querySelector("#kiiboPlay > span").dataset.motion!=="idle" ||
-        ui.text("#message").includes("いっしょ")) throw Error("再生に声援");
+        ui.text("#message").includes("出発準備")) throw Error("再生に声援");
     ui.click("#stopReplay");ui.click("#bossReturn");
     if(JSON.stringify(ui.data())!==saved) throw Error("再生後の記録");
   });
@@ -139,10 +139,10 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
     if(i>=9) assert.equal(await read('ui.text("#message")'),"10連続！");
   }
   await delay(1150);
-  assert.equal(await read('ui.text("#message")'),"画面を見たまま、自分のペースで打とう");
+  assert.equal(await read('ui.text("#message")'),"画面を見たまま、自分のペースで");
   await run(ui=>{
     ui.press("z");ui.press("z");
-    if(ui.text("#message")!=="おちついて！" || document.querySelector(".key.active,.key.base")) throw Error("ヒントなしの声援");
+    if(ui.text("#message")!=="ひと呼吸。" || document.querySelector(".key.active,.key.base")) throw Error("ヒントなしの声援");
     ui.click("#back");
   });
   await load(true);

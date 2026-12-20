@@ -43,7 +43,7 @@ function install(ui,kana,spellings,words) {
         (el("#keyboard .base b")?.textContent||"")===(home===k?"":home),label+"指と位置 "+k);
     } else {
       check(!el("#keyboard .active,#keyboard .base,#glass:not([hidden])") && !visible(el("#motion")) &&
-        ui.text("#finger")===(mode===2?"どの指かな？":"ヒントなし") &&
+        ui.text("#finger")===(mode===2?"ヒント待機中":"ヒントなし") &&
         !/[左右]|指|[a-z]/i.test(ui.text("#message").replace("左から","")),label+"ヒントの先出し");
     }
     return k;

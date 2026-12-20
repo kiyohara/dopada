@@ -197,7 +197,7 @@
   <dialog id="showPicker" aria-labelledby="pickerTitle">
     <button class="square close" aria-label="コレクションへ戻る">×</button>
     <h2 id="pickerTitle">3Dショー</h2>
-    <p>見たい仲間を選ぼう</p>
+    <p>仲間を選択</p>
     <div id="showChoices"></div>
     <small>3Dが使えないときは、イラストで楽しめます。</small>
   </dialog>
@@ -241,7 +241,7 @@
     <div class="eyebrow">PLAYERS</div>
     <h2 id="playerTitle">プレイヤーを選ぶ</h2>
     <div id="profiles"></div>
-    <p>別の名前で始めると、今の記録を残して最初から遊べるよ。</p>
+    <p>新しい名前で冒険を開始。今の記録は残ります。</p>
     <form id="addPlayer">
       <input id="newName" aria-label="新しいプレイヤーの名前" required maxlength="10" placeholder="ニックネーム" autocomplete="off">
       <button class="primary">追加して遊ぶ</button>
@@ -261,7 +261,7 @@
   <dialog id="difficulty" aria-labelledby="difficultyTitle">
     <button class="square close" aria-label="閉じる">×</button>
     <div class="eyebrow" id="mission"></div>
-    <h2 id="difficultyTitle">どの星をねらう？</h2>
+    <h2 id="difficultyTitle">難易度を選択</h2>
     <button id="continue" class="slate"></button>
     <div id="modes"></div>
     <p id="missionTip"></p>
@@ -283,14 +283,14 @@
     <h2 id="guideTitle">飛龍と光の大空</h2>
     <p>練習中のメニューは <b>Tab</b> キー、空いている場所のタップ、マウスの移動で開けます。打ち始めると閉じます。</p>
     <p id="romajiHelp" hidden>ローマ字は英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。</p>
-    <p>左の人さし指を <b>f</b>、右を <b>j</b> に置こう。お題が2文字なら、左から順に打とう。</p>
-    <p><b>戻って打つ</b> ときは、同じ指で2文字目も打つよ。<b>戻すだけ</b> に変わったら、お題の1文字だけ打って指を元の位置に置こう。</p>
-    <p>小文字は Shift を押さずに打とう。押したキーに × がついたら、お題の文字をもう一度打とう。</p>
-    <p>光る指が、使う指とキーの場所を教えてくれるよ。アリーナの「指ガイド模擬戦」ではヒントの出るタイミングを選べるよ。</p>
-    <p>地図を上下に動かして、島を選ぼう。選んだ島をもう一度押すと挑戦。★ 1つでクリア！ 同じ高さの3島はどの順でもOK。</p>
-    <p>正解するとキーから光が飛ぶ。<b>もう1回</b> が出たら、同じキーをもう一度！ 連続正解でコンボ！ ミスしても進み具合とレベルはそのまま。</p>
-    <p>上のバーがいっぱいになったらクリア。右下のオーバードライブ（OD）がレベルアップすると、音や光が強くなり、解放した仲間が交代するよ。キーボはいつも一緒！</p>
-    <p>★8で飛龍、★15でクジラ、★32でマンタが仲間になるよ。★24で飛龍は天冠の飛龍に進化。出番は同じだよ。</p>
+    <p>左の人さし指を <b>f</b>、右を <b>j</b> に置きます。2文字のお題は左から順に入力。</p>
+    <p><b>戻って打つ</b> ときは、同じ指で2文字目も入力。<b>戻すだけ</b> に変わったら、お題の1文字だけを打ち、指は元の位置へ。</p>
+    <p>小文字に Shift は不要。キーに × が出たら、同じお題をもう一度。</p>
+    <p>光る指が次のキーまで案内します。アリーナの「指ガイド模擬戦」ではヒントのタイミングを変更できます。</p>
+    <p>地図をスクロールすると中央の島を選択。横に並ぶ3島は好きな順に挑戦できます。選択中の島を押すと難易度の選択へ。★1つでクリア。</p>
+    <p>正解するとキーから光が飛びます。<b>もう1回</b> は同じキーを続けて入力。ミスでコンボが途切れても、進み具合とレベルは変わりません。</p>
+    <p>上のバーが満ちると練習終了。右下のオーバードライブ（OD）が上がるにつれて音と光が強まり、仲間が交代します。キーボは常に同行。</p>
+    <p>★8で飛龍、★15でクジラ、★32でマンタが合流。★24で飛龍は天冠の飛龍に進化。登場するタイミングは同じです。</p>
     <p>飛龍は<b>OD Lv.2</b>で登場。2体ならクジラは通常練習でLv.6、アリーナでLv.14から。3体ならクジラとマンタが通常練習で<b>Lv.5・8 MAX</b>、アリーナで<b>Lv.10・19</b>に登場し、Lv.20でMAX！</p>
     <div id="renderSettings">
       <label>3D画質 <select id="quality">
@@ -440,13 +440,13 @@
     <div class="eyebrow">DOPADA　/　ARENA</div>
     <h2 id="arenaTitle">アリーナ</h2>
     <div id="arenaList"></div>
-    <p>★はそのまま。自己ベストと直近の完走を戦いごとにこの端末に保存。</p>
+    <p>難易度別ベストと直近の完走を端末に保存。★はそのまま。</p>
   </dialog>
   <dialog id="bossMenu" class="bossDialog" aria-labelledby="bossTitle">
     <button class="square close" aria-label="閉じる">×</button>
     <div class="eyebrow">BOSS　/　200打</div>
     <h2 id="bossTitle">星をのむ巨影</h2>
-    <p>3段の英字26キーと ; で全200打。1打で巨影のHPが1減る。OD昇格と完走で星座を取り戻そう。時間制限なし。島の★はそのまま。</p>
+    <p>3段の英字26キーと ; で全200打。1打で巨影のHPが1減る。OD昇格と完走で星座を奪還。時間制限なし。島の★はそのまま。</p>
     <button class="primary" id="bossContinue" hidden></button>
     <div id="bossModes"></div>
     <div class="keyNav"><kbd>矢印</kbd> 選択　<kbd>Enter</kbd> 決定　<kbd>Esc</kbd> 戻る<wbr>　<span><kbd>Tab</kbd> 練習中のメニュー</span></div>

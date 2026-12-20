@@ -7,21 +7,21 @@ const icon = id => '<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#' + 
 
 // ここで島の名前と練習するキーを決める。
 const sky = [
-  { name: "はじまりの島", keys: "FJ", intro: "左右の人さし指で f と j を打とう。", symbol: "summit" },
-  { name: "風の森", keys: "DK", intro: "中指で d と k を打とう。", symbol: "wind" },
-  { name: "紅蓮の塔", keys: "SL", intro: "薬指で s と l を打とう。", symbol: "flame" },
-  { name: "氷晶の峰", keys: "A;", intro: "小指で a と ; を打とう。", symbol: "ice" },
-  { name:"天空城", symbol:"crown", intro:"人さし指で g と h へ。中段の10キーに挑戦！",
+  { name: "はじまりの島", keys: "FJ", intro: "左右の人さし指で f と j を打つ。", symbol: "summit" },
+  { name: "風の森", keys: "DK", intro: "中指で d と k を打つ。", symbol: "wind" },
+  { name: "紅蓮の塔", keys: "SL", intro: "薬指で s と l を打つ。", symbol: "flame" },
+  { name: "氷晶の峰", keys: "A;", intro: "小指で a と ; を打つ。", symbol: "ice" },
+  { name:"天空城", symbol:"crown", intro:"人さし指で g と h へ。中段10キーの総合練習。",
     steps:["GF","HJ","GF","HJ"], solo:"DKSLA;GHFJAHLSG;JDKFDLKS" },
 ];
 const ruins = [
-  { name:"時空の門", symbol:"summit", intro:"人さし指で r・u・t・y。戻って f・j も打とう。",
+  { name:"時空の門", symbol:"summit", intro:"人さし指で r・u・t・y。戻って f・j も打つ。",
     steps:["RF","UJ","TF","YJ","RF","UJ","TF","YJ"], solo:"RUTYRYUT" },
-  { name:"水の庭園", symbol:"wind", intro:"中指で e・i から d・k に戻って打とう。",
+  { name:"水の庭園", symbol:"wind", intro:"中指で e・i から d・k に戻って打つ。",
     steps:["ED","IK","ED","IK","ED","IK","ED","IK"], solo:"EIIEIEEI" },
-  { name:"紫水晶の神殿", symbol:"gem", intro:"薬指で w・o から s・l に戻って打とう。",
+  { name:"紫水晶の神殿", symbol:"gem", intro:"薬指で w・o から s・l に戻って打つ。",
     steps:["WS","OL","WS","OL","WS","OL","WS","OL"], solo:"WOOWOWWO" },
-  { name:"時計の塔", symbol:"ice", intro:"小指で q・p から a・; に戻って打とう。",
+  { name:"時計の塔", symbol:"ice", intro:"小指で q・p から a・; に戻って打つ。",
     steps:["QA","P;","QA","P;","QA","P;","QA","P;"], solo:"QPPQPQQP" },
   { name:"星の観測所", keys:"RUEIWOQPTY", intro:"上段の全10キーを1文字ずつ。30文字で夜空に星を取り戻せ！", symbol:"crown" },
 ];
@@ -40,13 +40,13 @@ const orbit = [
   { id:"extra-lower-all", example:"cd　xs　za　vf　mj　bf　nj", name:"七星の階段", practice:"下段7キー", symbol:"summit",
     steps:["CD","XS","ZA","VF","MJ","BF","NJ"], solo:"ZXCVBNMMCNXVZB" },
   { id:"extra-pair", example:"fj　dk　ki　so　te", name:"月影の灯台", practice:"中段・上段の2文字", symbol:"gem",
-    tip:"中段と上段を行き来しよう。左から1文字ずつ、まちがえたらその文字から続けよう。",
+    tip:"中段と上段を行き来して、左から1文字ずつ入力。ミスしたらその文字から再開。",
     steps:["FJ","DK","KI","SO","TE","FF","RU","SL","HI","WE","JA","GG"] },
   { id:"extra-lower-pair", example:"vm　ne　mo　na　ku", name:"流星の滝", practice:"下段も使う2文字", symbol:"flame",
-    tip:"下段からほかの段にもジャンプ！ 同じ文字が並んだら、指をいったん離してもう1回。",
+    tip:"下段からほかの段へ。同じ文字が続いたら、指をいったん離してもう1回。",
     steps:["VM","NE","MO","NA","KU","VV","ZA","BI","XE","CO","NY","MJ"] },
   { id:bridgeId, example:"gf　hj　gh　ru　ne　za", name:"双子星の橋", symbol:"crown",
-    tip:"左右の人さし指で g と h を打とう。後半は上・中・下の3段を使って総仕上げ！",
+    tip:"左右の人さし指で g と h を打つ。後半は上・中・下の3段で総仕上げ。",
     steps:["GF","HJ","FG","JH","GH","HG","RU","IK","SO","NE","VM","ZA"] },
   romaji.lessons[16], romaji.lessons[17], romaji.lessons[18], romaji.lessons[19], romaji.lessons[20],
 ];
@@ -87,7 +87,7 @@ const milestones = [
 ].sort((a,b) => a.stars-b.stars);
 const starCount = (scores = records) => Object.values(scores).reduce((a,b)=>a+b,0);
 const modes = {
-  always: { title:"ノーマル", goal:(n,s) => s.pool ? "迷ったらヒントを使って24打に挑戦" : "指ガイドを見ながら "+(s.romaji ? n+" 打に挑戦" : n+" 文字打とう") },
+  always: { title:"ノーマル", goal:(n,s) => s.pool ? "迷ったらヒントを使って24打に挑戦" : "指ガイドを見ながら "+n+(s.romaji ? " 打" : " 文字")+"に挑戦" },
   delay: { title:"ハード", goal:(n,s) => "2秒後のヒントが出る前に "+Math.ceil(.6*n)+(s.romaji ? " 打" : " 文字")+"以上を一発正解" },
   none: { title:"マスター", goal:() => "ヒントなしで正確さ90%以上・平均2秒以内" },
 };
@@ -251,7 +251,7 @@ $("#addPlayer").onsubmit = event => {
   if (resetDialog.open) return;
   const input = $("#newName"), name = input.value.trim();
   if (!name || profiles.some(p => p.name === name)) {
-    input.setCustomValidity("新しい名前を入れてね");
+    input.setCustomValidity("新しい名前を入力してください");
     return input.reportValidity();
   }
   profiles.push(makePlayer(name));
@@ -421,7 +421,7 @@ function openCollection() {
   const total = starCount(), collection = $("#collection");
   if (collection.open) return;
   $("#starGoal").textContent = "合計 ★"+total+"　／　"+nextPrize(total);
-  $("#starRule").textContent = "各島の最高★を合計。★1から★2で合計が1つ増えるよ。全"+islandCount+"島で最大★"+maxStars+"！";
+  $("#starRule").textContent = "各島の最高★を合計。★1から★2に更新すると合計は＋1。全"+islandCount+"島で最大★"+maxStars+"！";
   drawCollection(total);
   drawShows(total);
   const button = $("#challenge"), replay = replayIsland();
@@ -463,7 +463,8 @@ function choose(i,w = world,center = true) {
   selected = i;
   if (world !== w) {
     world = w;
-    save();
+    // スクロールで選択を追従するだけのときは保存しない。
+    if (center) save();
   }
   const s = stage();
   $$(".island").forEach(button => button.setAttribute("aria-pressed", button.dataset.stage === id()));
@@ -512,10 +513,10 @@ function showMap(i, opened = [], from = null) {
   $("#bossHud").hidden = $("#bossFromResult").hidden = true;
   choose(i,world,false);
   if (!from && opened.length && !stage().example) {
-    $("#desc").textContent = opened.length === 3 ? "上に3つの島が出現！ 好きな順に挑戦しよう。" :
-      "新しい道が開いた！ 上の島へ進もう。";
+    $("#desc").textContent = opened.length === 3 ? "新たな航路が開通。3つの島を好きな順に攻略。" :
+      "新たな航路が開通。上の島へ。";
   }
-  window.syncAltitude();
+  window.syncAltitude(selectCentralIsland);
   updateRegions();
   if (from) travelTo(from,id(),() => pickMode());
   else {
@@ -546,7 +547,7 @@ function updateRegions() {
   });
 }
 $("#worlds").onclick = () => {
-  $("#destination").textContent = "行きたい世界を選ぶと、挑戦できる島に移動するよ。";
+  $("#destination").textContent = "世界を選ぶと、挑戦できる島へ移動します。";
   atlas.showModal();
 };
 $("#closeAtlas").onclick = () => atlas.close();
@@ -581,8 +582,8 @@ function pickMode() {
   const key = id(), goalIndex = records[key] || 0;
   $("#mission").textContent = s.name+"　/　最高 "+stars(goalIndex);
   $("#missionTip").textContent = s.solo ?
-    "最初の"+s.steps.length+"組は同じ指で戻って打つよ。次は1文字ずつ、指を戻すだけ！" :
-    s.tip || "★ 1つで次へ進めるよ。最高の星は残るよ。";
+    "最初の"+s.steps.length+"組は同じ指で戻って打つ。その後は1文字ずつ入力し、指を戻すだけ。" :
+    s.tip || "★1つでクリア。各島の最高記録を保存します。";
   const resume = $("#continue"), previous = attempts().get(key);
   resume.hidden = !previous;
   if (previous) {
@@ -597,12 +598,12 @@ function pickMode() {
     b.onclick = () => { difficulty.close(); startStage(false,mode); };
     $("#modes").append(b);
   });
-  $("#difficultyTitle").textContent = previous ? "つづきから？　やり直す？" : "どの星をねらう？";
+  $("#difficultyTitle").textContent = previous ? "再開または難易度を選択" : "難易度を選択";
   difficulty.showModal();
   (previous ? resume : $("#modes .recommended") || $("#modes button")).focus();
 }
-$("#start").onclick = () => pickMode();
-$("#lab").onclick = () => openArena();
+$("#start").onclick = () => { settleAscent(); pickMode(); };
+$("#lab").onclick = () => { settleAscent(); openArena(); };
 $("#back").onclick = () => round?.boss ? battle.pause("途中で中断した") : showMap(selected);
 
 const keyboard = $("#keyboard");
@@ -823,7 +824,7 @@ function drawHint() {
     setGlyph(glyph,key.toLowerCase());
   }
   $("#finger").textContent = visible ? (n<4 ? "左手の" : "右手の")+fingers[n<4 ? n : 7-n] :
-    offer ? "" : round.hint === "delay" ? "どの指かな？" : "ヒントなし";
+    offer ? "" : round.hint === "delay" ? "ヒント待機中" : "ヒントなし";
   for (const [name,el] of keys) {
     el.classList.toggle("active", visible && name === key);
     el.classList.toggle("base", visible && name === from && from !== key);
@@ -831,21 +832,21 @@ function drawHint() {
   const letter = key.toLowerCase(), base = from.toLowerCase();
   const previous = round.sequence[round.count-1];
   const switchToSingle = round.phase === "single" && round.count === round.pairUntil;
-  $("#message").textContent = switchToSingle ? "ここからは、お題の1文字だけを打とう" :
+  $("#message").textContent = switchToSingle ? "ここからは、お題の1文字だけを打つ" :
     recall && !visible ? (offer ? "ローマ字で入力　スペースでヒント" : "下線のかなをローマ字で入力") :
     round.romaji && !visible ? "英字を左から順に入力" :
     round.romaji ? (key === from ? letter+" を打つ" : letter+" を打ったら、"+base+" に指を置くだけ") :
-    !visible ? "画面を見たまま、自分のペースで打とう" :
-    round.phase === "return" && round.count%2 ? "同じ指で "+letter+" に戻って打とう" :
-    round.phase === "return" ? letter+" を打って、同じ指で "+base+" を打とう" :
+    !visible ? "画面を見たまま、自分のペースで" :
+    round.phase === "return" && round.count%2 ? "同じ指で "+letter+" に戻って打つ" :
+    round.phase === "return" ? letter+" を打って、同じ指で "+base+" を打つ" :
     round.phase === "single" && key !== from ? letter+" を打ったら "+base+" に指を置くだけ" :
-    centerOrigin[key] ? base+" の"+(key === "G" ? "右" : "左")+"となりの "+letter+" を打ち、"+base+" へ戻そう" :
-    key !== from ? base+" から "+(lowerOrigin[key] ? "下段の " : "")+letter+" を打ち、"+base+" へ戻そう" :
-    round.pair && origin[previous] === key ? $("#finger").textContent+"を "+letter+" に戻して打とう" :
-    round.pair && !round.count ? "左から1文字ずつ打とう" :
-    round.count === 0 ? "左の人さし指は f、右は j。指を横に並べよう" :
-    round.missed ? $("#finger").textContent+"で "+letter+" を押そう" :
-    round.count === round.sequence.length-1 ? "ラスト 1 文字！" : "指は元の位置に置いたまま打とう";
+    centerOrigin[key] ? base+" の"+(key === "G" ? "右" : "左")+"となりの "+letter+" を打ち、"+base+" へ戻す" :
+    key !== from ? base+" から "+(lowerOrigin[key] ? "下段の " : "")+letter+" を打ち、"+base+" へ戻す" :
+    round.pair && origin[previous] === key ? $("#finger").textContent+"を "+letter+" に戻して打つ" :
+    round.pair && !round.count ? "左から1文字ずつ打つ" :
+    round.count === 0 ? "左の人さし指は f、右は j。指を横に並べる" :
+    round.missed ? $("#finger").textContent+"で "+letter+" を押す" :
+    round.count === round.sequence.length-1 ? "ラスト 1 文字！" : "指は元の位置に置いたまま打つ";
   if (round.romaji===21) {
     const i=Math.floor(round.count/6), next=round.readings[i+1];
     $("#message").textContent=(i+1)+" / "+round.readings.length+"　"+(next ? "つぎ　"+next : "最後のことば");
@@ -854,7 +855,7 @@ function drawHint() {
   const cue = $("#repeatCue");
   cue.hidden = !again;
   if (again) {
-    $("#message").textContent = (round.missed ? "" : "正解！ ")+"続けてもう1回 "+letter+" を打とう";
+    $("#message").textContent = (round.missed ? "" : "正解！ ")+"続けてもう1回 "+letter+" を打つ";
     placeOnKey(cue,keys.get(key));
   }
   // 往復・想起・同字連打・指の助言には、声援をかぶせない。
@@ -1187,6 +1188,13 @@ window.addEventListener("keydown", event => {
   const key = event.code === "Semicolon" ? ";" :
     /^Key[A-Z]$/.test(event.code) ? event.code.slice(3) : event.key?.toUpperCase();
   if (!round) {
+    // 停止待ちの間に確定した場合、以前の島やボス入口への既定のクリックを止める。
+    const synced = settleAscent();
+    if (synced && ["Enter"," "].includes(event.key) && event.target.closest?.("#map button,#nextBand")) {
+      event.preventDefault();
+      pickMode();
+      return;
+    }
     if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key)) {
       event.preventDefault();
       navigateAscent(event.key);

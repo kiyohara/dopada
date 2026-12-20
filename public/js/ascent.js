@@ -35,11 +35,14 @@
     if (moving || !node || !map.clientHeight) return false;
     const p=point(node,map,map.getBoundingClientRect());
     place(map,viewport(map),p.x,p.y);
+    altitude?.anchor();
     return true;
   };
 
-  // 地図の再構築時にだけ接続する。選択中の島や記録には触れない。
-  window.syncAltitude=function syncAltitude() {
+  // 自動移動や復帰時の位置を基準にする。遅れて届く scroll も手動操作と混同しない。
+  window.anchorAscent=()=>altitude?.anchor();
+  window.settleAscent=()=>altitude?.settle();
+  window.syncAltitude=function syncAltitude(selectCenter) {
     altitude?.dispose();
     altitude=null;
     const rail=document.getElementById("altitudeRail");
@@ -56,6 +59,21 @@
       '<span class="altitudeThumb" aria-hidden="true"></span>';
     const scale=rail.firstElementChild, fill=scale.firstElementChild, thumb=rail.lastElementChild;
     let limit=0, track=0, height=0, pointer=null, origin=0, lastTop=-1, replayEnd=0;
+    let timer, anchored=map.scrollTop;
+    function anchor() {
+      clearTimeout(timer);
+      anchored=map.scrollTop;
+    }
+    function settle() {
+      if (moving || anchored===map.scrollTop || !map.clientHeight) return false;
+      if (document.querySelector("dialog[open]")) return false;
+      anchor();
+      return selectCenter?.();
+    }
+    function schedule() {
+      clearTimeout(timer);
+      if (!moving && pointer===null && anchored!==map.scrollTop) timer=setTimeout(settle,140);
+    }
     function paint(top) {
       const value=Math.round(clamp(top,limit));
       if (value===lastTop) return;
@@ -143,7 +161,7 @@
       if (event.pointerId===pointer) seek(event.clientY);
     },{signal});
     for (const name of ["pointerup","pointercancel","lostpointercapture"]) {
-      rail.addEventListener(name,event=>{if (event.pointerId===pointer) release();},{signal});
+      rail.addEventListener(name,event=>{if (event.pointerId===pointer) { release(); schedule(); }},{signal});
     }
     rail.addEventListener("wheel",event=>{
       if (moving || !limit || event.ctrlKey || !event.deltaY) return;
@@ -161,10 +179,21 @@
       event.preventDefault();
       scroll(map.scrollTop+delta);
     },{signal});
-    map.addEventListener("scroll",()=>paint(map.scrollTop),{passive:true,signal});
+    // Tab で画面外のボタンへ移るとブラウザが自動でスクロールする。
+    // その位置を基準にし、選んだ入口からフォーカスを奪わない。
+    let tabbing=false;
+    document.addEventListener("keydown",event=>{ tabbing=event.key==="Tab"; },{capture:true,signal});
+    document.addEventListener("keyup",()=>{ tabbing=false; },{signal});
+    map.addEventListener("focusin",event=>{
+      if (tabbing && event.target.matches("button")) anchor();
+    },{signal});
+    map.addEventListener("scroll",()=>{ paint(map.scrollTop); schedule(); },{passive:true,signal});
+    // スクロール直後にヘルプなどを開いた場合は地図に戻ってから判定する。
+    document.addEventListener("close",schedule,{capture:true,signal});
     const observer=new ResizeObserver(measure);
     for (const node of [map,journey,rail]) observer.observe(node);
-    altitude={paint,measure,lock,dispose(){
+    altitude={paint,measure,lock,anchor,settle,dispose(){
+      clearTimeout(timer);
       release();
       observer.disconnect();
       events.abort();

@@ -40,7 +40,7 @@ function setup(ui) {
         press(k==="f"?"j":"f");
         check(text("#count")===String(i) && nextKey()===k && text("#combo")==="0COMBO","誤打");
         if(mode==="none") check(text("#finger")==="ヒントなし","マスター誤打");
-        if(mode==="delay") check(text("#finger")!=="どの指かな？","誤打でヒント");
+        if(mode==="delay") check(text("#finger")!=="ヒント待機中","誤打でヒント");
       }
       now=begin+ms*(i+1)/200;
       press(k);
@@ -94,7 +94,7 @@ async function exercise({send,load,run,seeds,read,delay}) {
     ui.player(2);
     ui.map(36);
     bossCheck.start("delay");
-    check(ui.text("#finger")==="どの指かな？","開始時のヒント");
+    check(ui.text("#finger")==="ヒント待機中","開始時のヒント");
     bossCheck.finish("delay",150000,10,8163);
     ui.click("#bossReturn");
     ui.player(3);
@@ -146,6 +146,10 @@ async function exercise({send,load,run,seeds,read,delay}) {
       ui.text("#bossStats").includes("60.0秒") && ui.text("#bossReason").includes("参考点"),
       "再開後は参考点・中断中は計時しない");
     ui.click("#bossReturn");
+    ui.click("#lab");
+    check(ui.text("[data-battle=keys] .arenaScores")==="ノーマル10,000点ハード未記録マスター9,000点",
+      "参考点のみの難度と自己ベストを分ける");
+    ui.click("#arena .close");
   });
   // 再読込後のプレイヤー切替で本編の再開先が更新されるため、消去直前を基準にする。
   const beforeReset=await run(ui=>ui.data());

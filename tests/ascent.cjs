@@ -137,9 +137,14 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
         assert.ok(Math.abs(await top()/max-.5)<.03,"短い目盛りの中点");
         await gesture("#altitudeRail",.5,.98);
         assert.ok(Math.abs(await top()-max)<2,"短い目盛りの下端");
+        await delay(260);
+        assert.equal(await selected(),"0-0","高度計で地上に戻る");
         await key("Home");
         assert.ok(await top()<2,"短い目盛りの上端");
-        assert.deepEqual(await state(),before,"短い目盛りで選択や記録が変わった");
+        await delay(260);
+        assert.equal(await selected(),"0-2","分岐に到着したら中央の島");
+        assert.deepEqual((await state()).slice(3),before.slice(3),"短い目盛りで保存や開始が発生");
+        assert.deepEqual((await state())[0],before[0]);
       }
       if(n===10) assert.ok(Math.abs(bg-span)<3,"観測所までの背景");
       if([1,6,10,11].includes(n)) {
@@ -183,7 +188,84 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     const bottom=await top();
     await gesture("#map",.25,.75);
     await waitFor('document.querySelector("#map").scrollTop<'+(bottom-20),"地図の指スクロール");
-    assert.deepEqual(await state(),before,"閲覧で選択・保存・開始が発生");
+    await waitFor('document.querySelector("#islands [aria-pressed=true]").dataset.stage!=="0-0"',"手動停止後の島選択");
+    await delay(280);
+    const centered=await run(()=>{
+      const mid=node=>{const r=node.getBoundingClientRect();return r.top+r.height/2};
+      const y=mid(document.querySelector("#map"));
+      const sorted=[...document.querySelectorAll("#islands .island")].sort((a,b)=>Math.abs(mid(a)-y)-Math.abs(mid(b)-y));
+      return sorted[0].dataset.band;
+    });
+    assert.equal(await read('document.querySelector("#islands [aria-pressed=true]").dataset.band'),centered);
+    assert.equal(await read('ui.text("#name")'),names[ids.indexOf(await selected())]);
+    assert.deepEqual((await state())[0],before[0]);
+    assert.deepEqual((await state()).slice(3),before.slice(3),"スクロールで保存や開始が発生");
+    await run(()=>document.querySelector("#altitudeRail").focus());
+    await key("Home");
+    await delay(260);
+    assert.equal(await selected(),"romaji-zenith","世界を越えて上端へ");
+    assert.deepEqual((await state()).slice(3),before.slice(3),"世界を越えた閲覧で保存や開始が発生");
+    await key("End");
+    await key("PageUp");
+    await delay(260);
+    assert.equal(await selected(),"0-2");
+    await tap(island("0-1"));
+    await run(()=>{ document.querySelector("#map").scrollTop+=12; });
+    await delay(250);
+    assert.equal(await selected(),"0-1","同高度の明示選択を優先");
+    await run(()=>{
+      const old=document.querySelector("#islands [aria-pressed=true]");
+      old.focus({preventScroll:true});
+      document.querySelector("#map").scrollTop=0;
+    });
+    await key("Enter",true);
+    assert.ok(await read('document.querySelector("#difficulty").open && ui.text("#mission").startsWith("星環の頂")'),
+      "スクロール直後にEnterで別の島を開始");
+    await key("Escape");
+    await run(()=>{
+      document.querySelector("#islands [aria-pressed=true]").focus({preventScroll:true});
+      document.querySelector("#map").scrollTop=1e6;
+    });
+    await delay(260);
+    assert.equal(await read('document.activeElement.dataset.stage'),"0-0","手動停止後は新しい島にフォーカス");
+    await key("Enter");
+    assert.ok(await read('document.querySelector("#difficulty").open && ui.text("#mission").startsWith("はじまりの島")'));
+    await key("Escape");
+    for(const wait of [0,260]) {
+      await run(()=>{
+        const last=document.querySelector('[data-stage="romaji-zenith"]');
+        if(last.getAttribute("aria-pressed")!=="true") last.click();
+        last.focus({preventScroll:true});
+      });
+      await key("Tab");
+      if(wait) await delay(wait);
+      assert.equal(await read("document.activeElement.id"),"bossGate","Tabの自動スクロールで入口から移動");
+      assert.equal(await selected(),"romaji-zenith");
+      await key("Enter");
+      assert.ok(await read('document.querySelector("#bossMenu").open && ui.text("#bossTitle")==="星をのむ巨影"'));
+      await key("Escape");
+      await run(()=>{ document.querySelector("#map").scrollTop=0; });
+      if(wait) await delay(wait);
+      await key("Enter");
+      assert.ok(await read('document.querySelector("#difficulty").open && ui.text("#mission").startsWith("星環の頂")'),
+        "選択島に戻ると画面外の入口にフォーカスが残る");
+      await key("Escape");
+    }
+    const writes=await read("window.writes");
+    await run(ui=>{
+      document.querySelector("#map").scrollTop=1e6;
+      ui.click("#help");
+    });
+    await delay(240);
+    assert.equal(await selected(),"romaji-zenith","ヘルプ中に島を変更");
+    await key("Escape");
+    await delay(260);
+    assert.equal(await selected(),"0-0","ヘルプから戻った後の選択");
+    assert.equal(await read("window.writes"),writes);
+    await run(()=>{ document.querySelector("#map").scrollTop=0; });
+    await tap("#start");
+    assert.ok(await read('ui.text("#mission").startsWith("星環の頂")'),"開始先の同期");
+    await key("Escape");
     await tap("#worlds");
     await tap('[data-region="0"]');
     assert.equal(await selected(),"0-4");

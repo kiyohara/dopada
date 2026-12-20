@@ -205,7 +205,7 @@ function createBattleReplay() {
     round=previous;
     if (dialog===menu) {
       showMap(selected);
-      if (battle.origin) $("#map").scrollTop=battle.origin.top;
+      if (battle.origin) { $("#map").scrollTop=battle.origin.top; anchorAscent(); }
       battle.showMenu(battle.key,battle.origin);
     } else {
       drawDrive(round);

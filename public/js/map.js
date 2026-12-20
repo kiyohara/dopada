@@ -76,7 +76,42 @@ function drawAscent(opened) {
   });
 }
 
-// 上下は高度、左右は同じ段の島。閲覧だけなら選択は変えない。
+// 停止位置に最も近い段を選ぶ。同じ段では明示した島を保ち、別の段からは中央へ。
+function selectCentralIsland() {
+  const map = $("#map");
+  if (round || $("#world").inert) return false;
+  const mid = map.getBoundingClientRect().top + map.clientHeight/2;
+  const rows = new Map();
+  for (const node of $$("#islands > .island:enabled")) {
+    const band = node.dataset.band;
+    if (!rows.has(band)) rows.set(band,[]);
+    rows.get(band).push(node);
+  }
+  let row, nearest = Infinity;
+  for (const nodes of rows.values()) {
+    const box = nodes[0].getBoundingClientRect();
+    const distance = Math.abs(box.top+box.height/2-mid);
+    if (distance < nearest) { nearest = distance; row = nodes; }
+  }
+  if (!row) return false;
+  const current = row.find(b=>b.dataset.stage===id());
+  const focused = document.activeElement;
+  if (current) {
+    // Tab で別の段の入口を見た後、手動で元の島に戻った場合。
+    if (!focused.matches("#map button") || focused.style.top===current.style.top) return false;
+    current.focus({preventScroll:true});
+    return true;
+  }
+  const button = row[Math.floor(row.length/2)];
+  const next = ascentBands(worlds).flat().find(s=>s.key===button.dataset.stage);
+  if (!next || !unlocked(next.i,next.w)) return false;
+  const refocus = focused.matches("#map button,#nextBand");
+  choose(next.i,next.w,false);
+  if (refocus) button.focus({preventScroll:true});
+  return true;
+}
+
+// 上下は高度、左右は同じ段の島。
 function navigateAscent(direction) {
   const active = $('.island[aria-pressed="true"]');
   // ボスのいる島では左右で寄り道できる。上下と本編の選択は変えない。
@@ -86,6 +121,7 @@ function navigateAscent(direction) {
     const node = document.activeElement===gate ? active : gate;
     node.focus({preventScroll:true});
     node.scrollIntoView({block:"nearest"});
+    anchorAscent();
     return;
   }
   const band = Number(active.dataset.band);

@@ -9,9 +9,32 @@ function openArena(focus="training") {
     button.dataset.battle=key;
     button.disabled=!bossReady(key);
     const pending=attempts().get(key);
-    const status=button.disabled ? info.lock : pending ? "つづき "+pending.count+" / "+info.total :
-      profiles[current][info.slot] ? "挑戦・再生" : "挑戦する";
+    button.classList.toggle("pending",!!pending);
+    const player=profiles[current], replay=player[info.slot], training=key==="training";
+    const status=button.disabled ? info.lock : pending ?
+      "再開 "+(training ? "" : modes[pending.hint].title+" ")+pending.count+" / "+info.total :
+      replay ? "挑戦・再生" : "挑戦する";
     button.innerHTML='<strong>'+info.name+'</strong><span>'+info.detail+'　'+info.total+'打</span><b>'+status+'</b>';
+    if (!button.disabled) {
+      const scores=document.createElement("small");
+      scores.className="arenaScores";
+      for (const mode of training ? ["always"] : Object.keys(modes)) {
+        const entry=document.createElement("span");
+        const best=player.bossBest?.[key]?.[mode];
+        const active=pending && (training || pending.hint===mode);
+        const played=replay && (training || replay.mode===mode);
+        const label=training ? "自己ベスト" : modes[mode].title;
+        const value=best!=null ? best.toLocaleString("ja-JP")+"点" :
+          active ? "中断中" : played ? "未記録" : "未挑戦";
+        entry.textContent=label+" ";
+        const score=document.createElement("strong");
+        score.textContent=value;
+        if (best!=null) score.className="recorded";
+        entry.append(score);
+        scores.append(entry);
+      }
+      button.append(scores);
+    }
     button.onclick=()=>{
       if (!arena.open || !bossReady(key)) return;
       arena.close();

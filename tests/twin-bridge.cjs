@@ -154,7 +154,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
       hint.value=mode;
       hint.dispatchEvent(new Event("change"));
       if(hint.value!==mode || document.querySelector("#motion").checkVisibility()!==(mode==="always") ||
-        ui.text("#finger")!==({none:"ヒントなし",delay:"どの指かな？",always:"左手の人さし指"})[mode])
+        ui.text("#finger")!==({none:"ヒントなし",delay:"ヒント待機中",always:"左手の人さし指"})[mode])
         throw Error("体験ヒント "+mode);
     }
     const keys="rtyueiwoqp";
