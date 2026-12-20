@@ -6,7 +6,7 @@ const {checkInChrome} = require("./results.cjs");
 const old = Object.fromEntries(Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5)
   .concat("extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
     "romaji-kana","romaji-word","romaji-trio","romaji-recall").map(id=>[id,3]));
-const pool = ["こねこ","はなみ","なかま","もなか","なまこ","せなか"];
+const pool = ["こねこ","はなみ","なかま","もなか","なまこ","せなか","こねぎ","みなみ","なかみ","はかま","こはく","こくご"];
 
 function observe(ui,pool) {
   const el = s=>document.querySelector(s);
@@ -29,7 +29,7 @@ function observe(ui,pool) {
       el("#recallHint").hidden && ui.text("#finger").includes("指"),"1打だけのヒント");
     if (count()%2===0) check(ui.text("#target .upcoming")==="?","次の英字も開示");
   }
-  function play(end=24,master=false) {
+  function play(end=72,master=false) {
     while (count()<end) {
       const n=count(), current=word();
       check(pool.includes(current) && ui.text("#romajiReading .current")===current[Math.floor(n%6/2)],"3文字語の位置");
@@ -37,24 +37,24 @@ function observe(ui,pool) {
       const before=logs.length;
       ui.press(ui.nextKey());
       const hit=logs[before];
-      check(count()===n+1 && hit?.type===(n===23?"finish":"hit") && hit.romaji===20 &&
+      check(count()===n+1 && hit?.type===(n===71?"finish":"hit") && hit.romaji===20 &&
         hit.word===(count()%6===0) && hit.kana===(count()%2===0),"完成の同期 "+n);
-      if (n<23 && hit.word) check(!el("#romajiReward").hidden && ui.text("#romajiReward span")===current &&
+      if (n<71 && hit.word) check(!el("#romajiReward").hidden && ui.text("#romajiReward span")===current &&
         word()!==current && ui.text("#target")==="??","完成絵と次の語");
     }
   }
   function result(stars,first) {
-    check(el("#finish.romajiResult:modal") && el("#romajiReward").hidden && !el("#routes button") &&
-      ui.text("#earned")===stars && el("#finish").classList.contains("allComplete")===first &&
-      ui.text("#summary").includes("全20島クリア")===first,"達成と採点 "+ui.text("#summary"));
+    check(el("#finish.romajiResult:modal") && el("#romajiReward").hidden && el("#routes button") &&
+      ui.text("#earned")===stars && !el("#finish").classList.contains("allComplete") &&
+      (!first || ui.text("#routes")==="ことばの星路"),"達成と採点 "+ui.text("#summary"));
     const words=[...document.querySelectorAll("#romajiGallery figure")].map(f=>{
       const title=f.querySelector("figcaption").textContent;
       const spell={こ:"ko",ね:"ne",は:"ha",な:"na",み:"mi",か:"ka",ま:"ma",も:"mo",せ:"se"};
       const file=[...title].map(c=>spell[c]).join("");
-      check(f.querySelector("img").getAttribute("src")==="assets/romaji-"+file+".svg","結果の絵 "+title);
+      check(pool.indexOf(title)>=6 ? !f.querySelector("img") : f.querySelector("img").getAttribute("src")==="assets/romaji-"+file+".svg","結果の絵 "+title);
       return title;
     });
-    check(words.length===4 && new Set(words).size===4,"重複なし4問");
+    check(words.length===12 && new Set(words).size===12,"重複なし12問");
     return words;
   }
   window.zenith={masked,revealed,play,result,word};
@@ -73,7 +73,7 @@ checkInChrome(async({run,send,load,seeds})=>{
   await setup(old,old);
   await run(ui=>{
     ui.map(57,"romaji-zenith");
-    if (!ui.text("#nextReward").includes("あと★3") || !ui.text("#stageNo").includes("STAGE10")) throw Error("旧版からの目標");
+    if (!ui.text("#nextReward").includes("あと★"+(maxStars-57)) || !ui.text("#stageNo").includes("STAGE10")) throw Error("旧版からの目標");
     Math.random=()=>0;
     ui.click("#start");ui.click("#modes button");
     zenith.masked(); ui.press(" "); zenith.revealed(); zenith.play(5);
@@ -87,14 +87,14 @@ checkInChrome(async({run,send,load,seeds})=>{
   });
   const first=await run(ui=>{
     zenith.play();
-    if (!ui.text("#prizeResult").includes("あと★2")) throw Error("残りの星");
+    if (!ui.text("#prizeResult").includes("あと★"+(maxStars-58))) throw Error("残りの星");
     return zenith.result("★☆☆",true);
   });
-  assert.deepEqual(first,pool.slice(0,4));
+  assert.deepEqual(first,pool);
   const again=await run(ui=>{
     ui.click("#again");ui.click("#modes button:nth-child(2)");
     zenith.masked();ui.click("#recallHint");zenith.revealed();zenith.play(1);zenith.masked();zenith.play();
-    if (!ui.text("#record").includes("23/24")) throw Error("手動ヒントの採点");
+    if (!ui.text("#record").includes("71/72")) throw Error("手動ヒントの採点");
     return zenith.result("★★☆",false);
   });
   assert.notDeepEqual(first,again);
@@ -107,12 +107,12 @@ checkInChrome(async({run,send,load,seeds})=>{
     ui.click("#modes button:nth-child(3)");
     document.querySelector("#recallHint").click();
     ui.press("x");
-    zenith.play(24,true);
-    if (!ui.text("#prizeResult").includes("合計★60") || !ui.text("#prizeResult").includes("挑戦完了"))
+    zenith.play(72,true);
+    if (!ui.text("#prizeResult").includes("合計★60") || ui.text("#prizeResult").includes("挑戦完了"))
       throw Error("★60の結果");
     const words=zenith.result("★★★",false);
     ui.click("#return");ui.map(60,"romaji-zenith");
-    if (!ui.text("#nextReward").includes("MAX")) throw Error("★60の地図");
+    if (!ui.text("#nextReward").includes("あと★"+(maxStars-60))) throw Error("★60の地図");
     return words;
   });
   // 別の固定乱数で残りの2語も選ぶ。
@@ -125,7 +125,7 @@ checkInChrome(async({run,send,load,seeds})=>{
   assert.deepEqual(new Set([...first,...third,...fourth]),new Set(pool));
   await load();
   assert.deepEqual(await run(ui=>ui.data().profiles.map(p=>p.records)),[{...old,"romaji-zenith":3},old]);
-  console.log("全6語・マスター非開示・4絵・★60・再挑戦と記録維持 OK");
+  console.log("全12語・マスター非開示・6絵・★60・再挑戦と記録維持 OK");
 
   for (const mode of [1,2]) {
     await setup(old);
@@ -142,7 +142,7 @@ checkInChrome(async({run,send,load,seeds})=>{
         }
         zenith.play();
         zenith.result(mode===1?"★☆☆":"★★☆",true);
-        if (mode===2 && !ui.text("#record").includes("22/24")) throw Error("2秒後の採点");
+        if (mode===2 && !ui.text("#record").includes("70/72")) throw Error("2秒後の採点");
       } finally { performance.now=clock; }
     },mode);
   }

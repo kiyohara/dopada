@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="css/arena.css">
   <link rel="stylesheet" href="css/kiibo-art.css">
   <link rel="stylesheet" href="css/kiibo.css">
+  <link rel="stylesheet" href="css/reading.css">
   <script defer src="js/kiibo-art.js"></script>
   <script defer src="js/kiibo.js"></script>
   <script defer src="js/keyboard.js"></script>
@@ -28,6 +29,7 @@
   <script defer src="js/sound.js"></script>
   <script defer src="js/festival.js"></script>
   <script defer src="js/resonance.js"></script>
+  <script defer src="js/phrases.js"></script>
   <script defer src="js/romaji.js"></script>
   <script defer src="js/drive.js"></script>
   <script defer src="js/boss.js"></script>
@@ -264,6 +266,7 @@
     <h2 id="difficultyTitle">難易度を選択</h2>
     <button id="continue" class="slate"></button>
     <div id="modes"></div>
+    <label id="layoutOption" hidden><input type="checkbox"> 文章を大きく表示</label>
     <p id="missionTip"></p>
     <div class="keyNav"><kbd>矢印</kbd> 選択　<kbd>Enter</kbd> 決定　<kbd>Esc</kbd> 戻る<wbr>　<span><kbd>Tab</kbd> 練習中のメニュー</span></div>
   </dialog>
@@ -282,6 +285,7 @@
     <div class="eyebrow">FIELD GUIDE</div>
     <h2 id="guideTitle">飛龍と光の大空</h2>
     <p>練習中のメニューは <b>Tab</b> キー、空いている場所のタップ、マウスの移動で開けます。打ち始めると閉じます。</p>
+    <label id="layoutHelp" hidden><input type="checkbox"> 文章を大きく表示</label>
     <p id="romajiHelp" hidden>ローマ字は英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。</p>
     <p>左の人さし指を <b>f</b>、右を <b>j</b> に置きます。2文字のお題は左から順に入力。</p>
     <p><b>戻って打つ</b> ときは、同じ指で2文字目も入力。<b>戻すだけ</b> に変わったら、お題の1文字だけを打ち、指は元の位置へ。</p>

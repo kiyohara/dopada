@@ -4,7 +4,7 @@ const assert=require("node:assert/strict");
 const {checkInChrome}=require("./results.cjs");
 const earlier=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5)
   .concat("extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge","romaji-kana","romaji-word");
-const trio=["こねこ","はなみ","なかま","もなか"];
+const trio=["こねこ","はなみ","なかま","もなか","なまこ","せなか","こねぎ","みなみ","なかみ","はかま","こはく","こくご"];
 const pool=["ねこ","はな","くも","かぎ","ごま","みせ","かみ","こま","はこ","かご","はね","せみ"];
 
 function observe(ui,trio,pool) {
@@ -30,7 +30,7 @@ function observe(ui,trio,pool) {
       el("#recallHint").hidden && ui.text("#finger").includes("指"),"現在の1打の案内");
     if(count()%2===0) check(ui.text("#target .upcoming")==="?","次の英字も開示");
   }
-  function play(end=24) {
+  function play(end=title().length*24) {
     while(count()<end) {
       const n=count(),word=title(),size=word.length*2;
       check((size===6?trio:pool).includes(word) && key(),"未習の語 "+word);
@@ -39,20 +39,20 @@ function observe(ui,trio,pool) {
       const start=logs.length;
       ui.press(key());
       const e=logs[start];
-      const unlock=n===23 && el("#finish.cutin");
+      const unlock=n===size*12-1 && el("#finish.cutin");
       check(logs.length===start+(unlock?2:1) && (!unlock || logs.at(-1).type==="unlock"),
         "1打1通知・最終打の後に強化 "+n);
-      check(count()===n+1 && e.type===(n===23?"finish":"hit") && e.kana===(count()%2===0) &&
+      check(count()===n+1 && e.type===(n===size*12-1?"finish":"hit") && e.kana===(count()%2===0) &&
         e.word===(count()%size===0) && e.romaji===(size===6?18:19),"完了の同期 "+n);
-      if(e.word && n<23) check(!el("#romajiReward").hidden && ui.text("#romajiReward span")===word &&
-        el("#romajiReward img").getAttribute("src")==="assets/romaji-"+spell(word)+".svg" && title()!==word,"完成絵と次の出題");
+      if(e.word && n<size*12-1) check(!el("#romajiReward").hidden && ui.text("#romajiReward span")===word &&
+        (trio.indexOf(word)>=6 ? !el("#romajiReward img") : el("#romajiReward img").getAttribute("src")==="assets/romaji-"+spell(word)+".svg") && title()!==word,"完成絵と次の出題");
     }
   }
   function gallery() {
     check(el("#finish.romajiResult:modal") && el("#romajiReward").hidden,"結果");
     const words=[...document.querySelectorAll("#romajiGallery figure")].map(f=>{
       const word=f.querySelector("figcaption").textContent;
-      check(f.querySelector("img").getAttribute("src")==="assets/romaji-"+spell(word)+".svg","絵と語");
+      check(trio.indexOf(word)>=6 ? !f.querySelector("img") : f.querySelector("img").getAttribute("src")==="assets/romaji-"+spell(word)+".svg","絵と語");
       return word;
     });
     check(new Set(words).size===words.length,"同じ語の重複");
@@ -88,7 +88,7 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
     return lesson.gallery();
   }),trio);
   await run(ui=>{ui.click("#return");ui.map(54,"romaji-trio");});
-  console.log("新規・飛び地・旧★51・3文字目の訂正と復帰・4語24打 OK");
+  console.log("新規・飛び地・旧★51・3文字目の訂正と復帰・12語72打 OK");
 
   // 表示を更新する時刻を固定し、遅延ヒントの境界と各打での再計時を確かめる。
   for(const mode of [1,2]) {
@@ -125,7 +125,7 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
         drawHint();
         if(ms===2000) lesson.revealed(); else lesson.masked();
         lesson.play(1); lesson.masked(); lesson.play();
-        const expected=ms===2000?"23/24":"24/24";
+        const expected=ms===2000?"47/48":"48/48";
         if(!ui.text("#record").includes(expected) || ui.text("#earned")!=="★★☆")
           throw Error(ms+"msの自力正解 "+ui.text("#record"));
       } finally { performance.now=clock; }
@@ -151,7 +151,7 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
       !ui.text("#summary").includes("星環の頂") || ui.text("#routes")!=="星環の頂") throw Error("ノーマルと次の島");
     return lesson.gallery();
   });
-  assert.deepEqual(first,pool.slice(0,6));
+  assert.deepEqual(first,pool);
   await run(ui=>{
     ui.click("#again");ui.click("#modes button:nth-child(2)");
     lesson.masked();ui.press(" ");lesson.revealed();
@@ -162,20 +162,20 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
   const second=await run(ui=>{
     lesson.revealed();lesson.play(2);lesson.masked();
     ui.press("x");lesson.revealed();lesson.play(3);lesson.masked();
-    for(let n=3;n<10;n++) {ui.click("#recallHint");lesson.revealed();lesson.play(n+1);}
+    for(let n=3;n<20;n++) {ui.click("#recallHint");lesson.revealed();lesson.play(n+1);}
     lesson.play();
-    if(!ui.text("#record").includes("14/24") || ui.text("#earned")!=="★☆☆" ||
+    if(!ui.text("#record").includes("28/48") || ui.text("#earned")!=="★☆☆" ||
         document.querySelector("#finish.allComplete")) throw Error("ヒント後の採点 "+ui.text("#record"));
     return lesson.gallery();
   });
   assert.notDeepEqual(first,second);
   await run(ui=>{
     ui.click("#again");ui.click("#modes button:nth-child(2)");
-    for(let n=0;n<9;n++) {ui.click("#recallHint");lesson.play(n+1);}
+    for(let n=0;n<19;n++) {ui.click("#recallHint");lesson.play(n+1);}
     lesson.play();
-    if(!ui.text("#record").includes("15/24") || ui.text("#earned")!=="★★☆") throw Error("ハードの境界");
+    if(!ui.text("#record").includes("29/48") || ui.text("#earned")!=="★★☆") throw Error("ハードの境界");
   });
-  console.log("想起・手動/2秒/誤打ヒント・プレイヤー別の再開・再抽選・14打と15打の境界 OK");
+  console.log("想起・手動/2秒/誤打ヒント・プレイヤー別の再開・再抽選・28打と29打の境界 OK");
 
   await run(ui=>{
     ui.click("#again");
@@ -191,14 +191,14 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
   await key("Escape");
   await delay(2100);
   const added=await run(ui=>{
-    for(let n=1;n<=24;n++) {lesson.masked(false);lesson.play(n);}
+    for(let n=1;n<=48;n++) {lesson.masked(false);lesson.play(n);}
     ui.growth(57);
     if(ui.text("#earned")!=="★★★" || !ui.text("#prizeResult").includes("★57")) throw Error("マスター");
     const result=lesson.gallery();
     ui.click("#return");ui.map(57,"romaji-recall");
     return result;
   });
-  assert.deepEqual(added,pool.slice(6));
+  assert.deepEqual(added.slice(0,6),pool.slice(6));
   await load(false);
   assert.deepEqual(await run(ui=>ui.data().profiles.map(p=>p.records)),[{...garden,"romaji-recall":3},garden]);
   console.log("全12語と絵・マスターでの全打の非開示・第19島まで★57・旧記録維持 OK");

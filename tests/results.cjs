@@ -83,7 +83,7 @@ function harness(storage,prizes,mute) {
     check(data().current===i && text("#nickname")==="Test"+i,"プレイヤー変更");
   }
   let finished;
-  function play(button,id,score,n=24,mode=score) {
+  function play(button,id,score,n=({"romaji-word":48,"romaji-trio":72,"romaji-recall":48,"romaji-zenith":72}[id]||24),mode=score) {
     if(button==="#start") {
       const b=el('#islands [data-stage="'+id+'"]');
       if(b.getAttribute("aria-pressed")!=="true") b.click();

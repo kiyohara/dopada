@@ -6,26 +6,38 @@ function createRomaji() {
     か:"KA", こ:"KO", く:"KU", な:"NA", ね:"NE", ま:"MA",
     み:"MI", も:"MO", は:"HA", ぎ:"GI", ご:"GO", せ:"SE",
   };
-  const words = ["ねこ","はな","くも","かぎ","ごま","みせ"];
+  const words = ["ねこ","はな","くも","かぎ","ごま","みせ","かみ","こま","はこ","かご","はね","せみ"];
+  const trio = ["こねこ","はなみ","なかま","もなか","なまこ","せなか",
+    "こねぎ","みなみ","なかみ","はかま","こはく","こくご"];
+  const illustrated = new Set([...words,...trio.slice(0,6)]);
   const steps = list => list.flatMap(word => Array.from(word,c => spellings[c]));
-  const trio = ["こねこ","はなみ","なかま","もなか"];
   const recallTip = "かなを見て英字で入力。2秒後・ミス・ヒントボタンで今の1打を表示。マスターはヒントなし。";
   const lastDraw = new WeakMap();
   const lessons = {
     16:{id:"romaji-kana", romaji:16, name:"星を描く島", practice:"ひらがな", example:"か ka　ね ne　ぎ gi",
       tip:"英字2つで、ひらがな1文字。左から順に入力し、指は元のキーに置くだけ。", readings:Object.keys(spellings), steps:Object.values(spellings)},
     17:{id:"romaji-word", romaji:17, name:"ことばの星都", practice:"ひらがな2文字", example:"ねこ neko　はな hana",
-      tip:"かな2文字で1語。下線のかなを英字で入力。スペースや Enter は不要。", readings:words, steps:steps(words)},
+      tip:"2文字のことばを12語。下線のかなを英字で入力。空白や Enter は不要です。", readings:words, steps:steps(words)},
     18:{id:"romaji-trio", romaji:18, name:"星結びの庭", practice:"ひらがな3文字", example:"こねこ koneko　はなみ hanami",
-      tip:"3文字のことばを4つ。下線のかなを1文字ずつ、英字で入力。", readings:trio, steps:steps(trio)},
-    19:{id:"romaji-recall", romaji:19, name:"記憶の星図", practice:"かなからローマ字へ", example:"12語から6問",
-      tip:recallTip, pool:[...words,"かみ","こま","はこ","かご","はね","せみ"], draw:6},
-    20:{id:"romaji-zenith", romaji:20, name:"星環の頂", practice:"かな3文字をローマ字で入力", example:"6語から4問",
-      tip:recallTip, pool:[...trio,"なまこ","せなか"], draw:4},
+      tip:"3文字のことばを12語。下線のかなを1文字ずつ、英字で入力。", readings:trio, steps:steps(trio)},
+    19:{id:"romaji-recall", romaji:19, name:"記憶の星図", practice:"かなからローマ字へ", example:"2文字の12語をランダムに",
+      tip:recallTip, pool:words, draw:12},
+    20:{id:"romaji-zenith", romaji:20, name:"星環の頂", practice:"かな3文字をローマ字で入力", example:"3文字の12語をランダムに",
+      tip:recallTip, pool:trio, draw:12},
   };
-  // 既習の12かなだけで組み立てる。各語は必ず3かな・6打。
-  const vocabulary = [...lessons[20].pool,"こねぎ","みなみ","なかみ","はかま","まねく","かくご",
-    "みなも","こまく","なごみ","こはく","こくご","みこみ"];
+  // 文の並びを中断中のラウンドと共有し、再開時に抽選や再分割をしない。
+  const courses=new WeakMap();
+  function addPhraseLesson(definition,extra={}) {
+    const {number,readings}=definition;
+    const course=phrases.compile(readings,{...spellings,...extra});
+    courses.set(readings,course);
+    return lessons[number]={...definition,romaji:"phrase",steps:course.steps};
+  }
+  if (typeof phrases!=="undefined") addPhraseLesson(phrases.bridge);
+
+  // アリーナの旧録画はこの18語を各2巡。島の語彙とは独立させる。
+  const vocabulary = ["こねこ","はなみ","なかま","もなか","なまこ","せなか",
+    "こねぎ","みなみ","なかみ","はかま","まねく","かくご","みなも","こまく","なごみ","こはく","こくご","みこみ"];
   const byKeys = new Map(vocabulary.map(word=>[steps([word]).join(""),word]));
   function wordBattle(saved) {
     const size=vocabulary.length;
@@ -77,9 +89,10 @@ function createRomaji() {
 
   // ことばの島に入ってから先読み。通信中に前の語の絵を残さない。
   function preload(lesson) {
+    if (!lessons[lesson] || lessons[lesson].romaji==="phrase") return;
     const list = lessons[lesson].pool || lessons[lesson].readings;
     for (const word of list) {
-      if (pictures.has(word)) continue;
+      if (!illustrated.has(word) || pictures.has(word)) continue;
       const img = new Image();
       img.alt = "";
       img.src = art(word);
@@ -93,17 +106,36 @@ function createRomaji() {
   function reset() {
     clearReward();
     reading.hidden = $("#romajiHelp").hidden = gallery.hidden = true;
+    if (reading.hasAttribute("data-phrase")) phrases.reset(reading);
     reading.replaceChildren();
     gallery.replaceChildren();
+    gallery.style.removeProperty("grid-template-columns");
     finish.classList.remove("romajiResult");
+  }
+  // 通常の単語と短文の境界を、昇格・音・光で共有する。
+  function ends({readings}) {
+    const course=courses.get(readings);
+    if (course) return course.ends;
+    let n=0;
+    return readings.map(word=>n+=word.length*2);
+  }
+  function beat({romaji,readings,count}) {
+    const kana=!!romaji && count>0 && count%2===0;
+    const word=kana && romaji!==16 && (courses.get(readings)?.ends.includes(count) ??
+      count%(readings[0].length*2)===0);
+    return {kana,word};
   }
   function draw({romaji,count,sequence,readings},hit) {
     // 子音だけを打った時点では、直前に完成したかなの光を再生し直さない。
     if (hit && count%2) return;
+    reading.hidden = $("#romajiHelp").hidden = false;
+    if (romaji==="phrase") {
+      phrases.draw(reading,courses.get(readings),count);
+      return;
+    }
     const size = sequence.length/readings.length;
     const index = Math.floor(Math.min(count,sequence.length-1)/size);
     const word = readings[index];
-    reading.hidden = $("#romajiHelp").hidden = false;
     const currentKana = Math.floor((count-index*size)/2);
     reading.replaceChildren(...Array.from(word,(letter,i) => {
       const span = document.createElement("span");
@@ -116,7 +148,8 @@ function createRomaji() {
     if (romaji >= 17 && romaji !== 21 && hit && count%size === 0 && count < sequence.length) {
       const previous = readings[index-1];
       clearReward();
-      reward.querySelector("img").replaceWith(pictures.get(previous));
+      reward.querySelector("img")?.remove();
+      if (pictures.has(previous)) reward.prepend(pictures.get(previous));
       reward.querySelector("span").textContent = previous;
       reward.hidden = false;
       rewardTimer = setTimeout(clearReward,1100);
@@ -125,17 +158,25 @@ function createRomaji() {
   function result(r) {
     clearReward();
     finish.classList.add("romajiResult");
-    if (r.romaji < 17) return;
+    if (r.romaji==="phrase" || r.romaji<17) return;
     gallery.hidden = false;
+    gallery.style.gridTemplateColumns="repeat(3,minmax(0,1fr))";
     for (const word of r.readings) {
       const figure = document.createElement("figure");
-      const img = document.createElement("img"), caption = document.createElement("figcaption");
-      img.alt = "";
-      img.src = art(word);
+      const caption = document.createElement("figcaption");
+      if (illustrated.has(word)) {
+        const img = document.createElement("img");
+        img.alt = "";
+        img.src = art(word);
+        img.style.height="min(8dvh,10vw)";
+        figure.append(img);
+      } else {
+        figure.style.alignContent="center";
+      }
       caption.textContent = word;
-      figure.append(img,caption);
+      figure.append(caption);
       gallery.append(figure);
     }
   }
-  return {lessons,wordBattle,recall,preload,draw,clearReward,reset,result};
+  return {lessons,addPhraseLesson,ends,beat,wordBattle,recall,preload,draw,clearReward,reset,result};
 }

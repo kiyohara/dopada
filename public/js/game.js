@@ -55,6 +55,16 @@ const worlds = [
   { name:"浮遊遺跡", stages:ruins, colors:["#75ffe9","#68cbff","#dc9cff","#ffac50","#ffde65"] },
   { name:"星の航路", stages:orbit, linear:true, colors:["#75ffe9","#ffca54","#9dccff","#ff9169","#ffde65","#59efff","#d3a0ff","#9bffd0","#ffe097","#9af5ff"] },
 ];
+const chapters = Object.values(romaji.lessons).filter(s => s.romaji==="phrase");
+for (const [index,name] of ["銀河の庭","星雲の彼方"].entries()) {
+  const stages = chapters.slice(index*5,index*5+5);
+  if (!stages.length) continue;
+  const button = $('[data-region="2"]').cloneNode(true);
+  button.dataset.region = worlds.length;
+  button.querySelector("small").textContent = "WORLD 0"+(worlds.length+1);
+  $("#regions").append(button);
+  worlds.push({name, stages, linear:true, colors:worlds[2].colors.slice(index*5,index*5+5)});
+}
 const islandCount = worlds.reduce((n,w) => n+w.stages.length,0);
 const maxStars = islandCount*3;
 const atlas = $("#atlas");
@@ -87,7 +97,7 @@ const milestones = [
 ].sort((a,b) => a.stars-b.stars);
 const starCount = (scores = records) => Object.values(scores).reduce((a,b)=>a+b,0);
 const modes = {
-  always: { title:"ノーマル", goal:(n,s) => s.pool ? "迷ったらヒントを使って24打に挑戦" : "指ガイドを見ながら "+n+(s.romaji ? " 打" : " 文字")+"に挑戦" },
+  always: { title:"ノーマル", goal:(n,s) => s.pool ? "迷ったらヒントを使って"+n+"打に挑戦" : "指ガイドを見ながら "+n+(s.romaji ? " 打" : " 文字")+"に挑戦" },
   delay: { title:"ハード", goal:(n,s) => "2秒後のヒントが出る前に "+Math.ceil(.6*n)+(s.romaji ? " 打" : " 文字")+"以上を一発正解" },
   none: { title:"マスター", goal:() => "ヒントなしで正確さ90%以上・平均2秒以内" },
 };
@@ -118,7 +128,11 @@ function makePlayer(name, data, old) {
     }
   }
   // 旧版で観測所まで進んだプレイヤーも、次の未クリア島から始められる。
-  const region = !records["0-4"] || data?.world === 0 ? 0 : records["1-4"] ? 2 : 1;
+  let region = !records["0-4"] || data?.world === 0 ? 0 : records["1-4"] ? 2 : 1;
+  if (bridgeReady(records) && orbit.every(s=>records[s.id])) {
+    region=worlds.findIndex((w,i)=>i>=3 && w.stages.some(s=>!records[s.id]));
+    if (region<0) region=worlds.length-1;
+  }
   const firstVisit = bridgeReady(records) && orbit.some(s => !records[s.id]);
   return { name, records, newRoute:data?.newRoute===true || undefined, bossBest:bossRecords(data?.bossBest),
     ...battleReplays(data,starCount(records)), world:firstVisit ? 2 : region, style:"D" };
@@ -272,6 +286,8 @@ const branches = [1,2,3];
 function onRoute(i,w = world) {
   const s = worlds[w].stages[i];
   if (s.id === bridgeId) return bridgeReady(records);
+  if (w>=3) return bridgeReady(records) && orbit.every(p=>records[p.id]) &&
+    chapters.slice(0,chapters.indexOf(s)).every(p=>records[p.id]);
   if (s.romaji) {
     return bridgeReady(records) && orbit.slice(0,i).every(previous => records[previous.id]);
   }
@@ -488,6 +504,7 @@ function showMap(i, opened = [], from = null) {
   $("#player").setAttribute("aria-label","プレイヤー切り替え　"+profiles[current].name);
   if (round) {
     pauseClock("stop");
+    document.body.classList.remove("reading");
     if (round.romaji) romaji.reset();
     renderMotion("A");
     skyShow.stop();
@@ -576,7 +593,21 @@ function guardRepeat({detail,pointerType,clientX,clientY},target) {
   target.addEventListener("click",block,true);
 }
 
+// 短い語と文章で表示の好みを別々に保持。旧アリーナの数字 ID 21 は対象外。
+const layouts={word:false,phrase:true};
+function layoutControl(selector,lesson) {
+  const label=$(selector), box=label.querySelector("input");
+  const group=lesson==="phrase" ? "phrase" : lesson>=16 && lesson<=20 ? "word" : null;
+  label.hidden=!group;
+  const apply=()=>{
+    if (selector==="#layoutHelp") document.body.classList.toggle("reading",!!group && layouts[group]);
+  };
+  box.checked=!!layouts[group];
+  box.onchange=()=>{ layouts[group]=box.checked; apply(); };
+  apply();
+}
 function pickMode() {
+  layoutControl("#layoutOption",stage().romaji);
   const s = stage(), n = lengthOf(s);
   if (s.romaji >= 17) romaji.preload(s.romaji);
   const key = id(), goalIndex = records[key] || 0;
@@ -620,8 +651,7 @@ function emitCue(type,details = {}) {
     combo:round?.combo ?? 0, bestCombo:round?.bestCombo ?? 0,
     stars:round?.stars ?? starCount(),
     key:correct ? round.sequence[count-1] : "", up:false,
-    kana:correct && !!lesson && count%2 === 0,
-    word:correct && lesson >= 17 && count%(round.sequence.length/round.readings.length) === 0,
+    ...(correct && lesson ? romaji.beat(round) : {kana:false,word:false}),
     romaji:lesson, active:round?.since != null && !document.hidden && !guide.open && !finish.open,
     ...details,
   };
@@ -744,18 +774,19 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   $("#bossHud").hidden = !boss;
   document.body.classList.toggle("romaji",!!round.romaji);
   document.body.classList.toggle("recall",round.recall);
+  layoutControl("#layoutHelp",round.romaji);
   if (round.romaji) document.body.dataset.lesson = round.romaji;
   $("#romajiHelp").textContent = round.recall ?
     "下線のかなをローマ字で入力。"+(round.hint === "none" ? "マスターはヒントなし。" :
     boss && round.hint==="delay" ? "ハードは2秒後かミスしたときに、次の英字が見えます。" :
     "2秒後かミスしたときに、次の英字が見えます。ヒントボタンかスペースキーでも確認できます。") :
     "英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。";
-  $("#level").textContent = trial ? "TRAINING" : boss ? "BOSS" : round.romaji ? "第"+round.romaji+"島" : !onRoute(selected) ? "再挑戦" :
+  $("#level").textContent = trial ? "TRAINING" : boss ? "BOSS" : round.romaji ? "第"+(s.number || round.romaji)+"島" : !onRoute(selected) ? "再挑戦" :
     "WORLD 0"+(world+1)+" / 0"+(selected+1);
   $("#location").textContent = s.name;
   $("#progress").setAttribute("aria-valuemax",round.sequence.length);
   $("#max").textContent = "/ "+round.sequence.length;
-  round.plan = round.boss ? bossDrive(round.sequence.length) : islandDrive(round.sequence.length);
+  round.plan = lessonDrive(round);
   round.lineup = driveLineup(round.stars,round.boss);
   round.od = round.lv = null;
   updateMeter();
@@ -1054,7 +1085,7 @@ function complete() {
     if (left) changes.push(worlds[world].stages.at(-1).name+"まで あと"+left+"島");
   }
   const twinComplete = round.advance && key === bridgeId && bridgeReady(records);
-  const allComplete = round.advance && s === orbit.at(-1);
+  const allComplete = round.advance && s === worlds.at(-1).stages.at(-1) && worlds.every((w,n)=>w.stages.every((_,i)=>records[id(i,n)]));
   finish.classList.toggle("twinComplete",twinComplete);
   finish.classList.toggle("allComplete",allComplete);
   if (twinComplete) {

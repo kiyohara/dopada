@@ -33,7 +33,7 @@ function inspect(ui,ids,names,bands,n) {
   check(orbit,"宇宙の背景が必要");
   // 10段分の高さには整数に丸めたclientHeightではなく、描画上の小数を使う。
   const space=orbit.getBoundingClientRect();
-  check(Math.abs(space.bottom-bg.top)<3 && Math.abs(space.height-8*box.height)<3 &&
+  check(Math.abs(space.bottom-bg.top)<3 && Math.abs(space.height-.8*(ascentBands(worlds).length-6)*box.height)<3 &&
     getComputedStyle(orbit).backgroundImage.includes("ascent-orbit.svg"),"宇宙の背景とつなぎ目");
   check(n>10 || space.bottom<=sky.parentElement.getBoundingClientRect().top+2,"観測所の先の空が見える");
   check(!el("#practiceIsles,#practiceMap,#extraStages"),"練習諸島の入口が残っている");
@@ -51,10 +51,10 @@ function inspect(ui,ids,names,bands,n) {
   check(n===1 ? rail.tabIndex===-1 && getComputedStyle(rail).visibility==="hidden" :
     rail.tabIndex===0 && getComputedStyle(rail).visibility==="visible" && track.height>=44,
     "高度計の操作範囲");
-  check(n===ids.length ? Math.abs(box.height-bar.height)<1 : bar.height<box.height-1,
+  check(n===islandCount ? Math.abs(box.height-bar.height)<1 : bar.height<box.height-1,
     "全解放まで高度計に余白が必要");
   check((getComputedStyle(orbit).visibility==="hidden")===(n<=10),"宇宙の表示開始");
-  check(sky.parentElement.classList.contains("frontier")===(n<ids.length),"本線上端の境界");
+  check(sky.parentElement.classList.contains("frontier")===(n<islandCount),"本線上端の境界");
   const heights=[];
   for(const [i,b] of nodes.entries()) {
     const art=b.querySelector("span.isleArt"), r=b.getBoundingClientRect();
@@ -97,7 +97,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await touch("touchEnd");
   }
   // 最初の視界、分岐の途中、世界の境目、全制覇からの切替。
-  const counts=[0,1,3,4,5,6,8,9,10,11,12,13,14,15,16,17,18,19,20];
+  const counts=[0,1,3,4,5,6,8,9,10,11,12,13,14,15,16,17,18,19];
   seeds.length=0;
   for(const n of counts) seeds.push({name:"Test"+seeds.length,style:"A",world:Math.min(2,Math.floor(n/5)),
     records:Object.fromEntries(ids.slice(0,n).map(id=>[id,1]))});
@@ -118,7 +118,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     });
     const sizes=new Map();
     let skyHeight;
-    for(const [i,n] of [1,4,4,5,6,9,9,10,11,12,13,14,15,16,17,18,19,20,20].entries()) {
+    for(const [i,n] of [1,4,4,5,6,9,9,10,11,12,13,14,15,16,17,18,19,20].entries()) {
       if(i) await run((ui,i)=>ui.player(i),i);
       const [span,bg,bar,track]=await checkMap(n);
       skyHeight ??= bg;
@@ -350,7 +350,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       })()`,"ヘッダの見切れ・操作領域の重なり 幅"+width);
     }
     await size(430,375);
-    await run((ui,i)=>ui.player(i),counts.indexOf(20));
+    await run((ui,i)=>ui.player(i),counts.indexOf(19));
     await checkMap(20);
     assert.ok(await run(()=>{
       const marks=Array.from(document.querySelectorAll(".altitudeMark"),el=>el.getBoundingClientRect());
@@ -440,19 +440,19 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await tap("#start");
     const path=[5,7,6,8,9,10,11,12,13,14,15,16,17,18,19];
     for(const [step,i] of path.entries()) {
-      const n=i===9?30:i===11?28:24;
+      const n=i===9?30:i===11?28:[24,48,72,48,72][i-15]||24;
       await run((ui,id,n)=>ui.play(null,id,1,n),ids[i],n);
       if([6,8,10,12,13,15,18,20].includes(step+6)) await dismissUnlock();
       await delay(430);
       const last=i===ids.length-1;
       if(i>=10) {
         assert.deepEqual(await run(ui=>[ui.text("#location"),ui.text("#resultTitle"),ui.text("#routes")]),
-          [names[i],names[i],last?"":names[i+1]],"練習・結果・行き先の島名 "+ids[i]);
+          [names[i],names[i],last?"ことばの星路":names[i+1]],"練習・結果・行き先の島名 "+ids[i]);
       }
       assert.deepEqual(await run(ui=>[!!document.querySelector("#finish.twinComplete"),
         !!document.querySelector("#finish.allComplete"),ui.text("#summary").includes("全20島クリア"),
         ui.text("#summary").includes("3段の総復習をクリア")]),
-        [i===14,last,last,i===14],"全制覇の判定 "+ids[i]);
+        [i===14,false,false,i===14],"全制覇の判定 "+ids[i]);
       if(!last) {
         if(i===5 || i===7) {
           const choices=await run(()=>Array.from(document.querySelectorAll("#routes button"),b=>b.innerText.trim()));
@@ -460,10 +460,10 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
         }
         await route(i===5?2:1,ids[path[step+1]],i===9?null:"tap");
       } else {
-        assert.equal(await read('document.querySelectorAll("#routes button").length'),0);
+        assert.equal(await read('document.querySelectorAll("#routes button").length'),1);
         await tap("#return");
         await run(ui=>ui.map(20,"romaji-zenith"));
-        await checkMap(20);
+        assert.equal(await read('document.querySelectorAll("#islands button").length'),21);
       }
     }
     assert.deepEqual((await run(ui=>ui.data())).profiles[0].records,Object.fromEntries(ids.map(id=>[id,1])));
@@ -495,7 +495,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await dismissUnlock();
     await delay(430);
     await run(ui=>ui.result("#again"));
-    assert.equal(await read('document.querySelectorAll("#routes button").length'),0);
+    assert.equal(await read('document.querySelectorAll("#routes button").length'),1);
     await tap("#return");
     await run(ui=>ui.map(3,"extra-pair"));
     assert.deepEqual(await visible(),["0-0","extra-pair"]);

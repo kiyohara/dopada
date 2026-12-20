@@ -20,6 +20,23 @@ function islandDrive(total) {
   return drivePlan(steps,[1,2,4,6,8],[6,7,7,8,8]);
 }
 const practiceDrive=islandDrive(24);
+
+// お題の完了数を実際の打鍵位置へ変換する。途中の正解はコンボとゲージだけを進める。
+// 12題なら1・5・8題目で仲間が交代し、残る4題をMAXで楽しめる。
+function phraseDrive(ends) {
+  const n=ends.length;
+  if (n<8 || ends.some((end,i)=>!Number.isInteger(end) || end<=(ends[i-1] ?? 0)))
+    throw Error("昇格には8題以上の完了位置が必要です");
+  const first=1, middle=Math.max(4,first+Math.round((n-first)/3));
+  const peak=Math.max(middle+3,first+Math.round((n-first)*2/3));
+  const thirds=(a,b)=>[a, a+Math.round((b-a)/3), a+Math.round(2*(b-a)/3)];
+  const stages=[...thirds(first,middle),...thirds(middle,peak),peak];
+  return drivePlan([0,...stages.map(k=>ends[k-1])],[1,2,4,6,8],[6,7,7,8,8]);
+}
+function lessonDrive(r) {
+  if (r.boss) return bossDrive(r.sequence.length);
+  return r.romaji ? phraseDrive(romaji.ends(r)) : islandDrive(r.sequence.length);
+}
 // ★で決まる演出の上限。練習中の正解数による強度とは別に扱う。
 const itemSteps = {
   kiibo:[0,6,20], rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24], whale:[15], manta:[32],

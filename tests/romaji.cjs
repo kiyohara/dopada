@@ -5,7 +5,7 @@ const {checkInChrome}=require("./results.cjs");
 
 const kana="かこくなねまみもはぎごせ";
 const spellings="ka ko ku na ne ma mi mo ha gi go se".split(" ");
-const words=["ねこ","はな","くも","かぎ","ごま","みせ"];
+const words=["ねこ","はな","くも","かぎ","ごま","みせ","かみ","こま","はこ","かご","はね","せみ"];
 const previous=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5)
   .concat("extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge");
 
@@ -27,7 +27,7 @@ function install(ui,kana,spellings,words) {
     const pos=Math.floor(i%group/2), pair=letters(word[pos]), k=pair[i%2];
     const label=stage+"島 "+i+"打後 ";
     check(count()===i && document.body.matches(".romaji") && !el("dialog[open]") &&
-      el("#progress").getAttribute("aria-valuemax")==="24" && ui.text("#mode")===levels[mode],label+"進行と難度");
+      el("#progress").getAttribute("aria-valuemax")===String(stage===16?24:48) && ui.text("#mode")===levels[mode],label+"進行と難度");
     if(stage===16 || i<4) check(!el("#romajiReward").checkVisibility(),label+"完成前の絵");
     const reading=[...el("#romajiReading").children];
     check(reading.length===word.length && reading.every((b,n)=>visible(b) && b.textContent===word[n] &&
@@ -63,14 +63,14 @@ function install(ui,kana,spellings,words) {
       ui.text("#earned")==="★".repeat(mode)+"☆".repeat(3-mode) &&
       el("#resultBest").checkVisibility() && el("#prizeResult").checkVisibility(),stage+"島 難易度と星");
     if(mode===1) check(record.includes("ミス"+mistakes+"回"),"ミス数");
-    if(mode===3) check(record.includes(Math.floor(2400/(24+mistakes))+"%"),"正確さ");
+    if(mode===3) check(record.includes(Math.floor(100/(1+mistakes/(stage===16?24:48)))+"%"),"正確さ");
     const {profiles,current}=ui.data();
     const records=profiles[current].records;
     check(ui.text("#routes")===(records["romaji-word"]?"星結びの庭":"ことばの星都"),"次の行き先");
     ui.focus(first ? "#routes button" : "#again");
     check(el("#romajiGallery").checkVisibility()===(stage===17),"結果と完成絵の分離");
   }
-  function play(stage,mode,start=0,stop=24,mistakes=0,first=false,growth=0) {
+  function play(stage,mode,start=0,stop=stage===16?24:48,mistakes=0,first=false,growth=0) {
     const before=JSON.stringify(ui.data()), writes=saves;
     const openings=results;
     for(let i=start;i<stop;i++) {
@@ -78,13 +78,13 @@ function install(ui,kana,spellings,words) {
       ui.press(k);
       check(count()===i+1 && !el("#keyboard .mistyped"),stage+"島 正解 "+(i+1));
       check(el("#target.hit")?.dataset.strike===String(i%2),"押した文字 "+i);
-      if(i===23) {
+      if(i===(stage===16?23:47)) {
         if(growth) ui.growth(growth);
         finish(stage,mode,mistakes,first);
         const saved=JSON.stringify(ui.data());
         ui.press(k);
         check(saves===writes+1 && results===openings+1 &&
-          saved===JSON.stringify(ui.data()) && count()===24,"終端の確定回数");
+          saved===JSON.stringify(ui.data()) && count()===(stage===16?24:48),"終端の確定回数");
       } else {
         check(saves===writes && JSON.stringify(ui.data())===before,"途中の記録 "+i);
         prompt(stage,i+1,mode);
@@ -98,7 +98,7 @@ function install(ui,kana,spellings,words) {
   }
   async function gallery() {
     const images=[...document.querySelectorAll("#romajiGallery img")];
-    check(images.length===6,"完成絵6枚");
+    check(images.length===12,"完成絵12枚");
     await Promise.all(images.map(img=>img.decode()));
     for(const word of words) {
       const img=images.find(b=>b.getAttribute("src")==="assets/romaji-"+letters(word)+".svg");
@@ -177,7 +177,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
       document.body.dispatchEvent(new KeyboardEvent("keydown",{key:"n",code:"KeyN",bubbles:true,...flags}));
     lesson.prompt(17,0,1);
     if(document.querySelector(".mistyped")) throw Error("除外キー");
-    lesson.play(17,1,0,24,0,true);
+    lesson.play(17,1,0,48,0,true);
   });
   await delay(450);
   await run(()=>lesson.gallery());
@@ -188,7 +188,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   const both={...old,"romaji-kana":1,"romaji-word":1};
   assert.deepEqual(await saved(),[both]);
   await run(ui=>ui.map(47,"romaji-word"));
-  console.log("新規と旧★45・全24打×2・6語と絵・初達成と再挑戦・終端の保存 OK");
+  console.log("新規と旧★45・全72打・12語と絵・初達成と再挑戦・終端の保存 OK");
 
   // 同じ島で異なる位置を中断し、別の島・指ガイド体験・別プレイヤーを挟む。
   await size(834,1194);
@@ -219,7 +219,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await run(ui=>{lesson.play(17,1,0,5); ui.click("#back"); ui.player(0);});
   assert.deepEqual(await saved(),[both,both]);
   await start(17,3,3);
-  await run(()=>lesson.play(17,3,3,24,1,false,48));
+  await run(()=>lesson.play(17,3,3,48,1,false,48));
   await delay(400);
   await run(()=>lesson.gallery());
   await key("Escape");
@@ -293,7 +293,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await send("Input.dispatchKeyEvent",{type:"keyUp",...shift});
   await run(ui=>{
     lesson.play(17,2,1);
-    if(!ui.text("#record").includes("24/24")) throw Error("ヒント前の正解数");
+    if(!ui.text("#record").includes("48/48")) throw Error("ヒント前の正解数");
   });
   await delay(400);
   await run(()=>lesson.gallery());
@@ -319,7 +319,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   });
   await key("Escape");
   await start(17,3);
-  await run(()=>lesson.play(17,3,0,24,0,false,51));
+  await run(()=>lesson.play(17,3,0,48,0,false,51));
   await key("Escape");
   await run(ui=>{
     ui.map(51,"romaji-word");
@@ -338,10 +338,10 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
 
   // 難度を選んだだけでは上限の星を得られない。初回の保存値まで検査。
   await setup(profile(0,old));
-  for(const [stage,mode,misses,detail,earned] of [[16,2,10,"14/24","★☆☆"],[17,3,3,"88%","★★☆"]]) {
+  for(const [stage,mode,misses,detail,earned] of [[16,2,10,"14/24","★☆☆"],[17,3,6,"88%","★★☆"]]) {
     await start(stage,mode);
     await run((ui,n,detail,earned)=>{
-      for(let i=0;i<24;i++) {
+      for(let i=0;i<+document.querySelector("#progress").ariaValueMax;i++) {
         if(i<n) ui.press("z");
         ui.press(ui.text("#target .current"));
       }

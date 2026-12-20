@@ -1,0 +1,92 @@
+/* 文章中心の練習。文の長さ・進捗にかかわらず綴りと鍵盤の基準位置を保つ。 */
+body.playing.reading #run {
+  --board-width:min(58vw,82dvh);
+  --reading-height:18dvh;
+  width:100%; height:100%; padding:14dvh 0 11dvh;
+  justify-content:center;
+}
+body.reading #run .status {
+  position:absolute; top:2.6dvh; left:5%; width:90%; height:10dvh;
+}
+body.reading:not(.bossBattle) #run .status > :first-child {position:static}
+body.reading #run #bossHud {top:3dvh; left:5vw; font-size:clamp(10px,2dvh,18px)}
+body.reading #run #romajiReward {
+  flex-direction:row; left:50%; transform:translateX(-50%); top:3dvh; bottom:auto;
+}
+body.reading #run #romajiReward img {width:min(14vw,12dvh)}
+body.reading #run .lesson {width:100%; height:auto; flex:none}
+body.reading #prompt {
+  --cap:min(14vw,13dvh);
+  --space:calc(.14 * var(--cap));
+  width:92vw;
+  grid-template-columns:1fr calc(2 * var(--cap) + var(--space)) 1fr;
+  grid-template-rows:var(--reading-height) var(--cap);
+  gap:2.2dvh 1vw;
+}
+body.reading #prompt #romajiReading {
+  grid-area:1/1/2/-1; width:100%; height:100%; box-sizing:border-box;
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; align-content:center;
+  padding:0 1vw .13em; gap:.33em .06em;
+  font-size:min(12vw,10dvh); line-height:1.07;
+  border:1px solid #83dcff57; border-inline-color:#90f6ffb0; border-radius:1.8rem;
+  background:linear-gradient(115deg,#143558eb,#081934f5 46%,#0e294aed);
+  box-shadow:inset 0 1px #a4eaff36,0 .5rem 1.6rem #020a2740;
+}
+body.reading #romajiReading span {flex:0 0 1em}
+body.reading #romajiReading .current {color:#ffe891; text-shadow:0 0 .24em #ffb04973}
+body.reading #prompt #romajiReading:has(> span:nth-child(7)) {font-size:min(6.8vw,10dvh)}
+/* phrases.js の文節境界で折り返す。各12文字までの2文節に対応。 */
+body.reading #prompt #romajiReading:is([data-phrase],:has(> span:nth-child(13))) {
+  --phrase-flow:row;
+  --phrase-size:min(6.8vw,calc(var(--reading-height) * .32));
+  --phrase-gap:.33em .06em;
+  font-size:var(--phrase-size); gap:var(--phrase-gap);
+}
+body.reading #prompt #romajiReading .phraseUnit {
+  display:flex; justify-content:center; flex:0 0 var(--unit-width,100%); gap:.06em; font:inherit;
+}
+body.reading #prompt #romajiReading[data-phrase]:not(:has(.phraseUnit span:nth-child(7))) {
+  --phrase-size:min(11vw,calc(var(--reading-height) * .32));
+}
+@media (orientation:landscape) {
+  body.reading #prompt #romajiReading[data-phrase]:not(:has(.phraseUnit span:nth-child(7))) {
+    --unit-width:auto;
+    --phrase-size:min(6.6vw,10dvh);
+    --phrase-gap:.58em;
+  }
+}
+body.reading #prompt #target {
+  grid-area:2/2; height:var(--cap); font-size:calc(.7 * var(--cap));
+}
+body.reading #prompt .fingerGuide {grid-area:2/3}
+body.reading #prompt #finger {
+  font-size:clamp(12px,min(3.8vw,3.2dvh),34px); white-space:normal;
+}
+body.reading #run #message {
+  flex:none; width:min(66vw,62dvh,calc(.9 * var(--board-width))); height:max(24px,4.6dvh);
+  margin:2.6dvh 0 1.4dvh; font-size:clamp(11px,min(3.1vw,2.2dvh),24px);
+}
+body.reading #run #board {width:var(--board-width); margin:0}
+body.reading #board #kiiboPlay {left:-8%; width:11%}
+/* 物理配列とタッチ位置を維持し、副刻印だけを省く。 */
+body.reading #keyboard .key :is(small,sup) {display:none}
+body.reading #keyboard .key {font-size:max(10px,calc(var(--board-width) * .031))}
+body.reading #keyboard .key b {transform:none}
+body.reading #keyboard .key.special {font-size:calc(var(--board-width) * .014)}
+body.reading #keyboard .key.enter b {font-size:1.3em}
+body.reading #keyboard .key.active b {font-size:1em; transform:translateY(-24%)}
+
+@media (max-aspect-ratio:1/1) {
+  body.playing.reading #run {--board-width:77vw; --reading-height:min(34vw,20dvh)}
+  body.reading #prompt {--cap:min(17vw,14dvh)}
+}
+
+@media (max-height:520px) and (orientation:landscape) {
+  body.playing.reading #run {padding-top:17dvh; --reading-height:16dvh}
+  body.reading #run .status #combo {height:10dvh}
+  body.reading #board #drive {top:auto; bottom:0; right:auto; left:calc(100% + 2vw)}
+}
+
+#layoutOption, #layoutHelp { font-size:clamp(13px,2.1vmin,20px); color:#acfff2; cursor:pointer }
+#layoutOption input, #layoutHelp input { width:1.2em; height:1.2em; accent-color:#58ffe3; vertical-align:middle }
+.isleArt[data-isle="romaji-phrase"] { background-image:url(../assets/twin-bridge.svg) }

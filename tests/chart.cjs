@@ -4,9 +4,9 @@ const assert=require("node:assert/strict");
 const {checkInChrome}=require("./results.cjs");
 const {install,records}=require("./drive-flow.cjs");
 
-const words={こねこ:"koneko",はなみ:"hanami",なかま:"nakama",もなか:"monaka",なまこ:"namako",せなか:"senaka"};
-const first=Object.keys(words).slice(0,4), other=["せなか","なまこ","なかま","もなか"];
-const draw=[.99,.7,0,0];
+const words={こねこ:"koneko",はなみ:"hanami",なかま:"nakama",もなか:"monaka",なまこ:"namako",せなか:"senaka",こねぎ:"konegi",みなみ:"minami",なかみ:"nakami",はかま:"hakama",こはく:"kohaku",こくご:"kokugo"};
+const first=Object.keys(words), other=["せなか","なまこ","なかま","もなか","はなみ","こねこ",...first.slice(6)];
+const draw=[.45,.3,0,0];
 
 async function mapArt(ui,reduce) {
   ui.map(57,"romaji-zenith");
@@ -82,9 +82,9 @@ checkInChrome(async ({send,load,seeds,run,key,delay,tap})=>{
   await delay(2150);
   await run(async (ui,list)=>{
     flow.recall(3);
-    flow.play(list,3,7,24,11);
-    await flow.gallery(list,true,13);
-    if(ui.text("#routes") || ui.text("#earned")!=="★★★" || !ui.text("#prizeResult").includes("挑戦完了"))
+    flow.play(list,3,7,72,11);
+    await flow.gallery(list,true,61);
+    if(ui.text("#routes")!=="ことばの星路" || ui.text("#earned")!=="★★★" || ui.text("#prizeResult").includes("挑戦完了"))
       throw Error("最終島の★60達成");
     ui.click("#return");
     ui.map(60,"romaji-zenith");
@@ -97,19 +97,19 @@ checkInChrome(async ({send,load,seeds,run,key,delay,tap})=>{
   },first);
   await run(async (ui,list)=>{
     ui.press("e");
-    flow.play(list,1,2,24,3);
-    await flow.gallery(list,true,21);
+    flow.play(list,1,2,72,3);
+    await flow.gallery(list,true,69);
     if(ui.text("#earned")!=="★☆☆" || ui.text("#prizeResult").includes("挑戦完了")) throw Error("全島と★60の区別");
     ui.click("#return");
     ui.player(0);
   },other);
   await load();
-  await run(ui=>ui.map(60,"romaji-zenith"));
+  await run(ui=>ui.map(60,"romaji-phrase"));
   assert.deepEqual(await saved(),[records(20),gap,{},{...records(19),"romaji-zenith":1}]);
   console.log("旧19島と飛び地・6語・個人別の問題順と中断・初回達成と★60・再読込 OK");
 
   await resize(834,1194);
-  for(const guided of [9,10]) {
+  for(const guided of [28,29]) {
     await setup(records(19));
     await run(ui=>flow.start("romaji-zenith",2,0));
     await tap("#recallHint");
@@ -123,15 +123,15 @@ checkInChrome(async ({send,load,seeds,run,key,delay,tap})=>{
         ui.press(ui.nextKey());
       }
       flow.play(list,2,guided);
-      await flow.gallery(list,true,24);
-      if(!ui.text("#record").includes((24-guided)+"/24")) throw Error("自力正解の数");
+      await flow.gallery(list,true,72);
+      if(!ui.text("#record").includes((72-guided)+"/72")) throw Error("自力正解の数");
       // 同じ乱数列でも新しい挑戦は前回と全く同じ順にしない。
       flow.start(null,1,0);
       const again=[list[1],list[0],...list.slice(2)];
       flow.play(again,1);
-      await flow.gallery(again,false,24);
+      await flow.gallery(again,false,72);
     },first,guided);
-    assert.deepEqual(await saved(),[{...records(19),"romaji-zenith":guided===9?2:1}]);
+    assert.deepEqual(await saved(),[{...records(19),"romaji-zenith":guided===28?2:1}]);
   }
   console.log("想起ヒントの手動・時間・誤打・禁止、採点境界、再抽選と最高★の保持 OK");
 });

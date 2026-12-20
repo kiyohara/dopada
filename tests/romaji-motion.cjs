@@ -13,8 +13,8 @@ const profiles=[{name:"Bridge",world:2,records:old},{name:"Sky",world:2,records:
 async function exercise(gl,reduce,light) {
   const sky=window.skyTest, sceneCanvas=$("#show3d"), reward=$("#romajiReward");
   const reading=$("#romajiReading"), target=$("#target"), hand=$("#glass"), motion=$("#motion");
-  const words=["ねこ","はな","くも","かぎ","ごま","みせ"];
-  const spelling=["neko","hana","kumo","kagi","goma","mise"];
+  const words=["ねこ","はな","くも","かぎ","ごま","みせ","かみ","こま","はこ","かご","はね","せみ"];
+  const spelling=["neko","hana","kumo","kagi","goma","mise","kami","koma","hako","kago","hane","semi"];
   const kana="kakokunanemamimohagigose", text=spelling.join("");
   const check=(ok,label)=>{
     if (!ok) throw Error([innerWidth,innerHeight,round?.romaji,round?.count,label].join(" "));
@@ -253,18 +253,18 @@ async function exercise(gl,reduce,light) {
   }
 
   start(17);
-  for (let i=0;i<24;i++) {
+  for (let i=0;i<48;i++) {
     const word=words[Math.floor(i/4)];
     check(reading.textContent===word && $("#romajiReading .current")?.textContent===word[(i>>1)%2] &&
       target.textContent===text.slice(i-i%2,i-i%2+2),"かなと綴り "+word);
     guideAt(text[i]);
     if (i && i%4===0) completed(i/4-1);
-    if (i===2 || i===12 || i===16 || i===17 || i===19 || i===20) {
-      check(round.lv===(i===2?2:i<16?4:5),"オーバードライブ");
+    if ([4,20,24,32,33,36,40].includes(i)) {
+      check(round.lv===(i===4?2:i<24?3:i<32?4:5),"オーバードライブ");
       sample();
-      if ((i===2 || i===17 || i===20) && gl && !reduce) {
-        for (let j=0;j<(i===17?4:10);j++) sample(150);
-        if (light && i===20) sample(150);
+      if ((i===4 || i===33 || i===40) && gl && !reduce) {
+        for (let j=0;j<(i===33?4:10);j++) sample(150);
+        if (light && i===40) sample(150);
       }
     }
     press(text,i);
@@ -274,7 +274,7 @@ async function exercise(gl,reduce,light) {
     for (const name of ["whale","crown"]) check(passes.has(name),"鍵盤越しの接近 "+name);
   }
   type("e");
-  check(finish.open && round.count===24 && $$("#romajiGallery figure").length===6,"24打で終了");
+  check(finish.open && round.count===48 && $$("#romajiGallery figure").length===12,"48打で終了");
   stopped();
   $("#again").click();
   check($("#difficulty").open,"再挑戦の難易度");
