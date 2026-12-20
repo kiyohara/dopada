@@ -1,69 +1,68 @@
-/* 二つの銘を左右の余白に分け、昇格の斜体と違う銀箔の縦画を残す。 */
+/* 仲間の名前はお題や鍵盤より奥で、左右とも上から読める一続きの縦書き。 */
 #arrivalName {
-  --halo:#48d2ff; --ink:#b6eeff; --lift:8dvh;
+  --mid:7dvh; --coast:9dvh;
   position:fixed; inset:0; overflow:hidden; pointer-events:none; user-select:none;
   contain:strict; display:flex; justify-content:space-between; align-items:center;
-  padding:14dvh 1vw 0;
+  padding-inline:.8vw;
 }
-#arrivalName[data-partner="dragon"] {--halo:#937bff; --ink:#d2cbff}
-#arrivalName[data-partner="crown"] {--halo:#ffa541; --ink:#ffe5a5}
-#arrivalName[data-partner="whale"][data-rank="2"] {--halo:#856bff; --ink:#adfff7}
-#arrivalName[data-partner="manta"][data-rank="2"] {--halo:#cb82ff; --ink:#ffedaf}
+#arrivalName[data-partner="dragon"] {--halo:#9064ff; --ink:#e0d8ff}
+#arrivalName[data-partner="crown"] {--halo:#ff811c; --ink:#ffedb5}
+#arrivalName[data-partner="whale"] {--halo:#279aff; --ink:#cbf5ff}
+#arrivalName[data-partner="whale"][data-rank="2"] {--halo:#825fff; --ink:#adfff7}
+#arrivalName[data-partner="manta"] {--halo:#07d6bc; --ink:#b6fff1}
+#arrivalName[data-partner="manta"][data-rank="2"] {--halo:#d353ff; --ink:#ffedaf}
 #arrivalName span {
-  position:relative; display:grid; place-items:center; writing-mode:vertical-rl;
-  width:1.27em; padding:.12em 0; white-space:nowrap; letter-spacing:.05em;
-  color:var(--ink); font:900 min(6.3vw,9dvh)/1.2 "Hiragino Mincho ProN","Yu Mincho",serif;
-  text-shadow:0 .04em .05em #050927,0 0 .08em white,0 0 .24em var(--halo),0 0 .5em var(--halo);
-  background:radial-gradient(ellipse,#091035df,transparent 73%);
+  position:relative; writing-mode:vertical-rl; text-orientation:upright;
+  transform:translateY(var(--mid));
+  white-space:nowrap; letter-spacing:.03em; color:var(--ink);
+  font:900 min(7vw,10dvh)/1.2 "Hiragino Mincho ProN","Yu Mincho",serif;
+  text-shadow:0 .04em .04em #060e36,0 0 .1em var(--halo),0 0 .35em var(--halo);
+  background:radial-gradient(ellipse,#070a31e6 22%,transparent 75%);
 }
-#arrivalName span::before,#arrivalName span::after {
-  content:""; position:absolute; width:96%; height:105%; top:-2%; left:2%;
-  border-radius:50%; border-left:1px solid var(--halo); border-right:1px solid #ebffff;
-  box-shadow:0 0 .18em var(--halo),inset 0 0 .13em var(--halo); transform:rotate(10deg);
-}
-#arrivalName span:last-child::before {transform:rotate(-10deg)}
-#arrivalName span::after {
-  width:.25em; height:.25em; left:57%; top:-7%; background:white;
-  clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);
-  transform:none; border:0;
-}
-#arrivalName span:last-child::after {left:22%}
-/* 縦持ちの通常鍵盤は横幅いっぱい。両端の上空を使う。 */
+/* 鍵盤が両端まで届くときはその上、簡略鍵盤では文章欄の下をゆっくり通過。 */
 @media (max-aspect-ratio:6/5) {
-  #arrivalName {padding:0 3vw 86.6dvh; --lift:1.4dvh}
-  #arrivalName span {
-    writing-mode:horizontal-tb; width:3.48em; padding:.11em 0;
-    font-size:min(7vw,4.2dvh);
-  }
+  #arrivalName {--mid:-20dvh; --coast:3dvh}
+  #arrivalName span {font-size:2.45dvh}
 }
-@media (max-aspect-ratio:3/4) {
-  #arrivalName {padding-bottom:80dvh; --lift:2.9dvh}
-  #arrivalName span {font-size:min(8vw,5.6dvh)}
+@media (max-aspect-ratio:4/5) {
+  #arrivalName {--mid:-14dvh}
+  #arrivalName span {font-size:3.15dvh}
 }
-/* 文章の直下、簡略鍵盤の外側。 */
-body.reading #arrivalName {padding:36dvh 1vw 0; --lift:3dvh}
-body.reading #arrivalName span {
-  writing-mode:vertical-rl; width:1.27em; font-size:min(7vw,6.1dvh);
+@media (max-aspect-ratio:3/5) {
+  #arrivalName {--mid:-34dvh; --coast:4dvh}
+  #arrivalName span {font-size:min(7vw,3.3dvh)}
 }
-@media (min-aspect-ratio:1/1) and (max-aspect-ratio:3/2) {
-  body.reading #arrivalName {padding-top:27dvh}
-}
+body.reading #arrivalName {--mid:16dvh; --coast:6dvh}
+body.reading #arrivalName span {font-size:min(7vw,8.2dvh)}
 @media (max-aspect-ratio:1/1) {
-  body.reading #arrivalName {padding-top:55dvh; --lift:2.6dvh}
+  body.reading #arrivalName {--mid:23dvh}
+  body.reading #arrivalName span {font-size:min(6vw,5.4dvh)}
 }
-#arrivalName.simple span {text-shadow:0 .04em #07183b,0 0 .14em var(--halo)}
-#arrivalName.simple span::before,#arrivalName.simple span::after {display:none}
+/* 尾を引く光条と先端の光点も文字と同じ面に描き、移動だけをアニメーションにする。 */
 @media (prefers-reduced-motion:no-preference) {
-  #arrivalName span {animation:arrivalDrift 1.76s ease-in-out both}
-  #arrivalName.simple span {animation-name:arrivalFade}
+  #arrivalName span {animation:arrivalRise 1.76s linear both}
+  #arrivalName:not(.simple) span {
+    text-shadow:0 .04em .04em #060e36,0 0 .08em white,0 0 .22em var(--halo),
+      0 .14em .38em var(--halo),0 .45em .5em var(--halo);
+  }
+  #arrivalName:not(.simple) span::before,#arrivalName:not(.simple) span::after {
+    content:""; position:absolute; left:.045em; top:-.2em;
+  }
+  #arrivalName:not(.simple) span::before {
+    width:max(1px,.024em); height:calc(100% + 1.65em);
+    background:linear-gradient(white,var(--halo) 52%,transparent);
+    box-shadow:0 0 .1em var(--halo); border-radius:50%;
+  }
+  #arrivalName:not(.simple) span::after {
+    width:.3em; height:.8em; background:white; transform:translate(-45%,-50%);
+    clip-path:polygon(50% 0,60% 43%,100% 50%,60% 57%,50% 100%,40% 57%,0 50%,40% 43%);
+  }
+  #arrivalName span:last-child::before,#arrivalName span:last-child::after {left:1.13em}
 }
-@keyframes arrivalDrift {
-  0% {opacity:0; transform:translateY(var(--lift))}
-  25% {opacity:1; transform:translateY(calc(.35 * var(--lift)))}
-  74% {opacity:.92; transform:translateY(calc(-.35 * var(--lift)))}
-  100% {opacity:0; transform:translateY(calc(-1 * var(--lift)))}
-}
-@keyframes arrivalFade {
-  0%,100% {opacity:0}
-  22%,77% {opacity:.88}
+/* 上下の画面外まで光条ごと運び、全文の読める中央区間だけ速度を落とす。 */
+@keyframes arrivalRise {
+  0% {transform:translateY(calc(50dvh + 50% + 1.7em)); animation-timing-function:cubic-bezier(.3,.45,.55,.92)}
+  28% {transform:translateY(calc(var(--mid) + var(--coast)))}
+  72% {transform:translateY(calc(var(--mid) - var(--coast))); animation-timing-function:cubic-bezier(.45,.08,.7,.55)}
+  100% {transform:translateY(calc(-50dvh - 50% - 1.7em))}
 }

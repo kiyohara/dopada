@@ -94,6 +94,11 @@ function inspect(ui,reduced) {
   const trigger=(arrival,stars,up=true,arrivalRank)=>cue("hit",{arrival,stars,count:7,up,arrivalRank});
   trigger("whale",14);trigger("manta",25);trigger("dragon",7);trigger("crown",23);trigger("whale",40,false);
   check(!el("#arrivalName"),"未解放または昇格なし");
+  const colors=new Set();
+  const bounds=selector=>el(selector).getBoundingClientRect();
+  const target=bounds("#target");
+  check(target.width>0 && target.height>0,"お題");
+  const separate=(a,b)=>a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top;
   for(const [id,stars,title,rank] of [
     ["dragon",8,"天空の飛龍"],["crown",24,"天冠の飛龍"],
     ["whale",39,"天空のクジラ"],["whale",40,"星海のクジラ"],
@@ -101,29 +106,38 @@ function inspect(ui,reduced) {
   ]) {
     trigger(id,stars,true,rank);
     const name=el("#arrivalName");
-    check(name && name.textContent===title && name.getAttribute("aria-hidden")==="true",title);
+    const sides=[...name.children];
+    check(sides.length===2 && sides.every(node=>node.textContent===title &&
+      getComputedStyle(node).writingMode==="vertical-rl"),title+" 両側に正式名");
+    check(name.getAttribute("aria-hidden")==="true" && getComputedStyle(name).pointerEvents==="none" &&
+      name.nextElementSibling===el("#run") && getComputedStyle(name).zIndex==="auto","入力面の背後");
+    colors.add(getComputedStyle(name).getPropertyValue("--halo"));
     trigger(id,stars,true,rank);
     check(name===el("#arrivalName") && document.querySelectorAll("#arrivalName").length===1,"二重再生");
-    check(name.nextElementSibling===el("#run") && getComputedStyle(name).pointerEvents==="none","背景の位置");
     const runs=name.getAnimations({subtree:true});
-    check(reduced ? !runs.length : runs.length===2,"低減");
+    check(reduced ? !runs.length : runs.length===2 && runs.every(a=>a.animationName==="arrivalRise" &&
+      a.effect.getTiming().duration===runs[0].effect.getTiming().duration),"低減・同時走行");
     let last;
-    for(const time of reduced ? [0] : [120,520,920,1360,1620]) {
-      for(const a of runs) {a.pause();a.currentTime=time;}
-      const boxes=Array.from(name.children,node=>node.getBoundingClientRect());
-      check(boxes[0].right<innerWidth/2 && boxes[1].left>innerWidth/2,"画面の両側");
-      if(last) check(boxes.every((box,i)=>box.top<last[i].top),"下から上へ");
-      last=boxes;
-      for(const r of boxes) {
-        check(r.left>=-1 && r.top>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight,"見切れ");
-        for(const selector of ["#target","#finger","#keyboard","#combo","#message","#romajiReading","#kiiboPlay","#progress","#drive"]) {
-          const b=el(selector).getBoundingClientRect();
-          check(r.right<=b.left+1 || b.right<=r.left+1 || r.bottom<=b.top+1 || b.bottom<=r.top+1,
-            title+" 重複 "+selector+" "+time);
+    for(const phase of reduced ? [.5] : [0,.14,.28,.5,.72,.86,1]) {
+      for(const a of runs) {a.pause();a.currentTime=phase*a.effect.getTiming().duration;}
+      const [left,right]=sides.map(node=>node.getBoundingClientRect());
+      check(left.left>=0 && right.right<=innerWidth+.1 && left.right<target.left && right.left>target.right,
+        title+" お題の外側");
+      check(Math.abs(left.top-right.top)<.1 && Math.abs(left.bottom-right.bottom)<.1,"同時");
+      if(last) check(left.top<last.top,"下から上へ");
+      last=left;
+      if(phase===0) check(left.top>innerHeight,"下端外から");
+      if(phase===1) check(left.bottom<0,"上端外まで");
+      if(phase===.5) {
+        check(left.top>0 && left.bottom<innerHeight,"全文表示");
+        for(const selector of ["#target","#keyboard","#message","#romajiReading","#finger"]) {
+          const b=bounds(selector);
+          check(separate(left,b) && separate(right,b),title+" 中間点の重複 "+selector);
         }
       }
     }
   }
+  check(colors.size===6 && !colors.has(""),"姿ごとの光色");
   check(document.activeElement===focus && before===ui.text("#count"),"進行への干渉");
   for(const type of ["pause","resume","finish","stop"]) {
     cue("start");
@@ -131,10 +145,13 @@ function inspect(ui,reduced) {
     cue(type);
     check(!el("#arrivalName"),"残留 "+type);
   }
+  const lite=document.body.classList.contains("lightFX");
   document.body.classList.add("lightFX");
   trigger("whale",40);
-  check(el("#arrivalName.simple").getAnimations({subtree:true}).every(a=>a.animationName==="arrivalFade"),"軽量");
-  document.body.classList.remove("lightFX");
+  const simple=el("#arrivalName.simple");
+  check(getComputedStyle(simple.firstChild,"::before").content==="none" &&
+    simple.getAnimations({subtree:true}).length===(reduced ? 0 : 2),"軽量");
+  document.body.classList.toggle("lightFX",lite);
   cue("stop");
 }
 
@@ -154,26 +171,41 @@ checkInChrome(async({run,send,load,seeds,delay})=>{
     const arrive=window.dopadaArrival;
     window.dopadaArrival=(type,data)=>{
       arrive(type,data);
-      if(type==="hit" && data.arrival) window.titles.push([data.stars,document.getElementById("arrivalName")?.textContent]);
+      if(type==="hit" && data.arrival) {
+        const names=Array.from(document.querySelectorAll("#arrivalName span"),s=>s.textContent);
+        window.titles.push([data.stars,...names]);
+      }
     };
     ui.click("#lab");ui.click("[data-battle=training]");ui.click("#bossMenu .watchReplay");
   });
   for(let i=0;i<120 && await run(ui=>Number(ui.text("#count"))<99);i++) await delay(50);
-  assert.deepEqual(await run(()=>window.titles),[[32,"天冠の飛龍"],[32,"天空のクジラ"],[32,"星環のマンタ"]]);
+  assert.deepEqual(await run(()=>window.titles),
+    ["天冠の飛龍","天空のクジラ","星環のマンタ"].map(title=>[32,title,title]));
   await run(ui=>ui.click("#stopReplay"));
   assert.deepEqual(await run(ui=>ui.data().profiles[0].trainingReplay),trainingReplay);
-  await load(true);
-  await run(install);
-  await run(ui=>{ui.click("#start");ui.click("#modes button");});
-  await size(1194,834);
-  await run(inspect,true);
-  await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"no-preference"}]});
-  for(const dims of [[1194,834],[834,1194],[1024,900],[390,844],[667,375],[568,320],[800,1000],[320,568],[768,1024],[520,390]]) {
-    await size(...dims);
-    await run(inspect,false);
-    await run(()=>document.body.classList.add("reading"));
-    await run(inspect,false);
-    await run(()=>document.body.classList.remove("reading"));
+  for(const mode of ["boss","reading","normal"]) {
+    await load(true);
+    await run(install);
+    await run((ui,mode)=>{
+      if(mode==="boss") {
+        ui.click("#lab");ui.click("[data-battle=training]");ui.click("#bossModes button");
+      } else {
+        world=mode==="reading" ? 3 : 0;
+        selected=0;
+        startStage();
+      }
+      if(document.body.classList.contains("reading")!==(mode==="reading") ||
+         document.body.classList.contains("bossBattle")!==(mode==="boss")) throw Error(mode);
+    },mode);
+    for(const reduced of [true,false]) {
+      await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:reduced?"reduce":"no-preference"}]});
+      const sizes=[[1194,834],[834,1194],[390,844],[568,320]];
+      if(!reduced) sizes.push([1024,900],[667,375],[800,1000],[320,568],[768,1024],[520,390]);
+      for(const dims of sizes) {
+        await size(...dims);
+        await run(inspect,reduced);
+      }
+    }
   }
   await run(ui=>{
     window.dopadaArrival("hit",{up:true,count:4,arrival:"whale",stars:40});
@@ -182,5 +214,5 @@ checkInChrome(async({run,send,load,seeds,delay})=>{
   });
   await delay(2000);
   assert.ok(await run(()=>!document.getElementById("arrivalName")),"自然消失");
-  console.log("旧録画の★・解放・縦横・縮小・再通知・軽量・低減・操作・解除 OK");
+  console.log("旧録画の★・6形態の両側全文・同期・上下端通過・通常/簡略/ボス・縦横・狭幅・軽量・低減・操作・解除 OK");
 },true);
