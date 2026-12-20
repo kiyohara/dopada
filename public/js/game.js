@@ -843,7 +843,7 @@ function drawHint() {
   }
   // 往復・想起・同字連打・指の助言には、声援をかぶせない。
   kiibo.advice(!again && !switchToSingle && !round.romaji && !round.phase &&
-    (!visible || (!round.pair && key===from && (round.count>0 || round.missed) && round.count<round.sequence.length-1)));
+    (!visible || (!round.pair && key===from && round.count>0 && !round.missed && round.count<round.sequence.length-1)));
   if (round.playback) {
     const [ms,code] = round.playback.events[round.playback.index] || [];
     const cap = replayCaps[code];

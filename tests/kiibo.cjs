@@ -77,10 +77,13 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
     const motion=()=>document.querySelector("#kiiboPlay > span").dataset.motion;
     if(motion()!=="hint" || !ui.text("#message").includes("左の人さし指はf")) throw Error("迷ったときも最初の案内を維持");
     ui.press("z");ui.press("z");
-    if(motion()!=="miss" || ui.text("#message")!=="おちついて！") throw Error("連続ミス");
-    for(let i=1;i<=16;i++) {
+    if(motion()!=="miss" || !ui.text("#message").includes("左の人さし指はf")) throw Error("連続ミス");
+    ui.press("f");ui.press("z");ui.press("z");
+    if(!ui.text("#message").includes("右手の人さし指でjを押そう")) throw Error("指の助言を優先");
+    for(let i=2;i<=16;i++) {
       ui.press(ui.nextKey());
-      if(i===10 && motion()!=="spin") throw Error("10コンボ");
+      if(i===11 && (motion()!=="spin" || ui.text("#message")!=="10連続！")) throw Error("10コンボ");
+      if(i===12 && !ui.text("#message").includes("続けてもう1回j")) throw Error("同字の案内を優先");
       if(i===16 && motion()!=="boost") throw Error("OD最大");
     }
     ui.click("#back");ui.click("#start");ui.click("#continue");
@@ -103,6 +106,68 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
     ui.click("#stopReplay");ui.click("#bossReturn");
     if(JSON.stringify(ui.data())!==saved) throw Error("再生後の記録");
   });
+  // 実際に K と連続正解を含むリプレイを最後まで追う。
+  await run(async ui=>{
+    ui.click("#lab");ui.click("[data-battle=keys]");ui.click("#bossModes button");
+    let k=false;
+    for(let n=0;n<200;n++) {
+      const ch=ui.nextKey();
+      k ||= ch==="k";
+      ui.press(ch);
+    }
+    const saved=JSON.stringify(ui.data());
+    ui.click("#bossResult .watchReplay");
+    const host=document.querySelector("#kiiboPlay");
+    let reacted=false;
+    const observer=new MutationObserver(()=>{
+      if(host.matches(".pulse") || host.firstElementChild.dataset.motion!=="idle" ||
+         /連続！|パワー！|もう少し！/.test(ui.text("#message"))) reacted=true;
+    });
+    observer.observe(host,{attributes:true,subtree:true,attributeFilter:["class","data-motion"]});
+    observer.observe(document.querySelector("#message"),{childList:true});
+    for(let i=0;i<400 && ui.text("#count")!=="200";i++) await new Promise(done=>setTimeout(done,50));
+    observer.disconnect();
+    if(!k || reacted || ui.text("#count")!=="200") throw Error("再生時の打鍵反応");
+    ui.click("#stopReplay");ui.click("#bossReturn");
+    if(JSON.stringify(ui.data())!==saved) throw Error("再生で記録変更");
+  });
+  await load(true);
+  await run(ui=>{ui.click("#start");ui.click("#modes button:nth-child(3)");});
+  for(let i=0;i<11;i++) {
+    await delay(200);
+    await run(ui=>ui.press(ui.nextKey()));
+    if(i>=9) assert.equal(await read('ui.text("#message")'),"10連続！");
+  }
+  await delay(1150);
+  assert.equal(await read('ui.text("#message")'),"画面を見たまま、自分のペースで打とう");
+  await run(ui=>{
+    ui.press("z");ui.press("z");
+    if(ui.text("#message")!=="おちついて！" || document.querySelector(".key.active,.key.base")) throw Error("ヒントなしの声援");
+    ui.click("#back");
+  });
+  await load(true);
+  await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  await run(ui=>{
+    ui.player(3);
+    ui.click('[data-stage="0-1"]');ui.click("#start");ui.click("#modes button");
+    const el=s=>document.querySelector(s);
+    const still=s=>!el(s).getAnimations({subtree:true}).length;
+    ui.press("z");
+    if(!still("#kiiboPlay") || getComputedStyle(el("#kiiboPlay .kbo-head")).transform==="none") throw Error("誤打の静止反応");
+    for(let i=0;i<5 && ui.nextKey()!=="k";i++) ui.press(ui.nextKey());
+    ui.press("k");
+    const flash=getComputedStyle(el("#kiiboPlay"),"::after");
+    if(!still("#kiiboPlay") || flash.content==="none" || flash.display==="none" || flash.backgroundImage==="none") throw Error("Kの静止反応");
+  });
+  await delay(500);
+  await run(ui=>{
+    if(document.querySelector("#kiiboPlay.pulse")) throw Error("K反応が残った");
+    for(let i=Number(ui.text("#count"));i<24;i++) ui.press(ui.nextKey());
+    const win=document.querySelector("#finish[open] #kiiboWin");
+    if(win.getAnimations({subtree:true}).length || getComputedStyle(win.querySelector(".kbo-stars")).opacity!=="1" ||
+       getComputedStyle(win.querySelector(".kbo-smile")).opacity!=="1") throw Error("結果の静止反応");
+    ui.click("#return");
+  });
   console.log("★0・6・20・同時解放・再挑戦・同行・声援・中断・切替 OK");
 
   for(const [width,height] of [[1194,834],[834,1194],[1024,768],[768,1024],[390,844],[320,568],[568,320],[844,390]]) {
@@ -112,7 +177,7 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
       await run((ui,name)=>{
         ui.click("#lab");ui.click("[data-battle="+name+"]");
         ui.click(name==="training" ? "#bossModes button" : "#bossModes [data-mode=none]");
-        if(document.querySelector("#kiiboPlay > span").dataset.motion!=="idle") throw Error("低減");
+        if(document.querySelector("#kiiboPlay").getAnimations({subtree:true}).length) throw Error("低減");
       },name);
       const before=await run(layout);
       await run((ui,name)=>{

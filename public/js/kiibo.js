@@ -13,7 +13,7 @@ const kiibo = (() => {
   const play=document.getElementById("kiiboPlay"), unlock=document.getElementById("kiiboUnlock");
   const message=document.getElementById("message");
   const timers=new Map();
-  let departure, flight, hesitation, voice, free=false, misses=0, last=-Infinity;
+  let departure, flight, hesitation, spark, voice, guide, free=false, misses=0, last=-Infinity;
   function idle(host) {
     clearTimeout(timers.get(host));
     timers.delete(host);
@@ -30,10 +30,10 @@ const kiibo = (() => {
   }
   function act(host,motion) {
     const model=host.firstElementChild;
-    if (!model || reduced.matches) return;
+    if (!model) return;
     const repeat=model.dataset.motion===motion;
     idle(host);
-    if (repeat) void model.offsetWidth;
+    if (repeat && !reduced.matches) void model.offsetWidth;
     model.dataset.motion=motion;
     timers.set(host,setTimeout(()=>idle(host),1200));
   }
@@ -75,6 +75,7 @@ const kiibo = (() => {
     return map;
   }
   function launch() {
+    stop();
     departure=map.getBoundingClientRect();
     flight?.cancel();
     idle(map);
@@ -84,14 +85,23 @@ const kiibo = (() => {
   }
   function stop() {
     clearTimeout(hesitation);
-    clearTimeout(voice);
+    clearTimeout(spark);
+    silence();
     idle(play);
     play.classList.remove("pulse");
   }
-  // 案内の更新は常に優先。声援の期限が来ても新しい打鍵の文言を戻さない。
+  function silence() {
+    if (!voice) return;
+    clearTimeout(voice.timer);
+    if (message.textContent===voice.line) message.textContent=guide;
+    voice=null;
+  }
+  // 汎用案内の間だけ声援を保ち、期限後は最新の案内に戻す。
   function advice(available) {
     free=available;
-    clearTimeout(voice);
+    guide=message.textContent;
+    if (!free) silence();
+    else if (voice) message.textContent=voice.line;
   }
   function tell(motion,line,urgent=false) {
     const now=performance.now();
@@ -99,10 +109,9 @@ const kiibo = (() => {
     act(play,motion);
     if (!free || (motion!=="miss" && now-last<1400)) return;
     last=now;
-    clearTimeout(voice);
-    const advice=message.textContent;
+    silence();
     message.textContent=line;
-    voice=setTimeout(()=>{ if (message.textContent===line) message.textContent=advice; },1250);
+    voice={motion,line,timer:setTimeout(silence,1250)};
   }
   function react(type,data) {
     if (flight?.effect?.target===play && type!=="start") flight.cancel();
@@ -114,19 +123,23 @@ const kiibo = (() => {
       departure=null;
       tell("hello",type==="start" ? "いっしょに行こう！" : "ここから再開！");
     } else if (type==="miss") {
+      if (voice?.motion!=="miss") silence();
       misses++;
       if (misses===2) tell("miss","おちついて！",true);
       else if (misses===1) act(play,"miss");
     } else {
+      if (misses || voice?.motion==="hint") silence();
       misses=0;
-      if (data.key==="K" && !reduced.matches) {
+      if (data.key==="K") {
+        clearTimeout(spark);
         play.classList.remove("pulse");
-        void play.offsetWidth;
+        if (!reduced.matches) void play.offsetWidth;
         play.classList.add("pulse");
+        spark=setTimeout(()=>play.classList.remove("pulse"),380);
       }
       if (data.up && data.od.full) tell("boost","フルパワー！",true);
-      else if (data.combo && data.combo%10===0) tell("spin",data.total-data.count===4 ? "あと4打！" : data.combo+" 連続！",true);
-      else if (data.total-data.count===4) tell("cheer","あと4打！");
+      else if (data.combo && data.combo%10===0) tell("spin",data.total-data.count===4 ? "もう少し！" : data.combo+" 連続！",true);
+      else if (data.total-data.count===4) tell("cheer","もう少し！");
     }
     hesitation=setTimeout(()=>{
       if (round?.since!=null && !round.finished && !round.playback && !document.hidden)

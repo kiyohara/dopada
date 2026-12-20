@@ -53,5 +53,5 @@
   #kiiboWin {width:11%}
 }
 @media(prefers-reduced-motion:reduce) {
-  #kiiboPlay.pulse::after {display:none}
+  #kiiboPlay.pulse::after {animation:none}
 }
