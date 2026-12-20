@@ -184,6 +184,13 @@ class Handoff(unittest.TestCase):
         self.cli(1, "init", "--scope", "all")
         self.assertEqual(list(target.iterdir()), [])
 
+    def test_outside_link_in_report(self):
+        self.start()
+        self.submit()
+        path = self.dest / "report.md"
+        path.write_text(path.read_text() + "\n[資料](../../other.md)")
+        self.check()
+
     def test_ui_first_look(self):
         self.start("ui")
         result = self.submit("ui")

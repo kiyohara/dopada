@@ -113,6 +113,8 @@ def strings(values, key):
 def narrative(path, header):
     top, _, body = text(path).partition("\n")
     require(top == header and body.strip(), "成果物の先頭行または本文が不正です")
+    require(not re.search(r"\[[^\n\]]+\]\s*\(|^\s*\[[^\n]+\]:|<(?:img|a|iframe)\b", body, re.I | re.M),
+            "本文にリンクや埋め込みを使えません")
     return body
 
 

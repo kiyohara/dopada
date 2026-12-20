@@ -11,7 +11,7 @@
 
 ## Claude Code で実行する
 
-[プロジェクトスキル](https://code.claude.com/docs/en/skills) を `.claude/skills/` に配置している。ルートから新しい会話を開き、`/` の候補で名前と対象を確かめる。下表の各行は別々の起動例。1観点を直接依頼するか、5名への委譲が許可されていれば一括で実行する。個別実行を同じ会話で繰り返さない。
+[プロジェクトスキル](https://code.claude.com/docs/en/skills) を `.claude/skills/` に配置している。ルートから新しい会話を開き、`/` の候補で名前と対象を確かめる。下表の各行は別々の起動例。例として、新しい会話で「/dopada-qa-ui ローカルの対象で初めて遊んでください」と依頼する。1観点を直接依頼するか、5名への委譲が許可されていれば一括で実行する。個別実行を同じ会話で繰り返さない。
 
 | 呼び出し | 調べる範囲 |
 | --- | --- |
@@ -37,7 +37,7 @@ run=$(python3 scripts/qa.py init --scope all) &&
 python3 scripts/qa.py validate "$run" --scope all
 ```
 
-[提出形式](report.md) は共通。`.qa-runs/` は Git 管理外の一時成果で、自動公開・同期・削除されない。利用者と共有する前にも内容を点検する。形式検証は観察や再現の正しさを判定しない。原本と対象の版を保ち、ID と観点で受け渡す。
+[提出形式](report.md) は共通。`.qa-runs/` は Git 管理外の一時成果で、自動公開・同期・削除されない。利用者と共有する前にも内容を点検する。形式検証は観察や再現の正しさを判定しない。提出物の取り違えを検査するもので、意図的な改変や検査中の書き換えは防げない。各担当の書き込み終了後に照合する。原本と対象の版を保ち、ID と観点で受け渡す。
 
 [Codex のプロジェクトスキル](https://developers.openai.com/codex/skills) は `.agents/skills/` にある。新しいセッションで [`$dopada-qa-triage`](../../.agents/skills/dopada-qa-triage/SKILL.md) を指定する。CLI や IDE では `/skills` や `$` の候補でも確認できる。
 
