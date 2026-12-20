@@ -85,6 +85,56 @@ function createBattleReplay() {
   const bar=$("#replayBar"), status=$("#replayStatus"), confirm=$("#eraseReplay");
   const menu=$("#bossMenu"), result=$("#bossResult");
   let session, deleting;
+  const share=$("#replayShare"), field=$("#linkText"), copy=$("#copyLink"), make=$("#makeLink");
+  const notice=$("#linkStatus"), viewer=$("#replayViewer"), viewPlay=$("#viewerPlay");
+  function resetLink() {
+    field.value="";
+    field.hidden=copy.hidden=true;
+    make.hidden=false;
+    notice.textContent="";
+  }
+  $("#closeLink").onclick=()=>share.close();
+  share.onkeydown=event=>{
+    if (event.key!=="Escape" || event.isComposing) return;
+    // 閉じるのは手前の説明だけ。下の戦闘メニューや結果画面には伝えない。
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) share.close();
+  };
+  share.onclose=resetLink;
+  copy.onclick=async()=>{
+    if (!share.open || !field.value) return;
+    const link=field.value;
+    field.focus();
+    field.select();
+    try {
+      await navigator.clipboard.writeText(link);
+      if (share.open && field.value===link) notice.textContent="コピーしました。";
+    } catch {
+      if (share.open && field.value===link) {
+        field.setSelectionRange(0,link.length);
+        notice.textContent="選択したリンク全文を手動でコピーしてください。";
+      }
+    }
+  };
+  function receive() {
+    const parsed=replayLink.decode(location.hash);
+    // 受け取った文字列は画面にも、再読込用のURLにも残さない。
+    history.replaceState(null,"",location.pathname+location.search);
+    $("header").hidden=$("#world").hidden=$("#run").hidden=true;
+    const data=parsed && readBattleReplay(parsed.data,90,parsed.key);
+    if (data) {
+      battle.useRecording(parsed.key);
+      $("#viewerNotice").textContent=battles[parsed.key].name+"　記録やドパに影響しません。";
+      viewPlay.hidden=false;
+      viewPlay.onclick=()=>{
+        if (viewer.open && !document.hidden && !session) begin(viewer,viewPlay,data);
+      };
+    } else $("#viewerNotice").textContent="リンクが破損しているか、対応していない形式です。";
+    $("#viewerBack").onclick=()=>location.reload();
+    viewer.oncancel=event=>{event.preventDefault();location.reload();};
+    viewer.showModal();
+  }
   function clear() {
     for (const box of $$(".replayActions")) {
       box.querySelector("small").textContent="";
@@ -96,7 +146,7 @@ function createBattleReplay() {
     const stale=saveConflict || !sameSave(readRaw(saveKey),lastSave);
     const data=!stale && profiles[current][slot()];
     if (stale) notice=conflictNotice;
-    box.querySelector(".watchReplay").hidden=box.querySelector(".eraseReplay").hidden=!data;
+    box.querySelector(".shareReplay").hidden=box.querySelector(".watchReplay").hidden=box.querySelector(".eraseReplay").hidden=!data;
     box.querySelector("small").textContent=notice || (data ?
       (battle.key==="training"?"模擬戦":modes[data.mode].title)+"　"+(data.events.at(-1)[0]/1000).toFixed(1)+"秒　端末内の直近1戦" :
       dialog===menu ? "完走すると、この端末に直近1戦のリプレイを保存します。" : "リプレイはありません。");
@@ -110,22 +160,33 @@ function createBattleReplay() {
     const box=$("#replayActions").content.firstElementChild.cloneNode(true);
     dialog.append(box);
     const play=box.querySelector(".watchReplay");
+    box.querySelector(".shareReplay").onclick=()=>{
+      if (!dialog.open || session || !fresh(dialog)) return;
+      resetLink();
+      make.onclick=()=>{
+        if (!share.open || !dialog.open || !fresh(dialog)) {
+          notice.textContent=conflictNotice;
+          return;
+        }
+        const data=readBattleReplay(profiles[current][slot()],starCount(),battle.key);
+        const link=data && replayLink.url(battle.key,data);
+        if (!link) {
+          notice.textContent=location.protocol==="file:" ? "配信版で開くとリンクを作成できます。" : "この録画はリンクにできません。";
+          return;
+        }
+        field.value=link;
+        make.hidden=true;
+        field.hidden=copy.hidden=false;
+        notice.textContent="全文をコピーして渡してください。";
+        copy.focus();
+      };
+      share.showModal();
+    };
     play.onclick=()=>{
       if (!dialog.open || session || document.hidden || !fresh(dialog)) return;
       const data=readBattleReplay(profiles[current][slot()],starCount(),battle.key);
       if (!data) return;
-      // 旧版の予約休憩は実働時間を含まない。再生用の列だけから外す。
-      data.events=data.events.filter(([,code])=>code!==restMark);
-      session={dialog,play,previous:round,data,index:0};
-      dialog.close();
-      bar.hidden=false;
-      status.textContent="再生中";
-      $("#replayTime").textContent="0.0 秒";
-      document.body.classList.add("replaying");
-      $("#stopReplay").focus({preventScroll:true});
-      startStage(false,data.mode,false,true,data);
-      session.zero=round.since;
-      schedule();
+      begin(dialog,play,data);
     };
     box.querySelector(".eraseReplay").onclick=event=>{
       if (!dialog.open || !profiles[current][slot()] || !fresh(dialog)) return;
@@ -164,6 +225,20 @@ function createBattleReplay() {
 
   // 前のイベントからの待ち時間を足し続けず、戦闘開始からの時刻に合わせる。
   // 描画が遅れたフレームでも順序を保ち、停止操作を受け付ける。
+  function begin(dialog,play,data) {
+    // 旧版の予約休憩は実働時間を含まない。再生用の列だけから外す。
+    data={...data,events:data.events.filter(([,code])=>code!==restMark)};
+    session={dialog,play,previous:round,data,index:0};
+    dialog.close();
+    bar.hidden=false;
+    status.textContent="再生中";
+    $("#replayTime").textContent="0.0 秒";
+    document.body.classList.add("replaying");
+    $("#stopReplay").focus({preventScroll:true});
+    startStage(false,data.mode,false,true,data);
+    session.zero=round.since;
+    schedule();
+  }
   function schedule() {
     const s=session, [ms]=s.data.events[s.index];
     s.timer=setTimeout(()=>{
@@ -214,6 +289,13 @@ function createBattleReplay() {
     $("#particles").replaceChildren();
     if (round.romaji && dialog===menu) romaji.reset();
     round=previous;
+    if (dialog===viewer) {
+      $("#run").hidden=true;
+      document.body.classList.remove("playing","hologram","romaji","recall","reading");
+      viewer.showModal();
+      viewPlay.focus();
+      return;
+    }
     if (dialog===menu) {
       showMap(selected);
       if (battle.origin) { $("#map").scrollTop=battle.origin.top; anchorAscent(); }
@@ -232,10 +314,11 @@ function createBattleReplay() {
   $("#stopReplay").onclick=stop;
   window.addEventListener("pagehide",stop);
   window.addEventListener("storage",event=>{
-    if (event.key && event.key!==saveKey) return;
+    if (receivingReplay || (event.key && event.key!==saveKey)) return;
     if (sameSave(readRaw(saveKey),lastSave)) return;
+    share.close();
     stop();
     for (const dialog of [menu,result]) if (dialog.open) refresh(dialog);
   });
-  return {clear,refresh,stop};
+  return {clear,refresh,stop,receive};
 }

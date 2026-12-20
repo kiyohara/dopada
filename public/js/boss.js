@@ -102,16 +102,19 @@ function createBossBattle() {
     }
     result.classList.remove("reference");
   }
+  function selectBattle(key) {
+    bossKey=key;
+    $("#bossHud b").textContent=key==="training" ? "残り" : key==="story" ? "夜の影 HP" : key==="words" ? "幻影 HP" : "巨影 HP";
+  }
   function showMenu(key=mapBattle,source=null) {
     if (!bossReady(key) || menu.open || round || !$("#skipTrip").hidden) return;
-    bossKey=key;
+    selectBattle(key);
     origin=source;
     const {name,total,guide}=battles[key], training=key==="training";
     menu.classList.toggle("training",training);
     layoutControl("#layoutStory",key==="story" ? "phrase" : key==="words" ? 21 : null);
     menu.classList.toggle("wordBattle",key==="words" || key==="story");
     $("#bossTitle").textContent=name;
-    $("#bossHud b").textContent=training ? "残り" : key==="story" ? "夜の影 HP" : key==="words" ? "幻影 HP" : "巨影 HP";
     $("#bossBreak .eyebrow").textContent=name;
     $("#bossResult .eyebrow").textContent=name+"　/　"+total+"打";
     $("#bossMenu .eyebrow").textContent=(training ? "TRAINING" : "BOSS")+"　/　"+total+"打";
@@ -278,5 +281,5 @@ function createBossBattle() {
     result.showModal();
     $("#bossReturn").focus();
   }
-  return {get key(){return bossKey;},get origin(){return origin;},placeGate,showMenu,progress,pause,resume,complete};
+  return {useRecording(key){if(receivingReplay) selectBattle(key);},get key(){return bossKey;},get origin(){return origin;},placeGate,showMenu,progress,pause,resume,complete};
 }

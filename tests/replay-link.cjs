@@ -1,0 +1,129 @@
+// node tests/replay-link.cjs
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs"),vm=require("node:vm");
+const root="http://example.invalid:8080/game/";
+const location={href:root+"?test=1#start"};
+const game={URL,location,atob,btoa,$:()=>null};
+const source=["phrases","voyage","story","romaji","spelling","drive","boss","replay","replay-link"]
+  .map(file=>fs.readFileSync(require.resolve("../public/js/"+file+".js"),"utf8")).join("\n");
+vm.runInNewContext(source+"\nconst romaji=createRomaji();this.api={romaji,story,replayLink,replayCaps};",game);
+const {romaji,story,replayLink:link,replayCaps}=game.api;
+const prefix="#replay=";
+const plain=obj=>JSON.parse(JSON.stringify(obj));
+
+function recording(questions,typed) {
+  let ms=0;
+  const events=[];
+  for(let i=0;i<(typed ?? questions).length;i++) {
+    if(i%31===3) events.push([ms+=123,replayCaps.indexOf("Space")]);
+    if(i===28) events.push([ms,1],[ms,-2]);
+    events.push([ms+=150+(i*73%251),0]);
+  }
+  return {v:1,stars:37,mode:"delay",questions,events,...(typed===undefined ? {} : {typed})};
+}
+
+function roundTrip(key,data) {
+  const before=plain(data);
+  const hash=link.encode(key,data);
+  assert.match(hash,/^#replay=[A-Za-z0-9_-]+$/);
+  assert.deepEqual(plain(link.decode(hash)),{key,data});
+  assert.equal(link.url(key,data),root+hash);
+  assert.equal(link.encode(key,{...data,name:"Test",device:"Demo",id:23,savedAt:42,records:{}}),hash);
+  assert.deepEqual(plain(data),before);
+  if(data.typed===undefined) assert.ok(game.readBattleReplay(data,90,key),"従来の録画に適合");
+  return hash;
+}
+const words=romaji.wordBattle().steps.join("");
+const route=story.battle(), canonical=route.steps.join("");
+const alt=route.steps.map(k=>({SI:"SHI",TI:"CHI",TU:"TSU",HU:"FU",ZI:"JI",SYO:"SHO"})[k]||k).join("");
+const short=canonical.replace("NNDE","NDE");
+assert.ok(short.length<canonical.length);
+const training=recording(game.trainingKeys());
+const old=recording(game.bossQuestions().join(""));
+let count=0;
+const rest=old.events.findIndex(([,code])=>code===0 && ++count===40);
+old.events.splice(rest+1,0,[old.events[rest][0],-1]);
+const examples=[
+  ["training",{...training,mode:"always",stars:0}],
+  ["eclipse1",old],
+  ["keys",{...recording(game.bossQuestions("keys").join("")),mode:"none",stars:90}],
+  ["words",recording(words)],["words",recording(words,words)],
+  ["story",recording(canonical)],["story",recording(canonical,canonical)],["story",recording(canonical,alt)],
+  ["story",recording(canonical,short)],
+];
+for(const [key,data] of examples) {
+  const hash=roundTrip(key,data);
+  const n=(data.typed ?? data.questions).length;
+  console.log(key,n+"打",hash.length+"文字（#replay=含む）");
+  assert.ok(hash.length<2048);
+  assert.equal(link.decode(hash.slice(0,-1)),null);
+  for(const i of [8,13,Math.floor(hash.length/2),hash.length-1]) {
+    assert.equal(link.decode(hash.slice(0,i)+(hash[i]==="A"?"B":"A")+hash.slice(i+1)),null);
+  }
+}
+
+// 旧録画の「ふ」でFが誤打になった履歴は保持。新規の両綴りでは誤打にできない。
+const past=recording(canonical);
+const f=canonical.indexOf("HU");
+assert.ok(f>0);
+let hits=0;
+const index=past.events.findIndex(([,c])=>c===0 && hits++===f);
+past.events.splice(index,0,[past.events[index-1][0],replayCaps.indexOf("F")]);
+roundTrip("story",past);
+assert.equal(link.encode("story",{...past,typed:canonical}),null);
+assert.equal(link.encode("story",recording(canonical,"X"+alt.slice(1))),null);
+assert.equal(link.encode("story",recording(canonical,alt.slice(0,-1))),null);
+assert.equal(link.encode("story",recording(canonical,alt+"X")),null);
+
+// 同時打鍵、最長間隔、途中停止、最大イベント数。
+const full=Array.from({length:4096-100},(_,i)=>[i*3,i%3===0?-2:1]);
+for(let i=0;i<100;i++) full.push([i<35?12000:86400000,0]);
+roundTrip("training",{...training,events:full});
+assert.equal(link.encode("training",{...training,events:[[0,1],...full]}),null);
+const zero={...training,events:Array.from({length:100},()=>[0,0])};
+const reference=roundTrip("training",zero);
+for(const patch of [{v:2},{stars:-1},{stars:91},{stars:1.5},{mode:"unknown"},{questions:"X".repeat(100)},
+  {typed:training.questions},{events:null},{events:full.slice(1,-1)},{events:[...zero.events,[0,-2]]}]) {
+  assert.equal(link.encode("training",{...training,...patch}),null);
+}
+for(const e of [[1.5,0],[-1,0],[86400001,0],[1,-3],[0,-1],[0,replayCaps.length],[0,2.5],
+  [0,replayCaps.indexOf(training.questions[0])],[0,0,0],[1,0],["0",0]]) {
+  assert.equal(link.encode("training",{...zero,events:[e,...zero.events.slice(e[1]===0?1:0)]}),null);
+}
+for(const [key,item] of examples.slice(1)) {
+  assert.equal(link.encode(key,{...item,stars:0}),null);
+  assert.equal(link.encode(key,{...item,questions:"A".repeat(item.questions.length)}),null);
+}
+assert.equal(link.encode("__proto__",training),null);
+assert.equal(link.encode("training",null),null);
+for(const bad of [null,{},true,"",prefix,"?"+reference.slice(1),reference+"=",reference+"#",
+  reference+"&extra",reference+"\n",prefix+"A".repeat(32769)]) assert.equal(link.decode(bad),null);
+location.href="file:///demo/index.html";
+assert.equal(link.url("training",zero),null);
+location.href="https://demo:demo@example.invalid/path/index.html?q=1#other";
+assert.equal(link.url("training",zero),"https://example.invalid/path/index.html"+reference);
+assert.equal(link.url("unknown",zero),null);
+
+// 整合する検査値を付け直し、CRCだけに依存せず構造や上限を検査することを確認。
+const table=Array.from({length:256},(_,n)=>{
+  for(let i=0;i<8;i++) n=n&1 ? 0xedb88320^(n>>>1) : n>>>1;
+  return n;
+});
+function frame(body) {
+  const sum=Buffer.alloc(4);
+  const crc=body.reduce((n,b)=>table[(n^b)&255]^(n>>>8),-1);
+  sum.writeUInt32LE(~crc>>>0);
+  return prefix+Buffer.concat([Buffer.from(body),sum]).toString("base64url");
+}
+const body=[1,0,1,37,0,100,...Array(14).fill(0),100];
+assert.equal(frame(body),reference);
+for(const [i,b] of [[0,2],[1,5],[2,3],[3,91],[4,3],[5,0],[7,28],[20,101]]) {
+  const bad=body.slice();
+  bad[i]=b;
+  assert.equal(link.decode(frame(bad)),null);
+}
+for(const bad of [[...body,0],body.slice(0,-1),[...body.slice(0,5),129,32],
+  [...body.slice(0,5),228,0,...body.slice(6)],[...body.slice(0,6),255,255,255,255,0],
+  [1,3,1,37,2,...Array(270).fill(0),255,127]]) assert.equal(link.decode(frame(bad)),null);
+console.log("録画の往復・範囲・破損・余分な情報の除外 OK");

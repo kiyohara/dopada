@@ -1,0 +1,163 @@
+// 別々の一時プロファイルで送信側と受信側を操作する。録画やリンクはログに出さない。
+"use strict";
+const assert=require("node:assert/strict");
+const http=require("node:http"),fs=require("node:fs"),path=require("node:path");
+const root=path.resolve(__dirname,"../public");
+let requests=0;
+const server=http.createServer((req,res)=>{
+  assert.ok(!req.url.includes("replay="),"録画をリクエストに含めない");
+  const file=path.resolve(root,req.url.slice("/game/".length)||"index.html");
+  if(!req.url.startsWith("/game/") || !file.startsWith(root+path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    res.writeHead(404).end();return;
+  }
+  requests++;
+  const mime={".js":"text/javascript",".html":"text/html",".css":"text/css",".svg":"image/svg+xml"};
+  res.writeHead(200,{"Content-Type":mime[path.extname(file)]||"application/octet-stream"});
+  fs.createReadStream(file).pipe(res);
+});
+async function visit({send,read,delay},url,ready) {
+  await send("Page.navigate",{url:"about:blank"});
+  await read("window.departed=true");
+  await send("Page.navigate",{url});
+  for(let i=0;i<150;i++) {
+    await delay(40);
+    if(await read('!window.departed && document.readyState==="complete" && ('+ready+')')) return;
+  }
+  throw Error("画面の初期化 "+ready);
+}
+async function receive(ctx,url,expected) {
+  const {send,read,run,delay}=ctx;
+  await send("Page.addScriptToEvaluateOnNewDocument",{source:`
+    window.writes=0;
+    window.reads=0;
+    const get=Storage.prototype.getItem;
+    Storage.prototype.getItem=function(...args){reads++;return get.apply(this,args)};
+    for(const op of ["setItem","removeItem","clear"]) {
+      const fn=Storage.prototype[op];
+      Storage.prototype[op]=function(...args){writes++;return fn.apply(this,args)};
+    }`});
+  const home=url.split("#")[0];
+  for(const bad of ["#replay=bad","#replay="+"x".repeat(34000)]) {
+    await visit(ctx,home+bad,'document.querySelector("#replayViewer")?.open');
+    assert.ok(await read('!location.hash && $("#viewerPlay").hidden && !writes'));
+  }
+  await visit(ctx,url,'document.querySelector("#replayViewer")?.open');
+  assert.ok(await read('!location.hash && !bossReady("story") && !localStorage.length && !writes && !$("#viewerPlay").hidden'));
+  await run(()=>{
+    window.hand=[];
+    window.staleCue=false;
+    const move=renderMotion;
+    renderMotion=(mode,from,to)=>{
+      if(round?.playback && mode==="D") {
+        hand.push(to);
+        if(to==="N" && round.spell.view().optionalN && !$("#repeatCue").hidden) staleCue=true;
+      }
+      return move(mode,from,to);
+    };
+    $("#viewerPlay").click();
+  });
+  assert.ok(await read('$("#bossHud b").textContent==="夜の影 HP"'));
+  let completed=false;
+  for(let i=0;i<500;i++) {
+    await delay(40);
+    const state=await read('round?.finished ? [round.count,round.mistakes,round.spell.typed,Math.round(round.time),hand[0],hand.length] : $("#replayViewer").open');
+    if(Array.isArray(state)) {
+      assert.equal(state[0],431);
+      assert.equal(state[1],1);
+      assert.ok(state[2]===expected.typed);
+      assert.equal(state[3],expected.events.at(-1)[0]);
+      assert.equal(state[4],"X");
+      assert.ok(state[5]>=expected.typed.length);
+      completed=true;
+    } else if(state) break;
+  }
+  assert.ok(completed,"物語戦の再生完了");
+  assert.ok(await read('!location.hash && $("#replayViewer").open && !staleCue && !writes && !localStorage.length && !attempts().size && !starCount()'));
+  await read('$("#viewerPlay").click();$("#stopReplay").click();true');
+  assert.ok(await read('$("#replayViewer").open && !round && !writes'));
+  await read('$("#viewerBack").click();true');
+  for(let i=0;i<80 && !await read('!!document.querySelector("#nickname")?.textContent');i++) await delay(50);
+  assert.ok(await read('!location.hash && !receivingReplay && !$("#replayViewer").open && !localStorage.length'));
+  // 再生専用画面では旧記録も音設定も読み込まず、戻ってから通常のゲームで復元する。
+  const saved=await read(`(()=>{
+    localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[{name:"SampleB",records:{"0-0":3},dopa:{balance:480}}]}));
+    localStorage.setItem(soundKey,"true");
+    return localStorage.getItem(saveKey);
+  })()`);
+  // 旧版では「ふ」の F は誤打。現在の別綴り判定に置き換えず、直後の HU を正解とする。
+  const legacy=await run((ui,recording)=>{
+    const {questions}=recording;
+    const offset=questions.indexOf("HU");
+    if(offset<0) throw Error("旧版のふ");
+    const events=Array.from(questions,()=>[100,0]);
+    events.splice(offset,0,[100,replayCaps.indexOf("F")]);
+    delete recording.typed;
+    return replayLink.url("story",{...recording,events});
+  },expected);
+  assert.ok(legacy);
+  await visit(ctx,legacy,'document.querySelector("#replayViewer")?.open');
+  assert.ok(await read('!reads && !writes && !pendingSound && !starCount() && !profiles[0].dopa'));
+  await read('$("#viewerPlay").click();true');
+  let old;
+  for(let i=0;i<400;i++) {
+    await delay(50);
+    old=await read('round?.finished && [round.count,round.mistakes,round.spell.typed]');
+    if(old) break;
+  }
+  assert.ok(old && old[0]===431 && old[1]===1 && old[2]===expected.questions,"旧録画の完走と誤打");
+  await read('$("#stopReplay").click();true');
+  assert.ok(await read('!reads && !writes && $("#replayViewer").open'));
+  await read('$("#viewerBack").click();true');
+  for(let i=0;i<100 && !await read('document.querySelector("#nickname")?.textContent==="SampleB"');i++) await delay(50);
+  assert.ok(await read('starCount()===3 && profiles[0].dopa.balance===480 && pendingSound'));
+  assert.equal(await read('localStorage.getItem(saveKey)'),saved);
+  assert.ok(requests>1);
+  console.log("別ブラウザで物語戦の録画・実打と誤打・実働時間・匿名再生・不正リンク・保存なし OK");
+}
+server.listen(0,"127.0.0.1",()=>{
+  server.unref();
+  const base="http://127.0.0.1:"+server.address().port+"/game/";
+  const {checkInChrome}=require("./results.cjs");
+  checkInChrome(async ctx=>{
+    const {read,seeds,load,run}=ctx;
+    await visit(ctx,base,'!!document.querySelector("#nickname")?.textContent');
+    const records=await read('Object.fromEntries(worlds.flatMap((w,n)=>w.stages.map((s,i)=>[id(i,n),3])))');
+    seeds.splice(0,seeds.length,{name:"Sample",world:0,records});
+    await load(true);
+    const {url,expected}=await run(async ui=>{
+      battle.showMenu("story");
+      ui.click("#bossModes [data-mode=none]");
+      ui.press("x");
+      const actual=round.sequence.join("").replaceAll("HU","FU").replaceAll("SI","SHI");
+      for(const k of actual) ui.press(k.toLowerCase());
+      if(!round.finished || round.mistakes!==1) throw Error("録画元");
+      const before=JSON.stringify(ui.data());
+      const copies=[];
+      Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>copies.push(text)},configurable:true});
+      ui.click("#bossResult .shareReplay");
+      if(!$("#replayShare").open || $("#linkText").value) throw Error("事前説明");
+      const details=$("#replayShare").innerText;
+      if(!["打鍵","誤打","名前","残高","誰でも","長いリンク","新しいタブ"].every(word=>details.includes(word)))
+        throw Error("作成前の共有範囲と注意");
+      ui.click("#makeLink");
+      const url=$("#linkText").value;
+      if(!url.includes("#replay=") || $("#linkText").hidden || JSON.stringify(ui.data())!==before) throw Error("リンク作成");
+      const expected=ui.data().profiles[0].storyReplay;
+      if(expected.typed!==actual || actual===expected.questions) throw Error("別綴り");
+      if(copies.length) throw Error("操作前のコピー");
+      ui.click("#copyLink");
+      await Promise.resolve();
+      if(copies.length!==1 || copies[0]!==url) throw Error("リンク全文のコピー");
+      Object.defineProperty(navigator,"clipboard",{value:undefined,configurable:true});
+      ui.click("#copyLink");
+      await Promise.resolve();
+      const field=$("#linkText");
+      if(field.selectionStart!==0 || field.selectionEnd!==url.length || !$("#linkStatus").textContent.includes("手動"))
+        throw Error("手動コピー");
+      ui.click("#closeLink");
+      return {url,expected};
+    });
+    delete require.cache[require.resolve("./results.cjs")];
+    require("./results.cjs").checkInChrome(next=>receive(next,url,expected));
+  });
+});

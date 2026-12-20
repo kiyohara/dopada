@@ -118,7 +118,10 @@ const bridgeKeys = [
 ];
 const bridgeReady = scores => bridgeKeys.every(key => scores[key]);
 function stars(n) { return "★".repeat(n) + "☆".repeat(3-n); }
+// 受信専用画面は端末のプロフィールと音設定を読み書きしない。
+const receivingReplay=globalThis.location?.hash?.startsWith("#replay=");
 function readRaw(key) {
+  if (receivingReplay) return null;
   try { return localStorage.getItem(key); } catch { return null; }
 }
 function parseSave(raw) {
@@ -170,6 +173,7 @@ function sameSave(raw,previous) {
   catch { return false; }
 }
 function writeProfiles(next) {
+  if (receivingReplay) return false;
   // 全員分をまとめて保存するので、消去・切替・クリアのどれでも直前に照合する。
   // 読み書きの失敗と競合は区別し、失敗だけなら次回も保存を試みる。
   if (saveConflict) return false;
@@ -792,7 +796,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function startStage(trial = false, mode = "always", resume = false, boss = false, recording = null) {
-  if (boss ? !bossReady(battle.key) : !unlocked(selected)) return;
+  if (boss ? !(receivingReplay && recording) && !bossReady(battle.key) : !unlocked(selected)) return;
   setMapAudio(false);
   $("#flight").classList.remove("hit");
   const key = boss ? battle.key : id(), previous = resume && attempts().get(key);
@@ -913,7 +917,8 @@ function drawHint() {
   const offer = recall && !visible && timed && !(round.boss && round.hint==="delay");
   $("#recallHint").hidden = !offer;
   $("#finger").hidden = offer;
-  if (recall && visible) {
+  const extraN=round.playback && key==="N" && round.spell?.view().optionalN;
+  if (recall && visible && !extraN) {
     const glyph = $("#target .current");
     glyph.classList.remove("masked");
     setGlyph(glyph,key.toLowerCase());
@@ -927,7 +932,8 @@ function drawHint() {
   const letter = key.toLowerCase(), base = from.toLowerCase();
   const previous = round.lastHit?.key ?? round.sequence[round.count-1];
   const switchToSingle = round.phase === "single" && round.count === round.pairUntil;
-  $("#message").textContent = switchToSingle ? "ここからは、お題の1文字だけを打つ" :
+  $("#message").textContent = extraN ? "直前の「ん」に n を追加" :
+    switchToSingle ? "ここからは、お題の1文字だけを打つ" :
     recall && !visible ? (offer ? "ローマ字で入力　スペースでヒント" : "下線のかなをローマ字で入力") :
     round.romaji && !visible ? "英字を左から順に入力" :
     round.romaji ? (key === from ? letter+" を打つ" : letter+" を打ったら、"+base+" に指を置くだけ") :
@@ -948,8 +954,8 @@ function drawHint() {
   }
   const again = visible && previous === key;
   const cue = $("#repeatCue");
-  cue.hidden = !again;
-  if (again) {
+  cue.hidden = !again || !!extraN;
+  if (again && !extraN) {
     $("#message").textContent = (round.missed ? "" : "正解！ ")+"続けてもう1回 "+letter+" を打つ";
     placeOnKey(cue,keys.get(key));
   }
@@ -1283,6 +1289,10 @@ window.addEventListener("keydown", event => {
   if (event.isComposing) return;
   if (!event.repeat && !finish.open && feedback.shift(event,true)) return;
   if (event.metaKey || event.ctrlKey || event.altKey) return;
+  if ($("#replayShare").open || receivingReplay) {
+    if (event.repeat && ["Enter"," ","Escape"].includes(event.key)) event.preventDefault();
+    return;
+  }
   if (playMenu.navigate(event)) return;
   // キーの長押しで、次の画面の操作まで決定しない。
   if (event.repeat && players.open && ["Enter"," ","Escape"].includes(event.key)) {
@@ -1363,6 +1373,7 @@ function restoreSound(event) {
 for (const type of ["keydown","touchend","click"]) window.addEventListener(type,restoreSound,true);
 sound.onclick=toggleSound;
 function toggleSound() {
+  if (receivingReplay) return;
   const enabled = sound.getAttribute("aria-pressed") !== "true";
   pendingSound = false;
   displaySound(enabled);
@@ -1405,4 +1416,5 @@ $("#again").onclick = () => {
 const playMenu = createPlayMenu();
 const replay = createBattleReplay();
 const battle = createBossBattle();
-showMap(nextStage());
+if (receivingReplay) replay.receive();
+else showMap(nextStage());
