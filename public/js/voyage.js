@@ -13,9 +13,10 @@ const voyage = (() => {
   }
   // 1画面につき2文節。前の島で触れた語を次の島の文で使う。
   const lessons=[
-    {number:22,id:"voyage-vowels",name:"青の入り江",practice:"母音",example:"あ a　い i　う u　え e　お o",
-      tip:"母音は英字1つ。表示された英字を打つと次のかなに進みます。",
-      readings:["あ い","う え","お あお","いえ うえ","あい あおい","あおい いえ"]},
+    {number:22,id:"voyage-vowels",name:"青の入り江",practice:"母音と短いことば",example:"あいうえお　あおい うみ",
+      tip:"あ・い・う・え・おは a・i・u・e・o の1打ずつ。うみは u の次に mi。",
+      readings:["あ い","う え","お あお","いえ うみ","あかい はな","あおい うみ",
+        "こねこ うみねこ","うみねこも ねこかな"]},
     {number:23,id:"voyage-words",name:"潮風の浜",practice:"長めのことば",example:"うみねこ　ほしあかり",
       tip:"かなごとに綴りを確認。しは si / shi、ちは ti / chi、つは tu / tsu、ふは hu / fu。",
       readings:["うみ しおさい","うみねこ さかな","しろい かい","ほしあかり ほしのうみ",

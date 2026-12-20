@@ -7,7 +7,7 @@ const {records}=require("./drive-flow.cjs");
 
 // 表とは独立に一文節ずつ照合。語中の n と、んの nn を区別する。
 const answers={
-  22:"a i u e o ao ie ue ai aoi aoi ie",
+  22:"a i u e o ao ie umi akai hana aoi umi koneko umineko uminekomo nekokana",
   23:"umi siosai umineko sakana siroi kai hosiakari hosinoumi takaramono hunanori asahi yuuhi",
   24:"huneha hayai umiha aoi hosiwo miru sorawo wataru namini noru simahe mukau",
   25:"hikariwo mituketa uminekomo mituketa siroi haneha sorawo mau hosiwo tayorini hunewo susumeyou",
@@ -73,7 +73,7 @@ async function exercise(ui,number,expected,files,recall) {
   world=worlds.findIndex(w=>w.stages.includes(s));
   selected=worlds[world].stages.indexOf(s);
   const start=resume=>{
-    startStage(false,"none",resume);
+    startStage(false,number===22 ? "always" : "none",resume);
     if(standalone) {
       round.recall=recall;
       round.plan=lessonDrive(round);
@@ -83,6 +83,7 @@ async function exercise(ui,number,expected,files,recall) {
     }
   };
   start(false);
+  const prior=number===22 ? ui.data().profiles[0].records : null;
   const r=round, sequence=expected.replaceAll(" ","");
   const check=(ok,msg)=>{if(!ok) throw Error(number+"島 "+r.count+"打 "+msg);};
   check(r.recall===recall && r.sequence.join("").toLowerCase()===sequence,"出題と想起");
@@ -128,6 +129,11 @@ async function exercise(ui,number,expected,files,recall) {
     if(!standalone) check(+panel.dataset.strike===side,"押下位置");
   }
   check(r.finished && r.od.full && document.querySelector("#finish").open,"完走");
+  if(prior) {
+    const after=ui.data().profiles[0].records;
+    check(prior["voyage-vowels"]===3 && Object.keys(prior).length===Object.keys(after).length &&
+      Object.entries(prior).every(([id,n])=>after[id]===n),"旧記録を保って再挑戦");
+  }
 }
 
 function browser(files,answers,recall=[],extra) {
@@ -136,7 +142,7 @@ function browser(files,answers,recall=[],extra) {
     for(const [width,height] of [[1194,834],[834,1194],[390,844],[568,320]]) {
       await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
       const numbers=Object.keys(answers).map(Number);
-      for(const n of width===1194?numbers:[numbers.at(-1)]) {
+      for(const n of numbers.filter(n=>width===1194 || n===22 || n===numbers.at(-1))) {
         seeds.splice(0,seeds.length,{name:"Test0",world:2,records:await run(()=>Object.fromEntries(
           worlds.flatMap(w=>w.stages).map(s=>[s.id,3]).filter(([id])=>id)))});
         Object.assign(seeds[0].records,records(20));
@@ -151,9 +157,42 @@ function browser(files,answers,recall=[],extra) {
 if(require.main===module) {
   const files=["phrases","voyage"],game=library(files);
   for(const s of game.voyage.lessons) inspect(game,game.romaji.lessons[s.number],answers[s.number]);
+  const lessons=game.romaji.lessons, inlet=lessons[22];
+  assert.equal(inlet.id,"voyage-vowels");
+  assert.equal(game.voyage.lessons[0].number,22);
+  assert.equal(game.voyage.lessons[1].number,23);
+  const vowels="あいうえお", known=new Set([...lessons[16].readings,...vowels]);
+  const text=inlet.readings.join("").replaceAll(" ","");
+  assert.equal(text.slice(0,5),vowels);
+  assert.ok([...text].every(c=>known.has(c)),"母音と既習のかなだけを使う");
+  assert.ok(inlet.readings.slice(3).every(page=>[...page].some(c=>vowels.includes(c)) &&
+    [...page].some(c=>lessons[16].readings.includes(c))),"短い語からは混合");
+  const lengths=[21,22,23].map(n=>lessons[n].steps.join("").length);
+  assert.equal(lengths[0],70);
+  assert.ok(lengths[1]>=50 && lengths[1]<=70);
+  assert.equal(lengths[2],76);
+  console.log("第21〜23島",lengths.join(" → "),"打");
   assert.throws(()=>game.phrases.compile(["ねっ"],game.voyage.spellings));
   assert.throws(()=>game.phrases.compile(["っあ"],game.voyage.spellings));
   assert.throws(()=>game.phrases.compile(["み み み"],game.voyage.spellings));
-  browser(files,answers);
+  browser(files,answers,[],async({seeds,load,run})=>{
+    // 第21島までの旧記録から、初挑戦を終えるまでは第23島を見せない。
+    const old={...records(20),"romaji-phrase":3};
+    seeds.splice(0,seeds.length,{name:"Test0",world:3,records:old});
+    await load(true);
+    await run((ui,keys)=>{
+      const ids=()=>Array.from(document.querySelectorAll("#islands .island"),el=>el.dataset.stage);
+      if(!ids().includes("voyage-vowels") || ids().includes("voyage-words"))
+        throw Error("第22島の解放範囲");
+      if(stage().id!=="voyage-vowels") throw Error("第21島からの行き先");
+      startStage(false,"none");
+      for(const key of keys) ui.press(key);
+      if(!round.finished || !ui.data().profiles[0].records["voyage-vowels"])
+        throw Error("初回の保存");
+    },answers[22].replaceAll(" ",""));
+    await load();
+    assert.equal(await run(()=>stage().id),"voyage-words");
+    console.log("旧記録から第22島に挑戦・初回保存・再読込後に第23島 OK");
+  });
 }
 module.exports={library,inspect,browser};
