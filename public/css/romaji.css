@@ -5,6 +5,10 @@
 }
 #romajiReading span { position:relative; width:1em; text-align:center }
 #romajiReading .current { color:white }
+#romajiReading .linked {color:#ffe891}
+#romajiReading .linked::after {
+  content:""; position:absolute; inset:auto 9% -.12em; height:.055em; background:#ffdf75;
+}
 #romajiReading :is(.current,.done)::after {
   content:""; position:absolute; left:9%; right:9%; height:.055em; bottom:-.12em;
   border-radius:5px; background:#ffdf75; box-shadow:0 0 .16em #ffbe3788;
@@ -25,8 +29,17 @@
 .romaji #level { font-size:max(10px,1.2rem) }
 #romajiReward {
   pointer-events:none; position:fixed; top:.48rem; left:calc(50% + max(64px,7rem)); z-index:3;
-  display:flex; align-items:center; gap:.4rem; color:#ffea9f; font-size:max(15px,2rem);
+  display:flex; align-items:center; gap:.4rem; font-size:max(15px,2rem);
   text-shadow:0 2px 5px #051120; white-space:nowrap;
+  background:#071e36f2; border:1px solid #4cd7c6; border-radius:.75em;
+  padding:.1em .45em; color:#b6fff0;
+}
+#romajiReward::before {
+  content:"✓ 完成"; color:#69ffdc; font-size:.76em; font-weight:800;
+  white-space:nowrap;
+}
+body.reading #run #romajiReward {
+  gap:.26em; font-size:clamp(11px,min(2.45vw,2.5dvh),21px);
 }
 #romajiReward img { width:10rem; aspect-ratio:3/2; object-fit:contain }
 /* WebGL非対応時。左右の余白に飛龍とクジラ、縦画面では上部に一列。 */
@@ -76,6 +89,21 @@
 @media(max-width:560px) and (orientation:portrait) {
   #romajiReward { left:3vw; top:auto; bottom:2dvh }
   #romajiReward img { width:16vw }
+}
+/* 通常表示でも進捗と操作を分け、横長なら「マップ」の右に完成絵を置く。 */
+@media (max-width:670px), (max-height:560px) {
+  body.playing.romaji:not(.reading) header {top:15px}
+}
+@media (min-width:561px) and (max-width:780px), (orientation:landscape) and (max-height:560px) {
+  body.playing.romaji:not(.reading) #romajiReward {
+    left:26vw; transform:translateX(-50%); top:15px; padding:.12em .4em;
+    font-size:12px; flex-direction:row;
+  }
+  body.playing.romaji:not(.reading) #romajiReward::before {content:"✓"}
+  body.playing.romaji:not(.reading) #romajiReward img {width:8vw}
+}
+@media (min-aspect-ratio:3/2) and (min-height:561px) {
+  body.playing.romaji:not(.reading) #romajiReward img {width:6rem}
 }
 @media(prefers-reduced-motion:no-preference) {
   #romajiReading .done { animation:kanaGlow .4s ease-out }

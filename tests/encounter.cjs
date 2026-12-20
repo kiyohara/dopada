@@ -112,8 +112,9 @@ async function exercise(gl,reduce,light) {
       if (lesson===19) check($("#recallHint").checkVisibility() && !$(".key.active"),"想起のヒント漏れ");
       if (gl) sample(step);
       else check(!sky.pending && $("#show3d").hidden && !$("#flight").checkVisibility() && $(step<9?"#crownSky":step<16?"#whaleSky":"#mantaSky").checkVisibility(),"平面代替");
+      if (step===20) check($("#romajiReward").checkVisibility(),"語の完成直後の絵");
       if (step===21) {
-        check($("#romajiReward").checkVisibility(),"完成絵");
+        check($("#romajiReward").hidden,"次の正解で完成絵を消去");
         $("#help").click();
         sky.tick(150);
         const time=sky.time;

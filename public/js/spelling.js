@@ -53,12 +53,19 @@ const spelling=(()=>{
     function status() {
       return {progress,hits:typed.length,done:at===tokens.length};
     }
-    // keys は現在の候補全体。3打目に達しても先頭2文字を取り除かない。
+    // 採点・録画は従来のかな単位。表示と押下位置だけ「っ」を次の音に含める。
+    const doubled=i=>tokens[i-1]?.kana==="っ";
     function view() {
-      const index=prefix.length, keys=forms[0];
+      const i=Math.min(at,tokens.length-1);
+      let index=prefix.length, keys=forms[0];
       const choices=unique(forms.map(form=>form[index]).filter(Boolean));
+      if(tokens[i].kana==="っ") keys+=tokens[i+1].forms[0];
+      if(doubled(i)) {
+        keys=typed[typed.length-index-1]+keys;
+        index++;
+      }
       if(optionalN) choices.push("N");
-      return {...status(),kana:tokens[Math.min(at,tokens.length-1)].kana,
+      return {...status(),kana:tokens[i].kana,
         keys,index,next:keys[index] || "",choices,optionalN};
     }
     function hit(input) {
@@ -70,8 +77,8 @@ const spelling=(()=>{
         typed+=key;
         return {...status(),key,strike:1,kana:false,word:false};
       }
-      const strike=prefix.length;
-      const matches=forms.filter(form=>form[strike]===key);
+      const strike=prefix.length+Number(doubled(at));
+      const matches=forms.filter(form=>form[prefix.length]===key);
       if(!matches.length) return null;
       const token=tokens[at];
       typed+=key;

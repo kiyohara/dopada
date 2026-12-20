@@ -14,7 +14,8 @@ checkInChrome(async ({read,run,send,load,seeds,delay,key})=>{
   seeds.splice(0,seeds.length,{name:"Test",world:2,records});
   const sizes=[[1194,834,false,false],[834,1194,true,false],[390,844,true,true],
     [844,390,true,false],[320,568,true,true],[568,320,true,true]];
-  if(flat) sizes.push([1024,768,false,false],[768,1024,true,false],[700,680,true,true],[640,640,true,false]);
+  if(flat) sizes.push([1024,768,false,false],[768,1024,true,false],[700,680,true,true],[640,640,true,false],
+    [480,640,true,true],[540,720,true,false],[600,800,true,false],[500,500,true,true]);
   for(const [width,height,light,reduce] of sizes) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:reduce?"reduce":"no-preference"}]});
@@ -50,14 +51,30 @@ checkInChrome(async ({read,run,send,load,seeds,delay,key})=>{
         return {kana:box("#romajiReading"),pair:box("#target"),keyboard:box("#keyboard")};
       });
     }
-    async function check(label) {
-      await run((ui,label)=>{
+    async function check(label,{until,menu=false}={}) {
+      await run((ui,label,until,menu)=>{
         const fail=msg=>{throw Error(innerWidth+" "+label+" "+msg)};
+        const visible=s=>document.querySelector(s).checkVisibility({opacityProperty:true,visibilityProperty:true});
+        // 600msの完成表示が残る同一タスク内でメニューを呼び、両方の実寸を比べる。
+        if(until) {
+          for(let i=round.count;i<until;i++) ui.press(ui.nextKey());
+          if(round.count!==until) fail("連打");
+          if(menu) ui.press("Tab");
+          if(!visible("#romajiReward")) fail("完成絵なし");
+        }
+        if(menu && (!document.body.matches(".menuOpen") ||
+          !["#back","#mode","#sound","#help"].every(visible))) fail("メニューなし");
         const selectors=["#romajiReading","#target","#finger","#recallHint","#message","#keyboard",
           "#kiiboPlay","#drive","#combo","#romajiReward","#location","#progress","#remaining"];
         if(document.body.classList.contains("bossBattle")) {
           selectors.splice(selectors.indexOf("#location"),1,"#bossHud");
         }
+        if(document.body.matches(".menuOpen")) {
+          selectors.push("#back","#mode","#sound","#help");
+          if(document.querySelector("header").getBoundingClientRect().top>innerHeight*.18) fail("メニュー位置");
+        }
+        for(const el of document.querySelectorAll("#target .glyph"))
+          if(Math.abs(el.offsetWidth-el.offsetHeight)>1 || el.offsetWidth<24) fail("正方形キー");
         const seen=[];
         for(const s of selectors) {
           const e=document.querySelector(s);
@@ -82,7 +99,7 @@ checkInChrome(async ({read,run,send,load,seeds,delay,key})=>{
         if(!active && ui.text("#target .current")!=="?") fail("正解キーなし");
         if(active && (active!==keys.get(ui.text("#target .current").toUpperCase()) ||
           active.offsetWidth<12 || parseFloat(getComputedStyle(active.querySelector("b")).fontSize)<10)) fail("キー判別");
-      },label);
+      },label,until,menu);
     }
     async function phrase(words,index=3) {
       await run((ui,words,index)=>{
@@ -119,6 +136,12 @@ checkInChrome(async ({read,run,send,load,seeds,delay,key})=>{
     const short=await layout();
     await shot("short");
     await check("単語");
+    await key("Tab");
+    await run(ui=>ui.focus("#back"));
+    await check("上部メニュー",{menu:true});
+    await shot("menu");
+    await key("Escape");
+    assert.deepEqual(await layout(),short);
     assert.ok(short.kana[4]>old.kana[4] && short.pair[4]>old.pair[4] && short.keyboard[2]<old.keyboard[2],
       width+" かな・英字の拡大と鍵盤の縮小");
     await run(()=>{window.shortText=[...document.querySelector("#romajiReading").childNodes]});
@@ -169,14 +192,10 @@ checkInChrome(async ({read,run,send,load,seeds,delay,key})=>{
       if(document.querySelector(".key.mistyped")!==keys.get("X") || round.count!==0) throw Error("誤打");
     });
     if(width===390) await shot("miss");
-    for(const n of [6,18]) {
-      await run((ui,n)=>{
-        for(let i=round.count;i<n;i++) ui.press(ui.nextKey());
-        if(round.count!==n) throw Error("連打");
-      },n);
-      await check("連打"+n);
-    }
+    await check("連打6",{until:6});
+    await check("完成と上部メニュー",{until:18,menu:true});
     if(width===1194 || width===834) await shot("drive");
+    await key("Escape");
     await run(ui=>{
       ui.click("#back");
       ui.click("#wordGate");
@@ -190,6 +209,9 @@ checkInChrome(async ({read,run,send,load,seeds,delay,key})=>{
       if(ui.text("#target .current")!=="?" || document.querySelector(".key.active")) throw Error("想起前のヒント");
     });
     await check("ボス");
+    await key("Tab");
+    await check("ボス上部メニュー",{menu:true});
+    await key("Escape");
     await run(ui=>{
       ui.click("#recallHint");
       if(ui.text("#target .current")!==ui.nextKey()) throw Error("ヒント");
@@ -218,6 +240,10 @@ checkInChrome(async ({read,run,send,load,seeds,delay,key})=>{
         document.querySelector(".key.active")?.dataset.key!=="KYO"[i]) throw Error("3打の強調と指");
       return [i,edges];
     });
+    await key("Tab");
+    await check("3打のメニュー",{menu:true});
+    await key("Escape");
+    await check("3打");
     await shot("kyo");
     const [index,edges]=await sample();
     assert.equal(index,0);
@@ -242,6 +268,54 @@ checkInChrome(async ({read,run,send,load,seeds,delay,key})=>{
       ui.click("#help");ui.click("#layoutHelp input");
       if(document.body.matches(".reading") || document.querySelector("#layoutHelp input").checked)
         throw Error("文章から通常表示へ");
+      ui.click("#layoutHelp input");
     });
+    await key("Escape");
+    // 実際の「みっつ」を第29島の通常表示と第30島の想起で試す。
+    await run((ui,recall)=>{
+      ui.click("#back");
+      ui.click(recall ? '[data-stage="story-bells"]' : '[data-stage="story-chart"]');
+      ui.click("#start");ui.click("#modes button");
+      for(let n=0;n<round.sequence.length && round.spell.view().kana!=="っ";n++)
+        ui.press(round.spell.view().next.toLowerCase());
+      if(!document.querySelector("#romajiReading .linked") || ui.text("#target")!==(recall?"???":"ttu"))
+        throw Error("みっつの先読み");
+    },width!==1194);
+    const group=await layout();
+    let firstThree;
+    for (const [i,key] of ["","t","t","s"].entries()) {
+      const slots=await run((ui,key,i)=>{
+        if(key) ui.press(key);
+        const {count,mistakes}=round;
+        const target=document.querySelector("#target");
+        if(round.recall && (target.querySelector(".current:not(.masked),.upcoming:not(.masked)") ||
+          document.querySelector(".key.active"))) throw Error("促音のヒント漏れ");
+        ui.press("x");
+        const keys=i<3 ? "ttu" : "ttsu";
+        const guided=round.recall ? keys.slice(0,i+1)+"?".repeat(keys.length-i-1) : keys;
+        if(round.count!==count || round.mistakes!==mistakes+1 ||
+          target.textContent!==guided ||
+          target.querySelectorAll(".done").length!==i || !target.children[i].matches(".current"))
+          throw Error("促音の誤打と訂正 "+i);
+        if(i===3 && (getComputedStyle(target.children[2]).animationName==="none" ||
+          getComputedStyle(target.children[3]).animationName!=="none" ||
+          getComputedStyle(target.children[3],"::after").opacity!=="1")) throw Error("押下と次のキー");
+        // 押下中の変形を除き、4枠目が現れる前後の各キーの配置を比べる。
+        return Array.from(target.querySelectorAll(".glyph"),el=>[el.offsetLeft,el.offsetTop,el.offsetWidth]);
+      },key,i);
+      if(i===0) firstThree=slots;
+      assert.deepEqual(slots.slice(0,3),firstThree);
+      if(i===3) assert.ok(slots[3][0]>=slots[2][0]+slots[2][2]);
+      await check("促音"+i);
+      assert.deepEqual(await layout(),group);
+    }
+    await shot("ttsu");
+    await run(ui=>{
+      ui.press("u");
+      const target=document.querySelector("#target");
+      if(target.textContent!==(round.recall?"??":"no") || target.dataset.strike!=="3" ||
+        !target.children[3]?.matches(".strikeSlot")) throw Error("4打から2打");
+    });
+    assert.deepEqual(await layout(),group);
   }
 },!flat);

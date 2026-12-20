@@ -18,7 +18,7 @@ function run({readings,steps},input,legacy=false) {
     const v=state.view();
     assert.ok(!v.done && v.choices.includes(letter.toUpperCase()),input+" "+state.typed);
     assert.equal(v.next,v.keys[v.index]);
-    assert.ok(v.choices.includes(v.next) && v.index<3);
+    assert.ok(v.choices.includes(v.next) && v.index<4);
     const hit=state.hit(letter);
     assert.equal(hit.key,letter.toUpperCase());
     assert.equal(hit.strike,v.optionalN && hit.key==="N" ? 1 : v.index);
@@ -54,6 +54,28 @@ for(const [kana,base,...others] of [
   }
 }
 run(sample("ふしちつ","じしゃしゅしょ","ちゃじゃじゅじょ"),"FUsiCHItuZIsyaSHUsyoCHAjyaJUzyo");
+// 促音から次のかなまでを一列で示し、選択した綴りと実際の押下位置を保つ。
+for (const [kana,keys,legacy=false] of [
+  ["っこ","KKO"],["っつ","TTU",true],["っつ","TTSU"],["っちゃ","CCHA"],
+  ["っちゃ","TCHA"],["っちゃ","TTYA"],["っし","SSHI"],["っじ","JJI"],
+]) {
+  const {readings,steps}=sample(kana);
+  const state=spelling.create(readings,steps,{legacy});
+  const slots=phrases.course({readings}).slots;
+  for(const [i,key] of Array.from(keys).entries()) {
+    const v=state.view();
+    assert.equal(v.index,i);
+    assert.equal(v.keys.slice(0,i),keys.slice(0,i));
+    assert.ok(v.keys.length<=slots && v.keys.length>=3);
+    if(i===0) assert.equal(v.keys,steps.join(""));
+    assert.equal(state.hit("X"),null);
+    assert.deepEqual(state.view(),v);
+    assert.equal(state.hit(key).strike,i);
+  }
+  assert.equal(state.view().progress,steps.join("").length);
+  assert.equal(state.view().keys,keys);
+  assert.ok(spelling.restore(readings,steps,keys,{legacy}));
+}
 run(sample("まっちゃ あっち"),"matchaatchi");
 run(sample("みっつの きっぷ"),"mittsunokippu");
 for(const [kana,bad] of [["っふ","hfu"],["っふ","fhu"],["っち","cti"],["っちゃ","ctya"],

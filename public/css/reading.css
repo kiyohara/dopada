@@ -11,15 +11,16 @@ body.reading #run .status {
 body.reading:not(.bossBattle) #run .status > :first-child {position:static}
 body.reading #run #bossHud {top:3dvh; left:5vw; font-size:clamp(10px,2dvh,18px)}
 body.reading #run #romajiReward {
-  flex-direction:row; left:50%; transform:translateX(-50%); top:3dvh; bottom:auto;
+  flex-direction:row; left:53%; transform:translateX(-50%); top:3dvh; bottom:auto;
 }
-body.reading #run #romajiReward img {width:min(14vw,12dvh)}
+body.reading #run #romajiReward img {width:min(12vw,9dvh)}
 body.reading #run .lesson {width:100%; height:auto; flex:none}
 body.reading #prompt {
   --cap:min(14vw,13dvh);
-  --space:calc(.14 * var(--cap));
+  --slots:2; --slot:var(--cap);
+  --space:calc(.14 * var(--slot));
   width:92vw;
-  grid-template-columns:1fr calc(2 * var(--cap) + var(--space)) 1fr;
+  grid-template-columns:minmax(0,1fr) calc(var(--slots) * (var(--slot) + var(--space)) - var(--space)) minmax(0,1fr);
   grid-template-rows:var(--reading-height) var(--cap);
   gap:2.2dvh 1vw;
 }
@@ -55,9 +56,15 @@ body.reading #prompt #romajiReading[data-phrase]:not(:has(.phraseUnit span:nth-c
     --phrase-gap:.58em;
   }
 }
-body.reading #prompt #target {
-  grid-area:2/2; height:var(--cap); font-size:calc(.7 * var(--cap));
+/* 一番長い綴りに合わせて練習単位で枠を予約。短い音でも左端を保つ。 */
+body.reading #prompt:has(#target.threeSlots) {--slots:3; --slot:min(15vw,var(--cap))}
+body.reading #prompt:has(#target.threeSlots.fourSlots) {--slots:4; --slot:min(11.5vw,var(--cap))}
+body.playing.reading #prompt #target.pair {
+  grid-area:2/2; height:var(--slot); padding-bottom:0; font-size:calc(.7 * var(--slot));
+  grid-template-columns:repeat(var(--slots),var(--slot));
 }
+body.reading #prompt #target .glyph {border-radius:calc(.16 * var(--slot))}
+body.reading #prompt #target .current::after {bottom:calc(-.8rem - .16 * var(--slot))}
 body.reading #prompt .fingerGuide {grid-area:2/3}
 body.reading #prompt #finger {
   font-size:clamp(12px,min(3.8vw,3.2dvh),34px); white-space:normal;
@@ -83,7 +90,6 @@ body.reading #keyboard .key.active b {font-size:1em; transform:translateY(-24%)}
 
 @media (max-height:520px) and (orientation:landscape) {
   body.playing.reading #run {padding-top:17dvh; --reading-height:16dvh}
-  body.reading #run .status #combo {height:9dvh}
   body.reading #board #drive {top:auto; bottom:0; right:auto; left:calc(100% + 2vw)}
 }
 
@@ -91,16 +97,43 @@ body.reading #keyboard .key.active b {font-size:1em; transform:translateY(-24%)}
 #layoutOption input, #layoutHelp input, #layoutStory input { width:1.2em; height:1.2em; accent-color:#58ffe3; vertical-align:middle }
 #regions:has([data-region="3"]:not([hidden])) {flex-wrap:wrap; grid-template-columns:repeat(auto-fit,minmax(min(42%,11em),1fr))}
 
-/* 拗音のある航路だけ、同じ綴り欄を3等分。文節の切替後も直前の押下位置を保つ。 */
-.playing #prompt #target.pair.threeSlots {
+/* 通常表示では従来の2キー分に収める。 */
+.playing:not(.reading) #prompt #target.pair.threeSlots {
   --slot:calc((2 * var(--cap) - var(--space)) / 3);
   grid-template-columns:repeat(3,var(--slot));
-  font-size:calc(var(--slot) * .82);
+  height:var(--slot); padding-bottom:0; font-size:calc(var(--slot) * .74);
+}
+.playing:not(.reading) #prompt #target.pair.fourSlots {
+  --slot:calc((2 * var(--cap) - 2 * var(--space)) / 4);
+  grid-template-columns:repeat(4,var(--slot));
 }
 #target.threeSlots > .strikeSlot {position:relative; inset:auto; width:auto; grid-row:1}
-.playing #prompt #target.threeSlots.hit::after {width:var(--slot)}
+.playing #prompt #target.threeSlots.hit::after {width:var(--slot); bottom:0}
 .playing #prompt #target.threeSlots.hit[data-strike="1"]::after {left:calc(var(--slot) + var(--space))}
-.playing #prompt #target.threeSlots.hit[data-strike="2"]::after {left:auto; right:0}
+.playing #prompt #target.threeSlots.hit[data-strike="2"]::after {left:calc(2 * (var(--slot) + var(--space)))}
+.playing #prompt #target.fourSlots.hit[data-strike="3"]::after {left:calc(3 * (var(--slot) + var(--space)))}
+
+/* 3打目の途中で ttu → ttsu と広がるときも、まだ押していない末尾は光らせない。 */
+#target.fourSlots.hit[data-strike="2"] > .glyph:nth-child(4) {animation:none !important}
+#target.fourSlots.hit[data-strike="2"] > .glyph:nth-child(4)::after {
+  inset: auto auto calc(-.8rem - .16 * var(--slot)); opacity:1;
+  border-radius:0; outline:none; box-shadow:none; animation:none;
+}
+#target.fourSlots.hit[data-strike="2"] > :nth-child(3),
+#target.fourSlots.hit[data-strike="3"] > :nth-child(4) {animation:keyPress .19s ease-out}
+@media (prefers-reduced-motion:no-preference) {
+  #target.fourSlots.hit[data-strike="2"] > :nth-child(3)::after,
+  #target.fourSlots.hit[data-strike="3"] > :nth-child(4)::after {
+    content:""; position:absolute; pointer-events:none; inset:0; opacity:0;
+    border-radius:inherit; outline:.2rem solid var(--light);
+    box-shadow:0 0 .6rem var(--light),0 0 1.2rem var(--halo);
+    animation:var(--wave,none) .36s ease-out;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  #target.fourSlots.hit[data-strike="2"] > :nth-child(3),
+  #target.fourSlots.hit[data-strike="3"] > :nth-child(4) {animation:keyFlash .2s ease-out !important}
+}
 
 #restartPrompt {width:min(92vw,31em); padding:1.35em; font-size:clamp(15px,2.2vmin,21px)}
 #restartPrompt h2 {font-size:1.35em; margin:0}
@@ -110,19 +143,44 @@ body.reading #keyboard .key.active b {font-size:1em; transform:translateY(-24%)}
 #restartPrompt #replaceAttempt {color:#ffd092; background:#2b2133}
 #restartPrompt button:focus-visible {outline:3px solid white; outline-offset:3px}
 
-/* 文章の上は進捗と完成絵に、下の余白は呼び出した操作メニューに使う。 */
-body.playing.reading header {top:auto; bottom:1dvh; left:2vw; width:min(52vw,64dvh)}
+/* 進捗の下、左右のステータスの間に呼び出す。本文は動かさない。 */
+body.playing.reading header {
+  top:max(12px,3.4dvh); left:19vw; width:64vw;
+}
+body.playing.reading #controlBar {margin:0 auto 0 0}
+body.playing.reading #mode {padding-inline:.5em}
+@media (min-width:611px), (min-aspect-ratio:4/5) {
+  body.playing.reading .status h2 {font-size:min(1.92rem,2.02vw)}
+  body.reading #run #romajiReward img {width:min(10vw,9dvh)}
+}
+@media (max-width:900px) {
+  body.reading #run #romajiReward::before {content:"✓"; font-size:1em}
+}
+body.playing.reading #prompt:has(.fourSlots) .fingerGuide {width:calc(100% - 3vw)}
+body.playing.reading #prompt:has(.fourSlots) #finger {font-size:clamp(12px,min(3.4vw,3dvh),32px)}
 body.reading #prompt .fingerGuide {width:calc(100% - 9vw); justify-self:start}
 body.playing.reading :is(#flight,#crownSky,#whaleSky,#mantaSky) {
   top:45dvh; left:.5vw; right:auto; width:11vw; height:7dvh;
 }
-@media (max-aspect-ratio:1/1) {
-  body.playing.reading header {width:96vw}
+@media (min-aspect-ratio:3/2) {
+  body.reading #run .status #combo {height:9dvh}
 }
-@media (min-aspect-ratio:4/5) and (max-aspect-ratio:1/1) {
-  body.playing.reading header {width:62vw}
+@media (max-width:610px) {
+  body.playing.reading header {left:19vw; width:min(63vw,calc(76vw - 74px))}
+  body.playing.reading header .square {width:min(44px,7vw)}
+  body.playing.reading #back {gap:2px; padding:0 4px; font-size:12px}
+  body.playing.reading #mode {font-size:12px; padding:0 4px}
+  body.reading #run #romajiReward {font-size:11px}
+}
+@media (max-width:610px) and (max-aspect-ratio:4/5) {
+  body.reading #run .status {top:14px; height:8dvh}
+  body.reading #run #romajiReward {left:50%; top:15px}
+  body.playing.reading header {top:max(62px,10.6dvh); left:2vw; width:96vw}
+  body.playing.reading header .square {width:44px}
+  body.playing.reading #controlBar {margin:auto}
 }
 @media (orientation:landscape) and (max-height:520px) {
   body.playing.reading #run {--board-width:min(58vw,70dvh);padding-bottom:max(17dvh,54px)}
-  body.playing.reading header {width:96vw; bottom:0}
+  body.playing.reading header {top:10px}
+  body.playing.reading header :is(.square,#back,#mode) {height:min(44px,10dvh); min-height:32px}
 }

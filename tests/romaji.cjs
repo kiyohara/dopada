@@ -259,6 +259,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
       throw Error("次の語に前の絵が残った");
     ui.press("k");
     lesson.prompt(17,9,1);
+    if(!document.querySelector("#romajiReward").hidden) throw Error("次の打鍵に完成絵が残った");
     releaseArt();
     await img().decode();
     if(!img().currentSrc.endsWith("romaji-hana.svg")) throw Error("遅延した絵の復帰");

@@ -15,7 +15,7 @@ const phrases = (() => {
   const courses=new WeakMap();
   function compile(readings,spellings) {
     const steps=[], ends=[], positions=[];
-    let width=0;
+    let width=0,slots=2;
     const sentences=readings.map(text=>{
       const units=text.split(" ").map(word=>{
         if (!word || word.length>12) throw Error("文節は1〜12文字");
@@ -29,6 +29,9 @@ const phrases = (() => {
             throw Error("未対応の読み "+kana);
           const token={kana,keys,start:positions.length,end:positions.length+keys.length};
           for(let j=0;j<keys.length;j++) positions.push(token);
+          // 別綴りで3打になる音と、その直前の「っ」の席も最初から確保。
+          const longest=/^[しちつ]$/.test(kana) ? 3 : keys.length;
+          slots=Math.max(slots,longest+Number(letters.at(-1)?.kana==="っ"));
           letters.push(token);
           steps.push(keys);
           i+=kana.length;
@@ -41,7 +44,7 @@ const phrases = (() => {
       return {text,units,end:ends.at(-1)};
     });
     if (!sentences.length) throw Error("空の文章");
-    const course={sentences,steps,ends,positions,width,threeSlots:steps.some(keys=>keys.length===3) || readings.some(text=>/[しちつ]/.test(text))};
+    const course={sentences,steps,ends,positions,width,slots,threeSlots:slots>=3};
     courses.set(readings,course);
     return course;
   }
@@ -53,6 +56,10 @@ const phrases = (() => {
     const {positions}=course(r);
     const at=Math.min(r.count,positions.length-1);
     const {start,end}=positions[at];
+    if (r.spell) {
+      const {keys,index}=r.spell.view();
+      return {start:start-Number(positions[start-1]?.kana==="っ"),size:keys.length,strike:index};
+    }
     return {start,size:end-start,strike:at-start};
   }
   function beat(r) {
@@ -99,7 +106,8 @@ const phrases = (() => {
       unit.classList.toggle("active",start<=count && count<end);
       let col=0;
       for (const token of letters) {
-        const state=count>=token.end ? "done" : count>=token.start ? "current" : "";
+        let state=count>=token.end ? "done" : count>=token.start ? "current" : "";
+        if (count===token.start-1 && course.positions[count]?.kana==="っ") state="linked";
         for(let j=0;j<token.kana.length;j++) {
           const letter=unit.children[col++];
           if(letter.className!==state) letter.className=state;

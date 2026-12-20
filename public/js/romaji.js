@@ -109,6 +109,7 @@ function createRomaji() {
   }
   function reset() {
     clearReward();
+    $("#target").classList.remove("fourSlots");
     reading.hidden = $("#romajiHelp").hidden = gallery.hidden = true;
     if (reading.hasAttribute("data-phrase")) phrases.reset(reading);
     reading.replaceChildren();
@@ -140,8 +141,9 @@ function createRomaji() {
     const count=index ?? r.count;
     $("#returnGuide").hidden=true;
     delete panel.dataset.phase;
-    // 3打を含む練習では、次の読みが短くても押下位置を変えない。
-    panel.classList.toggle("threeSlots",phrases.course(r).threeSlots || size===3 || strike===2);
+    const slots=phrases.course(r).slots;
+    panel.classList.toggle("threeSlots",slots>=3);
+    panel.classList.toggle("fourSlots",slots===4);
     panel.classList.add("pair");
     panel.replaceChildren();
     for(let i=start;i<start+size;i++) {
@@ -154,6 +156,12 @@ function createRomaji() {
       panel.append(glyph);
     }
     if (strike!=null && strike>=size) {
+      // 短い読みへ切り替わっても、光の参照する子要素の番号を揃える。
+      while(panel.children.length<strike) {
+        const gap=document.createElement("span");
+        gap.hidden=true;
+        panel.append(gap);
+      }
       const slot=document.createElement("span");
       slot.className="strikeSlot";
       if (panel.classList.contains("threeSlots")) slot.style.gridColumn=String(strike+1);
@@ -170,6 +178,7 @@ function createRomaji() {
       return;
     }
     // 子音だけを打った時点では、直前に完成したかなの光を再生し直さない。
+    if (hit) clearReward();
     if (hit && count%2) return;
     reading.hidden = $("#romajiHelp").hidden = false;
     const size = sequence.length/readings.length;
@@ -186,12 +195,11 @@ function createRomaji() {
     // 直前の語は余白に残す。次の出題・入力・時計には待ち時間を設けない。
     if (romaji >= 17 && romaji !== 21 && hit && count%size === 0 && count < sequence.length) {
       const previous = readings[index-1];
-      clearReward();
       reward.querySelector("img")?.remove();
       if (pictures.has(previous)) reward.prepend(pictures.get(previous));
       reward.querySelector("span").textContent = previous;
       reward.hidden = false;
-      rewardTimer = setTimeout(clearReward,1100);
+      rewardTimer = setTimeout(clearReward,600);
     }
   }
   function result(r) {
