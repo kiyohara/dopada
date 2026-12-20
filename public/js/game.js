@@ -756,6 +756,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   $("#flight").classList.remove("hit");
   const key = boss ? battle.key : id(), previous = resume && attempts().get(key);
   let s = boss ? battles[key] : stage();
+  if (boss && key==="story" && !previous) s={...s,...story.battle(recording?.questions)};
   if (boss && key==="words" && !previous) s={...s,...romaji.wordBattle(recording?.questions)};
   if (s.pool && !previous) s = romaji.recall(profiles[current],s);
   if (!boss && s.romaji >= 17) romaji.preload(s.romaji);
@@ -1074,7 +1075,7 @@ function complete() {
     }
   } catch { /* 保存できない場合は記録のみこの画面で保持する */ }
   updatePrizes();
-  const encounter=key==="romaji-zenith" ? "words" : mapBattle;
+  const encounter=key==="story-bells" ? "story" : key==="romaji-zenith" ? "words" : mapBattle;
   const challenge=$("#bossFromResult");
   challenge.dataset.encounter=encounter;
   challenge.textContent="ボス戦　"+battles[encounter].name;

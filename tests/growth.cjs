@@ -40,7 +40,8 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
   await size(1194,834);
   await load(true);
   await run((ui,limits)=>{
-    for (let n=0;n<=60;n++) {
+    if(!ui.text("#guide").includes("★26でマンタが合流。★24で飛龍、★32でマンタ、★40でクジラが進化")) throw Error("合流・進化の案内");
+    for (let n=0;n<=90;n++) {
       for (const [effect,steps] of Object.entries(limits)) {
         if (itemLevel(effect,n)!==steps.filter(t=>n>=t).length) throw Error(effect+" ★"+n);
       }

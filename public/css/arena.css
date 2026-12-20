@@ -55,3 +55,19 @@
   .arenaScores span {padding:.15em .6em}
   #arena p {line-height:1.25}
 }
+/* 旧戦のある記録でも五つの入口に手が届く配置。 */
+#arena:has([data-battle="story"]) {padding-block:min(2dvh,18px);max-height:98dvh}
+#arenaList:has([data-battle="story"]) {gap:.36em}
+#arenaList:has([data-battle="story"]) button {padding-block:.38em}
+@media(max-height:700px) {
+  #arena .eyebrow {display:none}
+  #arena h2 {margin:0 0 .25em;font-size:1.35em}
+  #arenaList:has([data-battle="story"]) button {gap:0 .5em; padding-block:.15em}
+  #arenaList .arenaScores {margin:0}
+  #arena p {margin-top:.35em}
+}
+@media(max-height:440px) and (min-width:541px) {
+  #arenaList:has([data-battle="story"]) {gap:3px}
+  #arenaList button {line-height:1.2}
+  #arena h2 {font-size:1.1em}
+}

@@ -81,6 +81,7 @@ checkInChrome(async ({send,run,load,seeds,key,tap,delay})=>{
   before.profiles[0].bossBest={keys:{none:8163}};
   assert.equal(scored.profiles[0].keysReplay.events.length,210,"正解と誤打のみ");
   delete scored.profiles[0].keysReplay;
+  before.profiles[0].dopa.balance+=Math.round(200+200*200/210+175);
   assert.deepEqual(scored,before,"ボス戦以外の記録変更");
   await run(ui=>{
     ui.click("#bossReturn"); ui.map(12,"extra-lower-all");

@@ -38,6 +38,7 @@
   <script defer src="js/resonance.js"></script>
   <script defer src="js/phrases.js"></script>
   <script defer src="js/voyage.js"></script>
+  <script defer src="js/story.js"></script>
   <script defer src="js/romaji.js"></script>
   <script defer src="js/drive.js"></script>
   <script defer src="js/boss.js"></script>
@@ -120,6 +121,10 @@
         <button id="bossGate" aria-haspopup="dialog" hidden>
           <img src="assets/eclipse.svg" alt="">
           <b>星をのむ巨影</b><small>ボス戦</small>
+        </button>
+        <button id="storyGate" aria-haspopup="dialog" hidden>
+          <img src="assets/eclipse.svg" alt="">
+          <b>星を隠す夜の影</b><small>ボス戦</small>
         </button>
         <button id="wordGate" aria-haspopup="dialog" hidden>
           <img src="assets/eclipse.svg" alt="">
@@ -314,7 +319,7 @@
     <p>地図をスクロールすると中央の島を選択。横に並ぶ3島は好きな順に挑戦できます。選択中の島を押すと難易度の選択へ。★1つでクリア。</p>
     <p>正解するとキーから光が飛びます。<b>もう1回</b> は同じキーを続けて入力。ミスでコンボが途切れても、進み具合とレベルは変わりません。</p>
     <p>上のバーが満ちると練習終了。右下のオーバードライブ（OD）が上がるにつれて音と光が強まり、仲間が交代します。キーボは常に同行。</p>
-    <p>★8で飛龍、★15でクジラ、★32でマンタが合流。★24で飛龍は天冠の飛龍に進化。登場するタイミングは同じです。</p>
+    <p>★8で飛龍、★15でクジラ、★26でマンタが合流。★24で飛龍、★32でマンタ、★40でクジラが進化。登場するタイミングは同じです。</p>
     <p>飛龍は<b>OD Lv.2</b>で登場。2体ならクジラは通常練習でLv.6、アリーナでLv.14から。3体ならクジラとマンタが通常練習で<b>Lv.5・8 MAX</b>、アリーナで<b>Lv.10・19</b>に登場し、Lv.20でMAX！</p>
     <div id="renderSettings">
       <label>3D画質 <select id="quality">
@@ -470,6 +475,7 @@
     <button class="square close" aria-label="閉じる">×</button>
     <div class="eyebrow">BOSS　/　200打</div>
     <h2 id="bossTitle">星をのむ巨影</h2>
+    <label id="layoutStory" hidden><input type="checkbox"> 文章を大きく表示</label>
     <p>3段の英字26キーと ; で全200打。1打で巨影のHPが1減る。OD昇格と完走で星座を奪還。時間制限なし。島の★はそのまま。</p>
     <button class="primary" id="bossContinue" hidden></button>
     <div id="bossModes"></div>

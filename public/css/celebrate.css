@@ -162,7 +162,7 @@
   #finish.celebrating #romajiGallery img {height:12dvh}
 }
 @media(max-height:560px) and (min-width:500px) and (max-width:660px) {
-  #finish.celebrating #resultPanel {padding:.56em; column-gap:.54em}
+  #finish.celebrating #resultPanel {padding:.2em .56em; column-gap:.54em}
   #finish.celebrating #routes {gap:6px}
   #finish.celebrating #routes svg {display:none}
   #finish.celebrating #resultTitle {font-size:1em}
@@ -176,3 +176,14 @@
   gap:.15em;
 }
 #finish.celebrating #romajiGallery:has(figure:nth-child(12)) img {height:min(5dvh,9vw) !important}
+@media(max-height:420px) and (min-width:520px) {
+  #finish.celebrating.romajiResult:not(.cutin) {max-height:98dvh}
+  #finish.celebrating.romajiResult #resultPanel:has(#romajiGallery:not([hidden])) {row-gap:.18em;padding-block:.15em}
+}
+@media(max-width:390px) and (max-height:680px) {
+  #finish.celebrating.romajiResult:not(.cutin) {max-height:98dvh}
+  #finish.celebrating.romajiResult #resultPanel {padding:.35em .65em;row-gap:.18em}
+  #finish.celebrating.romajiResult #resultChange,
+  #finish.celebrating.romajiResult #resultActions {padding-top:.15em; margin-top:.12em;gap:.18em}
+  #finish.celebrating.romajiResult #romajiGallery:has(figure:nth-child(12)) img {height:4dvh !important}
+}

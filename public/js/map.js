@@ -115,7 +115,8 @@ function selectCentralIsland() {
 function navigateAscent(direction) {
   const active = $('.island[aria-pressed="true"]');
   // ボスのいる島では左右で寄り道できる。上下と本編の選択は変えない。
-  const gate = active.dataset.stage==="romaji-zenith" ? $("#wordGate") :
+  const gate = active.dataset.stage==="story-bells" ? $("#storyGate") :
+    active.dataset.stage==="romaji-zenith" ? $("#wordGate") :
     active.dataset.stage==="extra-lower-all" ? $("#bossGate") : null;
   if (gate && !gate.hidden && (direction==="ArrowLeft" || direction==="ArrowRight")) {
     const node = document.activeElement===gate ? active : gate;

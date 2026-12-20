@@ -9,6 +9,9 @@ const battles = {
   words:{name:"星詠みの幻影",total:216,slot:"wordsReplay",min:20,
     detail:"ひらがな3文字 × 36問",lock:"星環の頂までの20島をクリア",
     guide:"下線のかなをローマ字で入力。3文字ずつ36問、スペースや Enter は不要。"},
+  story:{name:"星を隠す夜の影",total:431,slot:"storyReplay",min:30,
+    detail:"長文の物語を読み解く",lock:"星鈴の門までの30島をクリア",
+    guide:"物語をローマ字で入力。下線のかなを順に追って、夜の影を退けよう。"},
   eclipse1:{name:"星をのむ巨影・旧戦",total:200,slot:"bossReplay",min:10,
     detail:"中段と上段の総合戦",lock:"星の観測所までの10島をクリア",guide:"中段と上段を1文字ずつ。"},
 };
@@ -68,13 +71,14 @@ function clearedThrough(n) {
 function bossReady(key=mapBattle) {
   if (key==="training") return true;
   if (key==="keys") return clearedThrough(12);
+  if (key==="story") return bossReady("words") && chapters.length===10 && chapters.every(s=>records[s.id]);
   if (key==="words") return bridgeReady(records) && orbit.every(s=>records[s.id]);
   return key==="eclipse1" && !profiles[current].newRoute && clearedThrough(10);
 }
 
 function createBossBattle() {
   let bossKey=mapBattle, origin=null;
-  const gates = {keys:$("#bossGate"),words:$("#wordGate")};
+  const gates = {keys:$("#bossGate"),words:$("#wordGate"),story:$("#storyGate")};
   const menu = $("#bossMenu");
   const intermission = $("#bossBreak"), result = $("#bossResult");
   const number = n => n.toLocaleString("ja-JP");
@@ -86,7 +90,7 @@ function createBossBattle() {
     for (const [key,gate] of Object.entries(gates)) {
       gate.hidden = !bossReady(key);
       if (gate.hidden) continue;
-      const stage = key==="words" ? "romaji-zenith" : "extra-lower-all";
+      const stage = key==="story" ? "story-bells" : key==="words" ? "romaji-zenith" : "extra-lower-all";
       gate.style.top = $('.island[data-stage="'+stage+'"]').style.top;
       gate.querySelector("small").textContent = attempts().has(key) ? "つづきあり" : "ボス戦";
     }
@@ -104,9 +108,10 @@ function createBossBattle() {
     origin=source;
     const {name,total,guide}=battles[key], training=key==="training";
     menu.classList.toggle("training",training);
-    menu.classList.toggle("wordBattle",key==="words");
+    layoutControl("#layoutStory",key==="story" ? "phrase" : null);
+    menu.classList.toggle("wordBattle",key==="words" || key==="story");
     $("#bossTitle").textContent=name;
-    $("#bossHud b").textContent=training ? "残り" : key==="words" ? "幻影 HP" : "巨影 HP";
+    $("#bossHud b").textContent=training ? "残り" : key==="story" ? "夜の影 HP" : key==="words" ? "幻影 HP" : "巨影 HP";
     $("#bossBreak .eyebrow").textContent=name;
     $("#bossResult .eyebrow").textContent=name+"　/　"+total+"打";
     $("#bossMenu .eyebrow").textContent=(training ? "TRAINING" : "BOSS")+"　/　"+total+"打";
@@ -117,7 +122,7 @@ function createBossBattle() {
     resume.hidden = !pending;
     resume.textContent = pending ? "つづきから　"+modes[pending.hint].title+"　"+pending.count+" / "+total+(pending.reason ? "　参考点" : "") : "";
     const labels = {always:"いつも指ガイド",delay:"2秒後かミスでヒント",none:"ヒントなし"};
-    if (key==="words") labels.always="いつでもヒント可";
+    if (key==="words" || key==="story") labels.always="いつでもヒント可";
     $("#bossModes").replaceChildren(...Object.entries(modes).slice(0,training?1:3).map(([mode,m])=>{
       const button = document.createElement("button");
       button.dataset.mode = mode;

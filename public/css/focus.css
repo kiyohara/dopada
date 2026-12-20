@@ -12,7 +12,7 @@
 }
 :is(#difficulty,#finish,.bossDialog) button:focus-visible,
 .playing :is(header,#bossHud) button:focus-visible,
-#world :is(.island,#bossGate,#wordGate):focus-visible {
+#world :is(.island,#bossGate,#wordGate,#storyGate):focus-visible {
   outline:3px solid var(--sun); outline-offset:3px;
   box-shadow:0 0 0 3px #041325,0 0 1.25em #ffd43566;
 }

@@ -224,7 +224,10 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   assert.ok((await text("#record")).endsWith("ミス"+mistakes+"回"),"除外キーとミス数");
   assert.equal(await run(ui=>ui.data().profiles[0].records["0-0"]),2);
   before.local["dopada.profiles.v4"].profiles[0].style="D";
-  assert.deepEqual(await stored(),before,"旧ガイド設定だけを更新");
+  before.local["dopada.profiles.v4"].profiles[0].dopa={
+    balance:Math.round(24+24*24/(24+mistakes)+21),owned:[],keyboard:"default",partner:"default"
+  };
+  assert.deepEqual(await stored(),before,"旧ガイド設定と完走報酬だけを更新");
   await delay(450);
   await tap("#again");
   await tap("#modes button:first-child");
@@ -338,6 +341,7 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   const expected=await run(ui=>ui.data());
   expected.profiles[0].records["extra-pair"]=3;
   expected.profiles[0].world=2;
+  expected.profiles[0].dopa.balance+=Math.round(24+24*24/26+23);
   assert.equal(await text("#target"),"fj");
   await correct();
   await miss("KeyF","f","F");

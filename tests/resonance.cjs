@@ -101,7 +101,7 @@ function observe(ui) {
     const before=log.sound.length, last=count===total;
     ui.press(key);
     const e=event(last?"finish":"hit");
-    const levels={48:[4,8,16,20,24,28,32],72:[6,12,24,30,36,42,48],24:[2,4,7,9,12,14,16],28:[2,5,8,11,15,17,19],30:[2,5,8,11,16,18,21],32:[2,5,9,12,17,20,22]}[total];
+    const levels=lesson===16 ? [2,4,8,10,12,14,16] : {48:[4,8,16,20,24,28,32],72:[6,12,24,30,36,42,48],24:[2,4,7,9,12,14,16],28:[2,5,8,11,15,17,19],30:[2,5,8,11,16,18,21],32:[2,5,9,12,17,20,22]}[total];
     check(log.sound.length===before+1 && e.count===count && e.drive===count && e.total===total &&
       e.key===key.toUpperCase() && e.active===!last && e.romaji===lesson &&
       e.level===1+[0,2,4,6].filter(i=>levels[i]<=count).length && e.od.level===1+levels.filter(n=>n<=count).length && e.up===levels.includes(count) &&
@@ -281,7 +281,7 @@ function sweep(ui,ids) {
     ui.click("#return");
   }
   check(JSON.stringify(log.sound)===JSON.stringify(log.light),"全イベントの不一致");
-  check(count===498,"全島の打数 "+count);
+  check(count===642,"第1〜20島の打数 "+count);
   return count;
 }
 

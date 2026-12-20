@@ -35,6 +35,8 @@ function readBattleReplay(data,total,key="eclipse1") {
       if(n<7 || n>8) return;
     }
     if(/[^A-Z;]/.test(questions)) return;
+  } else if(key==="story") {
+    if(!story.battle(questions)) return;
   } else if(key==="words") {
     if(!romaji.wordBattle(questions)) return;
   } else if(!validLegacyDeck(questions)) return;
