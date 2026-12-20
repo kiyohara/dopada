@@ -1124,8 +1124,8 @@ function complete() {
   ignoreTapUntil = 0;
   setUnlock(prize,passed.filter(p => p !== prize));
   finish.showModal();
+  window.celebrateResult(round);
   focusResult();
-  burst(64);
   emitCue("finish");
   if (prize) emitCue("unlock");
 }

@@ -1,0 +1,171 @@
+/* カットインの既存レイアウトから切り離し、実際に結果が見える瞬間に始動する。 */
+#finish.celebrating[open]:not(.cutin) {
+  --rail:36%;
+  width:min(34em,96vw);
+  font-size:clamp(15px,min(2.25vw,2.55dvh),23px);
+  border-color:#93eeff9c;
+  background:
+    radial-gradient(ellipse at 10% 13%,#10618885,transparent 42%),
+    radial-gradient(ellipse at 100% 0%,#54358685,transparent 50%),
+    linear-gradient(155deg,#081936,#08132b 65%,#112547);
+  box-shadow:inset 0 2px #c1fcff54,inset 0 -4px #27518580,0 1em 4em #000b25;
+}
+#finish.celebrating #resultPanel {padding:1.05em 1.25em 1.15em}
+#finish.celebrating #resultPanel #resultScore {
+  position:relative; isolation:isolate; gap:.22em 0;
+  grid-template-columns:var(--rail) minmax(0,1fr);
+  align-items:center; align-content:center;
+  padding:0; border:0;
+}
+#finish.celebrating #rank {
+  position:static; grid-area:1/2; color:#92f4ff;
+  font-size:.82em; letter-spacing:.1em; line-height:1.36;
+}
+#finish.celebrating #resultTitle {grid-area:2/2; font-size:1.25em; text-wrap:balance}
+#finish.celebrating #resultScore #earned {
+  grid-area:3/2; font-size:3.25em; letter-spacing:.04em; line-height:1.12;
+  color:#ffe35d; text-shadow:0 .05em #bd6a12,0 .1em .18em #491e18,0 0 .5em #ffe64766;
+}
+#finish.celebrating #resultScore #resultBest {grid-area:4/2; font-size:.8em; color:#c7d5ed}
+#finish.celebrating #resultScore #record {
+  grid-area:6/1/7/3; font-size:.87em; color:#e0ebff; padding-top:.15em;
+}
+#finish.celebrating #resultScore .celebrateAccuracy {grid-area:5/1}
+#finish.celebrating #resultScore #driveSummary {
+  grid-area:5/2; display:grid; grid-template-columns:1fr 1.16fr; color:inherit;
+  font:inherit; line-height:1.2;
+}
+#finish.celebrating :is(.celebrateAccuracy,#driveSummary > span) {
+  display:grid; align-content:center; gap:.12em;
+  color:#cae3ff; font-size:.78em; line-height:1.24; margin-top:.85em; padding:.52em 0;
+  background:linear-gradient(#2b63804f,#14355552); border-block:1px solid #74daf04d;
+}
+#finish.celebrating .celebrateAccuracy {border-radius:.65em 0 0 .65em}
+#finish.celebrating #driveSummary > span {border-left:1px solid #91c3eb47}
+#finish.celebrating #driveSummary > span:last-child {border-radius:0 .65em .65em 0}
+#finish.celebrating :is(.celebrateAccuracy,#driveSummary) b {
+  font:bold italic 1.47em/1.15 Arial,sans-serif; white-space:nowrap; color:#86ffef;
+}
+#finish.celebrating #driveSummary b {color:#fff}
+#finish.celebrating #driveSummary > span:first-child b {color:#b4ccff}
+
+/* 操作領域から独立した飛行空間。現在のキーボを一体だけそのまま使う。 */
+#finish.celebrating[open] #rank #kiiboWin,
+#finish.celebrating .celebrateOrbit {
+  position:absolute; grid-area:1/1/5/2; inset:0; pointer-events:none;
+}
+#finish.celebrating[open] #rank #kiiboWin {
+  width:min(86%,var(--kiiboSize,9.8em)); margin:auto; z-index:1;
+}
+#finish.celebrating .celebrateOrbit {
+  container-type:size; isolation:isolate; overflow:hidden; margin:-.55em -.45em;
+  background:
+    radial-gradient(circle at 18% 27%,white 1px,transparent 2px),
+    radial-gradient(circle at 78% 82%,#ffe680 1px,transparent 2px),
+    radial-gradient(circle at 88% 16%,#6dffef 1px,transparent 2px),
+    radial-gradient(ellipse,#20d6ff6b,transparent 70%);
+}
+.celebrateOrbit::before,.celebrateOrbit::after {
+  content:""; position:absolute; inset:29% 5%; border-radius:50%;
+  transform:rotate(-24deg); border:1px solid #71f5ff9c; border-top-color:#fff;
+  box-shadow:0 0 .6em #18faff61,inset 0 0 .25em #16d5ec57;
+}
+.celebrateOrbit::after {inset:35% 1%; transform:rotate(15deg); opacity:.54}
+.celebrateOrbit i {display:none; width:.28em; height:.56em; color:#ffdc5c}
+@media(prefers-reduced-motion:no-preference) {
+  #finish.celebrating[open]:not(.cutin) #kiiboWin {
+    animation:resultFlight 1.25s .1s cubic-bezier(.2,.67,.36,1) backwards;
+  }
+  #finish.celebrating[open]:not(.cutin) .celebrateOrbit i {
+    display:block; position:absolute; left:49%; top:50%;
+    background:linear-gradient(110deg,white,currentColor 42%); border-radius:15%;
+    opacity:0; animation:resultScatter 1.23s var(--wait) ease-out backwards;
+  }
+  .celebrateOrbit i:nth-child(3n) {color:#78faff}
+  .celebrateOrbit i:nth-child(4n) {color:#ff93da}
+  .celebrateOrbit i:nth-child(5n) {color:#97ff9d; width:.17em; height:.39em}
+  @keyframes resultFlight {
+    0% {opacity:0; transform:translate(-48%,7%) scale(.89) rotate(-13deg)}
+    31% {opacity:1; transform:translate(0,-4%) scale(1.02) rotate(6deg)}
+    64% {transform:translate(-6%,2%) scale(.96) rotate(-8deg)}
+    83% {transform:translateY(-3%) rotate(3deg)}
+    100% {transform:none}
+  }
+  @keyframes resultScatter {
+    0% {opacity:0; transform:translate(0,10cqh) rotateX(0) rotateZ(0)}
+    12% {opacity:1}
+    40% {
+      transform:translate(calc(var(--spread)*.83),var(--rise)) rotateX(186deg) rotateZ(calc(var(--twist)*.5));
+      animation-timing-function:ease-in;
+    }
+    70% {opacity:1}
+    100% {opacity:0; transform:translate(var(--spread),54cqh) rotateX(595deg) rotateZ(var(--twist))}
+  }
+}
+
+#finish.celebrating #resultScore [role="alert"] {grid-column:1/-1}
+
+/* 今回得たものと行き先。合計からコレクションを開く操作は残す。 */
+#finish.celebrating #resultChange,#finish.celebrating #resultActions {
+  margin-top:.65em; padding:.65em 0 0; gap:.48em; border-top:1px solid #a7dafe42;
+}
+#finish.celebrating #resultChange {border:0; padding-top:0}
+#finish.celebrating #summary {font-size:.87em; line-height:1.32}
+#finish.celebrating #prizeResult {
+  display:flex; min-height:44px; gap:.4em; padding:.45em .72em;
+  background:#0e2745; border:1px solid #496c91; font-size:.81em; line-height:1.28;
+}
+#finish.celebrating #prizeResult span {line-height:1.28; flex:1; color:#d3e8ff}
+#finish.celebrating #prizeResult.discovered span {color:#a5ffeb}
+#finish.celebrating #prizeResult b {color:#ffec9d}
+#finish.celebrating #goal {display:none}
+#finish.celebrating #routes {margin:0 0 .18em}
+#finish.celebrating #resultActions button {min-height:44px}
+#finish.celebrating #again {background:linear-gradient(120deg,#11547a,#183b78); box-shadow:inset 0 0 0 1px #7ce7ff}
+#finish.celebrating #bossFromResult {margin:0}
+
+@media(min-width:520px) and (min-aspect-ratio:9/10) {
+  #finish.celebrating.romajiResult:not(.cutin):has(#romajiGallery:not([hidden])) {
+    width:min(96vw,54em); font-size:clamp(14px,min(2vw,2.45dvh),22px);
+  }
+}
+@media(max-width:640px),(max-height:650px) {
+  #finish.celebrating #rank {--kiiboSize:8.2em}
+  #finish.celebrating #resultPanel {padding:.8em}
+  #finish.celebrating #resultScore #earned {font-size:2.48em}
+  #finish.celebrating #resultTitle {font-size:1.13em}
+  #finish.celebrating #resultChange,#finish.celebrating #resultActions {gap:.38em; margin-top:.45em}
+  #finish.celebrating #resultActions {padding-top:.52em}
+  #finish.celebrating #routes .primary {font-size:.93em; padding-inline:.25em}
+  #finish.celebrating :is(.celebrateAccuracy,#driveSummary > span) {margin-top:.5em}
+  #finish.celebrating :is(.celebrateAccuracy,#driveSummary) b {font-size:1.29em}
+}
+@media(max-width:360px), (min-width:520px) and (max-width:760px) and (min-aspect-ratio:9/10) {
+  #finish.celebrating[open]:not(.cutin) {font-size:14px}
+  #finish.celebrating #resultScore #earned {font-size:2.2em}
+  #finish.celebrating :is(.celebrateAccuracy,#driveSummary) b {font-size:1.12em}
+}
+@media(max-height:560px) and (min-width:500px) {
+  #finish.celebrating #rank {--kiiboSize:7.75em}
+  #finish.celebrating #resultPanel:has(#romajiGallery:not([hidden])) #resultScore {grid-area:1/1;grid-template-columns:var(--rail) minmax(0,1fr)}
+  #finish.celebrating #resultPanel:has(#romajiGallery:not([hidden])) #romajiGallery {grid-area:1/2}
+  #finish.celebrating[open]:not(.cutin) {width:min(57em,97vw); font-size:14px}
+  #finish.celebrating #resultPanel {display:grid; grid-template-columns:44% 1fr; column-gap:.8em; align-items:center}
+  #finish.celebrating #resultScore {grid-row:1/3}
+  #finish.celebrating #resultActions {grid-column:2}
+  #finish.celebrating #resultScore #earned {font-size:2.2em}
+  #finish.celebrating #resultActions,#finish.celebrating #resultChange {padding:0; border:0; margin:0}
+  #finish.celebrating #resultPanel:has(#romajiGallery:not([hidden])) #resultChange {grid-area:2/1}
+  #finish.celebrating #resultPanel:has(#romajiGallery:not([hidden])) #resultActions {grid-area:2/2}
+  #finish.celebrating #romajiGallery:not([hidden]) {grid-row:1; grid-template-columns:repeat(3,1fr)}
+  #finish.celebrating #romajiGallery:has(figure:nth-child(4):last-child) {grid-template-columns:repeat(2,1fr)}
+  #finish.celebrating #romajiGallery img {height:12dvh}
+}
+@media(max-height:560px) and (min-width:500px) and (max-width:660px) {
+  #finish.celebrating #resultPanel {padding:.56em; column-gap:.54em}
+  #finish.celebrating #routes {gap:6px}
+  #finish.celebrating #routes svg {display:none}
+  #finish.celebrating #resultTitle {font-size:1em}
+  #finish.celebrating #resultScore #earned {font-size:1.95em}
+  #finish.celebrating :is(.celebrateAccuracy,#driveSummary) b {font-size:1.05em}
+}
