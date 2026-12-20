@@ -29,6 +29,21 @@ async function receive(ctx,url,expected) {
   const {send,read,run,delay}=ctx;
   await send("Page.addScriptToEvaluateOnNewDocument",{source:`
     window.writes=0;
+    window.voices=new Set();
+    window.starts=0;
+    const create=AudioContext.prototype.createBufferSource;
+    AudioContext.prototype.createBufferSource=function(...args){
+      const node=create.apply(this,args);
+      const {start,disconnect}=node;
+      node.start=function(...params){
+        start.apply(this,params);
+        voices.add(node);
+        starts++;
+      };
+      node.disconnect=function(...params){voices.delete(node);return disconnect.apply(this,params)};
+      node.addEventListener("ended",()=>voices.delete(node));
+      return node;
+    };
     window.reads=0;
     const get=Storage.prototype.getItem;
     Storage.prototype.getItem=function(...args){reads++;return get.apply(this,args)};
@@ -39,7 +54,7 @@ async function receive(ctx,url,expected) {
   const home=url.split("#")[0];
   for(const bad of ["#replay=bad","#replay="+"x".repeat(34000)]) {
     await visit(ctx,home+bad,'document.querySelector("#replayViewer")?.open');
-    assert.ok(await read('!location.hash && $("#viewerPlay").hidden && !writes'));
+    assert.ok(await read('!location.hash && $("#viewerPlay").hidden && $("#viewerSound").hidden && !writes'));
   }
   await visit(ctx,url,'document.querySelector("#replayViewer")?.open');
   assert.ok(await read('!location.hash && !bossReady("story") && !localStorage.length && !writes && !$("#viewerPlay").hidden'));
@@ -54,7 +69,7 @@ async function receive(ctx,url,expected) {
       }
       return move(mode,from,to);
     };
-    $("#viewerPlay").click();
+    $("#viewerSound").click();
   });
   assert.ok(await read('$("#bossHud b").textContent==="夜の影 HP"'));
   let completed=false;
@@ -72,9 +87,26 @@ async function receive(ctx,url,expected) {
     } else if(state) break;
   }
   assert.ok(completed,"物語戦の再生完了");
+  assert.ok(await read('starts>0 && !voices.size && !reads && !writes'));
+  await read('starts=0');
   assert.ok(await read('!location.hash && $("#replayViewer").open && !staleCue && !writes && !localStorage.length && !attempts().size && !starCount()'));
   await read('$("#viewerPlay").click();$("#stopReplay").click();true');
-  assert.ok(await read('$("#replayViewer").open && !round && !writes'));
+  assert.ok(await read('$("#replayViewer").open && !round && !writes && !starts && !voices.size'));
+  await read('$("#viewerSound").click();true');
+  await delay(120);
+  await read('$("#stopReplay").click();true');
+  assert.ok(await read('!voices.size && !writes && !reads'));
+  await read('$("#viewerSound").click();true');
+  await delay(120);
+  await read(`
+    Object.defineProperty(document,"hidden",{configurable:true,value:true});
+    document.dispatchEvent(new Event("visibilitychange"));
+    delete document.hidden;
+    document.dispatchEvent(new Event("visibilitychange"));
+    true
+  `);
+  await delay(100);
+  assert.ok(await read('$("#replayViewer").open && !round && !voices.size && !writes && !reads'));
   await read('$("#viewerBack").click();true');
   for(let i=0;i<80 && !await read('!!document.querySelector("#nickname")?.textContent');i++) await delay(50);
   assert.ok(await read('!location.hash && !receivingReplay && !$("#replayViewer").open && !localStorage.length'));
@@ -104,9 +136,21 @@ async function receive(ctx,url,expected) {
     old=await read('round?.finished && [round.count,round.mistakes,round.spell.typed]');
     if(old) break;
   }
+  assert.ok(await read('!starts && !voices.size'));
   assert.ok(old && old[0]===431 && old[1]===1 && old[2]===expected.questions,"旧録画の完走と誤打");
   await read('$("#stopReplay").click();true');
   assert.ok(await read('!reads && !writes && $("#replayViewer").open'));
+  await read('$("#viewerSound").click();true');
+  await delay(120);
+  await read(`
+    Object.defineProperty(document,"hidden",{configurable:true,value:true});
+    document.dispatchEvent(new Event("visibilitychange"));
+    delete document.hidden;
+    document.dispatchEvent(new Event("visibilitychange"));
+    true
+  `);
+  await delay(100);
+  assert.ok(await read('$("#replayViewer").open && !round && !voices.size && !writes && !reads'));
   await read('$("#viewerBack").click();true');
   for(let i=0;i<100 && !await read('document.querySelector("#nickname")?.textContent==="SampleB"');i++) await delay(50);
   assert.ok(await read('starCount()===3 && profiles[0].dopa.balance===480 && pendingSound'));
@@ -133,9 +177,13 @@ server.listen(0,"127.0.0.1",()=>{
       if(!round.finished || round.mistakes!==1) throw Error("録画元");
       const before=JSON.stringify(ui.data());
       const copies=[];
+      // 通常の自動検査は端末のクリップボードに書き込まない。
+      document.execCommand=()=>false;
       Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>copies.push(text)},configurable:true});
       ui.click("#bossResult .shareReplay");
       if(!$("#replayShare").open || $("#linkText").value) throw Error("事前説明");
+      if(!$("#bossResult .replayActions").innerText.includes("プレイ記録") ||
+          $("#bossResult .shareReplay").innerText!=="共有") throw Error("記録の区画");
       const details=$("#replayShare").innerText;
       if(!["打鍵","誤打","名前","残高","誰でも","長いリンク","新しいタブ"].every(word=>details.includes(word)))
         throw Error("作成前の共有範囲と注意");
@@ -154,6 +202,16 @@ server.listen(0,"127.0.0.1",()=>{
       const field=$("#linkText");
       if(field.selectionStart!==0 || field.selectionEnd!==url.length || !$("#linkStatus").textContent.includes("手動"))
         throw Error("手動コピー");
+      document.execCommand=cmd=>{
+        if(cmd!=="copy") return false;
+        const event=new ClipboardEvent("copy",{clipboardData:new DataTransfer(),cancelable:true});
+        field.dispatchEvent(event);
+        copies.push(event.clipboardData.getData("text/plain"));
+        return event.defaultPrevented;
+      };
+      ui.click("#copyLink");
+      if(copies.length!==2 || copies[1]!==url || !$("#linkStatus").textContent.includes("コピーしました"))
+        throw Error("同期コピー");
       ui.click("#closeLink");
       return {url,expected};
     });

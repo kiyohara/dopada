@@ -469,27 +469,30 @@
     </section>
   </dialog>
   <template id="replayActions">
-    <div class="replayActions">
+    <div class="replayActions" role="group" aria-label="プレイ記録">
+      <strong>プレイ記録</strong>
       <small role="status"></small>
       <button class="watchReplay" hidden>▶ リプレイ</button>
-      <button class="shareReplay" aria-haspopup="dialog" hidden>リンク</button>
+      <button class="shareReplay" aria-haspopup="dialog" hidden>共有</button>
       <button class="eraseReplay" aria-haspopup="dialog" hidden>削除</button>
     </div>
   </template>
   <dialog id="replayShare" class="bossDialog" aria-labelledby="linkTitle">
-    <h2 id="linkTitle">リプレイを渡す</h2>
+    <h2 id="linkTitle">プレイ記録を共有</h2>
+    <p>リプレイを別の端末で見るためのリンクを作成します。自動で送信されません。</p>
     <p>直近の1戦の出題、正解・誤打のキーと打鍵間隔、中断、難易度、★を含みます。名前や残高は含みません。</p>
     <p>リンクを知る人は誰でも再生できます。長いリンクは途中で切れる場合があります。同じ版に接続できる相手に全文を渡し、新しいタブで開いてもらってください。</p>
     <button id="makeLink" class="slate">リンクを作成</button>
     <textarea id="linkText" aria-label="リプレイのリンク" readonly spellcheck="false" hidden></textarea>
-    <button id="copyLink" class="slate" hidden>コピー</button>
+    <button id="copyLink" class="slate" hidden>リンクをコピー</button>
     <p id="linkStatus" role="status"></p>
     <button id="closeLink" class="slate">閉じる</button>
   </dialog>
   <dialog id="replayViewer" class="bossDialog" aria-labelledby="viewerTitle">
     <h2 id="viewerTitle">匿名リプレイ</h2>
     <p id="viewerNotice" role="status"></p>
-    <button id="viewerPlay" class="slate" hidden>▶ 再生</button>
+    <button id="viewerSound" class="slate" hidden>音付きで再生</button>
+    <button id="viewerPlay" class="slate" hidden>無音で再生</button>
     <button id="viewerBack" class="slate">ゲームへ戻る</button>
   </dialog>
   <div id="replayBar" hidden>

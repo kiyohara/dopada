@@ -26,6 +26,10 @@
 .replayActions small {color:#d4e9ff;line-height:1.45;font-size:.94em;text-wrap:balance}
 .replayActions button {white-space:nowrap}
 .replayActions {flex-wrap:wrap}
+.replayActions strong {color:var(--mint);white-space:nowrap;font-size:1.02em}
+.replayActions .shareReplay,#viewerSound,#copyLink {background:#60ffe2;color:#05233a;border-color:#baffef}
+#viewerSound,#viewerPlay {display:block;width:calc(100% - .6em)}
+#linkStatus {color:var(--mint)}
 #replayShare,#replayViewer {
   max-height:92dvh; overflow:auto; width:min(93vw,34em);
   text-align:left; font-size:clamp(15px,2.1vmin,21px);
@@ -41,7 +45,7 @@
 #eraseConfirm {color:#ffb298}
 @media(max-width:580px) {
   .replayActions {flex-wrap:wrap}
-  .replayActions small {width:100%}
+  .replayActions small {flex:1 1 55%}
   #replayBar {gap:.4em;padding-left:.65em}
 }
 @media(max-width:350px) {

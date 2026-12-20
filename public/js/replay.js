@@ -88,6 +88,7 @@ function createBattleReplay() {
   const share=$("#replayShare"), field=$("#linkText"), copy=$("#copyLink"), make=$("#makeLink");
   const notice=$("#linkStatus"), viewer=$("#replayViewer"), viewPlay=$("#viewerPlay");
   function resetLink() {
+    copying++;
     field.value="";
     field.hidden=copy.hidden=true;
     make.hidden=false;
@@ -102,20 +103,48 @@ function createBattleReplay() {
     if (!event.repeat) share.close();
   };
   share.onclose=resetLink;
+  // LANのHTTPではClipboard APIが使えない。選択した全文をクリック中に同期コピーする。
+  function copySelection(link) {
+    let delivered=false;
+    const put=event=>{
+      if (!event.clipboardData) return;
+      event.clipboardData.setData("text/plain",link);
+      event.preventDefault();
+      delivered=true;
+    };
+    field.addEventListener("copy",put);
+    try { return document.execCommand("copy") && delivered; }
+    catch { return false; }
+    finally { field.removeEventListener("copy",put); }
+  }
+  let copying=0;
   copy.onclick=async()=>{
     if (!share.open || !field.value) return;
     const link=field.value;
-    field.focus();
-    field.select();
+    const request=++copying;
+    const select=()=>{
+      field.focus();
+      field.select();
+      field.setSelectionRange(0,link.length);
+    };
+    const current=()=>share.open && field.value===link && request===copying;
+    notice.textContent="コピー中…";
+    select();
+    let ok=false;
     try {
-      await navigator.clipboard.writeText(link);
-      if (share.open && field.value===link) notice.textContent="コピーしました。";
+      if (window.isSecureContext && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(link);
+        ok=true;
+      } else ok=copySelection(link);
     } catch {
-      if (share.open && field.value===link) {
-        field.setSelectionRange(0,link.length);
-        notice.textContent="選択したリンク全文を手動でコピーしてください。";
-      }
+      if (!current()) return;
+      select();
+      ok=copySelection(link);
     }
+    if (!current()) return;
+    if (!ok) select();
+    notice.textContent=ok ? "リンクをコピーしました。" :
+      "自動コピーできません。選択したリンク全文を長押し、または ⌘C / Ctrl+C で手動コピーしてください。";
   };
   function receive() {
     const parsed=replayLink.decode(location.hash);
@@ -126,10 +155,15 @@ function createBattleReplay() {
     if (data) {
       battle.useRecording(parsed.key);
       $("#viewerNotice").textContent=battles[parsed.key].name+"　記録やドパに影響しません。";
-      viewPlay.hidden=false;
-      viewPlay.onclick=()=>{
-        if (viewer.open && !document.hidden && !session) begin(viewer,viewPlay,data);
-      };
+      const withSound=$("#viewerSound");
+      for (const option of [withSound,viewPlay]) {
+        option.hidden=false;
+        option.onclick=()=>{
+          if (!viewer.open || document.hidden || session) return;
+          soundOnly(option===withSound ? "enable" : "disable",{active:false});
+          begin(viewer,option,data);
+        };
+      }
     } else $("#viewerNotice").textContent="リンクが破損しているか、対応していない形式です。";
     $("#viewerBack").onclick=()=>location.reload();
     viewer.oncancel=event=>{event.preventDefault();location.reload();};
@@ -290,10 +324,11 @@ function createBattleReplay() {
     if (round.romaji && dialog===menu) romaji.reset();
     round=previous;
     if (dialog===viewer) {
+      soundOnly("disable");
       $("#run").hidden=true;
       document.body.classList.remove("playing","hologram","romaji","recall","reading");
       viewer.showModal();
-      viewPlay.focus();
+      play.focus();
       return;
     }
     if (dialog===menu) {
