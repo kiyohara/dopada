@@ -69,7 +69,8 @@ function pulse(ui) {
   }
   const el=s=>document.querySelector(s);
   const check=(ok,why)=>{if(!ok)throw Error(why+" "+ui.text("#count")+"打目");};
-  for (const count of [7,11,12,17,20]) {
+  const unit=round.sequence.length/12;
+  for (const count of [3,5,6,8,10].map(q=>q*unit)) {
     while(+ui.text("#count")<count) {
       const before=+ui.text("#count");
       ui.press(ui.nextKey());
@@ -78,7 +79,7 @@ function pulse(ui) {
     check(document.body.matches(".playing.swoop") && el("#show3d").checkVisibility(),"仲間の表示");
     check(ui.text("#target .current")==="?" && !el(".key.active,.key.base") &&
       !el("#recallHint").checkVisibility(),"想起の答えの先出し");
-    check(document.body.matches(".manta3d") === (count>=16) && !el("#mantaSky").checkVisibility(),"マンタの交代と二重表示");
+    check(document.body.matches(".manta3d") === (count>=8*unit) && !el("#mantaSky").checkVisibility(),"マンタの交代と二重表示");
     const front=el("#festivalFront");
     advance(80);
     const r=front.getBoundingClientRect();
@@ -86,7 +87,7 @@ function pulse(ui) {
       front.width<=780 && getComputedStyle(front).pointerEvents==="none","前景の範囲と透過");
     const pixels=front.getContext("2d").getImageData(0,0,front.width,front.height).data;
     check(pixels.some((v,i)=>i%4===3 && v>0),"前景の発光");
-    if(count===12) {
+    if(count===6*unit) {
       advance(1450);
       const pen=front.getContext("2d");
       const visible=()=>pen.getImageData(0,0,front.width,front.height).data.some((v,i)=>i%4===3 && v>0);
@@ -98,9 +99,9 @@ function pulse(ui) {
     check(front.hidden && +ui.text("#count")===count && el(".mistyped")?.dataset.key==="Z" &&
       el("#target .current.masked"),"誤打の表示と光の消去");
   }
-  for(let n=21;n<=24;n++)ui.press(ui.nextKey());
+  for(let n=10*unit+1;n<=12*unit;n++)ui.press(ui.nextKey());
   check(el("#finish:modal") && !document.body.matches(".swoop") && el("#show3d").hidden &&
-    ui.text("#count")==="24","終端の表示");
+    +ui.text("#count")===12*unit,"終端の表示");
 }
 
 checkInChrome(async({load,seeds,send,run,delay})=>{

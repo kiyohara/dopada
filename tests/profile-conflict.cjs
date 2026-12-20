@@ -116,6 +116,7 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
     await send("Page.bringToFront");
     await wait('!document.hidden && window.ui.data().profiles[0].records["0-0"]===1');
     fresh.profiles[0].records["0-0"]=1;
+    fresh.profiles[0].dopa={balance:72,owned:[],keyboard:"default",partner:"default"};
     await run(ui=>{
       if (ui.text("#count")!=="3") throw Error("練習の続き");
       for(let i=3;i<24;i++) ui.press(ui.nextKey());

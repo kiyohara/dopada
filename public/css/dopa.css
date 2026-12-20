@@ -1,0 +1,22 @@
+#shop {font-size:.95em;padding:.55em .8em;min-height:44px;color:#b1ffef}
+#customize {width:min(94vw,36em);font-size:clamp(14px,2.1vmin,20px);max-height:92dvh;overflow:auto}
+#customize h2 {font-size:1.35em;padding-right:2em}
+#balance {display:block;color:var(--mint,#61ffe5);font-size:1.55em;font-weight:900}
+#shopStatus {font-size:.9em;min-height:3em}
+#customize section {margin:1em auto;text-align:left}
+#customize section div {display:grid;grid-template-columns:repeat(3,1fr);gap:.45em;margin-top:.45em}
+#customize section button {display:grid;justify-items:center;gap:.35em;font-size:.92em;
+  padding:.75em .22em;background:#132951;border:2px solid #49678c;border-radius:.85em;color:white}
+#customize button[aria-pressed=true] {background:#114558;border-color:#62ffe5}
+#customize section button:disabled {opacity:.68}
+#customize small {font-size:.88em;color:#9ff7ff}
+#customize i {width:2.2em;height:2em;border-radius:.5em;border:1px solid #92d6ff;box-shadow:0 .14em #488dd9;background:#254479}
+#customize .partnerSkins i {border-radius:50%;background:radial-gradient(ellipse,#67f5ff 16%,#10295d 20% 40%,white 45% 58%,#5899ff 62%)}
+#customize [data-item=aurora] i,body[data-keyboard=aurora] #keyboard .key:not(.active,.mistyped,.base,.down) {
+  background:linear-gradient(140deg,#164e68,#0c6370 26%,#353370 67%,#583477);border-color:#62efdf}
+#customize [data-item=bolt] i,body[data-keyboard=bolt] #keyboard .key:not(.active,.mistyped,.base,.down) {
+  background:linear-gradient(117deg,#161f52 55%,#494186 56%,#293059 64%);border-color:#ffce59}
+#customize [data-item=sun] i,body[data-partner=sun] .kiiboArt {filter:hue-rotate(175deg) saturate(1.5)}
+#customize [data-item=lilac] i,body[data-partner=lilac] .kiiboArt {filter:hue-rotate(82deg) saturate(1.25)}
+.dopaEarn {color:#ffd581;white-space:nowrap;font-weight:800}
+@media(max-width:540px){#collection .showOptions {gap:.35em} #shop {font-size:13px}}

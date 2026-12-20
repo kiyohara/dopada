@@ -182,7 +182,7 @@ async function exercise(gl,reduce) {
       Object.entries(old[index]).every(([id,n])=>scores[id]===n),"旧記録の変更");
   }
   // 高い記録から低い記録に切り替え、解放した次の練習で初めて登場。
-  for(const [total,score,effect] of [[7,1,"dragon"],[23,3,"crown"]]) {
+  for(const [total,score,effect] of [[7,1,"dragon"],[23,1,"crown"]]) {
     player(totals.indexOf(total),total);
     const entry=total===7?"0-3":"1-3";
     const selector='#islands [data-stage="'+entry+'"]';

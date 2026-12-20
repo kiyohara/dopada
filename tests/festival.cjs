@@ -164,6 +164,8 @@ async function play(ui,stage,reduce,confetti=5) {
   const el=s=>document.querySelector(s);
   const check=(ok,msg)=>{ if(!ok) throw Error(innerWidth+"×"+innerHeight+" "+stage+" "+msg); };
   const canvas=el("#resonance");
+  const unit=stage==="romaji-recall"?4:6;
+  const peak=unit*10;
   const widthAtStart=innerWidth;
   const island=el('#islands [data-stage="'+stage+'"]');
   if(island.getAttribute("aria-pressed")!=="true") island.click();
@@ -185,13 +187,13 @@ async function play(ui,stage,reduce,confetti=5) {
   try {
     await reachPeak();
   } finally { window.drawFestival=draw; }
-  check(reduce ? counts.length===0 : counts.some(([n,total,p,b,f])=>n===20 && total===24 && p===confetti && b===5 && f===3),"終盤の光と打数の接続");
+  check(reduce ? counts.length===0 : counts.some(([n,total,p,b,f])=>n===peak && total===unit*12 && p===confetti && b===5 && f===3),"終盤の光と打数の接続");
 
   async function reachPeak() {
     let width=0;
-    for (let n=1;n<=20;n++) {
+    for (let n=1;n<=peak;n++) {
       ui.press(ui.nextKey());
-      if ([2,4,7,9,12,14,16].includes(n)) {
+      if ([1,2,4,5,6,7,8].includes(n/unit)) {
         const style=getComputedStyle(el("#levelUp"));
         check(style.animationName===(reduce ? "none" : "levelRush"),"昇格 "+n);
         check(canvas.dataset.pulse==="up","昇格の光 "+n);
@@ -214,7 +216,7 @@ async function play(ui,stage,reduce,confetti=5) {
     }
     await new Promise(resolve=>requestAnimationFrame(resolve));
   }
-  check(ui.text("#lv")==="Lv.8MAX" && ui.text("#combo")==="20COMBO","打数");
+  check(ui.text("#lv")==="Lv.8MAX" && ui.text("#combo")===peak+"COMBO","打数");
   const combo=el("#combo").getBoundingClientRect();
   const progress=el("#progress").getBoundingClientRect();
   check(el("#progress").nextElementSibling===el("#combo") && combo.top>=progress.bottom-1 &&
@@ -228,12 +230,12 @@ async function play(ui,stage,reduce,confetti=5) {
   }
   ui.press("z");
   check(canvas.hidden && !el("#levelUp.hit") && ui.text("#lv")==="Lv.8MAX" && ui.text("#combo")==="0COMBO","誤打直後");
-  for (let n=21;n<=24;n++) ui.press(ui.nextKey());
+  for (let n=peak+1;n<=unit*12;n++) ui.press(ui.nextKey());
   check(el("#finish").open && ui.text("#driveSummary").includes("ODLv.8MAX"),"即時結果");
   if(stage==="romaji-zenith" && confetti===5) ui.growth(54);
   check(innerWidth===widthAtStart && el("#again").getBoundingClientRect().right<=widthAtStart+1,"結果のタップ位置");
   const gallery=el("#romajiGallery");
-  check(gallery.children.length===(stage==="romaji-recall"?6:4),"完成絵の数");
+  check(gallery.children.length===12,"完成絵の数");
   await Promise.all([...gallery.querySelectorAll("img")].map(img=>img.decode()));
   const dlg=el("#finish");
   check(dlg.scrollWidth<=dlg.clientWidth+1 && dlg.scrollHeight<=dlg.clientHeight+1,

@@ -224,20 +224,22 @@ function createBossBattle() {
     const player=profiles[current];
     const recording=readBattleReplay({v:1,mode:hint,stars:round.stars,
       questions:round.sequence.join(""),events:round.log},starCount(),bossKey);
+    const amount=dopa.reward(round);
     const updated=profiles.slice();
     const bossBest=improved ? {...player.bossBest,[bossKey]:{...player.bossBest?.[bossKey],[training?"always":hint]:points}} : player.bossBest;
     let failure="", warning=recording ? "" : "今回のリプレイは記録できませんでした。";
     function commit(data) {
       updated[current]={...player,bossBest,[slot]:data};
+      if (amount) updated[current].dopa=dopa.credit(player,amount);
       if (!writeProfiles(updated)) { failure=conflictNotice; return; }
       Object.assign(player,updated[current]);
     }
     try {
-      if (recording || improved) commit(recording || player[slot]);
+      if (recording || improved || amount) commit(recording || player[slot]);
     } catch {
       // 容量不足でも、新しい自己ベストだけなら残せることがある。
       warning="今回のリプレイを保存できませんでした。";
-      if (improved) {
+      if (improved || amount) {
         try { commit(player[slot]); }
         catch { failure="保存できませんでした。前の記録はそのままです。"; }
       }
@@ -251,6 +253,7 @@ function createBossBattle() {
     $("#bossScore").textContent = number(points)+" 点";
     $("#bossBest").textContent = (training?"模擬戦":modes[hint].title)+"　"+record(hint)+
       (improved && !failure ? (previous == null ? "　初記録！" : "　自己ベスト更新！") : "");
+    if (amount && !failure) $("#bossBest").textContent+="　+"+amount+" ドパ";
     const stats = [["正確さ",(accuracy*100).toFixed(1)+"%"],["ミス",mistakes+" 回"],
       ["タイム",seconds.toFixed(1)+" 秒"],["最高コンボ",bestCombo]];
     $("#bossStats").innerHTML = stats.map(([label,value])=>"<span>"+label+"<b>"+value+"</b></span>").join("");

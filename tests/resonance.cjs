@@ -101,7 +101,7 @@ function observe(ui) {
     const before=log.sound.length, last=count===total;
     ui.press(key);
     const e=event(last?"finish":"hit");
-    const levels={24:[2,4,7,9,12,14,16],28:[2,5,8,11,15,17,19],30:[2,5,8,11,16,18,21],32:[2,5,9,12,17,20,22]}[total];
+    const levels={48:[4,8,16,20,24,28,32],72:[6,12,24,30,36,42,48],24:[2,4,7,9,12,14,16],28:[2,5,8,11,15,17,19],30:[2,5,8,11,16,18,21],32:[2,5,9,12,17,20,22]}[total];
     check(log.sound.length===before+1 && e.count===count && e.drive===count && e.total===total &&
       e.key===key.toUpperCase() && e.active===!last && e.romaji===lesson &&
       e.level===1+[0,2,4,6].filter(i=>levels[i]<=count).length && e.od.level===1+levels.filter(n=>n<=count).length && e.up===levels.includes(count) &&
@@ -200,7 +200,7 @@ async function audio({run,tap}) {
     stop();
     await output(false,"中断");
     play("romaji-word");
-    for (let i=0;i<24;i++) hit(17);
+    for (let i=0;i<48;i++) hit(17);
     await output(true,"完走");
   });
   await run(async ui=>{
@@ -221,11 +221,11 @@ async function light(ui,reduce,compact) {
   play("romaji-word");
   check(el("#sound").getAttribute("aria-pressed")==="false","光のみ");
   // 完成した語と次のお題、残り4打時の光を同じフレームで確認。
-  for(let i=0;i<20;i++) hit(17);
+  for(let i=0;i<44;i++) hit(17);
   await new Promise(resolve=>requestAnimationFrame(resolve));
   check(surface.checkVisibility() && el("#romajiReward").checkVisibility() &&
-    ui.text("#romajiReading")==="みせ" && ui.text("#target .current")==="m" &&
-    el(".key.active")?.dataset.key==="M" && ui.text("#finger")==="右手の人さし指","語と指の追従");
+    ui.text("#romajiReading")==="せみ" && ui.text("#target .current")==="s" &&
+    el(".key.active")?.dataset.key==="S" && ui.text("#finger")==="左手の薬指","語と指の追従");
   for (const selector of ["#target","#finger","#romajiReading","#keyboard","#romajiReward"]) {
     const node=el(selector), r=node.getBoundingClientRect();
     check(node.checkVisibility() && r.top>=0 && r.left>=0 && r.bottom<=innerHeight &&

@@ -50,9 +50,9 @@ function checkManta(ui) {
   const manta=el("#mantaSky");
   const visible=()=>!!manta.getClientRects().length;
   ui.click("#modes button:first-child");
-  for(let n=1;n<24;n++) {
+  for(let n=1;n<72;n++) {
     ui.press(ui.nextKey());
-    if(visible()!==(n>=16)) throw Error("マンタ代替の出番 "+n);
+    if(visible()!==(n>=48)) throw Error("マンタ代替の出番 "+n);
     if(!visible()) continue;
     const r=manta.getBoundingClientRect(), css=getComputedStyle(manta);
     if(!css.backgroundImage.includes("manta.svg") || css.pointerEvents!=="none" ||
@@ -93,8 +93,8 @@ checkInChrome(async({send,run,load,tap,seeds})=>{
         await img.decode();
       }
     });
-    await run(checkSky,20,reduced);
-    await run(()=>{document.querySelector("#map").scrollTop=0;});
+    await run(checkSky,21,reduced);
+    await run(()=>{centerAscent("romaji-zenith");});
     await tap('[data-stage="romaji-zenith"]');
     await run(checkManta);
     console.log(width+"×"+height+" 地図と静止代替 OK");

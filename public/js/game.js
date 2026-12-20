@@ -142,7 +142,7 @@ function makePlayer(name, data, old) {
     if (region<0) region=worlds.length-1;
   }
   const firstVisit = bridgeReady(records) && orbit.some(s => !records[s.id]);
-  return { name, records, newRoute:data?.newRoute===true || undefined, bossBest:bossRecords(data?.bossBest),
+  return { name, records, dopa:data?.dopa ? dopa.wallet(data.dopa) : undefined, newRoute:data?.newRoute===true || undefined, bossBest:bossRecords(data?.bossBest),
     ...battleReplays(data,starCount(records)), world:firstVisit ? 2 : region, style:"D" };
 }
 let lastSave = readRaw(saveKey);
@@ -294,7 +294,7 @@ const branches = [1,2,3];
 function onRoute(i,w = world) {
   const s = worlds[w].stages[i];
   if (s.id === bridgeId) return bridgeReady(records);
-  if (w>=3) return bridgeReady(records) && orbit.every(p=>records[p.id]) &&
+  if (s.romaji==="phrase") return bridgeReady(records) && orbit.every(p=>records[p.id]) &&
     chapters.slice(0,chapters.indexOf(s)).every(p=>records[p.id]);
   if (s.romaji) {
     return bridgeReady(records) && orbit.slice(0,i).every(previous => records[previous.id]);
@@ -509,6 +509,7 @@ function choose(i,w = world,center = true) {
   kiibo.follow($('.island[aria-pressed="true"]'),starCount());
 }
 function showMap(i, opened = [], from = null) {
+  dopa.sync();
   const returning = !!round;
   playMenu.hide();
   kiibo.stop();
@@ -1061,7 +1062,17 @@ function complete() {
   const hadTen=clearedThrough(10), hadKeys=bossReady();
   records[key] = Math.max(score,previous);
   if (!hadTen && clearedThrough(10)) profiles[current].newRoute=true;
-  save();
+  // 獲得額とクリア記録は一度の書き込みで確定する。
+  const player=profiles[current], amount=dopa.reward(round);
+  const updated=profiles.slice();
+  updated[current]={...player,world:onRoute(0) ? world : player.world,dopa:dopa.credit(player,amount)};
+  let credited=false;
+  try {
+    if (writeProfiles(updated)) {
+      Object.assign(player,updated[current]);
+      credited=true;
+    }
+  } catch { /* 保存できない場合は記録のみこの画面で保持する */ }
   updatePrizes();
   const encounter=key==="romaji-zenith" ? "words" : mapBattle;
   const challenge=$("#bossFromResult");
@@ -1071,7 +1082,7 @@ function complete() {
   const total = starCount(), gain = total-before;
   const passed = milestones.filter(p => before < p.stars && p.stars <= total);
   // 同時に条件を満たしたときは、新しい演出を主役にして1画面でまとめて祝う。
-  const prize = passed.find(p => p.rank === 1) || passed[0];
+  const prize = passed.find(p => p.rank === 1) || passed.find(p => p.watch) || passed[0];
   const prizeButton = $("#prizeResult");
   prizeButton.classList.toggle("discovered",!!prize);
   prizeButton.hidden = $("#resultChange").hidden = false;
@@ -1088,6 +1099,10 @@ function complete() {
   $("#earned").textContent = stars(score);
   $("#earned").setAttribute("aria-label","今回の星 "+score+"個");
   $("#resultBest").textContent = "自己ベスト ★"+best;
+  const earned=document.createElement("span");
+  earned.className="dopaEarn";
+  earned.textContent=credited ? "　+"+amount+" ドパ" : "　ドパ未保存";
+  $("#resultBest").append(earned);
   const unit = s.romaji ? " 打" : " 文字";
   const detail = mode === "none" ? "正確さ "+Math.floor(100*n/(n+mistakes))+"%　平均 "+(Math.ceil(time/n/10)/100).toFixed(2)+"秒" :
     mode === "delay" ? "ヒント前に一発正解 "+unaided+" / "+n+unit : n+unit+"　ミス "+mistakes+" 回";

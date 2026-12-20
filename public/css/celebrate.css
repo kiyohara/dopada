@@ -175,4 +175,4 @@
   grid-template-columns:repeat(4,minmax(0,1fr)) !important;
   gap:.15em;
 }
-#finish.celebrating #romajiGallery:has(figure:nth-child(12)) img {height:min(6dvh,9vw) !important}
+#finish.celebrating #romajiGallery:has(figure:nth-child(12)) img {height:min(5dvh,9vw) !important}

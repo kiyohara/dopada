@@ -23,6 +23,7 @@
   <link rel="stylesheet" href="css/celebrate.css">
   <link rel="stylesheet" href="css/arrival.css">
   <script defer src="js/arrival.js"></script>
+  <link rel="stylesheet" href="css/dopa.css">
   <script defer src="js/kiibo-art.js"></script>
   <script defer src="js/kiibo.js"></script>
   <script defer src="js/keyboard.js"></script>
@@ -41,6 +42,7 @@
   <script defer src="js/focus.js"></script>
   <script defer src="js/arena.js"></script>
   <script defer src="js/celebrate.js"></script>
+  <script defer src="js/dopa.js"></script>
   <script defer src="js/game.js"></script>
   <script defer src="wasm/glass.wasm.js"></script>
   <script defer src="js/performance.js"></script>
@@ -198,8 +200,18 @@
     <p id="starRule"></p>
     <div class="showOptions">
       <button class="slate" id="theater" hidden aria-haspopup="dialog">3Dショー</button>
+      <button class="slate" id="shop" aria-haspopup="dialog">カスタマイズ</button>
       <button class="primary" id="challenge"></button>
     </div>
+  </dialog>
+  <dialog id="customize" aria-labelledby="shopTitle">
+    <button class="square close" aria-label="コレクションへ戻る">×</button>
+    <h2 id="shopTitle">カスタマイズ</h2>
+    <output id="balance"></output>
+    <section>鍵盤<div class="keyboard"></div></section>
+    <section>キーボ<div class="partnerSkins"></div></section>
+    <p id="shopStatus" role="status"></p>
+    <small>島やボス戦をクリアしてドパを獲得。打数・正確さ・最高コンボで増加します。</small>
   </dialog>
   <dialog id="showPicker" aria-labelledby="pickerTitle">
     <button class="square close" aria-label="コレクションへ戻る">×</button>
@@ -258,7 +270,7 @@
   <dialog id="resetDialog" aria-labelledby="resetTitle" aria-describedby="resetWarning">
     <h2 id="resetTitle">最初からやり直す？</h2>
     <strong id="resetTarget"></strong>
-    <p id="resetWarning">このプレイヤーの★・ボス戦・模擬戦の記録とリプレイ・コレクション・島の進み具合と練習の続きがすべて消えます。名前は残ります。<b>消した記録は元に戻せません。</b></p>
+    <p id="resetWarning">このプレイヤーの★・ボス戦・模擬戦の記録とリプレイ・コレクション・ドパ・購入した外観・島の進み具合と練習の続きがすべて消えます。名前は残ります。<b>消した記録は元に戻せません。</b></p>
     <p id="resetError" role="alert" hidden></p>
     <div class="options">
       <button type="button" id="resetCancel" autofocus>取り消し</button>

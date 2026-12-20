@@ -225,7 +225,7 @@ async function practice(ui) {
   ui.click("#start");
   ui.click("#modes button");
   check(event("start").romaji===18,"3かな開始");
-  for(let n=1;n<=24;n++) {
+  for(let n=1;n<=72;n++) {
     const e=hit(n);
     check(e.kana===(n%2===0) && e.word===(n%6===0),"3かな "+n);
     if(e.word) await audible("語完成 "+n);

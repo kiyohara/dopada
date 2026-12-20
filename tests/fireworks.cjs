@@ -18,7 +18,7 @@ function exercise(gl,reduce) {
   $("#quality").value="1";
   $("#quality").dispatchEvent(new Event("change"));
   startStage(false,"always");
-  for(let i=0;i<15;i++) hit();
+  for(let i=0;i<47;i++) hit();
   check(!fired().length,"解放段階より早い発射");
   hit();
   check(fired().length===Number(!reduce),"最初の発射");
@@ -58,8 +58,8 @@ function exercise(gl,reduce) {
     for(let i=0;i<4;i++) sky.tick(150);
     check(frame(50).n===0,"入力なしで再発射");
   }
-  for(let n=17;n<=23;n++) { hit(); sky.tick(90); }
-  check(fired().length===(reduce ? 0 : 6) && (reduce || Math.min(...fired())===18),"連打時の上限");
+  for(let n=49;n<=71;n++) { hit(); sky.tick(90); }
+  check(fired().length===(reduce ? 0 : 6) && (reduce || Math.min(...fired())===66),"連打時の上限");
   check(sky.pending===Number(gl && !reduce),"予約の重複");
   hit();
   check(finish.open && !sky.pending && !fired().length,"終了後の残留");

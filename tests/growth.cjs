@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const {checkInChrome} = require("./results.cjs");
 
 const limits = {
-  kiibo:[0,6,20], rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24], crown:[24], whale:[15], manta:[32],
+  kiibo:[0,6,20], rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24], crown:[24], whale:[15,40], manta:[26,32],
   confetti:[0,10,21,33,45,57], sticks:[0,13,27,39,51], fireworks:[12,36,48],
 };
 const ids = Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5).concat(
@@ -28,7 +28,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     [9,"fireworks","星空の大花火","紙吹雪","サイリウム"],
     [11,"fireworks","星空の大花火","サイリウム","天空のクジラ"],
     [17,"disco","ミラーボール","キーボ","紙吹雪"],
-    [23,"crown","天冠の飛龍","","サイリウム"],
+    [23,"manta","蒼穹のマンタ","天冠の飛龍","サイリウム"],
     [29,"manta","星環のマンタ","ミラーボール","紙吹雪"],
     [30,"manta","星環のマンタ","紙吹雪","星空の大花火"],
     [35,"fireworks","星空の大花火","","サイリウム"],
@@ -66,7 +66,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
           if(b.left<0 || b.right>innerWidth || b.height<44 || b.bottom>el("#map").getBoundingClientRect().top+1 ||
              g.left<b.left-1 || g.right>b.right+1 || g.bottom>b.bottom+1 || a.top<b.top-1 ||
              (g.top<a.bottom && g.left<a.right) || button.scrollWidth>button.clientWidth+1 ||
-             score.textContent!=="★ "+n || !goal.textContent.includes(n===60?"挑戦完了":"あと"))
+             score.textContent!=="★ "+n || !goal.textContent.includes(n===maxStars?"挑戦完了":"あと"))
             throw Error(innerWidth+" ★"+n+" 集約表示 "+goal.textContent);
         }
       } finally { records=old; updatePrizes(); }
@@ -84,14 +84,14 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
       window.dopadaSound=(type,data)=>window.events.push({type,...data});
       ui.click("#start");
       ui.click("#modes button:nth-child(3)");
-      for (let j=0;j<24;j++) {
+      for (let j=0;j<+document.querySelector("#progress").ariaValueMax;j++) {
         if (before===54 && (!document.querySelector("#target .current.masked") ||
             document.querySelector(".key.active,.key.base") || !document.querySelector("#recallHint").hidden))
           throw Error("想起マスターのヒント漏れ");
         ui.press(ui.nextKey());
       }
       const finish=window.events.at(-2);
-      if (finish.type!=="finish" || finish.count!==24 || window.events.at(-1).type!=="unlock" ||
+      if (finish.type!=="finish" || finish.count!==Number(ui.text("#max").slice(1)) || window.events.at(-1).type!=="unlock" ||
           (before>=51 && (!finish.word || !finish.kana))) throw Error("最終打と解放の順序");
       ui.focus("#unlockCutin");
     },i+1,before);
@@ -127,18 +127,19 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
               ui.text(row+" .rewardGoal")!==(level ? "MAX" : "解放まであと★"+(steps[0]-total))))
           throw Error("成長と目標 "+effect);
       }
-      if (!!document.querySelector("#mantaWatch")!==(total>=32)) throw Error("マンタの鑑賞条件");
+      if (!!document.querySelector("#mantaWatch")!==(total>=26)) throw Error("マンタの鑑賞条件");
       if (total>=24 && !document.querySelector("#dragonWatch")) throw Error("進化前の鑑賞");
       ui.click("#collection .close");
       ui.click("#return");
       ui.map(total);
       if (!ui.text("#nextReward").includes(next)) throw Error("地図の目標");
       ui.click("#start"); ui.click("#modes button");
-      for (let j=0;j<24;j++) {
+      for (let j=0;j<+document.querySelector("#progress").ariaValueMax;j++) {
         ui.press(ui.nextKey());
-        if (document.body.matches(".manta")!==(total>=32 && j>=15 && j<23)) throw Error("マンタの交代 "+j);
-        if (j===1 && document.body.matches(".dragon")!==(total<24)) throw Error("飛龍の交代");
-        if (j===1 && document.body.matches(".crown")!==(total>=24)) throw Error("進化形の交代");
+        const scale=Number(document.querySelector("#progress").ariaValueMax)/24;
+        if (document.body.matches(".manta")!==(total>=26 && j+1>=16*scale && j+1<24*scale)) throw Error("マンタの交代 "+j);
+        if (j+1===2*scale && document.body.matches(".dragon")!==(total<24)) throw Error("飛龍の交代");
+        if (j+1===2*scale && document.body.matches(".crown")!==(total>=24)) throw Error("進化形の交代");
       }
       if (window.events.filter(e=>e.type==="unlock").length!==1 || !document.querySelector("#unlockCutin").hidden) throw Error("再解放");
       ui.click("#return");
@@ -170,7 +171,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     for (let i=0;i<24;i++) ui.press(ui.nextKey());
     if (ui.text("#unlockName")!=="紙吹雪" || ui.text("#unlockMore")) throw Error("★33のみ");
     ui.click("#unlockCutin");ui.click("#prizeResult");
-    if (ui.text("#collectionTitle")!=="コレクション" || !ui.text("#starRule").includes("全20島で最大★60"))
+    if (ui.text("#collectionTitle")!=="コレクション" || !ui.text("#starRule").includes("全"+islandCount+"島で最大★"+maxStars))
       throw Error("コレクションと上限");
     ui.click("#theater");ui.click("#mantaWatch");ui.click("#mantaStill .close");
     ui.focus("#mantaWatch");ui.click("#showPicker .close");ui.focus("#theater");

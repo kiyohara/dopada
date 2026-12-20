@@ -37,8 +37,8 @@ async function exercise(gl,reduce,light) {
     check(!has("manta3d") && !has("whale3d") && !has("swoop"),"残像");
   }
   function inspect(hits) {
-    const manta=stars>=32 && hits>=136;
-    const whale=stars>=15 && hits>=(stars>=32 ? 72 : 104) && !manta;
+    const manta=stars>=26 && hits>=136;
+    const whale=stars>=15 && hits>=(stars>=26 ? 72 : 104) && !manta;
     const lead=manta?"manta":whale?"whale":hits>=8?wing:"";
     check(round.count===hits && round.lv===[0,24,64,104,144].filter(n=>hits>=n).length,"通算強度");
     for (const name of ["whale","manta","dragon","crown"]) check(has(name)===(lead===name),"仲間 "+name);

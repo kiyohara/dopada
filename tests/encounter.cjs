@@ -98,18 +98,21 @@ async function exercise(gl,reduce,light) {
     $("#start").click();
     $("#modes button").click();
     check(round.romaji===lesson && round.count===0,"開始");
-    for (let i=1;i<=24;i++) {
+    const unit=lesson===18?6:4;
+    const beats=[unit,5*unit,6*unit,7*unit,8*unit,8*unit+1,9*unit,9*unit+1,10*unit];
+    for (let i=1;i<=unit*12;i++) {
       answer(round.sequence[i-1]);
       check(round.count===i,"連続入力");
       if (i===1) check(!sky.cast && $("#show3d").hidden,"早期表示");
-      if (i>=2 && i<9) {
+      if (i>=unit && i<5*unit) {
         check(gl ? sky.cast==="crown" && !sky.balls.length : $("#crownSky").checkVisibility(),"天冠の登場");
       }
-      if (![2,9,12,15,16,17,20,21,22].includes(i)) continue;
+      const step=[2,9,12,15,16,17,20,21,22][beats.indexOf(i)];
+      if (!step) continue;
       if (lesson===19) check($("#recallHint").checkVisibility() && !$(".key.active"),"想起のヒント漏れ");
-      if (gl) sample(i);
-      else check(!sky.pending && $("#show3d").hidden && !$("#flight").checkVisibility() && $(i<9?"#crownSky":i<16?"#whaleSky":"#mantaSky").checkVisibility(),"平面代替");
-      if (i===21) {
+      if (gl) sample(step);
+      else check(!sky.pending && $("#show3d").hidden && !$("#flight").checkVisibility() && $(step<9?"#crownSky":step<16?"#whaleSky":"#mantaSky").checkVisibility(),"平面代替");
+      if (step===21) {
         check($("#romajiReward").checkVisibility(),"完成絵");
         $("#help").click();
         sky.tick(150);

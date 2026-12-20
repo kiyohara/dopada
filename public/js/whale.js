@@ -189,7 +189,7 @@ function buildWhale(T) {
     const uv=[];
     const mesh=part("whale-crystal",material,loft=>{
       for(let j=0;j<3;j++) {
-        loft(20,12,t=>{
+        loft(14,8,t=>{
           const x=77+(373-59*j)*t;
           const y=-39-(128+21*j)*sin(1.9*t)+76*t**4-7*j*t;
           const z=165-31*j-(366+68*j)*t**1.68;
@@ -269,20 +269,20 @@ function buildWhale(T) {
           return [s*(w+depth)*sin(a),lip+(top-lip+depth)*cos(a),z];
         }
         // 負の青成分を目印に、星粒と同じ描画で薄い星雲の帯を重ねる。
-        loft(54,12,t=>u=>{
+        loft(28,6,t=>u=>{
           const v=cos(2*PI*u);
           const coords=spot(t,.43*v,1.25+.7*sin(2*PI*u));
           return [...coords,{r:t,g:v,b:-1}];
         },s>0);
         for(let j=-1;j<=1;j++) {
-          loft(48,6,t=>{
+          loft(20,4,t=>{
             const [x,y,z]=spot(t,j*(.13+.16*sin(8*t)));
             const r=(j?1.5:3.6)*sin(PI*t)**.5;
             const color=mix(j?0x7846ef:0x129eff,0xb8ffff,.5+.5*sin(17*t+j));
             return u=>[x+r*sin(2*PI*u),y+r*cos(2*PI*u),z,color];
           });
         }
-        for(let i=0;i<66;i++) {
+        for(let i=0;i<52;i++) {
           const [x,y,z]=spot((i*29%67)/67,.57*sin(12.17*i)*cos(7.31*i));
           const size=i%9 ? 1.6 : 3.9;
           oval(x,y,z,size,size,size,i%3?0xa2ffff:0xffe6a5,4);
