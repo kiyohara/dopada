@@ -713,7 +713,7 @@ function emitCue(type,details = {}) {
     try { window.bossArt?.(type,data); }
     catch { /* 背景が描けなくてもプレイを続ける */ }
   }
-  for (const name of ["dopadaSound","dopadaLight","dopadaArrival"]) {
+  for (const name of ["dopadaSound","dopadaLight","dopadaArrival","dopadaKeyArt"]) {
     try { window[name]?.(type,{...data}); }
     catch { /* 採点と表示を優先 */ }
   }

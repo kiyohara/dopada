@@ -20,13 +20,20 @@ checkInChrome(async({seeds,send,run,load,key})=>{
     ui.click("#prizes");
     ui.click("#shop");
     if(!document.querySelector('[data-item="bolt"]').disabled) throw Error("残高不足");
+    ui.click('[data-try="bolt"]');
+    if(!document.querySelector('.itemReveal[data-skin="bolt"]:not(.acquired)') ||
+       ui.data().profiles[0].dopa.balance!==70 || document.body.dataset.keyboard!=="default") throw Error("無料試用");
     const set=Storage.prototype.setItem;
     try {
       Storage.prototype.setItem=()=>{throw Error("quota");};
       ui.click('[data-item="aurora"]');
+      if(document.querySelector(".itemReveal")) throw Error("未保存の取得表示");
       if(profiles[0].dopa.balance!==70 || document.body.dataset.keyboard!=="default") throw Error("保存失敗");
     } finally { Storage.prototype.setItem=set; }
-    for(const id of ["aurora","default","aurora"]) ui.click('#customize .keyboard [data-item="'+id+'"]');
+    ui.click('[data-item="aurora"]');
+    if(!document.querySelector('.itemReveal.acquired[data-skin="aurora"]')) throw Error("購入の通知");
+    for(const id of ["default","aurora"]) ui.click('#customize .keyboard [data-item="'+id+'"]');
+    if(document.querySelector(".itemReveal.acquired")) throw Error("再装備の通知");
     if(ui.data().profiles[0].dopa.balance!==10 || document.body.dataset.keyboard!=="aurora") throw Error("再装備");
   });
   await key("Escape"); await key("Escape");

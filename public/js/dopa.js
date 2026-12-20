@@ -90,9 +90,19 @@ const dopa = (() => {
         };
         row.append(label,listen,b);
         dialog.querySelector(".toneList").append(row);
-      } else dialog.querySelector(group==="partner" ? ".partnerSkins" : ".keyboard").append(b);
+      } else {
+        const card=document.createElement("span"), trial=document.createElement("button");
+        card.className="shopCard";
+        trial.dataset.try=id;
+        trial.textContent="無料試用";
+        trial.setAttribute("aria-label",name+"を無料試用");
+        trial.onclick=()=>window.KeyArt?.preview({group,id,name,level:itemLevel("kiibo",starCount())});
+        card.append(b,trial);
+        dialog.querySelector(group==="partner" ? ".partnerSkins" : ".keyboard").append(card);
+      }
       b.onclick=()=>{
         if (!dialog.open || b.disabled || b.getAttribute("aria-pressed")==="true") return;
+        window.KeyArt?.clear();
         const player=profiles[current], next=wallet(player.dopa);
         const cost=next.owned.includes(id) ? 0 : price;
         if (cost>next.balance) return;
@@ -111,6 +121,7 @@ const dopa = (() => {
         }
         player.dopa=next;
         sync();
+        if (cost) window.KeyArt?.acquired({group,id,name,level:itemLevel("kiibo",starCount()),saved:true});
         status.textContent=name+"を装備"+(cost ? "　−"+cost+" ドパ" : "");
       };
     }

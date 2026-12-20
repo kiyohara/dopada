@@ -5,6 +5,7 @@
 #shopStatus {font-size:.9em;min-height:3em}
 #customize section {margin:1em auto;text-align:left}
 #customize section div {display:grid;grid-template-columns:repeat(3,1fr);gap:.45em;margin-top:.45em}
+#customize .shopCard {display:grid;gap:.2em;grid-template-rows:1fr auto;min-width:0}
 #customize section button {display:grid;justify-items:center;gap:.35em;font-size:.92em;
   padding:.75em .22em;background:#132951;border:2px solid #49678c;border-radius:.85em;color:white}
 #customize button[aria-pressed=true] {background:#114558;border-color:#62ffe5}
