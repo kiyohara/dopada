@@ -96,5 +96,27 @@ checkInChrome(async({seeds,send,run,load,key})=>{
     if(tones.length!==24 || tones.some(t=>t!=="pulse")) throw Error("最終打を含めた音の適用");
   });
   console.log("打鍵音5種の試聴・購入・再選択・復元・プレイヤー分離 OK");
+  seeds[0]={name:"Test0",records:{},dopa:{balance:61680,owned:["aurora"],keyboard:"aurora"}};
+  await load(true);
+  await run(ui=>{
+    ui.click("#wallet");
+    const before=JSON.stringify(ui.data());
+    ui.click("[data-try=quasar]");
+    if(!document.querySelector(".itemReveal .kiiboArt") || JSON.stringify(ui.data())!==before) throw Error("セット試用");
+    for(const id of ["frost","plasma","nebula","ember","prism","orbit","quasar"]) ui.click("[data-item="+id+"]");
+    const wallet=ui.data().profiles[0].dopa;
+    if(wallet.balance!==0 || wallet.owned.length!==8 || wallet.keyboard!=="quasar" || wallet.partner!=="quasar")
+      throw Error("価格とセットの同時購入");
+    ui.click("[data-item=aurora]");
+  });
+  await load(false);
+  await run(ui=>{
+    const body=document.body.dataset;
+    if(body.keyboard!=="aurora" || body.partner!=="quasar") throw Error("セットの片方だけ変更");
+    ui.click("#wallet");ui.click("[data-item=quasar]");
+    if(body.keyboard!=="quasar" || body.partner!=="quasar" || document.querySelector(".acquired") ||
+       ui.data().profiles[0].dopa.balance!==0) throw Error("セット再装備");
+    if(dopa.wallet({keyboard:"quasar",owned:[]}).keyboard!=="default") throw Error("未購入の装備");
+  });
   console.log("ドパの配分・保存失敗・再装備・再挑戦・プレイヤー分離と初期化 OK");
 });

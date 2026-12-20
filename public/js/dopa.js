@@ -5,21 +5,26 @@ const dopa = (() => {
   const defaultTone="mechanical";
   const goods = {
     tone:[[defaultTone,"メカニカル",0],["classic","クラシック",0],["pulse","パルス",60],["blade","光剣",120],["cat","猫",90]],
-    keyboard:[["default","標準",0],["aurora","オーロラ",60],["bolt","稲妻",160]],
-    partner:[["default","標準",0],["sun","太陽風",90],["lilac","紫星雲",200]],
+    keyboard:[["default","標準",0],["aurora","オーロラ",60],["bolt","稲妻",160],
+      ["frost","氷晶",480],["plasma","プラズマ",3500],["nebula","星雲",15000]],
+    partner:[["default","標準",0],["sun","太陽風",90],["lilac","紫星雲",200],
+      ["ember","紅蓮",1200],["prism","虹水晶",3500],["orbit","星の軌道",8000]],
+    set:[["quasar","双星のクエーサー",30000]],
   };
   const dialog=document.getElementById("customize");
   const balance=document.getElementById("balance");
   function wallet(src) {
     const data={balance:Number.isSafeInteger(src?.balance) && src.balance>=0 ? src.balance : 0, owned:[]};
     for (const [group,items] of Object.entries(goods)) {
-      if(group!=="tone") data[group]="default";
+      if(group==="keyboard" || group==="partner") data[group]="default";
       for (const [id,,cost] of items) {
         if (cost) {
           if (!Array.isArray(src?.owned) || !src.owned.includes(id)) continue;
           data.owned.push(id);
         } else if (group!=="tone" || id===defaultTone) continue;
-        if (src?.[group]===id) data[group]=id;
+        if (group==="set") {
+          for (const slot of ["keyboard","partner"]) if (src[slot]===id) data[slot]=id;
+        } else if (src?.[group]===id) data[group]=id;
       }
     }
     return data;
@@ -52,7 +57,8 @@ const dopa = (() => {
       w.balance.toLocaleString("ja-JP",{notation:"compact",maximumFractionDigits:1});
     document.getElementById("wallet").setAttribute("aria-label","カスタマイズ　残高 "+balance.textContent);
     for (const b of dialog.querySelectorAll("[data-item]")) {
-      const selected=(b.dataset.group==="tone" ? tone() : w[b.dataset.group])===b.dataset.item;
+      const selected=b.dataset.group==="set" ? w.keyboard===b.dataset.item && w.partner===b.dataset.item :
+        (b.dataset.group==="tone" ? tone() : w[b.dataset.group])===b.dataset.item;
       const cost=w.owned.includes(b.dataset.item) ? 0 : Number(b.dataset.cost);
       b.setAttribute("aria-pressed",String(selected));
       b.lastChild.textContent=selected ? "使用中" : cost ? cost+" ドパ" : "選択";
@@ -96,19 +102,20 @@ const dopa = (() => {
         trial.dataset.try=id;
         trial.textContent="無料試用";
         trial.setAttribute("aria-label",name+"を無料試用");
-        trial.onclick=()=>window.KeyArt?.preview({group,id,name,level:itemLevel("kiibo",starCount())});
+        trial.onclick=()=>window.CosmicArt?.preview({group,id,name,level:itemLevel("kiibo",starCount())});
         card.append(b,trial);
-        dialog.querySelector(group==="partner" ? ".partnerSkins" : ".keyboard").append(card);
+        dialog.querySelector(group==="set" ? ".sets" : group==="partner" ? ".partnerSkins" : ".keyboard").append(card);
       }
       b.onclick=()=>{
         if (!dialog.open || b.disabled || b.getAttribute("aria-pressed")==="true") return;
-        window.KeyArt?.clear();
+        window.CosmicArt?.clear();
         const player=profiles[current], next=wallet(player.dopa);
         const cost=next.owned.includes(id) ? 0 : price;
         if (cost>next.balance) return;
         if (cost) next.owned.push(id);
         next.balance-=cost;
         if (group==="tone" && id===defaultTone) delete next.tone;
+        else if (group==="set") next.keyboard=next.partner=id;
         else next[group]=id;
         const updated=profiles.slice();
         updated[current]={...player,dopa:next};
@@ -121,7 +128,7 @@ const dopa = (() => {
         }
         player.dopa=next;
         sync();
-        if (cost) window.KeyArt?.acquired({group,id,name,level:itemLevel("kiibo",starCount()),saved:true});
+        if (cost) window.CosmicArt?.acquired({group,id,name,level:itemLevel("kiibo",starCount()),saved:true});
         status.textContent=name+"を装備"+(cost ? "　−"+cost+" ドパ" : "");
       };
     }

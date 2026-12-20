@@ -1,0 +1,93 @@
+/* 展示、試用と実打で同じ石・光・雲の色を使う。 */
+:is([data-skin=frost],[data-item=frost],body[data-keyboard=frost] #run) {
+  --arc:#94faff; --echo:#ebfcff;
+  --face:conic-gradient(from 38deg at 72% 30%,#136899,#1c4276 18%,#0b879a 18%,#124679 42%,#33b6d3 42%,#326695 61%,#192e64 61%,#4895b4);
+  --cap-face:linear-gradient(135deg,#fff,#aceeff 30%,#f9ffff 31%,#89dcff 66%,#c9ffff 67%,#91cdff);
+}
+:is([data-skin=plasma],[data-item=plasma],body[data-keyboard=plasma] #run) {
+  --arc:#ff8a50; --echo:#ff51af;
+  --face:radial-gradient(ellipse at 78% 110%,#ffaf40,#b62563 29%,#741548 35%,#33134b 50%,#45153f 69%,#a4315d 70%,#682251);
+  --cap-face:radial-gradient(ellipse at 68% 28%,#fffbe4,#ffc887 54%,#ff98a8 82%,#ffaadc);
+}
+:is([data-skin=nebula],[data-item=nebula],body[data-keyboard=nebula] #run) {
+  --arc:#dba5ff; --echo:#62efff;
+  --face:radial-gradient(circle at 83% 20%,#edffff 1%,transparent 4%),
+    radial-gradient(circle at 15% 68%,#8affff 1%,transparent 3%),
+    linear-gradient(152deg,#132254 15%,#472790 39%,#994bb9 49%,#30448b 63%,#0b2654 80%);
+  --cap-face:linear-gradient(153deg,#a2f9ff,#f0c4ff 47%,#ccafff 58%,#e7ecff 82%);
+}
+:is([data-skin=quasar],[data-item=quasar],body[data-keyboard=quasar] #run) {
+  --arc:#ffe479; --echo:#82ffff;
+  --face:radial-gradient(circle at 84% 15%,white 1%,#ffc958 3%,transparent 17%),
+    radial-gradient(circle at 17% 85%,white 1%,#59f9ff 3%,transparent 17%),
+    linear-gradient(153deg,#10386a,#0a1a42 46%,#8b602d 49%,#1e2348 51%,#55284a);
+  --cap-face:linear-gradient(153deg,#fff7b6,#ffdc63 43%,#fff 50%,#8ef6ff 59%,#e4ffff);
+}
+#customize :is([data-item=frost],[data-item=plasma],[data-item=nebula],[data-item=quasar]) i {
+  background:var(--face); border-color:var(--arc); box-shadow:0 .16em var(--echo);
+}
+body:is([data-keyboard=frost],[data-keyboard=plasma],[data-keyboard=nebula],[data-keyboard=quasar])
+  #keyboard .key:not(.active,.base,.mistyped,.down) {
+  background:var(--face); border-color:var(--arc); text-shadow:0 1px 3px #020828;
+}
+body:is([data-keyboard=frost],[data-keyboard=plasma],[data-keyboard=nebula],[data-keyboard=quasar])
+  #target .current:not(.masked) {
+  background:var(--cap-face); --edge:var(--arc); --glow:var(--echo);
+}
+.keyFlare[data-skin=frost] path {fill:#9affff55;stroke-width:3}
+.keyFlare[data-skin=plasma] path {stroke-width:6}
+.keyFlare[data-skin=nebula] path:nth-child(-n+2) {stroke-width:14;opacity:.62}
+.keyFlare[data-skin=nebula] path:last-child {stroke-width:9}
+.keyFlare[data-skin=quasar] path:nth-child(-n+2) {stroke-width:7}
+.keyHalo:is([data-skin=nebula],[data-skin=quasar]) path:nth-child(n) {stroke-width:4}
+@media (prefers-reduced-motion:no-preference) {
+  .keyFlare:not(.light):is([data-skin=plasma],[data-skin=quasar]) svg {filter:drop-shadow(0 0 3px var(--arc))}
+}
+
+/* 既存の翼・ガラス・表情の構造と動きに重ねる。単品の試着は現在の装備から独立。 */
+.kiiboArt {position:relative;isolation:isolate}
+.kiiboArt::before,.kiiboArt::after {
+  position:absolute; pointer-events:none; content:var(--ornament,none);
+  box-sizing:border-box; inset:2%; clip-path:var(--shape,none);
+}
+.kiiboArt::before {z-index:-1;background:var(--backlight);mask-image:var(--fade,none)}
+.kiiboArt::after {background:var(--gem);clip-path:var(--gap-cut,none);transform:var(--ring,none)}
+:is(body:is([data-partner=ember],[data-partner=prism],[data-partner=orbit],[data-partner=quasar]) .kiiboArt:not(.itemModel .kiiboArt),
+    .itemReveal:is([data-skin=ember],[data-skin=prism],[data-skin=orbit]) .itemModel .kiiboArt,
+    .twinSet .kiiboArt) :is([id$="-pearl"],[id$="-crystal"],[id$="-wing"]) stop:nth-child(3) {
+  stop-color:var(--shell);
+}
+#customize .itemModel {--ornament:initial;--shell:initial;--shape:none;--ring:none;--fade:none;--gap-cut:none}
+:is(body[data-partner=ember],#customize [data-skin=ember] .itemModel,#customize [data-item=ember]) {
+  --ornament:""; --shell:#ff743b;
+  --shape:polygon(0 41%,16% 56%,9% 40%,8% 27%,3% 18%,22% 35%,24% 20%,17% 4%,39% 21%,50% 38%,65% 22%,76% 6%,78% 27%,73% 39%,97% 18%,86% 47%,87% 55%,99% 40%,90% 68%,75% 77%,81% 66%,54% 86%,16% 72%,7% 61%);
+  --backlight:repeating-conic-gradient(from 12deg at 50% 90%,#ff5e00a8 0deg,#ffde77aa 8deg,#f1242666 10deg,#ff630077 17deg),radial-gradient(ellipse,#fffcac 34%,#ff8a21 51%,#e62c2f 63%,#a3104c 84%);
+  --gem:radial-gradient(ellipse at 9% 51%,#fff8b8 1%,#ff5500 4%,transparent 9%),radial-gradient(ellipse at 91% 51%,#fff8b8 1%,#ff5500 4%,transparent 9%);
+}
+:is(body[data-partner=prism],#customize [data-skin=prism] .itemModel,#customize [data-item=prism]) {
+  --ornament:""; --shell:#9eecff;
+  --shape:polygon(1% 20%,13% 29%,26% 53%,19% 24%,19% 3%,33% 16%,50% 57%,68% 15%,81% 3%,80% 25%,73% 53%,87% 30%,99% 20%,96% 43%,81% 62%,97% 52%,86% 71%,69% 67%,50% 81%,24% 68%,11% 72%,2% 51%,19% 64%,4% 43%);
+  --backlight:repeating-conic-gradient(from 4deg at 50% 64%,#48faff 0deg,#7e57ff 14deg,#f698ff 15deg,#ffeb9c 24deg,#eaffff 25deg,#6bebff 31deg);
+  --gem:radial-gradient(ellipse at 50% 13%,#fff 1%,#67e2ff 4%,#5365ff 6%,transparent 6.6%);
+}
+:is(body[data-partner=orbit],#customize [data-skin=orbit] .itemModel,#customize [data-item=orbit]) {
+  --ornament:""; --shell:#ae86ff; --shape:none; --ring:rotate(-22deg);
+  --gap-cut:polygon(0 0,18% 0,18% 46%,82% 46%,82% 0,100% 0,100% 100%,0 100%);
+  --backlight:radial-gradient(ellipse,#554ba8 30%,#734cff88 56%,transparent 70%);
+  --gem:radial-gradient(circle at 95% 53%,#fff 1.5%,#ffa64b 4%,transparent 5%),
+    radial-gradient(ellipse 49% 20% at 50% 51%,transparent 87%,#f4b854 89%,#fffad6 95%,transparent 100%);
+}
+:is(body[data-partner=quasar],#customize .twinSet,#customize [data-item=quasar]) {
+  --ornament:""; --shell:#ffde7b; --shape:none; --ring:rotate(11deg);
+  --gap-cut:polygon(0 0,18% 0,18% 46%,82% 46%,82% 0,100% 0,100% 100%,0 100%);
+  --fade:radial-gradient(ellipse closest-side,#000 54%,transparent);
+  --backlight:conic-gradient(from 18deg,#72ffff,#007aee00 12%,#ffca4d00 35%,#ffce56 49%,#fff 50%,#ffbd4700 62%,#68efff00 86%,#a0ffff);
+  --gem:radial-gradient(circle at 12% 62%,white 1%,#5fffff 4%,#008cff99 7%,transparent 12%),
+    radial-gradient(circle at 88% 43%,white 1%,#ffe76b 4%,#ff801199 7%,transparent 12%),
+    radial-gradient(ellipse 44% 22% at 50% 52%,transparent 86%,#ffe2a6 92%,transparent 100%);
+}
+#customize .twinSet .kiiboArt {filter:none}
+#customize :is([data-item=ember],[data-item=prism],[data-item=orbit]) i {
+  background:radial-gradient(ellipse,#8fffff 9%,#08143f 11% 27%,var(--shell) 29% 38%,transparent 40%),var(--backlight);
+  clip-path:var(--shape,none); border:none; box-shadow:none; border-radius:0;
+}
