@@ -71,11 +71,11 @@ async function receive(ctx,url,expected) {
     };
     $("#viewerSound").click();
   });
-  assert.ok(await read('$("#bossHud b").textContent==="夜の影 HP"'));
+  assert.ok(await read('!$("#bossHud") && $("#progress").getAttribute("aria-valuemax")==="431" && $("#remaining").textContent.includes("打")'));
   let completed=false;
   for(let i=0;i<500;i++) {
     await delay(40);
-    const state=await read('round?.finished ? [round.count,round.mistakes,round.spell.typed,Math.round(round.time),hand[0],hand.length] : $("#replayViewer").open');
+    const state=await read('round?.finished ? [round.count,round.mistakes,round.spell.typed,Math.round(round.time),hand[0],hand.length,$("#remaining").textContent.trim()] : $("#replayViewer").open');
     if(Array.isArray(state)) {
       assert.equal(state[0],431);
       assert.equal(state[1],1);
@@ -83,6 +83,7 @@ async function receive(ctx,url,expected) {
       assert.equal(state[3],expected.events.at(-1)[0]);
       assert.equal(state[4],"X");
       assert.ok(state[5]>=expected.typed.length);
+      assert.match(state[6],/^残り\s*0打$/);
       completed=true;
     } else if(state) break;
   }

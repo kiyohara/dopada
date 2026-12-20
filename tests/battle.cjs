@@ -45,7 +45,7 @@ function setup(ui) {
       now=begin+ms*(i+1)/200;
       press(k);
       check(+text("#count")===i+1,"正解");
-      if([39,79,119,159].includes(i)) check(el("#target .current") && +text("#bossHP")===199-i,"連続戦");
+      if([39,79,119,159].includes(i)) check(el("#target .current") && Number(text("#remaining").slice(2,-1))===199-i,"連続戦");
       if(i<199) check(!el("dialog[open]") && JSON.stringify(data())===saved,"早期終了・途中保存");
     }
     check(el("#bossResult:modal") && !el("#finish").open && !document.body.classList.contains("bossBattle"),"完走");

@@ -133,10 +133,12 @@ const dopa = (() => {
       };
     }
   }
-  document.getElementById("wallet").onclick=document.getElementById("shop").onclick=()=>{
+  document.getElementById("wallet").onclick=event=>{
+    event.currentTarget.focus({preventScroll:true});
     sync();
     document.getElementById("shopStatus").textContent="購入済みの外観と打鍵音は何度でも無料で切り替えられます。";
     dialog.showModal();
+    dialog.querySelector(".close").focus({preventScroll:true});
   };
   return {wallet,reward,credit,sync,tone,soundState};
 })();

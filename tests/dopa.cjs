@@ -17,8 +17,7 @@ checkInChrome(async({seeds,send,run,load,key})=>{
     ui.press("a");
     if(ui.data().profiles[0].dopa.balance!==70) throw Error("二重加算");
     ui.click("#return");
-    ui.click("#prizes");
-    ui.click("#shop");
+    ui.click("#wallet");
     if(!document.querySelector('[data-item="bolt"]').disabled) throw Error("残高不足");
     ui.click('[data-try="bolt"]');
     if(!document.querySelector('.itemReveal[data-skin="bolt"]:not(.acquired)') ||
@@ -36,7 +35,7 @@ checkInChrome(async({seeds,send,run,load,key})=>{
     if(document.querySelector(".itemReveal.acquired")) throw Error("再装備の通知");
     if(ui.data().profiles[0].dopa.balance!==10 || document.body.dataset.keyboard!=="aurora") throw Error("再装備");
   });
-  await key("Escape"); await key("Escape");
+  await key("Escape");
   await run(ui=>{
     ui.player(1);
     if(document.body.dataset.keyboard!=="default" || ui.data().profiles[1].dopa) throw Error("別プレイヤー");
@@ -46,7 +45,7 @@ checkInChrome(async({seeds,send,run,load,key})=>{
       if(!document.querySelector("#unlockCutin").hidden) ui.click("#unlockCutin");
       ui.click("#return");
     }
-    ui.click("#prizes");ui.click("#shop");ui.click('[data-item="sun"]');
+    ui.click("#wallet");ui.click('[data-item="sun"]');
   });
   await load();
   await run(ui=>{
@@ -64,7 +63,7 @@ checkInChrome(async({seeds,send,run,load,key})=>{
     const audio=window.dopadaSound;
     window.sounds=[];
     window.dopadaSound=(type,data)=>{sounds.push({type,...data});audio(type,data);};
-    ui.click("#prizes");ui.click("#shop");
+    ui.click("#wallet");
     const before=JSON.stringify(ui.data());
     ui.click("[data-preview=pulse]");
     check(!sounds.length,"初回OFF");

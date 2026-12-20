@@ -5,7 +5,7 @@ const battles = {
   training:{name:"指ガイド模擬戦",total:100,slot:"trainingReplay",min:0,
     detail:"上段10キーを往復 × 5",guide:"上段を往復して指の動きを確認。Tabでヒントを切り替えられます。"},
   keys:{name:"星をのむ巨影",total:200,slot:"keysReplay",min:12,
-    detail:"3段の英字とセミコロン",lock:"七星の階段までの12島をクリア",guide:"3段の英字26キーと ; に挑戦。正解で巨影のHPを減らし、星座を奪還。"},
+    detail:"3段の英字とセミコロン",lock:"七星の階段までの12島をクリア",guide:"3段の英字26キーと ; に挑戦。進捗バーの横で残り打数を確認。OD昇格で星座を奪還。"},
   words:{name:"星詠みの幻影",total:216,slot:"wordsReplay",min:20,
     detail:"ひらがな3文字 × 36問",lock:"星環の頂までの20島をクリア",
     guide:"下線のかなをローマ字で入力。3文字ずつ36問、スペースや Enter は不要。"},
@@ -104,7 +104,6 @@ function createBossBattle() {
   }
   function selectBattle(key) {
     bossKey=key;
-    $("#bossHud b").textContent=key==="training" ? "残り" : key==="story" ? "夜の影 HP" : key==="words" ? "幻影 HP" : "巨影 HP";
   }
   function showMenu(key=mapBattle,source=null) {
     if (!bossReady(key) || menu.open || round || !$("#skipTrip").hidden) return;
@@ -161,11 +160,6 @@ function createBossBattle() {
     if (pending) enter(pending.hint,true);
   };
 
-  function progress() {
-    const total=round.sequence.length;
-    $("#bossHP").textContent = total-round.count;
-    $("#bossHud").style.setProperty("--hp",(total-round.count)*100/total+"%");
-  }
 
   function pause(reason) {
     if (!round?.boss || round.finished || intermission.open) return;
@@ -273,13 +267,12 @@ function createBossBattle() {
     const tip = gain ? "同じ速さでミスを1回減らすと ＋"+gain+"点！" :
       mistakes ? "次の目標はミスを減らすこと。" : bonus<1 ? "ミスなし！ 次は少しだけ速く。" : "速さも正確さも満点！";
     $("#bossTip").replaceChildren(tip,document.createElement("br"),
-      "（基本7,000＋速さ "+number(Math.round(3000*bonus))+"）× 正確さ × 正確さ。"+total/2+"秒以内で速さ満点。");
+      "目標タイム　"+total/2+"秒以内で速さ満点。");
     emitCue("finish");
     document.body.classList.remove("bossBattle");
-    $("#bossHud").hidden = true;
     kiibo.celebrate($("#bossResult .eyebrow"),starCount());
     result.showModal();
     $("#bossReturn").focus();
   }
-  return {useRecording(key){if(receivingReplay) selectBattle(key);},get key(){return bossKey;},get origin(){return origin;},placeGate,showMenu,progress,pause,resume,complete};
+  return {useRecording(key){if(receivingReplay) selectBattle(key);},get key(){return bossKey;},get origin(){return origin;},placeGate,showMenu,pause,resume,complete};
 }

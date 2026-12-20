@@ -9,7 +9,6 @@ body.reading #run .status {
   position:absolute; top:max(14px,2.6dvh); left:5%; width:90%; height:10dvh;
 }
 body.reading:not(.bossBattle) #run .status > :first-child {position:static}
-body.reading #run #bossHud {top:3dvh; left:5vw; font-size:clamp(10px,2dvh,18px)}
 body.reading #run #romajiReward {
   flex-direction:row; left:53%; transform:translateX(-50%); top:3dvh; bottom:auto;
 }

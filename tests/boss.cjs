@@ -60,13 +60,13 @@ checkInChrome(async ({send,run,load,seeds,key,tap,delay})=>{
         check(ui.text("#combo")==="0COMBO","誤打でコンボリセット");
       }
       check(!get("#keyboard .active") && ui.text("#finger")==="ヒントなし","マスターのヒント");
-      check(+ui.text("#bossHP")===200-i && +ui.text("#count")===i,"巨影の残りHP "+i);
+      check(Number(ui.text("#remaining").slice(2,-1))===200-i && +ui.text("#count")===i,"巨影の残り打数 "+i);
       now+=i===25 ? 250 : 750;
       ui.press(ui.nextKey());
     }
     ui.press("v");
     check(ui.text("#bossScore")==="8,163点" && ui.text("#bossStats").includes("150.0秒"),"実働秒と採点");
-    check(ui.text("#bossTip").includes("＋79点"),"同じタイムでミスを減らす目安");
+    check(!/基本|×|7,000/.test(ui.text("#bossTip")) && ui.text("#bossTip").includes("＋79点"),"同じタイムでミスを減らす目安");
     check(ui.text("#bossStats").includes("ミス10回") && ui.text("#bossStats").includes("最高コンボ175"),"ミス・コンボ");
     check(get("#bossResult[open]") && !get("#finish[open]") && !get("body.bossBattle"),"結果の分離");
     const beats=cues.filter(c=>c.event==="hit"||c.event==="finish");

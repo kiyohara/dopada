@@ -44,7 +44,7 @@ function observe(ui) {
     if(n===200) {
       check(el("#bossResult:modal .bossStars") && el(".eclipseScene").hidden,"200打完走");
     } else {
-      check(!el(".eclipseScene").hidden && !el("#bossHud").hidden &&
+      check(!el(".eclipseScene").hidden && !el("#remaining").hidden &&
         el("#target .current").checkVisibility() && el("#keyboard .active"),"次の入力");
     }
   }
@@ -109,8 +109,8 @@ checkInChrome(async ({send,seeds,load,run,delay,tap,read,key})=>{
       assert.equal(await read('!!document.querySelector("dialog[open]")'),false);
       await run((ui,act)=>{
         if(document.querySelector("#bossRest,#bossAct,#bossStep") ||
-           +ui.text("#bossHP")!==200-(act+1)*40) throw Error("境界の残りHP "+act);
-        const selectors=["#target .current","#finger","#keyboard .active","#bossHP"];
+           Number(ui.text("#remaining").slice(2,-1))!==200-(act+1)*40) throw Error("境界の残り打数 "+act);
+        const selectors=["#target .current","#finger","#keyboard .active","#remaining"];
         for(const s of selectors) {
           const b=document.querySelector(s), r=b.getBoundingClientRect();
           if(!b.checkVisibility() || r.left<0 || r.top<0 || r.bottom>innerHeight || r.right>innerWidth)

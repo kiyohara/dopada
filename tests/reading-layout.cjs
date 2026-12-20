@@ -67,7 +67,7 @@ checkInChrome(async ({read,run,send,load,seeds,delay,key})=>{
         const selectors=["#romajiReading","#target","#finger","#recallHint","#message","#keyboard",
           "#kiiboPlay","#drive","#combo","#romajiReward","#location","#progress","#remaining"];
         if(document.body.classList.contains("bossBattle")) {
-          selectors.splice(selectors.indexOf("#location"),1,"#bossHud");
+          selectors.splice(selectors.indexOf("#location"),1);
         }
         if(document.body.matches(".menuOpen")) {
           selectors.push("#back","#mode","#sound","#help");

@@ -10,7 +10,7 @@ checkInChrome(async({seeds,load,run,delay,read,key})=>{
     const row="rtyueiwoqp", seq=(row+[...row].reverse().join("")).repeat(5);
     const hint=document.querySelector("#hint");
     for(let i=0;i<100;i++) {
-      if(ui.text("#remaining")!=="残り"+(100-i)+"打" || ui.nextKey()!==seq[i] || +ui.text("#bossHP")!==100-i) throw Error("模擬戦 "+i);
+      if(ui.text("#remaining")!=="残り"+(100-i)+"打" || ui.nextKey()!==seq[i] || +document.querySelector("#progress").getAttribute("aria-valuenow")!==i) throw Error("模擬戦 "+i);
       if(i%10===0) {
         hint.value=i%20?"delay":"none";hint.dispatchEvent(new Event("change"));
         if(document.querySelector(".key.active")) throw Error("切替");

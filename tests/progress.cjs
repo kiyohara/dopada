@@ -57,7 +57,7 @@ function exercise(ui,total,reduced) {
         throw Error("満了と昇格の同時表示 "+n);
     }
     if(boss && [40,80,120,160].includes(n)) {
-      if(el("dialog[open],#bossRest") || +el("#bossHP").textContent!==total-n) throw Error("連続戦の進行");
+      if(el("dialog[open],#bossRest") || Number(el("#remaining").textContent.match(/\d+/)[0])!==total-n) throw Error("連続戦の進行");
       ui.click("#back");
       if(!el("#bossBreak:modal")) throw Error("中断");
       ui.click("#bossResume");

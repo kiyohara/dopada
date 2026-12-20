@@ -111,7 +111,7 @@ function runBattle(ui) {
     check([...box(panel),...box(page)].every((v,k)=>v===origin[k]),"表示枠 "+i);
     check(nodes.filter(el=>el.classList.contains("current")).map(el=>el.textContent).join("")===
       course.positions[i].kana,"下線 "+i);
-    check(+ui.text("#bossHP")===story.total-i && ui.text("#target .current")==="?" &&
+    check(Number(ui.text("#remaining").slice(2,-1))===story.total-i && ui.text("#target .current")==="?" &&
       !document.querySelector(".key.active,.key.base"),"進行・想起 "+i);
     if(i===0 || i===story.total-1 || course.positions[i].kana.length===2) {
       const errors=r.mistakes;

@@ -23,7 +23,7 @@ function fullBattle(ui) {
     const pos=[...el("#romajiReading").children].map(c=>Math.round(c.getBoundingClientRect().x));
     if(!i) centers.push(...pos);
     check(String(centers)===String(pos),"位置が移動 "+i);
-    check(+ui.text("#bossHP")===216-i && +ui.text("#count")===i,"HP "+i);
+    check(Number(ui.text("#remaining").slice(2,-1))===216-i && +ui.text("#count")===i,"残り打数 "+i);
     check(!el(".key.active,.key.base") && ui.text("#target .current")==="?" &&
       el("#recallHint").hidden && el("#romajiReward").hidden,"マスターの非開示 "+i);
     check((ui.text("#lv")==="Lv.20MAX")===(i>=156),"OD "+i);
@@ -34,7 +34,7 @@ function fullBattle(ui) {
   }
   for(const deck of [words.slice(0,18),words.slice(18)]) check(new Set(deck).size===18,"語の偏り");
   check(el("#bossResult").open && ui.text("#bossScore")==="10,000点" &&
-    +ui.text("#bossHP")===0 && ui.text("#bossTip").includes("108秒"),"完走と速さ満点");
+    Number(ui.text("#remaining").slice(2,-1))===0 && ui.text("#bossTip").includes("108秒"),"完走と速さ満点");
   const data=ui.data();
   check(data.profiles[0].wordsReplay.questions===letters.toUpperCase(),"保存した出題");
   return data;
@@ -60,7 +60,7 @@ checkInChrome(async({send,load,seeds,read,run,delay,tap})=>{
     await tap("#bossModes button");
     await run(ui=>{
       const get=s=>document.querySelector(s).getBoundingClientRect();
-      const nodes=["#romajiReading","#target","#recallHint","#bossHud","#combo","#message","#keyboard"];
+      const nodes=["#romajiReading","#target","#recallHint","#remaining","#combo","#message","#keyboard"];
       for(const [i,s] of nodes.entries()) {
         const b=get(s);
         if(!b.width || b.left<0 || b.right>innerWidth+1 || b.bottom>innerHeight) throw Error("表示 "+s+" "+innerWidth);

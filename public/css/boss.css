@@ -101,16 +101,6 @@
 }
 .bossBattle .status > :first-child { position:absolute; clip-path:inset(100%); width:1px; overflow:hidden }
 .bossBattle #progress { grid-column:2 }
-#bossHud {
-  position:absolute; left:0; top:9rem; z-index:3; text-align:center;
-  background:#090e2cf2; border-radius:.6em; padding:.34em .58em .58em;
-  font-size:clamp(12px,1.54rem,21px); line-height:1.32; pointer-events:none;
-}
-#bossHP { display:block; color:#ffb394; font-size:1.35em; font-variant-numeric:tabular-nums }
-#bossHud::after {
-  content:""; position:absolute; left:.58em; right:.58em; bottom:.29em; height:.18em;
-  background:linear-gradient(90deg,#ff746a var(--hp,100%),#5d4968 0); border-radius:.2em;
-}
 .bossStars { display:flex; gap:.5em; justify-content:center; pointer-events:none }
 .bossStars svg {
   width:4.4em; color:#7184ac; fill:currentColor; background:#040e2adb; border-radius:.5em;
@@ -124,12 +114,10 @@
   position:absolute; top:calc(100% + .85rem); left:0; z-index:5; font-size:1.45rem;
 }
 @media(max-aspect-ratio:6/5) {
-  #bossHud { top:11rem; font-size:max(12px,1.84rem) }
   .eclipseFace { width:112vw; top:29% }
   #board .bossStars {font-size:1.94rem}
 }
 @media(max-width:670px), (max-height:560px) {
-  #bossHud { top:max(54px,11rem); font-size:max(11px,1.7rem); line-height:1.18 }
   .bossBattle #mode { padding-inline:.45em }
 }
 @media(max-width:560px) {
@@ -137,7 +125,6 @@
   .bossBattle #mode {padding-inline:.25em;font-size:12px}
 }
 @media(max-aspect-ratio:4/5) and (min-height:520px) {
-  #bossHud { top:14rem; font-size:max(12px,2.4rem) }
   .eclipseFace { top:25%; width:108vw }
 }
 

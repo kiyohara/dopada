@@ -15,10 +15,25 @@ checkInChrome(async({send,seeds,load,run,tap,key})=>{
       if(!document.querySelector("#wallet").ariaLabel.includes("1,234,567 ドパ") || ui.text("#starTotal")!=="★3")
         throw Error("残高と★");
     });
+    await tap("#prizes");
+    await run(()=>{
+      if(!document.querySelector("#collection").open || document.querySelector("#shop") ||
+        document.querySelector("#collection").innerText.includes("カスタマイズ")) throw Error("入口の重複");
+    });
+    await key("Escape");
+    await run(()=>{
+      const wallet=document.querySelector("#wallet");
+      document.querySelector("#prizes").focus();
+      wallet.click();
+      const close=document.querySelector("#customize .close");
+      if(document.activeElement!==close) throw Error("閉じる操作に移動");
+      close.click();
+      if(document.activeElement!==wallet) throw Error("タップ元に戻る");
+    });
     await tap("#wallet");
     await run(ui=>{if(!document.querySelector("#customize").open) throw Error("直接操作"); if(ui.text("#balance")!=="1,234,567ドパ") throw Error("残高")});
     await key("Escape");
-    await run(ui=>{if(document.querySelector("dialog[open]")) throw Error("地図に戻る")});
+    await run(ui=>{if(document.querySelector("dialog[open]") || document.activeElement!==document.querySelector("#wallet")) throw Error("地図に戻る")});
     console.log(width,height,"残高・直接操作 OK");
   }
 });

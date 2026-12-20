@@ -546,7 +546,7 @@ function showMap(i, opened = [], from = null) {
   $("#particles").replaceChildren();
   drawAscent(opened);
   battle.placeGate();
-  $("#bossHud").hidden = $("#bossFromResult").hidden = true;
+  $("#bossFromResult").hidden = true;
   choose(i,world,false);
   if (!from && opened.length && !stage().example) {
     $("#desc").textContent = opened.length === 3 ? "新たな航路が開通。3つの島を好きな順に攻略。" :
@@ -832,7 +832,6 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   document.body.classList.add("playing","hologram");
   $("#back").lastChild.textContent = boss ? " 中断" : " マップ";
   document.body.classList.toggle("bossBattle",boss);
-  $("#bossHud").hidden = !boss;
   document.body.classList.toggle("romaji",!!round.romaji);
   document.body.classList.toggle("recall",round.recall);
   layoutControl("#layoutHelp",round.romaji);
@@ -988,7 +987,6 @@ hint.onchange = () => {
 };
 
 function updateMeter(restore = false) {
-  if (round.boss) battle.progress();
   const previous = round.od;
   const level = drawDrive(round);
   const {partner,entryLevel} = round.lineup.findLast(slot=>slot.entryLevel<=round.od.level) || {partner:"",entryLevel:0};

@@ -312,7 +312,7 @@ function createBattleReplay() {
     clearTimeout(timer);
     bar.hidden=true;
     document.body.classList.remove("replaying","bossBattle","dragon","whale","manta","crown");
-    $("#bossHud").hidden=$("#repeatCue").hidden=true;
+    $("#repeatCue").hidden=true;
     $("#flight").classList.remove("hit");
     skyShow.stop();
     setSky(0,false);

@@ -10,7 +10,7 @@ function layout(ui) {
   const box=partner.getBoundingClientRect();
   if(!box.width || box.left<0 || box.top<0 || getComputedStyle(partner).pointerEvents!=="none")
     throw Error("案内の位置");
-  for(const s of ["#bossHud","#combo","#target","#finger","#recallHint","#romajiReading","#message","#keyboard","#drive"]) {
+  for(const s of ["#remaining","#combo","#target","#finger","#recallHint","#romajiReading","#message","#keyboard","#drive"]) {
     const r=el(s).getBoundingClientRect();
     if(r.width && r.height && r.left<box.right-1 && r.right>box.left+1 && r.top<box.bottom-1 && r.bottom>box.top+1)
       throw Error("相棒と重複 "+s+" "+innerWidth+"×"+innerHeight);

@@ -74,7 +74,7 @@
     const panel=finish ? result : event==="pause" ? rest : null;
     const host=panel || board;
     if(rack.parentNode!==host) host.insertBefore(rack,panel?.querySelector("h2") || null);
-    // HPは正解ごとに減る。装甲と背景はOD段階に同期し、最後の星は完走時に戻す。
+    // 残り打数は正解ごとに減る。装甲と背景はOD段階に同期し、最後の星は完走時に戻す。
     const damage=finish ? 1 : od.intensity;
     const won=finish ? armor.length : od.power-1;
     const broken=won>previous && event==="hit";

@@ -11,7 +11,7 @@
   font:800 .98em Arial,sans-serif; border-radius:.35em; padding:.13em .42em;
 }
 :is(#difficulty,#finish,.bossDialog) button:focus-visible,
-.playing :is(header,#bossHud) button:focus-visible,
+.playing header button:focus-visible,
 #world :is(.island,#bossGate,#wordGate,#storyGate):focus-visible {
   outline:3px solid var(--sun); outline-offset:3px;
   box-shadow:0 0 0 3px #041325,0 0 1.25em #ffd43566;

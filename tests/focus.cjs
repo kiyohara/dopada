@@ -37,7 +37,7 @@ function inspect(ui) {
       check(coords.length===reading.length && coords.every((v,i)=>Math.abs(v-reading[i])<.6),label+" かなの移動");
     }
     const items=["#target .current","#target .upcoming","#target .done","#finger","#returnGuide",
-      "#recallHint","#romajiReading","#message","#keyboard","#combo","#progress","#bossHud b","#bossHP"];
+      "#recallHint","#romajiReading","#message","#keyboard","#combo","#progress","#remaining"];
     const visible=items.filter(s=>el(s)?.getClientRects().length);
     for (let i=0;i<visible.length;i++) {
       const a=visible[i], r=box(a);

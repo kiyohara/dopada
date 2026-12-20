@@ -27,12 +27,12 @@ function inspect(ui) {
   }
   function layout() {
     const n=Number(ui.text("#count"));
-    check(el("#bossHud").style.getPropertyValue("--hp")===(200-n)/2+"%" &&
-      +ui.text("#bossHP")===200-n,"巨影HP");
+    check(!el("#bossHud") && +el("#progress").getAttribute("aria-valuenow")===n &&
+      Number(ui.text("#remaining").slice(2,-1))===200-n,"巨影の残り打数");
     check(+el(".eclipseScene").style.getPropertyValue("--damage")===(Number(document.body.dataset.od)-1)/19,"OD段階と装甲");
     check(!el("#bossRest,#bossStep,#bossAct"),"旧操作");
-    for(const s of ["#bossHud","#board .bossStars","#target","#keyboard","#progress"]) inside(s);
-    for(const s of ["#target","#finger","#message","#keyboard"]) clear("#bossHud",s);
+    for(const s of ["#remaining","#board .bossStars","#target","#keyboard","#progress"]) inside(s);
+    for(const s of ["#target","#finger","#message","#keyboard"]) clear("#remaining",s);
     for(const s of ["#compat","#drive","#keyboard"]) clear("#board .bossStars",s);
     check(getComputedStyle(el(".eclipseScene")).pointerEvents==="none","ボスにタップを取られない");
   }
