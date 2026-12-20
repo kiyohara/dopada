@@ -704,7 +704,7 @@ function emitCue(type,details = {}) {
     combo:round?.combo ?? 0, bestCombo:round?.bestCombo ?? 0,
     stars:round?.stars ?? starCount(),
     ...(correct ? {tone:dopa.tone()} : {}),
-    key:correct ? round.sequence[count-1] : "", up:false,
+    key:correct ? round.lastHit?.key ?? round.sequence[count-1] : "", up:false,
     ...(correct && lesson ? romaji.beat(round) : {kana:false,word:false}),
     romaji:lesson, active:round?.since != null && !document.hidden && !guide.open && !finish.open,
     ...details,
@@ -805,11 +805,12 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   $("#mode").hidden = trial;
   $("#mode").textContent = modes[mode].title;
   round = previous || {
-    boss, readings:s.readings, combo:0, bestCombo:0,
+    boss, readings:s.readings, combo:0, bestCombo:0, ratedCombo:0, ratedBest:0,
+    spell:s.romaji ? spelling.create(s.readings,s.steps,{legacy:!!recording && recording.typed==null}) : null,
     trial, romaji:s.romaji || 0, recall:!!s.recall || !!s.pool || s.romaji===21, stars:recording?.stars ?? starCount(),
     sequence:recording ? [...recording.questions] : boss && !s.steps ? bossQuestions(key) : questions(s),
     count:0, unaided:0, mistakes:0, time:0,
-    playback:recording && {events:recording.events,index:0},
+    playback:recording && {events:recording.events,typed:recording.typed,index:0},
     log:boss && !recording ? [] : null,
     pairUntil:s.steps?.join('').length || 0,
     get phase() { return s.solo ? (this.pair ? "return" : "single") : null; },
@@ -896,7 +897,8 @@ function drawTarget(strike) {
 function drawHint() {
   if (!round || round.finished || (round.boss && round.since == null)) return;
   clearTimeout(hintTimer);
-  const key = round.sequence[round.count];
+  const key = round.playback?.typed?.[round.spell.typed.length] ??
+    round.spell?.view().next ?? round.sequence[round.count];
   if (!key) return;
   const from = origin[key] || key;
   const n = home.indexOf(from);
@@ -923,7 +925,7 @@ function drawHint() {
     el.classList.toggle("base", visible && name === from && from !== key);
   }
   const letter = key.toLowerCase(), base = from.toLowerCase();
-  const previous = round.sequence[round.count-1];
+  const previous = round.lastHit?.key ?? round.sequence[round.count-1];
   const switchToSingle = round.phase === "single" && round.count === round.pairUntil;
   $("#message").textContent = switchToSingle ? "ここからは、お題の1文字だけを打つ" :
     recall && !visible ? (offer ? "ローマ字で入力　スペースでヒント" : "下線のかなをローマ字で入力") :
@@ -1212,15 +1214,18 @@ function answer(letter,event,acceptedAt) {
     resumeClock();
     if (round.since == null) return;
   }
-  const key = round.sequence[round.count];
-  if (letter !== key) {
+  const choices=round.spell?.view().choices;
+  const accepted=round.spell?.hit(letter);
+  const key=accepted?.key ?? round.sequence[round.count];
+  if (round.spell ? !accepted : letter!==key) {
+    round.ratedCombo=0;
     round.combo = 0;
     drawCombo(round);
     round.mistakes++;
     round.missed = true;
     if (round.boss && !round.playback) {
       const cap=pressedCap(keys,event)?.dataset.key;
-      recordBeat(cap===key ? 1 : Math.max(1,replayCaps.indexOf(cap)),performance.now());
+      recordBeat((choices ? choices.includes(cap) : cap===key) ? 1 : Math.max(1,replayCaps.indexOf(cap)),performance.now());
     }
     feedback.miss(event);
     drawHint();
@@ -1231,10 +1236,19 @@ function answer(letter,event,acceptedAt) {
   acceptedAt ??= performance.now();
   pauseClock("next",acceptedAt);
   if (round.boss) recordBeat(0,acceptedAt);
-  if (round.hint !== "always" && !round.shown && !round.missed && (round.hint === "none" || round.time-round.questionStart < 2000)) round.unaided++;
+  // 規定の綴りで評価し、受け付けた打鍵すべてに音・光・コンボで応える。
+  const progress=accepted?.progress ?? round.count+1;
+  const units=progress-round.count;
+  // 同じ評価位置で別綴りを続けても、すでに出したヒントや誤打は取り消さない。
+  round.assisted ||= round.shown || round.missed || (round.hint==="delay" && round.time-round.questionStart>=2000);
+  if (round.hint!=="always" && !round.assisted) round.unaided+=units;
+  if (units) round.assisted=false;
   // 次の組に進む前に、実際に打った側を記録する。
-  const strike = round.romaji==="phrase" ? romaji.target(round).strike : round.pair ? round.count%2 : 0;
-  round.count++;
+  const strike=accepted?.strike ?? (round.pair ? round.count%2 : 0);
+  round.lastHit=accepted;
+  round.count=progress;
+  round.ratedCombo+=units;
+  round.ratedBest=Math.max(round.ratedBest,round.ratedCombo);
   round.combo++;
   round.bestCombo = Math.max(round.bestCombo,round.combo);
   round.missed = round.shown = false;

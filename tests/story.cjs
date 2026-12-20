@@ -99,7 +99,9 @@ function runBattle(ui) {
   const origin=[...box(panel),...box(page)];
   const course=phrases.course(r);
   let label,coords;
-  for(let i=0;i<story.total;i++) {
+  const actual=r.sequence.join("").replaceAll("SI","SHI").replaceAll("HU","FU").replace(/NN(?=[^AIUEONY])/g,"N");
+  for(let hit=0;hit<actual.length;hit++) {
+    const i=r.count;
     const nodes=Array.from(page.querySelectorAll("span"));
     if(label!==page.getAttribute("aria-label")) {
       label=page.getAttribute("aria-label");
@@ -117,12 +119,30 @@ function runBattle(ui) {
       check(r.count===i && r.mistakes===errors+1 && ui.text("#target .current")==="?","誤打 "+i);
     }
     if(i===story.total-1) check(JSON.stringify(ui.data())===before,"途中保存");
-    ui.press(r.sequence[i].toLowerCase());
-    check(r.count===i+1,"訂正 "+i);
+    ui.press(actual[hit].toLowerCase());
+    check(r.spell.typed.length===hit+1 && r.count>=i && r.count<=i+2,"訂正 "+i);
   }
   check(document.querySelector("#bossResult").open && r.finished && r.od.full,"完走");
   const data=ui.data(),recording=data.profiles[0][battles[key].slot];
-  check(recording.questions===r.sequence.join("") && recording.events.length===story.total+r.mistakes,"録画");
+  check(recording.questions===r.sequence.join("") && recording.typed===actual && recording.events.length===actual.length+r.mistakes,"録画");
+  const verify=data=>readBattleReplay(data,90,key);
+  const legacy={...recording,events:Array.from(recording.questions,()=>[100,0])};
+  delete legacy.typed;
+  const offset=legacy.questions.indexOf("HU");
+  check(offset>=0,"ふの出題");
+  legacy.events.splice(offset,0,[100,replayCaps.indexOf("F")]);
+  check(verify(legacy) && !verify({...legacy,typed:legacy.questions}),"旧版だけがFを誤打にできる");
+  check(!verify({...recording,typed:actual+"A"}) && !verify({...recording,typed:actual.toLowerCase()}),"実打の検証");
+  const hint=drawHint;
+  window.followed=0;
+  drawHint=()=>{
+    hint();
+    if(round?.playback && !round.finished && round.since!=null) {
+      const next=actual[round.spell.typed.length];
+      check(document.querySelector(".key.active")?.dataset.key===next,"再生時の次の指 "+next);
+      window.followed++;
+    }
+  };
   ui.click("#bossResult .watchReplay");
   check(round.playback && round.readings.join()===r.readings.join(),"録画と文の順");
   return {data,mistakes:r.mistakes};
@@ -133,7 +153,7 @@ browser(files,answers,[30],async({run})=>{
   let completed=false;
   for(let i=0;i<300;i++) {
     const state=await run(()=>({
-      done:round.playback && round.finished && round.count===story.total,
+      done:round.playback && round.finished && round.count===story.total && window.followed>=round.spell.typed.length,
       mistakes:round.mistakes, result:document.querySelector("#bossResult").open,
     }));
     if(state.done) {

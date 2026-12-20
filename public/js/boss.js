@@ -228,7 +228,7 @@ function createBossBattle() {
     // リプレイも同じプレイヤーに含め、リセット・別タブの競合判定を共有する。
     const player=profiles[current];
     const recording=readBattleReplay({v:1,mode:hint,stars:round.stars,
-      questions:round.sequence.join(""),events:round.log},starCount(),bossKey);
+      questions:round.sequence.join(""),events:round.log,...(round.spell ? {typed:round.spell.typed} : {})},starCount(),bossKey);
     const amount=dopa.reward(round);
     const updated=profiles.slice();
     const bossBest=improved ? {...player.bossBest,[bossKey]:{...player.bossBest?.[bossKey],[training?"always":hint]:points}} : player.bossBest;

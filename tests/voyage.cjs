@@ -93,7 +93,10 @@ async function exercise(ui,number,expected,files,recall) {
   });
   const initial=coords();
   let last="",positions=[];
-  for(let i=0;i<sequence.length;i++) {
+  for(let hit=0;hit<sequence.length;hit++) {
+    const i=r.count;
+    const extra=hit<i;
+    check(!extra || (sequence[hit]==="n" && i===hit+1),"省略可能な n");
     const label=reading.getAttribute("aria-label");
     const nodes=Array.from(reading.querySelectorAll("span"));
     if(last!==label) { last=label; positions=nodes.map(rect); }
@@ -118,9 +121,10 @@ async function exercise(ui,number,expected,files,recall) {
         check(round===r && r.count===1 && panel.textContent===before,"再開");
       }
     }
-    const side=romaji.target(r).strike, combo=r.combo;
-    ui.press(sequence[i]);
-    check(r.count===i+1 && r.combo===combo+1,"訂正・コンボ");
+    const side=extra ? 1 : romaji.target(r).strike, combo=r.combo;
+    ui.press(sequence[hit]);
+    const advanced=letters==="ん" && sequence[hit+1]==="n" && !/[aiueony]/.test(sequence[hit+2] || "a");
+    check(r.count===hit+1+Number(advanced) && r.combo===combo+1,"訂正・コンボ");
     if(!standalone) check(+panel.dataset.strike===side,"押下位置");
   }
   check(r.finished && r.od.full && document.querySelector("#finish").open,"完走");

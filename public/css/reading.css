@@ -67,7 +67,7 @@ body.reading #run #message {
   margin:2.6dvh 0 1.4dvh; font-size:clamp(11px,min(3.1vw,2.2dvh),24px);
 }
 body.reading #run #board {width:var(--board-width); margin:0}
-body.reading #board #kiiboPlay {left:-8%; width:11%}
+body.reading #board #kiiboPlay {left:-8%; width:11%; bottom:calc(100% + .7rem)}
 /* 物理配列とタッチ位置を維持し、副刻印だけを省く。 */
 body.reading #keyboard .key :is(small,sup) {display:none}
 body.reading #keyboard .key {font-size:max(10px,calc(var(--board-width) * .031))}

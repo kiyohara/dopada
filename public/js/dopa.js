@@ -26,7 +26,7 @@ const dopa = (() => {
   }
   function reward(r) {
     if (r.trial || r.playback || !r.finished || r.count!==r.sequence.length) return 0;
-    return Math.round(r.count*(1+r.count/(r.count+r.mistakes))+r.bestCombo);
+    return Math.round(r.count*(1+r.count/(r.count+r.mistakes))+(r.ratedBest ?? r.bestCombo));
   }
   function credit(player,amount) {
     const next=wallet(player.dopa);

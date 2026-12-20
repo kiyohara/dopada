@@ -41,7 +41,7 @@ const phrases = (() => {
       return {text,units,end:ends.at(-1)};
     });
     if (!sentences.length) throw Error("空の文章");
-    const course={sentences,steps,ends,positions,width,threeSlots:steps.some(keys=>keys.length===3)};
+    const course={sentences,steps,ends,positions,width,threeSlots:steps.some(keys=>keys.length===3) || readings.some(text=>/[しちつ]/.test(text))};
     courses.set(readings,course);
     return course;
   }

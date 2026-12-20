@@ -25,8 +25,12 @@ function readBattleReplay(data,total,key="eclipse1") {
   if (!data || data.v!==1 || !["always","delay","none"].includes(data.mode) ||
       !Number.isInteger(data.stars) || data.stars<min || data.stars>total ||
       typeof data.questions!=="string" || data.questions.length!==length ||
-      !Array.isArray(data.events) || data.events.length<length || data.events.length>replayLimit) return;
-  const {mode,stars,questions,events} = data;
+      !Array.isArray(data.events) || data.events.length>replayLimit) return;
+  const {mode,stars,questions,events,typed} = data;
+  const actual=typed===undefined ? questions : typed;
+  if(typeof actual!=="string" || events.length<actual.length) return;
+  let spell;
+  if(typed!==undefined && key!=="words" && key!=="story") return;
   if(key==="training") {
     if(questions!==trainingKeys()) return;
   } else if(key==="keys") {
@@ -35,24 +39,29 @@ function readBattleReplay(data,total,key="eclipse1") {
       if(n<7 || n>8) return;
     }
     if(/[^A-Z;]/.test(questions)) return;
-  } else if(key==="story") {
-    if(!story.battle(questions)) return;
-  } else if(key==="words") {
-    if(!romaji.wordBattle(questions)) return;
+  } else if(key==="story" || key==="words") {
+    const lesson=key==="story" ? story.battle(questions) : romaji.wordBattle(questions);
+    if(!lesson) return;
+    if(typed!==undefined) spell=spelling.create(lesson.readings,lesson.steps);
+
   } else if(!validLegacyDeck(questions)) return;
   let count=0, last=0, previous;
   for (const event of events) {
-    if (!Array.isArray(event) || event.length!==2 || count===length) return;
+    if (!Array.isArray(event) || event.length!==2 || count===actual.length) return;
     const [ms,code]=event;
     if (!Number.isSafeInteger(ms) || ms<last || ms>86400000 ||
         !Number.isInteger(code) || code<breakMark || code>=replayCaps.length) return;
     if (code===restMark && (key!=="eclipse1" || previous!==0 || count%deckSize || ms!==last)) return;
-    if (code>1 && replayCaps[code]===questions[count]) return;
-    if (code===0) count++;
+    if (code>1 && (spell ? spell.view().choices.includes(replayCaps[code]) : replayCaps[code]===questions[count])) return;
+    if (code===0) {
+      if(spell && !spell.hit(actual[count])) return;
+      count++;
+    }
     last=ms;
     previous=code;
   }
-  if (count===length) return {v:1,mode,stars,questions,events};
+  if (count===actual.length && (!spell || (spell.view().done && spell.typed===typed)))
+    return {v:1,mode,stars,questions,events,...(spell ? {typed} : {})};
 }
 
 function validLegacyDeck(questions) {
@@ -179,7 +188,7 @@ function createBattleReplay() {
         },1100);
         return;
       }
-      const key=code===0 ? round.sequence[round.count] : replayCaps[code];
+      const key=code===0 ? (s.data.typed?.[round.spell.typed.length] ?? round.sequence[round.count]) : replayCaps[code];
       answer(key,{key:key==="Space" ? " " : key},s.zero+ms);
       if (round.finished) {
         status.textContent="再生完了";

@@ -123,6 +123,7 @@ function createRomaji() {
     return r.readings.map(word=>n+=word.length*2);
   }
   function beat(r) {
+    if(r.lastHit) return {kana:r.lastHit.kana,word:r.romaji!==16 && r.lastHit.word};
     if (r.romaji==="phrase") return phrases.beat(r);
     const kana=!!r.romaji && r.count>0 && r.count%2===0;
     const word=kana && r.romaji!==16 && r.count%(r.readings[0].length*2)===0;
@@ -132,20 +133,24 @@ function createRomaji() {
   function drawTarget(r,strike) {
     if (r.romaji!=="phrase") return false;
     draw(r,strike!=null);
-    const panel=$("#target"), {start,size}=target(r);
+    const panel=$("#target"), view=r.spell?.view();
+    const guide=view?.keys;
+    const index=view?.index;
+    const {start,size}=guide ? {start:0,size:guide.length} : target(r);
+    const count=index ?? r.count;
     $("#returnGuide").hidden=true;
     delete panel.dataset.phase;
     // 3打を含む練習では、次の読みが短くても押下位置を変えない。
-    panel.classList.toggle("threeSlots",phrases.course(r).threeSlots);
+    panel.classList.toggle("threeSlots",phrases.course(r).threeSlots || size===3 || strike===2);
     panel.classList.add("pair");
     panel.replaceChildren();
     for(let i=start;i<start+size;i++) {
       const glyph=document.createElement("span");
-      const masked=r.recall && i>=r.count;
-      glyph.className="glyph "+(i<r.count ? "done" : i===r.count ? "current" : "upcoming");
+      const masked=r.recall && i>=count;
+      glyph.className="glyph "+(i<count ? "done" : i===count ? "current" : "upcoming");
       glyph.classList.toggle("masked",masked);
-      setGlyph(glyph,masked ? "?" : r.sequence[i].toLowerCase());
-      if (i!==r.count) glyph.setAttribute("aria-hidden","true");
+      setGlyph(glyph,masked ? "?" : (guide || r.sequence)[i].toLowerCase());
+      if (i!==count) glyph.setAttribute("aria-hidden","true");
       panel.append(glyph);
     }
     if (strike!=null && strike>=size) {
