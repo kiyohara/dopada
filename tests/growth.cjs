@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const {checkInChrome} = require("./results.cjs");
 
 const limits = {
-  rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24], crown:[24], whale:[15], manta:[32],
+  kiibo:[0,6,20], rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24], crown:[24], whale:[15], manta:[32],
   confetti:[0,10,21,33,45,57], sticks:[0,13,27,39,51], fireworks:[12,36,48],
 };
 const ids = Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5).concat(
@@ -27,7 +27,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     [7,"dragon","天空の飛龍","紙吹雪","星空の大花火"],
     [9,"fireworks","星空の大花火","紙吹雪","サイリウム"],
     [11,"fireworks","星空の大花火","サイリウム","天空のクジラ"],
-    [17,"disco","ミラーボール","","紙吹雪"],
+    [17,"disco","ミラーボール","キーボ","紙吹雪"],
     [23,"crown","天冠の飛龍","","サイリウム"],
     [29,"manta","星環のマンタ","ミラーボール","紙吹雪"],
     [30,"manta","星環のマンタ","紙吹雪","星空の大花火"],

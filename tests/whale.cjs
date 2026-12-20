@@ -124,7 +124,7 @@ async function exercise(gl) {
   $("#quality").dispatchEvent(new Event("change"));
   check(starCount()===14,"旧セーブ");
   openCollection();
-  check($("#dragonWatch") && !$("#whaleWatch") && !$("#crownWatch") && $$("#showcase > *").length===8 && !$("#mantaWatch"),"未解放");
+  check($("#dragonWatch") && !$("#whaleWatch") && !$("#crownWatch") && $$("#showcase > *").length===9 && !$("#mantaWatch"),"未解放");
   $("#collection").close();
   showMap(0);
   startStage(false,"none");

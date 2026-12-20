@@ -19,7 +19,11 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
         el("#starGoal").getBoundingClientRect().bottom>list.getBoundingClientRect().top ||
         (innerWidth>=768 && list.scrollHeight>list.clientHeight)) throw Error("一覧の表示範囲");
       const beats={confetti:2,sticks:2,rainbow:2,disco:12,dragon:total>=24?"12・20":12,fireworks:16,whale:16,manta:7};
-      if(list.children.length!==8 || list.querySelector("button")) throw Error("アイテムと操作の分離");
+      if(list.children.length!==9 || list.querySelector("button")) throw Error("アイテムと操作の分離");
+      const partner=list.querySelector('[data-effect="kiibo"]');
+      const rank=total>=20?3:total>=6?2:1;
+      if(!partner.querySelector(".kiiboArt") || !partner.textContent.includes("Lv."+rank) ||
+         !partner.textContent.includes(rank===1?"はじめから":"★"+(rank===2?6:20)+"で進化")) throw Error("相棒の進化条件");
       for(const [effect,n] of Object.entries(beats)) {
         const card=list.querySelector('[data-effect="'+effect+'"]');
         card.scrollIntoView({block:"nearest"});

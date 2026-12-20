@@ -86,7 +86,7 @@ async function exercise(gl,reduce) {
     const before=localStorage.getItem("dopada.profiles.v4");
     click(fromResult?"#prizeResult":"#prizes");
     const cards=[...document.querySelectorAll("#showcase > *")];
-    check(cards.map(c=>c.dataset.effect).join(" ")==="confetti sticks rainbow disco dragon fireworks whale manta" &&
+    check(cards.map(c=>c.dataset.effect).join(" ")==="kiibo confetti sticks rainbow disco dragon fireworks whale manta" &&
       !get("#showcase button"),"項目の重複・順番と鑑賞の分離");
     if(total>=8) click("#theater");
     for(const [need,effect,lv,name,file] of rewards) {

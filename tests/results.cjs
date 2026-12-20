@@ -15,6 +15,7 @@ const prizes = [
 ];
 // 既存の初解放を優先し、同じ完走で通過した強化も区別する。
 const upgrades=[
+  [6,"kiibo","キーボ"],[20,"kiibo","キーボ"],
   [10,"confetti","紙吹雪"],[13,"sticks","サイリウム"],[18,"disco","ミラーボール"],
   [21,"confetti","紙吹雪"],[27,"sticks","サイリウム"],[30,"disco","ミラーボール"],
   [33,"confetti","紙吹雪"],[36,"fireworks","星空の大花火"],[39,"sticks","サイリウム"],
@@ -132,7 +133,15 @@ function harness(storage,prizes,mute) {
     const b=el("#finish.cutin > button#unlockCutin[type=button]"), art=el("#unlockArt");
     check(b && !b.hidden && b.dataset.effect===effect && el("#resultPanel").hidden,"カットイン "+effect);
     focus("#unlockCutin");
-    for(const key of ["Label","Name","Level","Hint","Art"]) visible("#unlock"+key);
+    for(const key of ["Label","Name","Level","Hint"]) visible("#unlock"+key);
+    if(effect==="kiibo") {
+      visible("#kiiboUnlock");
+      const level=threshold===6?2:3;
+      check(el("#kiiboUnlock").dataset.level===String(level) && text("#unlockLevel").includes("Lv."+level) &&
+        text("#unlockLabel").includes("条件★"+threshold) && text("#unlockName")===name && art.hidden,"相棒の進化");
+      return;
+    }
+    visible("#unlockArt");
     check(text("#unlockName")===name && Number(text("#unlockLabel").match(/条件★(\d+)/)?.[1])===threshold &&
       (hits ? text("#unlockLevel").includes(hits+"打") : text("#unlockLevel").includes("Lv.2")) && text("#unlockHint"),"解放内容 "+effect);
     if(effect==="crown") check(text("#unlockLevel").includes("20打") && text("#unlockLabel").includes("進化"),"天冠の再突進");

@@ -1,0 +1,57 @@
+.partner {
+  display:block; pointer-events:none; user-select:none; aspect-ratio:1;
+  line-height:0; letter-spacing:normal; isolation:isolate;
+}
+#kiiboMap {position:absolute; left:68%; top:-12%; width:min(36%,13cqh); z-index:2}
+.island:only-child #kiiboMap {width:min(33%,18cqh)}
+#kiiboMap.inward {left:-4%}
+.ascentBeacon #kiiboMap {left:0;top:0;width:min(10cqw,13cqh)}
+#kiiboPlay {
+  position:absolute; z-index:3; bottom:calc(100% + .28rem); left:10%;
+  width:min(7.6vw,10.5dvh);
+}
+.playing #message {
+  width:56%; padding-inline:.38em; border-radius:.55em;
+  background:#071832de; box-shadow:0 0 0 1px #82e5ff80;
+  color:#e6fffc; text-wrap:balance;
+}
+#kiiboPlay.pulse::after {
+  content:""; position:absolute; left:40%;top:54%;width:20%;aspect-ratio:1;
+  background:radial-gradient(circle,#fff,#4af8ff70 48%,transparent 70%);
+  animation:kSpark .38s ease-out both;
+}
+@keyframes kSpark {from{transform:scale(.6)}to{opacity:0;transform:scale(2)}}
+#rank,#bossResult .eyebrow {position:relative}
+#kiiboWin {position:absolute; width:min(4.3em,16%); top:-.55em;left:0}
+#kiiboWin .kiiboArt > svg {width:100%;height:100%}
+#bossResult #kiiboWin {width:min(3.4em,11%)}
+#finish.romajiResult #kiiboWin {width:min(2em,12%)}
+#kiiboUnlock {width:min(66vw,43dvh);filter:drop-shadow(0 0 2dvh #55cfff99)}
+#unlockCutin[data-effect="kiibo"] {background:radial-gradient(ellipse,#116c8a66,transparent 66%)}
+#showcase [data-effect="kiibo"] {border-color:#54d6d7; background:linear-gradient(130deg,#123951,#0b1d36)}
+#showcase [data-effect="kiibo"] .rewardArt {container-type:size;position:relative}
+#showcase [data-effect="kiibo"] .rewardArt > span {position:absolute;width:min(97cqw,97cqh)}
+@media(min-width:768px) {
+  #showcase {grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em}
+  #showcase > div {grid-template-columns:38% 1fr;grid-template-rows:auto}
+  #showcase .rewardArt {position:relative}
+  #showcase .rewardArt :is(canvas,img) {position:absolute;inset:0}
+  #showcase .rewardInfo {align-items:flex-start;text-align:left;gap:.15em;padding:.45em}
+  #showcase .rewardRank {flex-wrap:wrap;gap:.25em}
+}
+@media(max-aspect-ratio:1/1) {
+  #kiiboPlay {left:3.5%;width:min(10vw,7dvh)}
+  .playing #message {width:68%}
+}
+@media(max-width:540px) {
+  #kiiboPlay {left:0;width:11%}
+  .playing #message {width:74%;font-size:clamp(11px,3.6vw,14px)}
+}
+@media(max-height:480px) {
+  #kiiboPlay {left:14.5%;width:min(5.6%,8dvh)}
+  .playing #message {width:59%;font-size:clamp(10px,1.8vw,12px)}
+  #kiiboWin {width:11%}
+}
+@media(prefers-reduced-motion:reduce) {
+  #kiiboPlay.pulse::after {display:none}
+}

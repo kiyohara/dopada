@@ -349,7 +349,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     console.log("自由順・同じ島への復帰・移動とスキップ・次世界 OK");
   }
   async function dismissUnlock() {
-    await waitFor('document.querySelector("#unlockArt").naturalWidth>0',"カットインの画像");
+    await waitFor('document.querySelector("#unlockArt").naturalWidth>0 || !!document.querySelector("#kiiboUnlock:not([hidden]) > span")',"カットインの画像");
     await delay(350);
     await run(ui=>ui.cutin());
     await key("Enter");
@@ -360,7 +360,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     for(const [step,i] of path.entries()) {
       const n=i===9?30:i===11?28:24;
       await run((ui,id,n)=>ui.play(null,id,1,n),ids[i],n);
-      if([8,10,12,13,15,18].includes(step+6)) await dismissUnlock();
+      if([6,8,10,12,13,15,18,20].includes(step+6)) await dismissUnlock();
       await delay(430);
       const last=i===ids.length-1;
       if(i>=10) {

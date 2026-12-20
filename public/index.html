@@ -17,6 +17,10 @@
   <link rel="stylesheet" href="css/focus.css">
   <link rel="stylesheet" href="css/replay.css">
   <link rel="stylesheet" href="css/arena.css">
+  <link rel="stylesheet" href="css/kiibo-art.css">
+  <link rel="stylesheet" href="css/kiibo.css">
+  <script defer src="js/kiibo-art.js"></script>
+  <script defer src="js/kiibo.js"></script>
   <script defer src="js/keyboard.js"></script>
   <script defer src="js/glass.js"></script>
   <script defer src="js/ascent.js"></script>
@@ -152,6 +156,7 @@
     <div id="message"></div>
     <div id="romajiReward" hidden aria-hidden="true"><img alt=""><span></span></div>
     <div id="board">
+      <span id="kiiboPlay" class="partner" aria-hidden="true"></span>
       <div id="keyboard" aria-hidden="true"></div>
       <svg id="energy" aria-hidden="true">
         <defs><linearGradient id="spectrum" x1="0%" y1="0%" x2="100%" y2="30%">
@@ -471,6 +476,7 @@
   <dialog id="finish" aria-labelledby="resultTitle">
     <button id="unlockCutin" type="button" hidden>
       <span id="unlockLabel"></span>
+      <span id="kiiboUnlock" class="partner" hidden aria-hidden="true"></span>
       <img id="unlockArt" alt="">
       <strong id="unlockName"></strong>
       <span id="unlockLevel"></span>

@@ -75,6 +75,7 @@ const prizes = [
 const dragonPrize = prizes.find(p => p.effect === "dragon");
 // 成長は飛龍の進化前後を1体として扱う。
 const growingItems = [
+  {effect:"kiibo",name:"キーボ"},
   ...prizes.filter(p => itemSteps[p.effect]?.length > 1),
   {effect:"confetti",name:"紙吹雪"},
   {effect:"sticks",name:"サイリウム"},
@@ -327,20 +328,22 @@ function drawCollection(total) {
     card.dataset.effect=effect;
     card.className=level ? "available" : "sealed";
     if(item.watch) card.classList.add("companion");
-    const art=!level ? icon("lock") : current.level ?
+    const art=effect==="kiibo" ? "" : !level ? icon("lock") : current.level ?
       '<canvas width="420" height="254" data-effect="'+current.effect+'"></canvas>' :
       '<img alt="" src="'+festivalEmblem(effect)+'">';
-    const timing=current===crown ? "12・20打で登場" :
+    const timing=effect==="kiibo" ? "いつも一緒" : current===crown ? "12・20打で登場" :
       (current.level ? activationCount(current) : 2)+"打から"+(item.watch ? "登場" : "発動");
+    const evolution=current===crown || (effect==="kiibo" && level>1);
     const goal=!level ? "解放まで あと★"+(steps[0]-total) :
-      !next ? "MAX" : (item===dragonPrize ? "進化" : "強化")+"まで あと★"+(next-total);
+      !next ? "MAX" : (item===dragonPrize || effect==="kiibo" ? "進化" : "強化")+"まで あと★"+(next-total);
     card.innerHTML='<div class="rewardArt" aria-hidden="true">'+art+'</div>'+
       '<div class="rewardInfo"><b>'+current.name+'</b>'+
       '<div class="rewardRank"><strong>'+(level ? "Lv."+level : "未解放")+'</strong>'+
-      '<span>'+(current===crown ? "★"+current.stars+"で進化" : steps[0] ? "★"+steps[0]+"で解放" : "はじめから")+'</span></div>'+
+      '<span>'+(evolution ? "★"+steps[level-1]+"で進化" : steps[0] ? "★"+steps[0]+"で解放" : "はじめから")+'</span></div>'+
       '<div class="rewardGoal">'+goal+'</div>'+
       (level && next ? '<small>★'+next+' で Lv.'+(level+1)+'</small>' : '')+
       '<div class="rewardTiming">練習　'+timing+'</div></div>';
+    if (effect==="kiibo") kiibo.mount(card.querySelector(".rewardArt"),level);
     list.append(card);
   }
 }
@@ -458,10 +461,12 @@ function choose(i,w = world,center = true) {
   start.innerHTML = text + icon("go");
   updateMapLink();
   if (center) centerAscent(id());
+  kiibo.follow($('.island[aria-pressed="true"]'),starCount());
 }
 function showMap(i, opened = [], from = null) {
   const returning = !!round;
   playMenu.hide();
+  kiibo.stop();
   updatePrizes();
   $("#nickname").textContent = profiles[current].name;
   $("#player").setAttribute("aria-label","プレイヤー切り替え　"+profiles[current].name);
@@ -604,6 +609,7 @@ function emitCue(type,details = {}) {
     romaji:lesson, active:round?.since != null && !document.hidden && !guide.open && !finish.open,
     ...details,
   };
+  if (round) kiibo.react(type,data);
   if (round?.boss && ["start","hit","miss","pause","resume","finish","stop"].includes(type)) {
     try { window.bossArt?.(type,{count,combo:data.combo,stars:data.stars}); }
     catch { /* 背景が描けなくてもプレイを続ける */ }
@@ -712,6 +718,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   feedback.clearMiss();
   resetStrike();
   hint.value = round.hint;
+  kiibo.launch();
   $("#world").hidden = $("#brand").hidden = shareGame.hidden = true;
   $("#run").hidden = $("#back").hidden = false;
   playMenu.hide();
@@ -820,7 +827,7 @@ function drawHint() {
     key !== from ? base+" から "+(lowerOrigin[key] ? "下段の " : "")+letter+" を打ち、"+base+" へ戻そう" :
     round.pair && origin[previous] === key ? $("#finger").textContent+"を "+letter+" に戻して打とう" :
     round.pair && !round.count ? "左から1文字ずつ打とう" :
-    round.count === 0 ? "左の人さし指は f、右は j。ほかの指も横に並べよう" :
+    round.count === 0 ? "左の人さし指は f、右は j。指を横に並べよう" :
     round.missed ? $("#finger").textContent+"で "+letter+" を押そう" :
     round.count === round.sequence.length-1 ? "ラスト 1 文字！" : "指は元の位置に置いたまま打とう";
   if (round.romaji===21) {
@@ -834,6 +841,9 @@ function drawHint() {
     $("#message").textContent = (round.missed ? "" : "正解！ ")+"続けてもう1回 "+letter+" を打とう";
     placeOnKey(cue,keys.get(key));
   }
+  // 往復・想起・同字連打・指の助言には、声援をかぶせない。
+  kiibo.advice(!again && !switchToSingle && !round.romaji && !round.phase &&
+    (!visible || (!round.pair && key===from && (round.count>0 || round.missed) && round.count<round.sequence.length-1)));
   if (round.playback) {
     const [ms,code] = round.playback.events[round.playback.index] || [];
     const cap = replayCaps[code];
@@ -908,21 +918,25 @@ const cutin = $("#unlockCutin"), panel = $("#resultPanel");
 let ignoreTapUntil = 0;
 function setUnlock(prize, others = []) {
   const extra = $("#unlockMore");
+  const partner = prize?.effect==="kiibo";
+  $("#unlockArt").hidden=partner;
+  kiibo.evolve(partner ? prize.rank : 0);
   extra.hidden = !others.length;
   extra.textContent = others.map(p => "★"+p.stars+"　"+rewardTitle(p)).join("　＋　");
   cutin.hidden = !prize;
   panel.hidden = !!prize;
+  if (!prize && finish.open) kiibo.win();
   finish.classList.toggle("cutin",!!prize);
   finish.setAttribute("aria-labelledby",prize ? "unlockLabel unlockName unlockLevel unlockMore" : "resultTitle");
   if (prize) {
     cutin.dataset.effect = prize.effect;
     const evolved = prize.effect === "crown";
-    const title = evolved ? "飛龍が進化" : prize.rank > 1 ? "レベルアップ" : "新規解放";
-    $("#unlockArt").src = prize.art || festivalEmblem(prize.effect);
+    const title = partner ? "キーボが進化" : evolved ? "飛龍が進化" : prize.rank > 1 ? "レベルアップ" : "新規解放";
+    if (!partner) $("#unlockArt").src = prize.art || festivalEmblem(prize.effect);
     $("#unlockLabel").textContent = title+"　条件 ★"+prize.stars;
     $("#unlockName").textContent = prize.name;
     const rank = rewardTitle(prize) === prize.name ? "" : "Lv."+prize.rank+"　／　";
-    const at = evolved ? "練習の12打で登場・20打で再突進" :
+    const at = partner ? (prize.rank===2 ? "翼を手に入れた！" : "ガラスの翼が輝く！") : evolved ? "練習の12打で登場・20打で再突進" :
       prize.rank > 1 && prize.level ? "演出の上限アップ" :
       prize.level ? "練習の"+activationCount(prize)+"打から"+(prize.watch ? "登場" : "発動") : "2打目から輝きアップ";
     $("#unlockLevel").textContent = rank+at;
@@ -1005,7 +1019,8 @@ function complete() {
   opened = locked.filter(({i,w}) => unlocked(i,w)).map(s => s.key);
   const best = records[key];
   $("#driveSummary").textContent = "OD "+driveLabel(round.od)+"　最高 "+round.bestCombo+" COMBO";
-  $("#rank").textContent = "今回の成績";
+  $("#rank").textContent = previous && gain ? "自己ベスト更新！" : "今回の成績";
+  kiibo.celebrate($("#rank"),total);
   $("#resultTitle").textContent = s.name;
   $("#earned").hidden = $("#resultBest").hidden = false;
   $("#earned").textContent = stars(score);

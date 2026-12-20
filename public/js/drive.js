@@ -15,7 +15,7 @@ function drivePlan(steps,bands,mirrors) {
 const practiceDrive = drivePlan([0,2,4,7,9,12,14,16],[1,2,4,6,8],[6,7,7,8,8]);
 // ★で決まる演出の上限。練習中の正解数による強度とは別に扱う。
 const itemSteps = {
-  rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24], whale:[15], manta:[32],
+  kiibo:[0,6,20], rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24], whale:[15], manta:[32],
   confetti:[0,10,21,33,45,57], sticks:[0,13,27,39,51], fireworks:[12,36,48],
 };
 function itemLevel(effect,stars) {

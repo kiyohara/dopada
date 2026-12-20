@@ -1,0 +1,149 @@
+"use strict";
+
+// 相棒の状態は表示中だけ持つ。成長は島の最高★、再生中は収録時の★から計算する。
+const kiibo = (() => {
+  const partner = id => {
+    const node=document.createElement("span");
+    node.className="partner";
+    node.id=id;
+    node.setAttribute("aria-hidden","true");
+    return node;
+  };
+  const map=partner("kiiboMap"), result=partner("kiiboWin");
+  const play=document.getElementById("kiiboPlay"), unlock=document.getElementById("kiiboUnlock");
+  const message=document.getElementById("message");
+  const timers=new Map();
+  let departure, flight, hesitation, voice, free=false, misses=0, last=-Infinity;
+  function idle(host) {
+    clearTimeout(timers.get(host));
+    timers.delete(host);
+    if (host.firstElementChild) host.firstElementChild.dataset.motion="idle";
+  }
+  function mount(host,level) {
+    if (host.dataset.level===String(level) && host.firstElementChild) return;
+    idle(host);
+    const model=window.KiiboArt?.create(level);
+    if (!model) return;
+    host.dataset.level=level;
+    model.dataset.motion="idle";
+    host.replaceChildren(model);
+  }
+  function act(host,motion) {
+    const model=host.firstElementChild;
+    if (!model || reduced.matches) return;
+    const repeat=model.dataset.motion===motion;
+    idle(host);
+    if (repeat) void model.offsetWidth;
+    model.dataset.motion=motion;
+    timers.set(host,setTimeout(()=>idle(host),1200));
+  }
+  function fly(host,from) {
+    flight?.cancel();
+    if (!from?.width || reduced.matches || !host.animate) return;
+    const to=host.getBoundingClientRect();
+    // 練習への飛び込みは案内の左端に収め、次の文字の上を横切らない。
+    const x=host===play ? -to.width*(from.x>to.x ? .3 : .15) : from.x-to.x+(from.width-to.width)/2;
+    const y=host===play ? 0 : from.y-to.y+(from.height-to.height)/2;
+    if (Math.abs(y)>innerHeight || Math.hypot(x,y)<3) return;
+    flight=host.animate([
+      {transform:"translate("+x+"px,"+y+"px) scale(.85)",opacity:.15},
+      {transform:"translate("+x*.46+"px,"+(y*.46-(host===play ? 0 : 22))+"px) rotate(9deg)",offset:.48},
+      {transform:"none"}
+    ],{duration:400,easing:"cubic-bezier(.24,.65,.33,1)"});
+  }
+  function land(island) {
+    map.style.removeProperty("transform");
+    map.classList.toggle("inward",parseFloat(island.style.left)>70);
+    island.append(map);
+    act(map,"hello");
+  }
+  function follow(island,stars) {
+    if (!island || map.parentNode===island) return;
+    const from=map.getBoundingClientRect();
+    flight?.cancel();
+    mount(map,itemLevel("kiibo",stars));
+    land(island);
+    if (!from.width && play.firstElementChild && !reduced.matches && map.animate)
+      flight=map.animate([{transform:"translateY(-65%) scale(.7)",opacity:0},{transform:"none",opacity:1}],
+        {duration:360,easing:"ease-out"});
+    else fly(map,from);
+  }
+  function board(layer) {
+    flight?.cancel();
+    layer.append(map);
+    act(map,"boost");
+    return map;
+  }
+  function launch() {
+    departure=map.getBoundingClientRect();
+    flight?.cancel();
+    idle(map);
+    mount(play,itemLevel("kiibo",round.playback ? round.stars : starCount()));
+    last=-Infinity;
+    misses=0;
+  }
+  function stop() {
+    clearTimeout(hesitation);
+    clearTimeout(voice);
+    idle(play);
+    play.classList.remove("pulse");
+  }
+  // 案内の更新は常に優先。声援の期限が来ても新しい打鍵の文言を戻さない。
+  function advice(available) {
+    free=available;
+    clearTimeout(voice);
+  }
+  function tell(motion,line,urgent=false) {
+    const now=performance.now();
+    if (!urgent && now-last<2000) return;
+    act(play,motion);
+    if (!free || (motion!=="miss" && now-last<1400)) return;
+    last=now;
+    clearTimeout(voice);
+    const advice=message.textContent;
+    message.textContent=line;
+    voice=setTimeout(()=>{ if (message.textContent===line) message.textContent=advice; },1250);
+  }
+  function react(type,data) {
+    if (flight?.effect?.target===play && type!=="start") flight.cancel();
+    if (["stop","pause","finish"].includes(type)) return stop();
+    if (!data.active || round.playback || !["start","resume","miss","hit"].includes(type)) return;
+    clearTimeout(hesitation);
+    if (type==="start" || type==="resume") {
+      if (departure) fly(play,departure);
+      departure=null;
+      tell("hello",type==="start" ? "いっしょに行こう！" : "ここから再開！");
+    } else if (type==="miss") {
+      misses++;
+      if (misses===2) tell("miss","おちついて！",true);
+      else if (misses===1) act(play,"miss");
+    } else {
+      misses=0;
+      if (data.key==="K" && !reduced.matches) {
+        play.classList.remove("pulse");
+        void play.offsetWidth;
+        play.classList.add("pulse");
+      }
+      if (data.up && data.od.full) tell("boost","フルパワー！",true);
+      else if (data.combo && data.combo%10===0) tell("spin",data.total-data.count===4 ? "あと4打！" : data.combo+" 連続！",true);
+      else if (data.total-data.count===4) tell("cheer","あと4打！");
+    }
+    hesitation=setTimeout(()=>{
+      if (round?.since!=null && !round.finished && !round.playback && !document.hidden)
+        tell("hint","あせらず、ひとつずつ");
+    },3600);
+  }
+  function evolve(level) {
+    unlock.hidden=!level;
+    if (!level) { idle(unlock); unlock.replaceChildren(); return; }
+    mount(unlock,level);
+    act(unlock,"boost");
+  }
+  function win() { act(result,"win"); }
+  function celebrate(label,stars) {
+    mount(result,itemLevel("kiibo",stars));
+    label.prepend(result);
+    win();
+  }
+  return {mount,follow,land,board,launch,react,stop,advice,evolve,win,celebrate};
+})();

@@ -250,6 +250,7 @@
     for (const [name] of overflow) map.style.setProperty(name,"hidden","important");
     skip.hidden=false;
     const light=beacon(journey);
+    const passenger=typeof kiibo==="undefined" ? null : kiibo.board(light.layer);
     let start,end,view,offset,dx,dy,bend,lead,distance;
     let raf,last=null,time=0,dirty=true,done=false;
     function measure() {
@@ -289,6 +290,7 @@
       const fade=still ? 0 : clamp((time-delay-duration)/hold);
       const pulse=still ? 0 : p<.5 ? clamp(time/delay) : fade;
       const size=mix(start.size,end.size,u);
+      if (passenger) passenger.style.transform=at;
       light.ring.transform=at+" scale("+Math.min(2.7,size/80)*(1+pulse*.28)+")";
       light.ring.opacity=still ? .85 : (1-pulse)*Math.max(0,1-8*wave);
       light.star.transform=light.rays.transform=at+" rotate("+u*180+"deg)";
@@ -313,6 +315,7 @@
       motion.removeEventListener("change",finishMotion);
       skip.removeEventListener("click",finish);
       skip.removeEventListener("keydown",guardRepeat);
+      if (passenger) kiibo.land(to);
       light.layer.remove();
       skip.hidden=true;
       document.body.classList.remove("travel");

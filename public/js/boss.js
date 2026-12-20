@@ -274,6 +274,7 @@ function createBossBattle() {
     emitCue("finish");
     document.body.classList.remove("bossBattle");
     $("#bossHud").hidden = true;
+    kiibo.celebrate($("#bossResult .eyebrow"),starCount());
     result.showModal();
     $("#bossReturn").focus();
   }

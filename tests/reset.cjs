@@ -60,10 +60,11 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
   await tap("#resetConfirm");
   const result=await run(ui=>{
     ui.map(0,"0-0");
+    if(document.querySelector("#kiiboMap").dataset.level!=="1") throw Error("相棒の初期化");
     if (document.querySelectorAll("#islands .island").length!==1 ||
         !ui.text("#nextReward").includes("虹色") || ui.text("#nickname")!=="Test1") throw Error("地図の初期化");
     ui.click("#prizes");
-    if (Array.from(document.querySelectorAll("#showcase .available"),el=>el.dataset.effect).sort().join(" ")!=="confetti sticks" ||
+    if (Array.from(document.querySelectorAll("#showcase .available"),el=>el.dataset.effect).sort().join(" ")!=="confetti kiibo sticks" ||
         document.querySelector("#showChoices button")) throw Error("消去後のごほうび");
     ui.click("#collection .close");
     ui.click("#start");
