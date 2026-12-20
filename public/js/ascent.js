@@ -59,7 +59,7 @@
       '<span class="altitudeThumb" aria-hidden="true"></span>';
     const scale=rail.firstElementChild, fill=scale.firstElementChild, thumb=rail.lastElementChild;
     let limit=0, track=0, height=0, pointer=null, origin=0, lastTop=-1, replayEnd=0;
-    let timer, anchored=map.scrollTop;
+    let timer, touching=false, anchored=map.scrollTop;
     function anchor() {
       clearTimeout(timer);
       anchored=map.scrollTop;
@@ -70,9 +70,9 @@
       anchor();
       return selectCenter?.();
     }
-    function schedule() {
+    function schedule(top=map.scrollTop) {
       clearTimeout(timer);
-      if (!moving && pointer===null && anchored!==map.scrollTop) timer=setTimeout(settle,140);
+      if (!touching && !moving && pointer===null && anchored!==top) timer=setTimeout(settle,140);
     }
     function paint(top) {
       const value=Math.round(clamp(top,limit));
@@ -85,7 +85,8 @@
       const replay=value<replayEnd;
       thumb.classList.toggle("replayOnly",replay);
       const position=limit ? "開いた範囲の下から "+Math.round((1-ratio)*100)+"%" : "スクロール不要";
-      rail.setAttribute("aria-valuetext",position+(replay ? "　再挑戦の島" : ""));
+      const text=position+(replay ? "　再挑戦の島" : "");
+      if (rail.getAttribute("aria-valuetext")!==text) rail.setAttribute("aria-valuetext",text);
     }
     function release() {
       if (pointer!==null && rail.hasPointerCapture(pointer)) rail.releasePointerCapture(pointer);
@@ -187,9 +188,21 @@
     map.addEventListener("focusin",event=>{
       if (tabbing && event.target.matches("button")) anchor();
     },{signal});
-    map.addEventListener("scroll",()=>{ paint(map.scrollTop); schedule(); },{passive:true,signal});
+    // 指を置いたまま止めたり逆方向に戻す途中では選択を動かさない。
+    // ネイティブのパン・慣性はブラウザに任せ、離した後の scroll でも待ち直す。
+    for (const type of ["touchstart","touchend","touchcancel"]) {
+      map.addEventListener(type,event=>{
+        touching=Array.from(event.touches).some(t=>map.contains(t.target));
+        schedule();
+      },{passive:true,signal});
+    }
+    map.addEventListener("scroll",()=>{
+      const top=map.scrollTop;
+      paint(top);
+      schedule(top);
+    },{passive:true,signal});
     // スクロール直後にヘルプなどを開いた場合は地図に戻ってから判定する。
-    document.addEventListener("close",schedule,{capture:true,signal});
+    document.addEventListener("close",()=>schedule(),{capture:true,signal});
     const observer=new ResizeObserver(measure);
     for (const node of [map,journey,rail]) observer.observe(node);
     altitude={paint,measure,lock,anchor,settle,dispose(){

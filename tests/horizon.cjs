@@ -88,7 +88,7 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
     await shot("route-"+w+"-"+i);
   }
 
-  await go(0,0);
+  await go(1,0);
   await run(()=>{
     const map=document.querySelector("#map");
     window.moves=[];
@@ -98,10 +98,11 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
   });
   await wait();
   const motion=await run(()=>{
-    const dy=s=>new DOMMatrix(getComputedStyle(document.querySelector(s)).transform).m42;
-    return [dy(".hzFar"),dy(".hzNear"),moves.length];
+    const band=document.querySelector('.hzBand[data-hz="1"]');
+    const dy=s=>new DOMMatrix(getComputedStyle(band.querySelector(s)).transform).m42;
+    return [dy(".hzFar svg"),dy(".hzNear"),moves.length];
   });
-  assert.ok(motion[0]<0 && motion[1]>0 && motion[2]<=8,"遠近と更新範囲 "+motion);
+  assert.ok(motion[0]<0 && motion[1]>0 && motion[2]<=4,"遠近と更新範囲 "+motion);
   await run(()=>{document.querySelector("#map").scrollTop=0});
   for(let i=0;i<30 && await read("id()")!==ids.at(-1);i++) await delay(40);
   assert.equal(await read("id()"),ids.at(-1));
@@ -145,7 +146,7 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
       await shot(width+"-"+w+"-"+i);
     }
   }
-  // 30島を往復。各フレームの装飾の更新は近くの最大4段×2面まで。
+  // 30島を往復。各フレームの装飾の更新は前景3段と遠景の目印1つまで。
   await size(1194,834);
   await wait();
   const peak=await run(async ()=>{
@@ -160,7 +161,7 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
     }
     return peak;
   });
-  assert.ok(peak>0 && peak<=8,"描画更新数 "+peak);
+  assert.ok(peak>0 && peak<=4,"描画更新数 "+peak);
   await delay(320);
   await read("moves.length=0");
   await wait();

@@ -77,7 +77,7 @@
 
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const quality=document.querySelector("#quality");
-  let planes=[],frame=0;
+  let planes=[],frame=0, h=0, height=0, center=0;
   function rebuild() {
     const lookup=new Map(ascentBands(worlds).flat().map(({key,w})=>[key,w]));
     const rows=new Map();
@@ -119,7 +119,8 @@
         band.append(gate);
       }
       layer.append(band);
-      planes.push({at:y/100,far,near});
+      // 岩棚・航路灯・森は同じ地面に固定。広い星空や光彩もスクロールに任せる。
+      if(w || step) planes.push({at:y/100,mark:far.firstElementChild,near});
       last=w;
       step++;
     }
@@ -127,29 +128,43 @@
   }
   function paint() {
     frame=0;
-    if(document.hidden || !map.clientHeight) return;
-    // 前後の画面まで更新して高速スクロールに備える。地図寸法の読み出しはループの外。
-    const h=map.clientHeight, height=journey.offsetHeight, center=map.scrollTop+h/2;
-    for(const plane of planes) {
-      const distance=plane.at*height-center;
-      if(Math.abs(distance)>1.5*h) continue;
-      plane.far.style.transform="translateY("+Math.round(-distance*.28)+"px)";
-      plane.near.style.transform="translateY("+Math.round(distance*.19)+"px)";
+    if(document.hidden || !h) return;
+    // 前景の半径は最大 .4 画面。逆方向の古い移動量が残っても窓に入る前に更新する。
+    const reach=h*1.1;
+    for(const {at,mark,near} of planes) {
+      const distance=at*height-center;
+      if(distance > reach) continue;
+      if(distance < -reach) break; // 下から上へ格納
+      if(mark) mark.style.transform="translateY("+Math.round(-distance*.28)+"px)";
+      near.style.transform="translateY("+Math.round(distance*.16)+"px)";
     }
   }
   function schedule() {
-    if(!frame && !document.hidden && !map.closest("[hidden]") && !layer.classList.contains("hzStill")) {
-      frame=requestAnimationFrame(paint);
-    }
+    if(!h || document.hidden || layer.classList.contains("hzStill")) return;
+    // 高度計などの書き換え後にレイアウトを読み直さず、最後の位置でまとめて描く。
+    center=map.scrollTop+h/2;
+    if(!frame) frame=requestAnimationFrame(paint);
   }
   function refresh() {
     cancelAnimationFrame(frame);
     frame=0;
+    // 縦から横に回したとき、遠くの段に以前の大きな移動量を残さない。
+    const next=map.clientHeight;
+    if(next && next!==h) {
+      for(const {mark,near} of planes) {
+        if(mark) mark.style.transform="";
+        near.style.transform="";
+      }
+    }
+    h=next;
+    height=journey.offsetHeight;
     layer.classList.toggle("hzStill",reduced.matches || quality?.value==="0");
     schedule();
   }
   new MutationObserver(rebuild).observe(islands,{childList:true});
-  new ResizeObserver(refresh).observe(map);
+  const sizes=new ResizeObserver(refresh);
+  sizes.observe(map);
+  sizes.observe(journey);
   map.addEventListener("scroll",schedule,{passive:true});
   document.addEventListener("visibilitychange",refresh);
   reduced.addEventListener("change",refresh);

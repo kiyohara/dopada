@@ -19,7 +19,7 @@
 .hzFar {opacity:.9}
 .hzHigh .hzFar {opacity:.66}
 .hzFar svg {
-  position:absolute; width:min(30vw,47cqh); left:2%; top:50%; transform:translateY(-50%);
+  position:absolute; width:min(30vw,47cqh); left:2%; top:50%; translate:0 -50%;
 }
 .hzEast .hzFar svg {left:auto; right:6%}
 .hzFar::before {
@@ -29,7 +29,7 @@
 }
 .hzEast .hzFar::before {transform:scaleX(-1)}
 /* 天空の試練。手前に森の稜線、雲海には光の差す薄雲を重ねる。 */
-.hzBand[data-hz="0"]:first-of-type .hzFar svg {top:78%; width:min(29vw,42cqh); left:0}
+.hzBand[data-hz="0"]:first-of-type .hzFar svg {top:auto; bottom:-10cqh; width:min(37vw,46cqh); left:0; translate:none}
 .hzBand[data-hz="0"]:first-of-type .hzNear {
   top:85%; height:32cqh;
   background:linear-gradient(120deg,#082641 10%,#051932 30%,#061939 72%,#163758);
@@ -98,8 +98,8 @@
     repeating-linear-gradient(115deg,transparent 0 .52em,currentColor .55em .74em) right center / 3em 65% no-repeat;
 }
 .hzGate::after {transform:scaleX(-1)}
-#horizon.hzStill .hzNear {display:none}
-#horizon.hzStill .hzFar {transform:none !important}
+#horizon.hzStill .hzBand:not(:first-of-type) .hzNear {display:none}
+#horizon.hzStill .hzBand:not(:first-of-type) .hzFar svg {transform:none !important}
 #horizon.hzStill .hzFar::after {display:none}
 
 @media (max-width:640px) {

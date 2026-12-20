@@ -80,18 +80,16 @@ function drawAscent(opened) {
 function selectCentralIsland() {
   const map = $("#map");
   if (round || $("#world").inert) return false;
-  const mid = map.getBoundingClientRect().top + map.clientHeight/2;
-  const rows = new Map();
-  for (const node of $$("#islands > .island:enabled")) {
-    const band = node.dataset.band;
-    if (!rows.has(band)) rows.set(band,[]);
-    rows.get(band).push(node);
-  }
+  // drawAscent の配置率と同じ座標系で比べる。停止ごとの全島の矩形測定を避ける。
+  const mid = (map.scrollTop+map.clientHeight/2)/$("#journey").offsetHeight*100;
   let row, nearest = Infinity;
-  for (const nodes of rows.values()) {
-    const box = nodes[0].getBoundingClientRect();
-    const distance = Math.abs(box.top+box.height/2-mid);
-    if (distance < nearest) { nearest = distance; row = nodes; }
+  for (const node of $$("#islands > .island:enabled")) {
+    if (row && node.dataset.band===row[0].dataset.band) {
+      row.push(node);
+      continue;
+    }
+    const distance = Math.abs(parseFloat(node.style.top)-mid);
+    if (distance < nearest) { nearest = distance; row = [node]; }
   }
   if (!row) return false;
   const current = row.find(b=>b.dataset.stage===id());
