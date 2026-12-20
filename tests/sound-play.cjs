@@ -76,13 +76,18 @@ function observe(ui) {
     ui.press(ui.nextKey());
     const e=events[before];
     check(e?.count===n && e.type===(n===e.total?"finish":"hit"),"打鍵 "+n);
+    check(e.od.power===e.level && e.od.level===+document.body.dataset.od,"ODと曲の区間 "+n);
+    if(e.arrival) {
+      const stars={dragon:8,crown:24,whale:15,manta:32}[e.arrival];
+      check(e.type==="hit" && e.stars>=stars,"未解放・終了時の登場 "+n);
+    }
     return e;
   }
   function miss() {
     const n=ui.text("#count");
     const before=starts;
     ui.press(ui.nextKey()==="v"?"z":"v");
-    event("miss");
+    check(!event("miss").arrival,"誤打で登場");
     check(ui.text("#count")===n,"誤打で進行");
     if(audio) check(starts>before,"誤打音なし");
   }
@@ -158,7 +163,9 @@ function observe(ui) {
   }
   function report() {
     const p95=a=>a.slice().sort((a,b)=>a-b)[Math.floor(a.length*.95)];
-    return {starts,maxLive,peak,outputs,maxTimers,cues:events.length,cueP95ms:p95(costs),tickP95ms:p95(ticks)};
+    const arrivals=events.filter(e=>e.type==="hit" && e.up && e.arrival)
+      .map(e=>[e.boss?"arena":"practice",e.od.level,e.arrival]);
+    return {starts,maxLive,peak,outputs,maxTimers,cues:events.length,arrivals,cueP95ms:p95(costs),tickP95ms:p95(ticks)};
   }
   window.meter={check,event,events,hit,miss,quiet,audible,rhythm,visibility,report,sample};
 }
@@ -169,30 +176,40 @@ async function practice(ui) {
   ui.click('#islands [data-stage="0-0"]');
   ui.click("#start");
   ui.click("#modes button");
-  check(event("start").total===24,"通常24打");
+  const {total}=event("start");
+  check(total===24,"通常24打");
   await audible("再読込後の初打前");
   miss();
-  for(let n=1;n<=7;n++) hit(n);
+  // ODの段数や登場順が変わっても、実際に曲が切り替わった所で測る。
+  let n=0;
+  function reach(power) {
+    while(n<total-1) {
+      const e=hit(++n);
+      if(e.level===power) return;
+    }
+    throw Error("曲の区間に未到達 "+power);
+  }
+  reach(3);
   const early=await rhythm();
-  for(let n=8;n<=12;n++) hit(n);
+  reach(4);
   const middle=await rhythm();
   visibility(true);
   event("pause");
   await quiet("非表示");
   visibility(false);
-  check(event("resume").count===12,"再表示");
+  const resumed=event("resume");
+  check(resumed.count===n && !resumed.arrival,"再表示");
   await audible("復帰");
-  for(let n=13;n<=16;n++) hit(n);
-  check(event("hit").level===5,"残り8打で頂点");
+  reach(5);
   const late=await rhythm();
   ui.click("#sound");
   event("disable");
-  hit(17); hit(18);
+  hit(++n); hit(++n);
   await quiet("消音中の入力");
   ui.click("#sound");
   event("enable");
   await audible("再ON");
-  for(let n=19;n<=24;n++) hit(n);
+  while(n<total) hit(++n);
   event("finish");
   await audible("通常完走");
   ui.click("#again");
@@ -259,7 +276,8 @@ async function battle(ui) {
           ui.click("#bossContinue");
         } else ui.click("#bossResume");
         const resumed=event("resume");
-        check(resumed.count===n && resumed.level===e.level && resumed.drive===n && !resumed.up,"中断からの復帰 "+n);
+        check(resumed.count===n && resumed.level===e.level && resumed.drive===n && !resumed.up &&
+          !resumed.arrival,"中断からの復帰 "+n);
         await audible("ボス再開 "+n);
       }
     }

@@ -10,7 +10,7 @@ async function exercise(source) {
   function check(ok,message) { if (!ok) throw Error(message); }
   const install = new Function("window","document","setInterval","clearInterval",source);
   const rate = 44100;
-  const length = 100;
+  const length = 124;
   const context = new OfflineAudioContext(2,length*rate,rate);
   const doc = new EventTarget(), win = new EventTarget();
   const active = new Set(), timers = new Map();
@@ -80,6 +80,7 @@ async function exercise(source) {
   cue("enable",{active:false});
   check(opened === 1 && resumes === 1 && !timers.size,"操作で音声開始");
   cue("start",{level:1});
+  // 合成検査用の架空の譜面。ゲームでのOD配分や主役の登場順とは独立。
   const counts = [];
   let normalPeak = 0;
   for (let count=1; count<=24; count++) {
@@ -87,7 +88,7 @@ async function exercise(source) {
     const up = [2,4,7,9,12,14,16];
     const level = 1+[2,7,12,16].filter(x => count>=x).length;
     const before = voices;
-    const data = {count,drive:count,combo:count,total:24,level,od:{intensity:up.filter(x=>count>=x).length/7},up:up.includes(count),kana:count%2===0,
+    const data = {count,drive:count,combo:count,total:24,level,od:{intensity:up.filter(x=>count>=x).length/up.length},up:up.includes(count),kana:count%2===0,
       word:count%4===0,romaji:17,stars:24,active:count<24};
     cue(count===24 ? "finish" : "hit",data);
     check([...active].some(v => v.at===time),"打鍵の遅延 "+count);
@@ -153,15 +154,15 @@ async function exercise(source) {
 
   // 同じ拍・同じ打鍵で条件だけ変える。後で合成済みの左右の波形を比較する。
   let next = 28;
-  function sample(type, data) {
+  function sample(type, data, initialLevel=data.level || 1) {
     // 比較する波形の位相をそろえるため、128フレームの処理境界から開始。
     const at = Math.round(next*rate/128)*128/rate;
     next += .5;
     advance(at);
-    cue("resume",{active:true,level:data.level || 1});
+    cue("resume",{active:true,level:initialLevel});
     const before = voices;
     cue(type,data);
-    check([...active].some(v => v.at===at),"打鍵・MAXの遅延");
+    check([...active].some(v => v.at===at),"発音の遅延 "+type+" "+at);
     if (data.word && type==="hit") check(voices-before===5,"語完成音の重複");
     advance(at+.45);
     cue("stop");
@@ -193,11 +194,14 @@ async function exercise(source) {
   advance(76);
   cue("start",{boss:true,level:1});
   const samples = [];
+  const promotions = [8,16,24,32,40,48,56,64,72,80,88,96,104,110,116,122,128,136,144];
+  const guests = new Map([[2,"crown"],[8,"whale"],[14,"manta"]]);
   let peakStart;
   for (let count=1; count<=200; count++) {
-    const beat = count;
     const level = [0,24,64,104,144].filter(n=>count>=n).length;
-    const data = {boss:true,count,drive:count,beat,arrival:({12:"crown",56:"whale",115:"crown",142:"whale",171:"crown"})[count],total:200,stars:24,combo:count,level,up:[8,16,24,32,40,48,56,64,72,80,88,96,104,110,116,122,128,136,144].includes(count)};
+    const promotion = promotions.indexOf(count);
+    const data = {boss:true,count,drive:count,beat:count,arrival:guests.get(promotion+2) || "",
+      total:200,stars:32,combo:count,level,up:promotion>=0};
     advance(time+.09);
     if ((count-1)%40===0) samples.push(time);
     if (count===144) peakStart=time;
@@ -215,7 +219,38 @@ async function exercise(source) {
   const bossEnd = time;
   advance(bossEnd+3.1);
   quiet("連続戦終了");
-  check(peak<=24 && time<=length,"予約上限・検査区間");
+  cue("stop");
+
+  // 曲の途中と区間の切替を同じ条件で比較。8打ずらすと打鍵の旋律は同じ位置に戻る。
+  const comparisonStart=Math.ceil(100*rate/128)*128/rate;
+  next=comparisonStart;
+  const pairs=[];
+  const compare=(a,b,different,label)=>pairs.push({a,b,different,label});
+  const base={up:true,level:4,stars:60,count:5,beat:5,drive:5,arrival:""};
+  for (const initial of [4,3]) {
+    const hit=extra=>sample("hit",{...base,...extra},initial);
+    const plain=hit({});
+    const arrivals=[];
+    for (const [arrival,stars] of [["dragon",8],["crown",24],["whale",15],["manta",32]]) {
+      const at=hit({arrival,stars});
+      compare(plain,at,true,"登場 "+arrival);
+      compare(plain,hit({arrival,stars:stars-1}),false,"未解放 "+arrival);
+      compare(at,hit({arrival,stars,boss:true,count:13,beat:13,drive:13}),false,"モード・打数 "+arrival);
+      for (const prev of arrivals) compare(prev,at,true,"登場音の区別 "+arrival);
+      arrivals.push(at);
+    }
+    compare(plain,hit({arrival:undefined}),false,"交代なし");
+    compare(hit({up:false}),hit({up:false,arrival:"crown"}),false,"昇格なし");
+  }
+  for (const count of [12,16,20]) {
+    const samePitch=count===16 ? 8 : 4;
+    const without=n=>sample("hit",{...base,count:n,drive:n,beat:n});
+    compare(without(count),without(samePitch),false,"登場通知なし "+count);
+  }
+  for (const type of ["resume","miss","finish"]) {
+    compare(sample(type,{...base,up:false},3),sample(type,{...base,arrival:"crown"},3),false,type);
+  }
+  check(peak<=24 && next<length && bossEnd+3.1<comparisonStart,"予約上限・検査区間");
   check(opened===1 && !late && !duplicate,"Contextの作り直し・過去の発音・BGM重複");
   for (const Context of [undefined,function(){throw Error("Unavailable");}]) {
     const unsupported = new EventTarget();
@@ -252,6 +287,10 @@ async function exercise(source) {
     }
     return Math.sqrt(sum/(2*(to-from)*rate));
   }
+  for (const {a,b,different,label} of pairs) {
+    const delta=difference(a,b,.005,.42);
+    check(different ? delta>.001 : delta<.0001,label+" 波形差 "+delta);
+  }
   const zenith = words.pop();
   check(difference(words[2],zenith,0,.24)<.0001,"想起2島の語完成音を共通にする");
   for (const group of [combos,words]) {
@@ -287,9 +326,10 @@ async function exercise(source) {
   check(openings.every(x=>x>.01) && openings[4]>openings[0]*1.5,"200打の展開 "+openings);
   for (let i=0;i<12;i++) check(thump(peakStart+i*.25)>(i%2 ? .03 : .06),"終盤の倍速 "+i);
   check(energy(bossEnd+.15,bossEnd+.24)<.0001 && thump(bossEnd+.255)>.07,"連続戦の決め");
-  check(energy(bossEnd+3.01,length)<.0001,"連続戦後の残音");
+  check(energy(bossEnd+3.01,comparisonStart)<.0001,"連続戦後の残音");
+  check(energy(next,length)<.0001,"比較区間の停止後の残音");
   const db = x => (20*Math.log10(x)).toFixed(1);
-  return {normalPeak,peak,voices,db:db(max),levels:levels.map(db)};
+  return {normalPeak,peak,voices,comparisons:pairs.length,db:db(max),levels:levels.map(db)};
 }
 
 if (require.main === module) checkInChrome(async ({read}) => {

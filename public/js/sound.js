@@ -275,15 +275,14 @@
   }
 
   // 仲間は小節の途中にも現れる。予約済みの区間だけ別音源で重ね、
-  // 続きは同じ位相で伴奏に引き継ぐ。昇格と同時なら最初から伴奏に合成。
-  function companion(t,data,opening) {
+  // 続きは同じ位相で伴奏に引き継ぐ。曲の区間も変わるときは伴奏に直接合成。
+  function companion(t,{arrival,stars},opening) {
     const first = parts.length;
-    // ボス戦では交代した打鍵でだけ、通常と同じ登場音を鳴らす。
-    const who = data.boss ? data.arrival : ({12:"dragon",16:"whale",20:"crown"})[data.beat ?? data.drive];
-    if (who === "dragon" && data.stars >= 8) beast(0,false);
-    else if (who === "crown" && data.stars >= 24) beast(0,true);
-    else if (who === "whale" && data.stars >= 15) {
-      for (const side of [-1,1]) {
+    if (arrival === "dragon" && stars >= 8) beast(0,false);
+    else if (arrival === "crown" && stars >= 24) beast(0,true);
+    else if ((arrival === "whale" && stars >= 15) || (arrival === "manta" && stars >= 32)) {
+      // マンタにはクジラと共通の風だけを使う。
+      if (arrival === "whale") for (const side of [-1,1]) {
         voice(cues,0,1.65,.077,side*.51,.51,x =>
           sin(tau*(237*x+41*x*x)+side*.03*x)*sin(PI*x/1.65)**2);
       }
@@ -481,7 +480,7 @@
       if (initial) return;
     }
   }
-  function begin(t, data) {
+  function begin(t, promotion) {
     // すでに鳴っている短いブロックは最後まで流し、未発音の予約だけを入れ替える。
     next = t;
     let previous;
@@ -496,8 +495,10 @@
     bar = sections[level-1];
     step = 0;
     ending = finished;
-    if (data.up) sweep(0,.61,.091);
-    if (data.up) companion(t,data,true);
+    if (promotion) {
+      sweep(0,.61,.091);
+      companion(t,promotion,true);
+    }
     if (timer == null) timer = setInterval(() => {
       try { schedule(); } catch { silence(); }
     },45);
@@ -574,13 +575,15 @@
     if ((type === "hit" || type === "miss" || type === "resume") && !playing) return;
     if (!open()) return;
     const t = audio.currentTime;
+    // 主役の交代・再登場はゲームが昇格した打鍵でだけ通知する。
+    const promotion = type === "hit" && data.up ? data : null;
     switch (type) {
       case "enable":
         if (!playing) stamp(t,74,.15);
         break;
       case "hit":
         strike(t,data);
-        if (previous===level && timer != null) companion(t,data,false);
+        if (promotion && previous===level && timer != null) companion(t,promotion,false);
         break;
       case "miss":
         if (t-lastMiss >= .12) stamp(t,52,.112,0,.087,true);
@@ -589,7 +592,7 @@
       case "finish":
         finale = t;
         strike(t,data);
-        begin(t,data);
+        begin(t);
         return;
       case "unlock":
         if (finished && finale != null && !unlocked) {
@@ -602,7 +605,7 @@
         stamp(t+.094,data.opened ? 81 : 74,.11,.38,.39);
         break;
     }
-    if (playing && (timer == null || previous !== level)) begin(t,data);
+    if (playing && (timer == null || previous !== level)) begin(t,promotion);
   }
 
   window.dopadaSound = (type, data = {}) => {
