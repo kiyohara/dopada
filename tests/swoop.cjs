@@ -57,7 +57,6 @@ function exercise() {
   }
   function path(n,id) {
     while(round.count<n) answer(round.sequence[round.count]);
-    if(n===20) sky.tick(34); // 強度の変わらない交代は次の描画で反映。
     sky.enter(.12);
     const water=id==="whale",xs=[];
     let peak=0,inside=0,edge=false,area;
@@ -109,10 +108,12 @@ function exercise() {
     switchPlayer(i);
     showMap(0);
     startStage(false,"always");
-    path(12,i?"crown":"dragon");
+    path(2,i?"crown":"dragon");
     if(i) {
-      path(17,"whale");
-      path(20,"crown");
+      path(12,"whale");
+      while(round.count<20) answer(round.sequence[round.count]);
+      sky.tick(34);
+      check(sky.cast==="whale","MAX中の交代");
     }
     showMap(0);
     check(!sky.pending && !sky.breath && !document.body.matches(".swoop"),"地図に残留");

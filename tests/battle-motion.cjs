@@ -19,7 +19,7 @@ function observe(ui) {
   function verify(n) {
     const od=steps.filter(t=>n>=t).length;
     const beat=n, won=[24,64,104,144,200].filter(t=>n>=t).length;
-    const arrival=({7:"manta",28:"crown",56:"whale",87:"manta",115:"crown",142:"whale",171:"crown"})[n] || "";
+    const arrival=({8:"crown",72:"whale",136:"manta"})[n] || "";
     const level=[0,24,64,104,144].filter(v=>n>=v).length;
     const type=n===200?"finish":n?"hit":"start";
     const check=(ok,label)=>{if(!ok) throw Error(label+" "+n);};

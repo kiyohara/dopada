@@ -59,7 +59,7 @@
   quiet.addEventListener("change",stop);
   document.addEventListener("visibilitychange",stop);
   let previous=-1;
-  window.bossArt=(event,{count=0}={})=>{
+  window.bossArt=(event,{od=round?.od}={})=>{
     if(event==="miss") return;
     const finish=event==="finish";
     const active=event==="hit" || event==="resume" || event==="start";
@@ -74,11 +74,9 @@
     const panel=finish ? result : event==="pause" ? rest : null;
     const host=panel || board;
     if(rack.parentNode!==host) host.insertBefore(rack,panel?.querySelector("h2") || null);
-    // 全体に広がる亀裂と空の光は1打ごとに蓄積。OD昇格・完走で装甲をはがす。
-    const total=round?.sequence.length || bossLength;
-    const milestones=[...bossDriveSteps.slice(1).map(n=>Math.round(n*total/bossLength)),total];
-    const damage=count/total;
-    const won=milestones.filter(n=>count>=n).length;
+    // HPは正解ごとに減る。装甲と背景はOD段階に同期し、最後の星は完走時に戻す。
+    const damage=finish ? 1 : od.intensity;
+    const won=finish ? armor.length : od.power-1;
     const broken=won>previous && event==="hit";
     scene.style.setProperty("--damage",damage);
     if(previous!==won) {
@@ -89,7 +87,7 @@
       previous=won;
     }
     for(let i=won;i<armor.length;i++) {
-      armor[i].style.setProperty("--fracture",count/milestones[i]);
+      armor[i].style.setProperty("--fracture",damage);
     }
     if(quiet.matches || document.hidden || quality?.value==="0" ||
        document.body.classList.contains("lightFX") || !(event==="hit" || finish)) return;

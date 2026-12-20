@@ -159,13 +159,14 @@ async function rewards({run,load,key,delay},setup) {
         throw Error("飛龍の個別鑑賞");
       if(!!el("#mantaWatch")!==(total>=32)) throw Error("マンタの個別鑑賞");
       ui.click("#collection .close");
+      if(el('[data-stage="0-0"]').getAttribute("aria-pressed")!=="true") ui.click('[data-stage="0-0"]');
       ui.click("#start");ui.click("#modes button");
       for(let i=1;i<=19;i++) {
         ui.press(ui.nextKey());
         const visible=s=>el(s).checkVisibility();
-        if(visible("#mantaSky")!==(i>=7 && i<12 && total>=32) ||
-          visible("#flight")!==(i>=12 && total>=8 && total<24) ||
-          visible("#crownSky")!==(i>=12 && total>=24) || visible("#whaleSky")!==(i>=16 && total>=15))
+        if(visible("#mantaSky")!==(i>=16 && total>=32) ||
+          visible("#flight")!==(i>=2 && total>=8 && total<24 && (total<15 || i<12)) ||
+          visible("#crownSky")!==(i>=2 && total>=24 && i<(total>=32?9:12)) || visible("#whaleSky")!==(total>=15 && (total>=32 ? i>=9 && i<16 : i>=12)))
           throw Error("平面の仲間 ★"+total+" "+i+"打");
       }
       ui.click("#back"); ui.map(total);

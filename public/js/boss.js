@@ -25,16 +25,6 @@ function bossDrive(total) {
   const steps=[0,8,16,24,32,40,48,56,64,72,80,88,96,104,110,116,122,128,136,144];
   return drivePlan(steps.map(n=>Math.round(n*total/200)),[1,4,9,14,20],[14,16,18,19,20]);
 }
-const bossDriveSteps = bossDrive(bossLength).filter((step,i,plan)=>!i || step.power!==plan[i-1].power).map(step=>step.at);
-// 解放済みの仲間だけでつなぐ。交代がなければ進入方向や軌道も変えない。
-function bossCompanion(count,stars,total=bossLength) {
-  count=Math.floor(count*bossLength/total);
-  const manta = stars >= itemSteps.manta[0], whale = stars >= itemSteps.whale[0];
-  if (manta && ((count>=7 && count<28) || (count>=87 && count<115))) return "manta";
-  if (whale && ((count>=56 && count<115) || (count>=142 && count<171))) return "whale";
-  if (count<12 || stars<itemSteps.dragon[0]) return "";
-  return stars>=itemSteps.dragon[1] ? "crown" : "dragon";
-}
 function bossQuestions(key="eclipse1") {
   if (key==="training") return [...trainingKeys()];
   const home = "ASDFGHJKL;", upper = "QWERTYUIOP";

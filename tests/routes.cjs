@@ -22,7 +22,7 @@ function exercise() {
     sky.tick(50);
   }
   start(0);
-  playTo(12);
+  playTo(16);
   // 仲間の交代がない場合に20打・33打で飛龍が出発点へ瞬間移動しない。
   for(const n of [20,33,40,41,80,81,120,121,160,161]) {
     playTo(n-1);
@@ -35,7 +35,7 @@ function exercise() {
   $("#back").click();
   $("#bossLeave").click();
   start(1);
-  for(const [n,who] of [[7,"manta"],[28,"crown"],[56,"whale"],[87,"manta"],[115,"crown"],[142,"whale"],[171,"crown"]]) {
+  for(const [n,who] of [[8,"crown"],[72,"whale"],[136,"manta"]]) {
     playTo(n-1);
     const previous=sky.cast, old=sky.hero?.body || sky.hero?.root;
     const before=old?.position.clone();
@@ -69,17 +69,17 @@ function exercise() {
   $("#back").click();
   $("#bossLeave").click();
   start(1);
-  playTo(7);
+  playTo(8);
   sky.enter();
   // 描画が追いつく前に複数の交代を通過。古い予約を順繰りに再生しない。
-  playTo(28);
-  playTo(56);
-  check(sky.exit==="manta" && sky.target==="whale" && sky.pending===1,"高速交代");
+  playTo(72);
+  playTo(136);
+  check(sky.exit==="crown" && sky.target==="manta" && sky.pending===1,"高速交代");
   sky.tick(150);
-  check(sky.cast==="whale" && !sky.exit,"退場時間の引き延ばし");
+  check(sky.cast==="manta" && !sky.exit,"退場時間の引き延ばし");
   sky.enter();
-  playTo(87);
-  check(sky.exit==="whale","高速交代後の退場");
+  playTo(199);
+  check(sky.cast==="manta" && !sky.exit,"MAXのまま交代しない");
   $("#back").click();
   $("#bossLeave").click();
   sky.tick(500);
@@ -92,17 +92,17 @@ function exercise() {
     const zero=sky.clock;
     round.since=zero;
     round.time=0;
-    for(let i=1;i<=27;i++) {
+    for(let i=1;i<=71;i++) {
       answer(round.sequence[i-1],undefined,zero+50*i);
       if(i%stride===0) sky.tick(stride*50);
     }
-    const body=sky.hero.body;
-    answer(round.sequence[27],undefined,zero+1400);
-    sky.tick(zero+1500-sky.clock);
-    check(sky.exit==="manta","再生の退場");
+    const body=sky.hero.root;
+    answer(round.sequence[71],undefined,zero+3600);
+    sky.tick(zero+3700-sky.clock);
+    check(sky.exit==="crown","再生の退場");
     const exit=body.position.clone();
     sky.tick(300);
-    check(sky.cast==="crown","再生の進入");
+    check(sky.cast==="whale","再生の進入");
     const entry=sky.hero.root.position.clone();
     round.playback=null;
     $("#back").click();

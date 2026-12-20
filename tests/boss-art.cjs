@@ -29,7 +29,7 @@ function inspect(ui) {
     const n=Number(ui.text("#count"));
     check(el("#bossHud").style.getPropertyValue("--hp")===(200-n)/2+"%" &&
       +ui.text("#bossHP")===200-n,"巨影HP");
-    check(+el(".eclipseScene").style.getPropertyValue("--damage")===n/200,"累積ダメージ");
+    check(+el(".eclipseScene").style.getPropertyValue("--damage")===(Number(document.body.dataset.od)-1)/19,"OD段階と装甲");
     check(!el("#bossRest,#bossStep,#bossAct"),"旧操作");
     for(const s of ["#bossHud","#board .bossStars","#target","#keyboard","#progress"]) inside(s);
     for(const s of ["#target","#finger","#message","#keyboard"]) clear("#bossHud",s);

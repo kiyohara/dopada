@@ -40,20 +40,26 @@ async function exercise(gl,reduce,light) {
   showMap(0);
   startStage(false,"always");
   typeTo(11);
-  check(!has("manta") && !sky.cast && !$("#mantaSky").checkVisibility(),"先出し");
+  check(!has("manta") && (!gl || sky.cast==="crown") && !$("#mantaSky").checkVisibility(),"先出し");
   typeTo(12);
-  if (gl) check(sky.cast==="crown" && sky.balls.length===1,"従来の出番");
+  if (gl) sky.enter();
+  if (gl) check(sky.cast==="whale" && sky.balls.length===1,"従来の出番");
   showMap(0);
   practice(1);
   check(round.stars===32,"解放境界");
-  typeTo(6);
-  check(!has("manta") && !sky.cast && canvas.hidden,"6打目");
-  typeTo(7);
+  typeTo(1);
+  check(!has("manta") && !sky.cast && canvas.hidden,"1打目");
+  typeTo(2);
+  check(has("crown"),"最初の主役");
+  typeTo(9);
+  check(has("whale"),"クジラに交代");
+  typeTo(16);
+  if(gl) sky.enter(0);
   check(has("manta") && has("manta3d")===gl && $("#mantaSky").checkVisibility()!==gl,"代替の排他");
   let detail="SVG";
   if (gl) {
-    check(sky.cast==="manta" && !sky.trails && !sky.breath && !sky.balls.length,"単独滑空");
-    check(sky.calls<=2 && sky.triangles<=6500 && canvas.width*canvas.height<=2110000,"進入時の負荷上限");
+    check(sky.cast==="manta" && !sky.trails && !sky.breath && sky.balls.length===(light?2:3),"滑空と鏡球");
+    check(sky.calls<=32 && sky.triangles<=32000 && canvas.width*canvas.height<=2110000,"進入時の負荷上限");
     const {body,ring}=sky.hero;
     const phase=()=>body.material.uniforms.phase.value;
     const z=body.position.z, size=body.scale.x, start=phase();
@@ -62,6 +68,9 @@ async function exercise(gl,reduce,light) {
     if (reduce) check(phase()===start && body.position.z===z && !has("swoop"),"静止");
     else check(phase()!==start && z<ring.position.z && body.position.z>ring.position.z &&
       body.scale.x===size && has("swoop"),"羽ばたきと星環の通過");
+    const others=sky.hero.root.parent.children.filter(o=>o!==sky.hero.root && o.visible);
+    for(const o of others) o.visible=false;
+    sky.render();
     check(sky.calls===2 && sky.triangles<=6500,"星環と本体の描画");
     detail=sky.calls+" calls "+sky.triangles+" triangles";
     // シェーダーで変形した後の翼端を読む。環は幅の集計から除く。
@@ -71,6 +80,7 @@ async function exercise(gl,reduce,light) {
     sky.render();
     ctx.drawImage(canvas,0,0);
     ring.visible=true;
+    for(const o of others) o.visible=true;
     sky.render();
     const pixels=ctx.getImageData(0,0,image.width,image.height).data;
     let left=image.width,right=-1;
@@ -86,14 +96,11 @@ async function exercise(gl,reduce,light) {
     canvas.dispatchEvent(new Event("webglcontextrestored"));
     check(has("manta3d") && sky.cast==="manta" && !$("#mantaSky").checkVisibility(),"途中復帰");
   }
-  typeTo(11);
-  check(has("manta") && (!gl || sky.cast==="manta"),"11打目");
-  for(const [n,lead,balls] of [[12,"crown",1],[17,"whale",light?2:3],[20,"crown",light?2:3]]) {
+  for(const n of [17,20,23]) {
     typeTo(n);
     sky.tick(100);
-    check(!has("manta") && !has("manta3d") && !$("#mantaSky").checkVisibility(),"交代後の残像");
-    if(gl) sky.enter();
-    if(gl) check(sky.cast===lead && sky.balls.length===balls,"交代 "+sky.cast+" "+sky.balls.length);
+    check(has("manta") && has("manta3d")===gl && $("#mantaSky").checkVisibility()!==gl,"MAX中の代替");
+    if(gl) check(sky.cast==="manta" && sky.balls.length===(light?2:3),"MAX中の主役と鏡球");
   }
   typeTo(24);
   check(finish.open && !sky.pending && !sky.cast && canvas.hidden,"終了");
@@ -131,7 +138,7 @@ async function exercise(gl,reduce,light) {
   $("#collection").close();
   practice(0);
   typeTo(10);
-  check(!sky.cast && !has("manta") && !sky.pending && !skyShow.watchManta(),"別プレイヤーへの残留");
+  check((!gl || sky.cast==="crown") && !has("manta") && sky.pending===Number(gl && !reduce) && !skyShow.watchManta(),"別プレイヤーへの残留");
   document.body.dataset.flight=encodeURIComponent([innerWidth,innerHeight,reduce?"静止":light?"軽量":"通常",detail,"OK"].join(" "));
 }
 browser(chrome,false,exercise,profiles,false,{size:"500,931"});

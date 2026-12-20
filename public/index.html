@@ -187,7 +187,7 @@
       <p id="starGoal"></p>
       <button class="square close" aria-label="閉じる">×</button>
     </div>
-    <div id="showcase" tabindex="0" role="list" aria-label="解放と強化・通常練習での発動"></div>
+    <div id="showcase" tabindex="0" role="list" aria-label="解放と強化・通常練習とアリーナでの発動"></div>
     <p id="starRule"></p>
     <div class="showOptions">
       <button class="slate" id="theater" hidden aria-haspopup="dialog">3Dショー</button>
@@ -208,25 +208,25 @@
   </dialog>
   <dialog id="dragonStill" class="skyStill" aria-labelledby="dragonTitle">
     <button class="square close" aria-label="飛龍の鑑賞を閉じる">×</button>
-    <div class="eyebrow">★ 8　/　飛龍 Lv.1　/　12打で登場</div>
+    <div class="eyebrow"></div>
     <h2 id="dragonTitle">天空の飛龍</h2>
     <img src="assets/dragon.svg" alt="白金の角と青白い翼を持つ濃紺の飛龍">
   </dialog>
   <dialog id="whaleStill" class="skyStill" aria-labelledby="whaleTitle">
     <button class="square close" aria-label="クジラの鑑賞を閉じる">×</button>
-    <div class="eyebrow">★ 15　/　16打から登場</div>
+    <div class="eyebrow"></div>
     <h2 id="whaleTitle">天空のクジラ</h2>
     <img src="assets/whale.svg" alt="星空を泳ぐクジラ">
   </dialog>
   <dialog id="mantaStill" class="skyStill" aria-labelledby="mantaTitle">
     <button class="square close" aria-label="マンタの鑑賞を閉じる">×</button>
-    <div class="eyebrow">★ 32　/　7打から登場</div>
+    <div class="eyebrow"></div>
     <h2 id="mantaTitle">星環のマンタ</h2>
     <img src="assets/manta.svg" alt="金色の星環をくぐる青緑の翼のマンタ">
   </dialog>
   <dialog id="crownStill" class="skyStill" aria-labelledby="crownTitle">
     <button class="square close" aria-label="天冠の飛龍の鑑賞を閉じる">×</button>
-    <div class="eyebrow">★ 24　/　飛龍 Lv.2　/　12・20打で登場</div>
+    <div class="eyebrow"></div>
     <h2 id="crownTitle">天冠の飛龍</h2>
     <img src="assets/dragon-crown.svg" alt="光の冠をまとった飛龍">
   </dialog>
@@ -289,8 +289,9 @@
     <p>光る指が、使う指とキーの場所を教えてくれるよ。アリーナの「指ガイド模擬戦」ではヒントの出るタイミングを選べるよ。</p>
     <p>地図を上下に動かして、島を選ぼう。選んだ島をもう一度押すと挑戦。★ 1つでクリア！ 同じ高さの3島はどの順でもOK。</p>
     <p>正解するとキーから光が飛ぶ。<b>もう1回</b> が出たら、同じキーをもう一度！ 連続正解でコンボ！ ミスしても進み具合とレベルはそのまま。</p>
-    <p>上のバーがいっぱいになったらクリア。右下のオーバードライブ（OD）がたまるたびにレベルが上がり、音と光が強くなるよ。通常は16打で<b>Lv.8 MAX</b>、模擬戦は72打、巨影は144打、幻影は156打で<b>Lv.20 MAX</b>！ ボス戦では仲間が次々に加勢するよ。</p>
-    <p>★が増えると演出が育つよ。通常は7打で星環のマンタ（<b>★32</b>）、12打で天空の飛龍（<b>★8</b>）、16打でクジラ（<b>★15</b>）が登場。<b>★24</b> で飛龍が天冠の飛龍に進化！ 12打に加え、3Dでは20打でもう一度迫るよ。</p>
+    <p>上のバーがいっぱいになったらクリア。右下のオーバードライブ（OD）がレベルアップすると、音や光が強くなり、解放した仲間が交代するよ。キーボはいつも一緒！</p>
+    <p>★8で飛龍、★15でクジラ、★32でマンタが仲間になるよ。★24で飛龍は天冠の飛龍に進化。出番は同じだよ。</p>
+    <p>飛龍は<b>OD Lv.2</b>で登場。2体ならクジラは通常練習でLv.6、アリーナでLv.14から。3体ならクジラとマンタが通常練習で<b>Lv.5・8 MAX</b>、アリーナで<b>Lv.10・19</b>に登場し、Lv.20でMAX！</p>
     <div id="renderSettings">
       <label>3D画質 <select id="quality">
         <option value="auto">自動</option><option value="0">軽量</option><option value="1">標準</option><option value="2">高</option>

@@ -101,10 +101,10 @@ function observe(ui) {
     const before=log.sound.length, last=count===total;
     ui.press(key);
     const e=event(last?"finish":"hit");
-    const levels=[2,4,7,9,12,14,16];
+    const levels={24:[2,4,7,9,12,14,16],28:[2,5,8,11,15,17,19],30:[2,5,8,11,16,18,21],32:[2,5,9,12,17,20,22]}[total];
     check(log.sound.length===before+1 && e.count===count && e.drive===count && e.total===total &&
       e.key===key.toUpperCase() && e.active===!last && e.romaji===lesson &&
-      e.level===1+[2,7,12,16].filter(n=>n<=count).length && e.od.level===1+levels.filter(n=>n<=count).length && e.up===levels.includes(count) &&
+      e.level===1+[0,2,4,6].filter(i=>levels[i]<=count).length && e.od.level===1+levels.filter(n=>n<=count).length && e.up===levels.includes(count) &&
       e.kana===(lesson!==0 && count%2===0) && e.word===([18,20].includes(lesson) ? count%6===0 : [17,19].includes(lesson) && count%4===0),
       "打鍵情報 "+JSON.stringify(e));
     check(+ui.text("#count")===count && el("#finish").open===last,"即時反映 "+count);

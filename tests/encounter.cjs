@@ -38,8 +38,8 @@ async function exercise(gl,reduce,light) {
   const apart=(a,b)=>a.right<=b.left || a.left>=b.right || a.top>=b.bottom || a.bottom<=b.top;
   const settled=new Map();
   function sample(n) {
-    const lead=n>=16 && n<20 ? "whale" : "crown";
-    const balls=n<14 ? 1 : light ? 2 : n<16 ? 3 : 6;
+    const lead=n<9 ? "crown" : n<16 ? "whale" : "manta";
+    const balls=n<12 ? 0 : n<14 ? 1 : light ? 2 : n<16 ? 3 : 6;
     const targets=$$("header,#level,#location,#progress,#combo,#target,#finger,#recallHint,#romajiReading,#romajiReward,#message,#keyboard,#drive")
       .filter(node=>node.checkVisibility());
     // リサイズをきっかけとする再描画に頼らず、打鍵だけで更新されること。
@@ -86,8 +86,8 @@ async function exercise(gl,reduce,light) {
       if (reduce) check(!sky.breath && !sky.trails,"低減時の残留");
       if (lead==="crown") peakJaw=Math.max(peakJaw,sky.jaw);
       if (j===4) {
-        if (lead==="crown") check((n===12 || n===20) ? peakJaw>.75 : sky.jaw<.6,"天冠の顎 "+[peakJaw,sky.jaw]);
-        check(sky.breath===(light?72:192),"炎・潮");
+        if (lead==="crown") check(n===2 ? peakJaw>.75 : sky.jaw<.6,"天冠の顎 "+[peakJaw,sky.jaw]);
+        check(sky.breath===(lead==="manta"?0:light?72:192),"炎・潮");
       }
     }
   }
@@ -101,14 +101,14 @@ async function exercise(gl,reduce,light) {
     for (let i=1;i<=24;i++) {
       answer(round.sequence[i-1]);
       check(round.count===i,"連続入力");
-      if (i===6) check(!sky.cast && $("#show3d").hidden,"早期表示");
-      if (i>=7 && i<12) {
-        check(gl ? sky.cast==="manta" && !sky.balls.length : $("#mantaSky").checkVisibility(),"マンタの先行表示");
+      if (i===1) check(!sky.cast && $("#show3d").hidden,"早期表示");
+      if (i>=2 && i<9) {
+        check(gl ? sky.cast==="crown" && !sky.balls.length : $("#crownSky").checkVisibility(),"天冠の登場");
       }
-      if (![12,15,16,17,20,21,22].includes(i)) continue;
+      if (![2,9,12,15,16,17,20,21,22].includes(i)) continue;
       if (lesson===19) check($("#recallHint").checkVisibility() && !$(".key.active"),"想起のヒント漏れ");
       if (gl) sample(i);
-      else check(!sky.pending && $("#show3d").hidden && !$("#flight").checkVisibility() && $("#crownSky").checkVisibility(),"平面代替");
+      else check(!sky.pending && $("#show3d").hidden && !$("#flight").checkVisibility() && $(i<9?"#crownSky":i<16?"#whaleSky":"#mantaSky").checkVisibility(),"平面代替");
       if (i===21) {
         check($("#romajiReward").checkVisibility(),"完成絵");
         $("#help").click();

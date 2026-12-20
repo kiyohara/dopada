@@ -107,8 +107,8 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     assert.equal(info[1],name);
     assert.ok(extra ? info[2].includes(extra) : !info[2]);
     assert.equal(info[4],1);
-    if (effect==="manta") assert.match(info[3],/7打/);
-    if (effect==="crown") assert.match(info[3],/Lv\.2.*12打.*20打/);
+    if (effect==="manta") assert.match(info[3],/通常練習ODLv\.8.*アリーナODLv\.19/);
+    if (effect==="crown") assert.match(info[3],/Lv\.2.*通常練習ODLv\.2.*アリーナODLv\.2/);
     if ([17,35,51].includes(before)) assert.match(info[3],/上限アップ/);
     if (before===54) assert.match(info[3],/Lv.6/);
     await key("Enter",true);
@@ -136,9 +136,9 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
       ui.click("#start"); ui.click("#modes button");
       for (let j=0;j<24;j++) {
         ui.press(ui.nextKey());
-        if (document.body.matches(".manta")!==(total>=32 && j>=6 && j<11)) throw Error("マンタの交代 "+j);
-        if (j===11 && document.body.matches(".dragon")!==(total<24)) throw Error("飛龍の交代");
-        if (j===11 && document.body.matches(".crown")!==(total>=24)) throw Error("進化形の交代");
+        if (document.body.matches(".manta")!==(total>=32 && j>=15 && j<23)) throw Error("マンタの交代 "+j);
+        if (j===1 && document.body.matches(".dragon")!==(total<24)) throw Error("飛龍の交代");
+        if (j===1 && document.body.matches(".crown")!==(total>=24)) throw Error("進化形の交代");
       }
       if (window.events.filter(e=>e.type==="unlock").length!==1 || !document.querySelector("#unlockCutin").hidden) throw Error("再解放");
       ui.click("#return");

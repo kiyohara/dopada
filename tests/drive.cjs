@@ -21,12 +21,12 @@ function exercise(ui,id,total) {
   let count=0,combo=0,best=0;
   function state(type) {
     const cue=events.at(-1);
-    const steps=[0,2,4,7,9,12,14,16], od=steps.filter(x=>count>=x).length;
-    const strength=1+[2,7,12,16].filter(x=>count>=x).length;
+    const steps={24:[0,2,4,7,9,12,14,16],28:[0,2,5,8,11,15,17,19],30:[0,2,5,8,11,16,18,21],32:[0,2,5,9,12,17,20,22]}[total], od=steps.filter(x=>count>=x).length;
+    const strength=[1,2,4,6,8].filter(x=>od>=x).length;
     check(cue.type===type && cue.count===count && cue.drive===count && cue.level===strength &&
       cue.od.level===od && cue.od.intensity===(od-1)/7 &&
-      cue.od.mirrors===(count>=16 ? 5 : count>=14 ? 3 : count>=12 ? 1 : 0) &&
-      cue.od.fireworks===(count>=16 ? 3 : 0) && cue.total===total && cue.combo===combo && cue.bestCombo===best && cue.stars===51,"演出通知 "+type+" "+count);
+      cue.od.mirrors===(od>=8 ? 5 : od>=7 ? 3 : od>=6 ? 1 : 0) &&
+      cue.od.fireworks===(od>=8 ? 3 : 0) && cue.total===total && cue.combo===combo && cue.bestCombo===best && cue.stars===51,"演出通知 "+type+" "+count);
     if(type==="stop") {
       check(!document.body.dataset.od && !document.body.dataset.lv && el("#run").hidden,"中断中に演出が残存");
       return;
@@ -34,12 +34,12 @@ function exercise(ui,id,total) {
     check(+document.body.dataset.lv===strength && +el("#drive").dataset.count===count &&
       ui.text("#lv")==="Lv."+od+(od===8?"MAX":"") &&
       ui.text("#combo")===combo+"COMBO","表示 "+count);
-    const span=[2,2,3,2,3,2,2,2][od-1], charge=od===8?2:count-steps[od-1];
+    const span=od===8 ? steps[7]-steps[6] : steps[od]-steps[od-1], charge=od===8?span:count-steps[od-1];
     check(+el("#gauge").getAttribute("aria-valuenow")===charge &&
       +el("#gauge").getAttribute("aria-valuemax")===span &&
       Math.abs(parseFloat(el("#gauge i").style.width)-100*charge/span)<.001,"ゲージ "+count);
     if(type==="hit") {
-      if (count>=16) check(el("#gauge i").offsetWidth===el("#gauge").clientWidth,"最高潮で満タン "+count);
+      if (od>=8) check(el("#gauge i").offsetWidth===el("#gauge").clientWidth,"最高潮で満タン "+count);
       const up=steps.includes(count);
       check(!!el("#drive.hit")===up && cue.up===up && +el("#target").dataset.power===strength,"強度 "+count);
       if(up) check(el("#levelUp.hit") && ui.text("#levelUp")==="LEVELUP!","昇格 "+count);

@@ -18,18 +18,19 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       if(el("#collection").scrollWidth>el("#collection").clientWidth || list.scrollWidth>list.clientWidth ||
         el("#starGoal").getBoundingClientRect().bottom>list.getBoundingClientRect().top ||
         (innerWidth>=768 && list.scrollHeight>list.clientHeight)) throw Error("一覧の表示範囲");
-      const beats={confetti:2,sticks:2,rainbow:2,disco:12,dragon:total>=24?"12・20":12,fireworks:16,whale:16,manta:7};
+      const timing={confetti:[2,2],sticks:[2,2],rainbow:[2,4],disco:[6,14],dragon:[2,2],
+        fireworks:[8,20],whale:total>=32?[5,10]:[6,14],manta:[8,19]};
       if(list.children.length!==9 || list.querySelector("button")) throw Error("アイテムと操作の分離");
       const partner=list.querySelector('[data-effect="kiibo"]');
       const rank=total>=20?3:total>=6?2:1;
       if(!partner.querySelector(".kiiboArt") || !partner.textContent.includes("Lv."+rank) ||
          !partner.textContent.includes(rank===1?"はじめから":"★"+(rank===2?6:20)+"で進化")) throw Error("相棒の進化条件");
-      for(const [effect,n] of Object.entries(beats)) {
+      for(const [effect,[normal,arena]] of Object.entries(timing)) {
         const card=list.querySelector('[data-effect="'+effect+'"]');
         card.scrollIntoView({block:"nearest"});
         const r=card.getBoundingClientRect(), box=list.getBoundingClientRect();
         if(r.top<box.top-1 || r.bottom>box.bottom+1 || card.scrollWidth>card.clientWidth ||
-          !card.querySelector(".rewardTiming").textContent.includes(n+"打")) throw Error("項目と発動 "+effect);
+          card.querySelector(".rewardTiming").textContent!=="通常練習 OD Lv."+normal+"　アリーナ OD Lv."+arena) throw Error("項目と発動 "+effect);
       }
       el("#dragonWatch").click();
       if(el("#dragonStill").open) throw Error("選択前に鑑賞");

@@ -37,9 +37,9 @@ async function exercise(gl,reduce,light) {
     check(!has("manta3d") && !has("whale3d") && !has("swoop"),"残像");
   }
   function inspect(hits) {
-    const manta=stars>=32 && ((hits>=7 && hits<28) || (hits>=87 && hits<115));
-    const whale=stars>=15 && ((hits>=56 && hits<115) || (hits>=142 && hits<171));
-    const lead=manta?"manta":whale?"whale":hits>=12?wing:"";
+    const manta=stars>=32 && hits>=136;
+    const whale=stars>=15 && hits>=(stars>=32 ? 72 : 104) && !manta;
+    const lead=manta?"manta":whale?"whale":hits>=8?wing:"";
     check(round.count===hits && round.lv===[0,24,64,104,144].filter(n=>hits>=n).length,"通算強度");
     for (const name of ["whale","manta","dragon","crown"]) check(has(name)===(lead===name),"仲間 "+name);
     const rank=[104,116,128,136,144].filter(t=>hits>=t).length;
@@ -78,7 +78,7 @@ async function exercise(gl,reduce,light) {
       objects=scene.children.length;
     }
     check(root.parent===scene && scene.children.length===objects,"シーンの蓄積");
-    if (lead===wing && hits===round.entryCount && !reduce) {
+    if (lead===wing && hits===round.od.at && round.arrival===wing && !reduce) {
       const x=sky.hero.mouth.getWorldPosition(new THREE.Vector3()).project(sky.camera).x;
       const nose=new THREE.Vector3(0,0,1).applyQuaternion(root.quaternion);
       check(x*nose.x<0,"画面中央への進入 "+x);
@@ -114,13 +114,13 @@ async function exercise(gl,reduce,light) {
         check($(".mistyped") && fired().join()===expected,"誤打で花火が増えた");
       }
     }
-    if (gl && [12,88].includes(count)) {
+    if (gl && [16,88].includes(count)) {
       canvas.dispatchEvent(new Event("webglcontextlost",{cancelable:true}));
       check(canvas.hidden,"描画喪失");
       canvas.dispatchEvent(new Event("webglcontextrestored"));
       check(!canvas.hidden,"仲間が復帰しない");
     }
-    if (count%3===0 || [1,6,7,11,12,23,24,27,28,39,40,41,55,56,63,64,79,80,81,82,86,87,88,
+    if (count%3===0 || [1,6,7,8,11,12,15,16,23,24,27,28,31,32,39,40,41,55,56,63,64,79,80,81,82,86,87,88,
         103,104,110,114,115,116,119,120,121,122,128,136,141,142,143,144,152,159,160,161,170,171,199].includes(count)) inspect(count);
     if (gl && !reduce && !light && count===102) {
       select("auto");

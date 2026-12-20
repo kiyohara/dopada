@@ -11,8 +11,15 @@ function drivePlan(steps,bands,mirrors) {
       fireworks:full ? 3 : 0};
   });
 }
-// 鏡球は12・14・16打で段階を進め、★の上限まで増やす。
-const practiceDrive = drivePlan([0,2,4,7,9,12,14,16],[1,2,4,6,8],[6,7,7,8,8]);
+// 24打のリズムを基準にする。長い島は最初の2打を固定し、残りをほぼ三等分。
+// Lv.5・8が3体の交代点、Lv.6が2体の交代点。解放数でゲージは変えない。
+function islandDrive(total) {
+  const span=total-2;
+  const steps=total===24 ? [0,2,4,7,9,12,14,16] :
+    [0,2,...[1/9,2/9,1/3,1/2,7/12,2/3].map(f=>2+Math.round(span*f))];
+  return drivePlan(steps,[1,2,4,6,8],[6,7,7,8,8]);
+}
+const practiceDrive=islandDrive(24);
 // ★で決まる演出の上限。練習中の正解数による強度とは別に扱う。
 const itemSteps = {
   kiibo:[0,6,20], rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24], whale:[15], manta:[32],
@@ -22,8 +29,15 @@ function itemLevel(effect,stars) {
   if (effect === "crown") return Number(stars >= itemSteps.dragon[1]);
   return Object.hasOwn(itemSteps,effect) ? itemSteps[effect].filter(n => stars >= n).length : 0;
 }
-function activationCount(prize) {
-  return practiceDrive.find(step=>step.power===prize.level).at;
+// 解放順に一度ずつ。飛龍の進化で枠数と出番は変わらない。
+function driveLineup(stars,boss) {
+  const team=[];
+  const dragon=itemLevel("dragon",stars);
+  if (dragon) team.push(dragon===2 ? "crown" : "dragon");
+  if (itemLevel("whale",stars)) team.push("whale");
+  if (itemLevel("manta",stars)) team.push("manta");
+  const levels=team.length===3 ? (boss ? [2,10,19] : [2,5,8]) : (boss ? [2,14] : [2,6]);
+  return team.map((partner,i)=>({partner,entryLevel:levels[i]}));
 }
 
 function drawCombo(r) {

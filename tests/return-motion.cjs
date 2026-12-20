@@ -136,7 +136,7 @@ function exercise(gl,reduce) {
       }
       type(k);
       check(round.count===i+1,"入力の進行");
-      if(gl && i===11) check(skyTest.cast==="crown","★24の12打目は天冠");
+      if(gl && i===1) check(skyTest.cast==="crown","★24の2打目は天冠");
     }
     phase(false);
     guide(round.sequence[round.count]);
@@ -146,7 +146,7 @@ function exercise(gl,reduce) {
       if (gl) skyTest.enter();
       if (gl) check(skyTest.cast==="whale","17打目のクジラ");
       while (round.count<20) {
-        if (gl) check(skyTest.cast==="whale","再突進前のクジラ "+round.count);
+        if (gl) check(skyTest.cast==="whale","クジラの継続 "+round.count);
         type(round.sequence[round.count]);
         phase(false);
         guide(round.sequence[round.count]);
@@ -155,7 +155,7 @@ function exercise(gl,reduce) {
         skyTest.tick(100);
         skyTest.tick(100);
         skyTest.enter();
-        check(skyTest.cast==="crown","20打目の天冠");
+        check(skyTest.cast==="whale","20打目もクジラ");
       }
     }
   }

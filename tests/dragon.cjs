@@ -51,11 +51,12 @@ async function exercise(gl,reduce) {
     step="★"+total+" Lv."+level;
     typeTo(({3:11,4:12,5:16})[level]);
     check(Number(document.body.dataset.lv)===level && stars()===total,"開始時の合計");
-    for(const [need,effect,lv] of rewards)
-      check(has(effect)===(total>=need && level>=lv && (effect!=="dragon" || total<24)),effect+" 発動条件");
+    const lead=total<8 ? "" : total>=15 && level>=4 ? "whale" : total>=24 ? "crown" : "dragon";
+    for(const [need,effect,lv,,file] of rewards)
+      check(has(effect)===(file ? effect===lead : total>=need && level>=lv),effect+" 発動条件");
     const dragon=has("dragon"), whale=has("whale"), crown=has("crown");
     if(!dragon) check(!get("#flight").classList.contains("hit") && !visible(get("#flight")),"未解放の飛龍");
-    if(gl && level>=4 && !get("#show3d").hidden) {
+    if(gl && !get("#show3d").hidden) {
       // 練習では解放済みの主役が交代する。鑑賞の全員表示とは別に照合。
       const expected=whale ? "whale" : crown ? "crown" : dragon ? "dragon" : "";
       sky.enter();
@@ -66,7 +67,7 @@ async function exercise(gl,reduce) {
     } else {
       check(!gl || !(dragon || crown),"3D が開始されない");
       if(dragon && level===4 && !reduce)
-        check(get("#flight").classList.contains("hit") && get("#flight img")?.src.endsWith("/assets/dragon.svg"),"飛龍の代替表示");
+        check(get("#flight img")?.src.endsWith("/assets/dragon.svg"),"飛龍の代替表示");
       for(const [id,enabled] of [["whaleSky",whale],["crownSky",crown]])
         check(!!get("#"+id)?.getClientRects().length===enabled,id+" 代替表示");
     }
@@ -103,7 +104,7 @@ async function exercise(gl,reduce) {
       check(!!get("#showChoices "+watch)===unlocked && !!get(watch)===unlocked,"鑑賞ボタン "+effect);
       if(!unlocked) continue;
       if(current) {
-        const label=effect==="crown" ? "12・20打で登場" : [0,2,7,12,16][lv-1]+"打から登場";
+        const label="通常練習ODLv."+({dragon:2,crown:2,whale:6,manta:8})[effect];
         check(canvas?.dataset.effect===effect && text.includes(label),"発動時点 "+effect+" "+text);
         if(!gl) check(canvas.classList.contains(effect+"Still") &&
           getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"代替カード "+effect);
@@ -163,10 +164,11 @@ async function exercise(gl,reduce) {
   for(const [index,total] of totals.entries()) {
     player(index,total);
     await collection(total);
+    if(get('[data-stage="0-0"]').getAttribute("aria-pressed")!=="true") click('[data-stage="0-0"]');
     click("#start");click("#modes button");
     for(const lv of [3,4,5]) practice(total,lv);
     if(gl && total>=24) {
-      for(const [n,lead] of [[18,"whale"],[20,"crown"]]) {
+      for(const [n,lead] of [[18,"whale"],[20,"whale"]]) {
         typeTo(n);
         sky.tick(100);
         sky.tick(100);

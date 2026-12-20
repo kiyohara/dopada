@@ -17,11 +17,11 @@ function install(ui,trio,pool) {
   const {click,text,press}=ui;
   const check=(ok,msg)=>{if(!ok) throw Error(msg+" ("+text("#count")+"打)");};
   function meter(n,combo) {
-    const strength=[0,2,7,12,16].filter(step=>n>=step).length;
-    const steps=[0,2,4,7,9,12,14,16], od=steps.filter(x=>n>=x).length;
+    const steps={24:[0,2,4,7,9,12,14,16],28:[0,2,5,8,11,15,17,19],30:[0,2,5,8,11,16,18,21],32:[0,2,5,9,12,17,20,22]}[+el("#progress").ariaValueMax], od=steps.filter(x=>n>=x).length;
+    const strength=[1,2,4,6,8].filter(v=>od>=v).length;
     check(+text("#count")===n && text("#lv")==="Lv."+od+(od===8?"MAX":"") &&
       text("#combo")===combo+"COMBO" && +el("#drive").dataset.count===n,"正解数・Lv・コンボ");
-    const span=[2,2,3,2,3,2,2,2][od-1], charge=od===8?2:n-steps[od-1];
+    const span=od===8 ? steps[7]-steps[6] : steps[od]-steps[od-1], charge=od===8?span:n-steps[od-1];
     check(+el("#gauge").ariaValueNow===charge && +el("#gauge").ariaValueMax===span &&
       Math.abs(parseFloat(el("#gauge i").style.width)-100*charge/span)<.01,"メーター");
     check(+document.body.dataset.lv===strength,"演出の強度");
@@ -232,7 +232,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
         ui.press(ui.nextKey());
         flow.meter(i,i);
         const activated=changes.takeRecords().some(r=>!(r.oldValue||"").split(/\s+/).includes("hit"));
-        if((activated && levelUp.classList.contains("hit"))!==[2,4,7,9,12,14,16].includes(i)) throw Error("節目 "+i);
+        if((activated && levelUp.classList.contains("hit"))!==({24:[0,2,4,7,9,12,14,16],28:[0,2,5,8,11,15,17,19],30:[0,2,5,8,11,16,18,21],32:[0,2,5,9,12,17,20,22]}[total].includes(i))) throw Error("節目 "+i);
       }
       changes.disconnect();
       if(!document.querySelector("#finish:modal") || ui.text("#driveSummary")!=="ODLv.8MAX最高"+total+"COMBO")

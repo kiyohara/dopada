@@ -86,7 +86,7 @@ async function exercise(gl,reduce,trace) {
     check(canvas.hidden && !sky.pending && !document.body.classList.contains("whale3d"),"非対応時の停止");
     check(!$("#flight").checkVisibility(),"進化前の飛龍が残留");
     for (const id of ["whaleSky","crownSky"]) {
-      check($("#"+id).checkVisibility(),"代替表示 "+id);
+      check($("#"+id).checkVisibility()===(id==="whaleSky"),"代替表示 "+id);
     }
     showMap(0);
     openCollection();
@@ -199,7 +199,7 @@ async function exercise(gl,reduce,trace) {
       check(calls>0 && calls<=32 && triangles>0 && triangles<=32000,"描画負荷 "+[calls,triangles]);
       report.push(calls+" calls / "+triangles+" triangles");
     }
-    for (const [who,n,cast] of [[3,12,"dragon"],[1,17,"whale"],[2,20,"crown"]]) {
+    for (const [who,n,cast] of [[3,12,"dragon"],[1,17,"whale"],[2,2,"crown"]]) {
       practice(who,n);
       path("★"+round.stars,cast,who===2 ? 32 : 10,150);
       showMap(0);
@@ -209,14 +209,14 @@ async function exercise(gl,reduce,trace) {
       path("2文字 "+hints,"whale",hints==="always" ? 32 : 10,150);
       showMap(0);
     }
-    // 上段と下段の往復を終えた直後、1打目の単打で合流。新しい案内欄も避ける。
+    // 上段と下段で往復から単打に切り替わっても、クジラが案内欄を避ける。
     for (const w of [1,2]) {
       world=w;
       showMap(0);
       startStage(false,"always");
       for (let i=0;i<15;i++) answer(round.sequence[i]);
       check($("#target.pair[data-phase=return]") && $("#returnGuide").checkVisibility(),"最後の戻り");
-      sample(0,"crown",true);
+      sample(0,"whale",true);
       answer(round.sequence[15]);
       check($("#target[data-phase=single]") && $("#returnGuide").checkVisibility(),"単打への切替");
       sample(0,"whale",true);
@@ -243,8 +243,8 @@ async function exercise(gl,reduce,trace) {
   showMap(0);
   for (const setting of [1,0]) {
     quality(setting);
-    practice(2,12);
-    for (const [id,n] of [["crown",12],["whale",17],["crown",20]]) {
+    practice(2,2);
+    for (const [id,n] of [["crown",2],["whale",12]]) {
       while (round.count<n) answer(round.sequence[round.count]);
       const flight=[sample(0,id,true)[0]];
       if (reduce) {
@@ -256,9 +256,10 @@ async function exercise(gl,reduce,trace) {
       check(Math.max(...z)-Math.min(...z)>1 && Math.max(...widths)>.065 && Math.max(...widths)>1.2*Math.min(...widths),"接近 "+id);
       if (!setting) check(!sky.trails,"軽量時の航跡");
     }
-    if (setting) showMap(0);
+    showMap(0);
   }
   quality(1);
+  practice(2,2);
   sample(120,"crown",true);
   const loss=new Event("webglcontextlost",{cancelable:true});
   canvas.dispatchEvent(loss);

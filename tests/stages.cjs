@@ -270,7 +270,8 @@ function exercise(test,storage,profiles) {
     check(group[index]===key,"打鍵前の位置 "+n);
     check(strike(key),"正解ごとの hit 再始動 "+n);
     check(count()===n+1,"1打で1文字 "+n);
-    const power=[0,2,7,12,16].filter(i=>n+1>=i).length;
+    const starts={24:[0,2,7,12,16],28:[0,2,8,15,19],30:[0,2,8,16,21],32:[0,2,9,17,22]};
+    const power=starts[document.querySelector("#progress").ariaValueMax].filter(i=>n+1>=i).length;
     check(target.classList.contains("hit") && target.dataset.strike===String(index) &&
       target.dataset.power===String(power) && document.body.dataset.lv===String(power),"押した位置・更新後のレベル "+n);
     const glyphs=all("#target .glyph");

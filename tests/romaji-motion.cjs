@@ -151,14 +151,13 @@ async function exercise(gl,reduce,light) {
       else window.dispatchEvent(new Event("resize"));
       measuring=false;
       check(!sceneCanvas.hidden && !fallback().length && sky.pending===(reduce?0:1),"空の描画予約");
-      const lead=round.lv===4 ? (evolved?"crown":"dragon") : (evolved && round.count>=20?"crown":"whale");
+      const lead=round.od.level<6 ? (evolved?"crown":"dragon") : "whale";
       check(sky.cast===lead,"主役 "+sky.cast+" / "+lead);
       check(boxes.size===sky.cast.split(" ").length,"実描画数");
     } else {
       check(sceneCanvas.hidden && !sky.pending,"非対応時の停止");
       for (const node of fallback()) boxes.set(node.id,node.getBoundingClientRect());
-      check(boxes.size===(round.lv===4?1:2) && boxes.has(evolved?"crownSky":"flight") &&
-        boxes.has("whaleSky")===(round.lv===5),"代替の仲間と進化");
+      check(boxes.size===1 && boxes.has(round.od.level>=6?"whaleSky":evolved?"crownSky":"flight"),"代替の仲間と進化");
     }
     // 接近時だけは画面外への飛び出しと、鍵盤・お題の背面への進入を許す。
     const swoop=gl && !reduce;
@@ -260,10 +259,10 @@ async function exercise(gl,reduce,light) {
       target.textContent===text.slice(i-i%2,i-i%2+2),"かなと綴り "+word);
     guideAt(text[i]);
     if (i && i%4===0) completed(i/4-1);
-    if (i===12 || i===16 || i===17 || i===19 || i===20) {
-      check(round.lv===(i<16?4:5),"オーバードライブ");
+    if (i===2 || i===12 || i===16 || i===17 || i===19 || i===20) {
+      check(round.lv===(i===2?2:i<16?4:5),"オーバードライブ");
       sample();
-      if ((i===17 || i===20) && gl && !reduce) {
+      if ((i===2 || i===17 || i===20) && gl && !reduce) {
         for (let j=0;j<(i===17?4:10);j++) sample(150);
         if (light && i===20) sample(150);
       }

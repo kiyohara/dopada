@@ -21,12 +21,12 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
     window.audio=[];
     window.light=[];
     window.dopadaSound=(type,data)=>{
-      if(data.boss) audio.push([type,data.count,data.level,data.beat,data.combo,data.key]);
+      if(data.boss) audio.push([type,data.count,data.level,data.beat,data.combo,data.key,data.arrival]);
       sound(type,data);
     };
     window.dopadaLight=(type,data)=>{
       if(data.boss) window.light.push({
-        cue:[type,data.count,data.level,data.beat,data.combo,data.key],
+        cue:[type,data.count,data.level,data.beat,data.combo,data.key,data.arrival],
         partner:["manta","crown","whale","dragon"].find(id=>document.body.classList.contains(id)) || "",
         lv:ui.text("#lv"), combo:ui.text("#combo"),
         progress:+document.querySelector("#progress").ariaValueNow,
@@ -49,7 +49,8 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
   assert.equal(hits.length,200);
   for(const [i,{cue,partner,glass,sky,miss}] of hits.entries()) {
     const count=i+1, beat=count;
-    assert.deepEqual(cue,[count===200?"finish":"hit",count,[0,24,64,104,144].filter(n=>count>=n).length,beat,count,questions[i]]);
+    assert.deepEqual(cue,[count===200?"finish":"hit",count,[0,24,64,104,144].filter(n=>count>=n).length,beat,count,questions[i],
+      ({8:"crown",72:"whale",136:"manta"})[count] || ""]);
     assert.equal(miss,undefined);
     const steps=[0,8,16,24,32,40,48,56,64,72,80,88,96,104,110,116,122,128,136,144];
     const level=steps.filter(t=>count>=t).length;
@@ -59,8 +60,7 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
     assert.equal(hits[i].charge,level===20 ? 8 : count-steps[level-1]);
     assert.ok(glass,"マスターのガラスの手 "+count);
     if(count===200) continue;
-    assert.equal(partner,beat<7 ? "" : beat<28 || beat>=87 && beat<115 ? "manta" :
-      beat>=56 && beat<115 || beat>=142 && beat<171 ? "whale" : "crown","登場 "+count);
+    assert.equal(partner,level<2 ? "" : level<10 ? "crown" : level<19 ? "whale" : "manta","登場 "+count);
     if(partner) assert.ok(sky,"3Dの仲間 "+count);
   }
   assert.ok(await read('$("#glass").hidden && !$(".key.down")'),"再生完了後の離鍵");
@@ -102,13 +102,13 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
     const light=window.dopadaLight;
     window.wings=[];
     window.dopadaLight=(type,data)=>{
-      if(type==="hit" && [7,12].includes(data.count))
-        wings.push([...document.body.classList].filter(c=>["manta","crown","dragon"].includes(c)));
+      if(type==="hit" && [7,8,72,103,104,136].includes(data.count))
+        wings.push([[...document.body.classList].filter(c=>["manta","crown","dragon","whale"].includes(c)).join(),data.arrival]);
       light(type,data);
     };
     ui.click("#lab");ui.click("[data-battle=eclipse1]");ui.click("#bossMenu .watchReplay");
   });
-  for(let n=0;n<100 && !await read("wings.length>=2");n++) await delay(50);
-  assert.deepEqual(await read("wings.slice(0,2)"),[[],["dragon"]]);
+  for(let n=0;n<400 && !await read("wings.length>=6");n++) await delay(50);
+  assert.deepEqual(await read("wings"),[["",""],["dragon","dragon"],["dragon",""],["dragon",""],["whale","whale"],["whale",""]]);
   await run(ui=>ui.click("#stopReplay"));
 },true);

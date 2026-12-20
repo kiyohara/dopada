@@ -125,8 +125,7 @@ const skyShow = (() => {
         if ($("#collection").open) previewPrizes(starCount());
         else if (round && !round.finished && !skyPaused() && !finish.open && (round.lv>=3 || round.partner)) {
           $("#flight").classList.remove("hit");
-          // ボス戦の仲間は通算の強度より先に登場する。再生時計は動かさない。
-          start(Math.max(round.lv,prizeFor(round.partner)?.level ?? 0));
+          start(round.lv);
           refreshSky();
         }
       });
@@ -165,12 +164,7 @@ const skyShow = (() => {
   let replayStart=0,powerAtExit=0;
   const reverse=()=>!reduced.matches && fromRight;
   const companion=id=>id==="manta" ? manta : id==="whale" ? whale : id==="crown" ? crown : dragon;
-  function subject(n=round.count) {
-    if (round.boss) return team[0];
-    // 20打で終わるガイド体験だけは、最終打で結果が出る前に天冠を見せる。
-    if (team.includes("crown") && n>=Math.min(20,round.sequence.length-1)) return "crown";
-    return team.includes("whale") ? "whale" : team[0];
-  }
+  function subject() { return team[0]; }
   function poseManta(view,time,group=false) {
     manta.root.visible=true;
     const play=view==="practice";
@@ -275,10 +269,10 @@ const skyShow = (() => {
         arrivalDelay=departure.duration;
       } else arrivalDelay=departure ? Math.max(0,-entryTime/flightRate) : 0;
       lead=id;
-      const at=round.boss ? round.entryCount : round.count;
-      const act=round.boss ? bossDriveSteps.filter(n=>at>=Math.round(n*round.sequence.length/bossLength)).length-1 : 0;
+      const level=round.entryLevel;
+      const act=round.boss ? round.plan[level-1].power-1 : 0;
       fromRight=departure ? departure.sign<0 : act%2===1;
-      route=(act+(at>=33 ? 2 : at>=20 ? 1 : 0))%3;
+      route=round.boss ? (act+round.lineup.findIndex(slot=>slot.partner===id))%3 : 0;
       flightRate=1+.065*act;
       replayStart=round.entryAt;
       entryTime=-arrivalDelay*flightRate;
@@ -397,17 +391,16 @@ const skyShow = (() => {
   }
   function start(level,subject=null) {
     const demo=cinema.open;
-    if (!demo && level<3) {
+    if (!demo && level<3 && !round?.partner) {
       if (active) stop();
       return false;
     }
     const total=demo ? starCount() : round?.stars ?? 0;
-    const enabled=effect=>earned(effect,total) && (demo ||
-      (level>=prizeFor(effect).level && document.body.classList.contains(effect)));
+    const enabled=effect=>earned(effect,total) && (demo || document.body.classList.contains(effect));
     // 図鑑の個別鑑賞だけは進化前も選べる。集合では同じ飛龍を二重に出さない。
     const evolved=earned("crown",total);
     const members=companions.filter(effect=>enabled(effect) &&
-      (demo || round.boss || effect!=="manta" || (round.count>=7 && round.count<12)) &&
+      (demo || effect===round.partner) &&
       (subject ? effect===subject : !(effect==="dragon" && evolved)));
     const balls=!subject && enabled("disco"), fireworks=!subject && enabled("fireworks");
     if (!members.length && !balls && !fireworks) { stop(); return false; }
@@ -520,7 +513,7 @@ const skyShow = (() => {
         const rank=Math.min(itemLevel("fireworks",round.stars),round.od.fireworks);
         if (rank) skyBursts.launch(active ? fireTime : performance.now()/1000,round.count,rank);
       }
-      if (!reduced.matches || cinema.open || !round || round.lv<4) return;
+      if (!reduced.matches || cinema.open || !round) return;
       if (active && lead!==subject()) resume();
     },
     watchAll:()=>watch(),watchManta:()=>watch("manta"),watchDragon:()=>watch("dragon"),watchWhale:()=>watch("whale"),watchCrown:()=>watch("crown")

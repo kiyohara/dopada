@@ -8,10 +8,10 @@ const {spawn} = require("node:child_process");
 const assert = require("node:assert/strict");
 
 const prizes = [
-  [2,"rainbow","虹色キーボード",2], [5,"disco","ミラーボール",12],
-  [8,"dragon","天空の飛龍",12], [12,"fireworks","星空の大花火",16],
-  [15,"whale","天空のクジラ",16], [24,"crown","天冠の飛龍",12],
-  [32,"manta","星環のマンタ",7]
+  [2,"rainbow","虹色キーボード",2], [5,"disco","ミラーボール",6],
+  [8,"dragon","天空の飛龍",2], [12,"fireworks","星空の大花火",8],
+  [15,"whale","天空のクジラ",6], [24,"crown","天冠の飛龍",2],
+  [32,"manta","星環のマンタ",8]
 ];
 // 既存の初解放を優先し、同じ完走で通過した強化も区別する。
 const upgrades=[
@@ -129,7 +129,7 @@ function harness(storage,prizes,mute) {
   }
   function cutin() {
     stable();
-    const [threshold,effect,name,hits]=finished.unlock;
+    const [threshold,effect,name,od]=finished.unlock;
     const b=el("#finish.cutin > button#unlockCutin[type=button]"), art=el("#unlockArt");
     check(b && !b.hidden && b.dataset.effect===effect && el("#resultPanel").hidden,"カットイン "+effect);
     focus("#unlockCutin");
@@ -143,8 +143,8 @@ function harness(storage,prizes,mute) {
     }
     visible("#unlockArt");
     check(text("#unlockName")===name && Number(text("#unlockLabel").match(/条件★(\d+)/)?.[1])===threshold &&
-      (hits ? text("#unlockLevel").includes(hits+"打") : text("#unlockLevel").includes("Lv.2")) && text("#unlockHint"),"解放内容 "+effect);
-    if(effect==="crown") check(text("#unlockLevel").includes("20打") && text("#unlockLabel").includes("進化"),"天冠の再突進");
+      (od ? text("#unlockLevel").includes("通常練習ODLv."+od) : text("#unlockLevel").includes("Lv.2")) && text("#unlockHint"),"解放内容 "+effect);
+    if(effect==="crown") check(text("#unlockLevel").includes("アリーナODLv.2") && text("#unlockLabel").includes("進化"),"天冠への進化");
     const file=({manta:"manta",whale:"whale",dragon:"dragon",crown:"dragon-crown"})[effect] || "unlock-"+effect;
     const inline=effect==="sticks" || effect==="confetti";
     const srcOK=inline ? art.currentSrc.startsWith("data:image/svg+xml,") :

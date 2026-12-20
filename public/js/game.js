@@ -66,11 +66,11 @@ const difficulty = $("#difficulty"), players = $("#players");
 const prizes = [
   { level:2, name:"虹色キーボード", effect:"rainbow", art:"assets/unlock-rainbow.svg" },
   { level:4, name:"ミラーボール", effect:"disco", art:"assets/unlock-disco.svg" },
-  { level:4, name:"天空の飛龍", effect:"dragon", art:"assets/dragon.svg", watch:"watchDragon" },
+  { name:"天空の飛龍", effect:"dragon", art:"assets/dragon.svg", watch:"watchDragon" },
   { level:5, name:"星空の大花火", effect:"fireworks", art:"assets/unlock-fireworks.svg" },
-  { level:5, name:"天空のクジラ", effect:"whale", art:"assets/whale.svg", watch:"watchWhale" },
-  { level:4, name:"天冠の飛龍", effect:"crown", art:"assets/dragon-crown.svg", watch:"watchCrown" },
-  { level:3, name:"星環のマンタ", effect:"manta", art:"assets/manta.svg", watch:"watchManta" },
+  { name:"天空のクジラ", effect:"whale", art:"assets/whale.svg", watch:"watchWhale" },
+  { name:"天冠の飛龍", effect:"crown", art:"assets/dragon-crown.svg", watch:"watchCrown" },
+  { name:"星環のマンタ", effect:"manta", art:"assets/manta.svg", watch:"watchManta" },
 ].map(p => ({ ...p, stars:p.effect === "crown" ? itemSteps.dragon[1] : itemSteps[p.effect][0] }));
 const dragonPrize = prizes.find(p => p.effect === "dragon");
 // 成長は飛龍の進化前後を1体として扱う。
@@ -314,11 +314,24 @@ function updatePrizes() {
     "<b>MAX</b><span>挑戦完了！</span>";
 }
 // ★で変わるアイテムの段階と、練習内の正解数は別々に案内する。
+function timingLabel(prize,total) {
+  if (prize.effect==="kiibo") return "いつも一緒";
+  // 未解放ならその仲間を迎えた時点、解放済みなら現在の編成で案内する。
+  const at=Math.max(total,prize.stars || 0);
+  const level=boss=>{
+    if (prize.watch) return driveLineup(at,boss).find(slot=>slot.partner===prize.effect)?.entryLevel;
+    const plan=boss ? bossDrive(bossLength) : practiceDrive;
+    return prize.level ? plan.find(step=>step.power===prize.level).level : 2;
+  };
+  const normal=level(false);
+  if (!normal) return "進化前・個別鑑賞のみ";
+  return "通常練習 OD Lv."+normal+"　アリーナ OD Lv."+level(true);
+}
 function drawCollection(total) {
   const list=$("#showcase");
   list.replaceChildren();
   const crown=prizes.find(p=>p.effect==="crown");
-  const items=[...growingItems.filter(p=>!p.level),...prizes.filter(p=>p!==crown)];
+  const items=[...growingItems.filter(p=>!prizes.includes(p)),...prizes.filter(p=>p!==crown)];
   for(const item of items) {
     const effect=item.effect, steps=itemSteps[effect], level=itemLevel(effect,total);
     const current=item===dragonPrize && level===2 ? crown : item;
@@ -328,11 +341,9 @@ function drawCollection(total) {
     card.dataset.effect=effect;
     card.className=level ? "available" : "sealed";
     if(item.watch) card.classList.add("companion");
-    const art=effect==="kiibo" ? "" : !level ? icon("lock") : current.level ?
+    const art=effect==="kiibo" ? "" : !level ? icon("lock") : prizes.includes(current) ?
       '<canvas width="420" height="254" data-effect="'+current.effect+'"></canvas>' :
       '<img alt="" src="'+festivalEmblem(effect)+'">';
-    const timing=effect==="kiibo" ? "いつも一緒" : current===crown ? "12・20打で登場" :
-      (current.level ? activationCount(current) : 2)+"打から"+(item.watch ? "登場" : "発動");
     const evolution=current===crown || (effect==="kiibo" && level>1);
     const goal=!level ? "解放まで あと★"+(steps[0]-total) :
       !next ? "MAX" : (item===dragonPrize || effect==="kiibo" ? "進化" : "強化")+"まで あと★"+(next-total);
@@ -342,7 +353,7 @@ function drawCollection(total) {
       '<span>'+(evolution ? "★"+steps[level-1]+"で進化" : steps[0] ? "★"+steps[0]+"で解放" : "はじめから")+'</span></div>'+
       '<div class="rewardGoal">'+goal+'</div>'+
       (level && next ? '<small>★'+next+' で Lv.'+(level+1)+'</small>' : '')+
-      '<div class="rewardTiming">練習　'+timing+'</div></div>';
+      '<div class="rewardTiming">'+timingLabel(current,total)+'</div></div>';
     if (effect==="kiibo") kiibo.mount(card.querySelector(".rewardArt"),level);
     list.append(card);
   }
@@ -357,6 +368,10 @@ function drawShows(total) {
   const evolved=itemLevel("dragon",total)===2;
   const team=unlocked.filter(p=>!evolved || p!==dragonPrize);
   for(const prize of [null,...team,...(evolved ? [dragonPrize] : [])]) {
+    if (prize) {
+      const form=prize===dragonPrize ? "飛龍 Lv.1　" : prize.effect==="crown" ? "飛龍 Lv.2　" : "";
+      $("#"+prize.effect+"Still .eyebrow").textContent="★"+prize.stars+"　"+form+timingLabel(prize,total);
+    }
     const button=document.createElement("button");
     button.id=(prize?.effect || "all")+"Watch";
     button.setAttribute("aria-haspopup","dialog");
@@ -600,7 +615,7 @@ function emitCue(type,details = {}) {
   const data = {
     level:round?.lv || 1, od:round?.od, count, total:round?.sequence.length ?? 0,
     drive:count, beat:count, boss:!!round?.boss,
-    arrival:round?.boss && type==="hit" && round.entryCount===count ? round.partner : "",
+    arrival:type==="hit" && details.up ? round.arrival : "",
     combo:round?.combo ?? 0, bestCombo:round?.bestCombo ?? 0,
     stars:round?.stars ?? starCount(),
     key:correct ? round.sequence[count-1] : "", up:false,
@@ -611,7 +626,7 @@ function emitCue(type,details = {}) {
   };
   if (round) kiibo.react(type,data);
   if (round?.boss && ["start","hit","miss","pause","resume","finish","stop"].includes(type)) {
-    try { window.bossArt?.(type,{count,combo:data.combo,stars:data.stars}); }
+    try { window.bossArt?.(type,data); }
     catch { /* 背景が描けなくてもプレイを続ける */ }
   }
   for (const name of ["dopadaSound","dopadaLight"]) {
@@ -739,7 +754,8 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   $("#location").textContent = s.name;
   $("#progress").setAttribute("aria-valuemax",round.sequence.length);
   $("#max").textContent = "/ "+round.sequence.length;
-  round.plan = round.boss ? bossDrive(round.sequence.length) : practiceDrive;
+  round.plan = round.boss ? bossDrive(round.sequence.length) : islandDrive(round.sequence.length);
+  round.lineup = driveLineup(round.stars,round.boss);
   round.od = round.lv = null;
   updateMeter();
   drawTarget();
@@ -873,25 +889,22 @@ function updateMeter(restore = false) {
   if (round.boss) battle.progress();
   const previous = round.od;
   const level = drawDrive(round);
-  const partner = round.boss ? bossCompanion(round.count,round.stars,round.sequence.length) : "";
-  const change = round.boss && partner !== round.partner;
+  const {partner,entryLevel} = round.lineup.findLast(slot=>slot.entryLevel<=round.od.level) || {partner:"",entryLevel:0};
+  const change = partner !== round.partner;
+  round.arrival = previous && previous.level<round.od.level && change ? partner : "";
   const refreshStill = reduced.matches && previous?.mirrors !== round.od.mirrors;
   if (restore || level !== round.lv || change || refreshStill) {
-    if (change) round.entryCount = round.count;
     if (round.playback && (restore || change)) round.entryAt = round.time;
     round.partner = partner;
-    let show = level;
+    round.entryLevel = entryLevel;
     for (const prize of prizes) {
-      const replaced = prize.effect === "dragon" && itemLevel("dragon",round.stars) === 2;
-      const active = round.boss && prize.watch ? partner === prize.effect :
-        prize.effect === "manta" ? level === prize.level : level >= prize.level;
-      if (active && prize.watch) show = Math.max(show,prize.level);
-      document.body.classList.toggle(prize.effect,!replaced && round.stars >= prize.stars && active);
+      const active = prize.watch ? partner===prize.effect : level>=prize.level && round.stars>=prize.stars;
+      document.body.classList.toggle(prize.effect,active);
     }
     round.lv = level;
-    const use3d = skyShow.start(show);
+    const use3d = skyShow.start(level);
     const flight = $("#flight");
-    if ((round.boss ? change || restore : level === 4) && !use3d && document.body.classList.contains("dragon")) jump(flight);
+    if ((change || restore) && !use3d && partner==="dragon") jump(flight);
     else flight.classList.remove("hit");
     setSky(skyLevel(),use3d);
   }
@@ -936,9 +949,8 @@ function setUnlock(prize, others = []) {
     $("#unlockLabel").textContent = title+"　条件 ★"+prize.stars;
     $("#unlockName").textContent = prize.name;
     const rank = rewardTitle(prize) === prize.name ? "" : "Lv."+prize.rank+"　／　";
-    const at = partner ? (prize.rank===2 ? "翼を手に入れた！" : "ガラスの翼が輝く！") : evolved ? "練習の12打で登場・20打で再突進" :
-      prize.rank > 1 && prize.level ? "演出の上限アップ" :
-      prize.level ? "練習の"+activationCount(prize)+"打から"+(prize.watch ? "登場" : "発動") : "2打目から輝きアップ";
+    const at = partner ? (prize.rank===2 ? "翼を手に入れた！" : "ガラスの翼が輝く！") :
+      (prize.rank>1 && !evolved ? "上限アップ　" : "")+timingLabel(prize,starCount());
     $("#unlockLevel").textContent = rank+at;
   } else {
     delete cutin.dataset.effect;

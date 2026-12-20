@@ -169,12 +169,12 @@ async function exercise(gl) {
   $("#collection").close();
   showMap(0);
   startStage(false,"none");
-  typeTo(15);
-  check(round.lv===4 && !has("whale"),"OD4");
+  typeTo(11);
+  check(round.lv===3 && !has("whale"),"OD Lv.5");
   if (gl) sky.enter();
   if (gl) check(sky.flying,"飛龍と航跡");
-  typeTo(16);
-  check(round.lv===5 && has("whale") && round.sequence.length-round.count===8,"OD5 残り8文字");
+  typeTo(12);
+  check(round.lv===4 && has("whale") && round.sequence.length-round.count===12,"OD Lv.6 残り12文字");
   check(has("whale3d")===gl && (getComputedStyle($("#whaleSky")).display==="none")===gl,"3D・SVG切替");
   if (gl) {
     check(sky.exit==="dragon" && sky.cast==="dragon","飛龍が飛び去る前に消えた");
@@ -182,6 +182,7 @@ async function exercise(gl) {
     const rect=canvas.getBoundingClientRect();
     check(canvas.isConnected && !canvas.closest("dialog") && rect.width>0 && rect.height>0 &&
       getComputedStyle(canvas).visibility==="visible" && sky.cast==="whale","練習中の描画領域と交代");
+    typeTo(16); sky.enter();
     // ★14も★15も花火はLv.1。標準画質では最大960点の1/4を維持する。
     check(particles===240 && sky.particles===particles,"花火の上限とクジラ合流");
     for (let i=0;i<5;i++) sky.tick(150);
@@ -195,8 +196,8 @@ async function exercise(gl) {
     $("#unlockCutin").hidden && !$("#resultPanel").hidden,"終了・再解放なし");
   $("#again").click();
   $("#modes button").click();
-  typeTo(12);
-  check(round.lv===4 && !has("whale") && (!gl || sky.flying),"再挑戦時の飛龍");
+  typeTo(11);
+  check(round.lv===3 && !has("whale") && (!gl || sky.flying),"再挑戦時の飛龍");
   showMap(0);
   switchPlayer(2);
   check(starCount()===0,"別プレイヤー");

@@ -50,9 +50,9 @@ function checkManta(ui) {
   const manta=el("#mantaSky");
   const visible=()=>!!manta.getClientRects().length;
   ui.click("#modes button:first-child");
-  for(let n=1;n<=12;n++) {
+  for(let n=1;n<24;n++) {
     ui.press(ui.nextKey());
-    if(visible()!==(n>=7 && n<=11)) throw Error("マンタ代替の出番 "+n);
+    if(visible()!==(n>=16)) throw Error("マンタ代替の出番 "+n);
     if(!visible()) continue;
     const r=manta.getBoundingClientRect(), css=getComputedStyle(manta);
     if(!css.backgroundImage.includes("manta.svg") || css.pointerEvents!=="none" ||
