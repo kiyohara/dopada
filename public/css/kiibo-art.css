@@ -1,0 +1,101 @@
+.kiiboArt {
+  display:block; width:100%; aspect-ratio:1; line-height:0;
+  min-width:0; min-height:0; align-self:center;
+  background:transparent; pointer-events:none; user-select:none;
+}
+span.kiiboArt > svg { display:block; width:100%; height:100%; min-width:0; min-height:0 }
+.kiiboArt * { pointer-events:none }
+
+/* 支点はSVGのローカル座標。左右の肩は同じ座標を反転して使う。 */
+.kiiboArt .kbo-flight, .kiiboArt .kbo-stars { transform-origin:250px 250px }
+.kiiboArt .kbo-head { transform-origin:250px 209px }
+.kiiboArt .kbo-eyes { transform-origin:250px 138px }
+.kiiboArt .kbo-arm { transform-origin:318px 250px }
+.kiiboArt .kbo-wing { transform-origin:310px 240px }
+.kiiboArt .kbo-jet { transform-origin:250px 402px }
+
+@media (prefers-reduced-motion:no-preference) {
+  .kiiboArt[data-motion="idle"] .kbo-flight {animation:kbo-float 3.8s ease-in-out infinite}
+  .kiiboArt[data-motion="idle"] .kbo-look {animation:kbo-scan 7.6s ease-in-out infinite}
+  .kiiboArt[data-motion="idle"] .kbo-eyes {animation:kbo-blink 5.6s ease-in-out infinite}
+  .kiiboArt[data-motion="idle"] .kbo-wing {animation:kbo-glide 3.8s ease-in-out infinite}
+  .kiiboArt[data-motion="idle"] .kbo-arm {animation:kbo-drift 3.8s ease-in-out infinite}
+  .kiiboArt[data-motion="idle"] .kbo-jet {animation:kbo-pulse 1.9s ease-in-out infinite}
+
+  .kiiboArt[data-motion="hello"] .kbo-head {animation:kbo-bow .76s ease-in-out}
+  .kiiboArt[data-motion="hello"] .kbo-left .kbo-arm {animation:kbo-wave .8s ease-in-out}
+  .kiiboArt[data-motion="hello"] .kbo-right .kbo-arm {animation:kbo-raise .76s ease-in-out}
+  .kiiboArt[data-motion="hint"] .kbo-look {animation:kbo-point .72s ease-in-out}
+  .kiiboArt[data-motion="hint"] .kbo-right .kbo-arm {animation:kbo-raise .72s ease-in-out}
+  .kiiboArt[data-motion="miss"] .kbo-head {animation:kbo-tilt .68s ease-in-out}
+  .kiiboArt[data-motion="miss"] .kbo-look {animation:kbo-down .68s ease-in-out}
+  .kiiboArt[data-motion="miss"] .kbo-arm {animation:kbo-shrug .68s ease-in-out}
+
+  .kiiboArt[data-motion="cheer"] .kbo-flight {animation:kbo-hop .68s ease-out}
+  .kiiboArt:is([data-motion="cheer"],[data-motion="win"]) .kbo-arm {animation:kbo-pump .68s ease-in-out}
+  .kiiboArt:is([data-motion="cheer"],[data-motion="win"]) .kbo-eyes {animation:kbo-squint .68s ease-in-out}
+  .kiiboArt:is([data-motion="cheer"],[data-motion="win"]) .kbo-smile {animation:kbo-grin .68s ease-in-out}
+  .kiiboArt:is([data-motion="cheer"],[data-motion="win"],[data-motion="boost"]) .kbo-wing {animation:kbo-flap .66s ease-in-out}
+  .kiiboArt[data-motion="win"] .kbo-flight {animation:kbo-victory .85s ease-in-out}
+  .kiiboArt[data-motion="win"] .kbo-stars {animation:kbo-burst .9s ease-out}
+  .kiiboArt[data-motion="win"] .kbo-jet {animation:kbo-flare .78s ease-in-out}
+  .kiiboArt[data-motion="spin"] .kbo-flight {animation:kbo-spin .75s cubic-bezier(.55,.05,.28,1)}
+  .kiiboArt[data-motion="spin"] .kbo-arm {animation:kbo-shrug .75s ease-in-out}
+  .kiiboArt[data-motion="boost"] .kbo-flight {animation:kbo-climb .7s ease-in-out}
+  .kiiboArt[data-motion="boost"] .kbo-jet {animation:kbo-flare .7s ease-in-out}
+  .kiiboArt[data-motion="boost"] .kbo-arm {animation:kbo-trail .7s ease-in-out}
+}
+@media (prefers-reduced-motion:reduce) {
+  .kiiboArt:is([data-motion="cheer"],[data-motion="win"]) .kbo-eyes {opacity:0}
+  .kiiboArt:is([data-motion="cheer"],[data-motion="win"]) .kbo-smile {opacity:1}
+  .kiiboArt[data-motion="miss"] .kbo-head {transform:rotate(6deg)}
+  .kiiboArt[data-motion="hint"] .kbo-look {transform:translateX(10px)}
+  .kiiboArt[data-motion="win"] .kbo-stars {opacity:1}
+}
+
+@keyframes kbo-float { 50% {transform:translateY(-8px)} }
+@keyframes kbo-scan {
+  0%,14%,42%,65%,100% {transform:none}
+  23%,33% {transform:translate(10px,2px)}
+  75%,84% {transform:translate(-8px,-3px)}
+}
+@keyframes kbo-blink { 0%,46%,50%,100% {transform:none} 48% {transform:scaleY(.1)} }
+@keyframes kbo-glide { 50% {transform:rotate(4deg)} }
+@keyframes kbo-drift { 50% {transform:rotate(6deg)} }
+@keyframes kbo-pulse { 50% {transform:scale(.93,.8)} }
+@keyframes kbo-bow { 34% {transform:translateY(8px) rotate(7deg)} 70% {transform:rotate(-3deg)} }
+@keyframes kbo-wave { 25%,68% {transform:rotate(-25deg)} 48%,86% {transform:rotate(12deg)} }
+@keyframes kbo-point { 28%,75% {transform:translate(18px,4px)} }
+@keyframes kbo-raise { 26%,70% {transform:rotate(-32deg)} }
+@keyframes kbo-tilt { 38%,65% {transform:translateY(9px) rotate(12deg)} }
+@keyframes kbo-down { 40%,68% {transform:translate(5px,10px)} }
+@keyframes kbo-shrug { 45% {transform:rotate(22deg)} }
+@keyframes kbo-hop {
+  15% {transform:translateY(8px) scaleY(.97)}
+  43% {transform:translateY(-10px) rotate(4deg)}
+  75% {transform:translateY(2px) rotate(-2deg)}
+}
+@keyframes kbo-pump { 16% {transform:rotate(13deg)} 44%,67% {transform:rotate(-32deg)} }
+@keyframes kbo-squint { 22%,78% {opacity:0; transform:scaleY(.3)} }
+@keyframes kbo-grin { 0%,12%,89%,100% {opacity:0} 24%,75% {opacity:1} }
+@keyframes kbo-flap { 20%,66% {transform:rotate(14deg)} 43% {transform:rotate(-7deg)} }
+@keyframes kbo-victory {
+  16% {transform:translateY(8px) scale(.94)}
+  40% {transform:translateY(-14px) rotate(-5deg) scale(.96)}
+  68% {transform:translateY(-8px) rotate(3deg) scale(.96)}
+}
+@keyframes kbo-burst {
+  0%,18% {opacity:0; transform:scale(.68)}
+  40%,68% {opacity:1}
+  100% {opacity:0; transform:scale(1.09)}
+}
+@keyframes kbo-spin {
+  0% {transform:rotate(0)}
+  13% {transform:rotate(-6deg) scale(.93)}
+  50% {transform:rotate(180deg) scale(.82)}
+  89% {transform:rotate(366deg) scale(.95)}
+  100% {transform:rotate(360deg)}
+}
+@keyframes kbo-climb { 18% {transform:translateY(7px) scale(.96)} 48%,64% {transform:translateY(-15px) scale(.96)} }
+@keyframes kbo-flare { 16% {transform:scale(.92,.6)} 45%,62% {transform:scale(1.45,1.26)} }
+@keyframes kbo-trail { 45%,64% {transform:rotate(28deg)} }
