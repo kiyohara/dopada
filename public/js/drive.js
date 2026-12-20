@@ -71,8 +71,9 @@ function drawDrive(r) {
   const {count,sequence} = r;
   const total = sequence.length, progress = $("#progress");
   $("#count").textContent = count;
+  $("#remaining").textContent = "残り "+(total-count)+"打";
   progress.setAttribute("aria-valuenow",count);
-  progress.setAttribute("aria-valuetext",total+"打中"+count+"打正解");
+  progress.setAttribute("aria-valuetext",total+"打中"+count+"打正解、残り"+(total-count)+"打");
   $("#progress i").style.width = (count/total*100)+"%";
   drawCombo(r);
 

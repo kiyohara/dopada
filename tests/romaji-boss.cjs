@@ -79,6 +79,8 @@ checkInChrome(async({send,load,seeds,read,run,delay,tap})=>{
   }
   await run(ui=>{
     ui.click("#wordGate");ui.click("#bossModes [data-mode=delay]");
+    ui.focus("#keepAttempt");
+    ui.click("#replaceAttempt");
     if(!document.querySelector("#recallHint").hidden || ui.text("#target .current")!=="?") throw Error("ハード");
   });
   await delay(2100);

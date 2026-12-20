@@ -153,6 +153,7 @@
     <div id="crownSky" aria-hidden="true"></div>
     <div class="status">
       <div><div class="eyebrow" id="level"></div><h2 id="location"></h2></div>
+      <span id="remaining" aria-hidden="true"></span>
       <div id="progress" role="progressbar" aria-label="ステージの進み具合" aria-valuemin="0">
         <span hidden><span id="count"></span><span id="max"></span></span>
         <i aria-hidden="true"></i>
@@ -289,6 +290,14 @@
     <div class="options">
       <button type="button" id="resetCancel" autofocus>取り消し</button>
       <button type="button" id="resetConfirm">記録を消す</button>
+    </div>
+  </dialog>
+  <dialog id="restartPrompt" aria-labelledby="restartTitle" aria-describedby="restartNotice">
+    <h2 id="restartTitle">最初から始めますか？</h2>
+    <p id="restartNotice"></p>
+    <div class="options">
+      <button id="keepAttempt" autofocus>取り消す</button>
+      <button id="replaceAttempt">上書きして開始</button>
     </div>
   </dialog>
   <dialog id="difficulty" aria-labelledby="difficultyTitle">

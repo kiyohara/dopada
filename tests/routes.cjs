@@ -16,6 +16,7 @@ function exercise() {
     switchPlayer(player);
     $("#bossGate").click();
     $("#bossModes button[data-mode=none]").click();
+    if($("#restartPrompt").open) $("#replaceAttempt").click();
   };
   function playTo(n) {
     while(round.count<n) answer(round.sequence[round.count]);

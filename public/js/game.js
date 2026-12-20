@@ -608,11 +608,11 @@ function guardRepeat({detail,pointerType,clientX,clientY},target) {
   target.addEventListener("click",block,true);
 }
 
-// 短い語と文章で表示の好みを別々に保持。旧アリーナの数字 ID 21 は対象外。
-const layouts={word:false,phrase:true};
+// 1かな・単語・文章の表示を独立させる。数字の21は旧アリーナの単語戦。
+const layouts={kana:false,word:true,phrase:true};
 function layoutControl(selector,lesson) {
   const label=$(selector), box=label.querySelector("input");
-  const group=lesson==="phrase" ? "phrase" : lesson>=16 && lesson<=20 ? "word" : null;
+  const group=lesson==="phrase" ? "phrase" : lesson===16 ? "kana" : lesson>=17 && lesson<=21 ? "word" : null;
   label.hidden=!group;
   const apply=()=>{
     if (selector==="#layoutHelp") document.body.classList.toggle("reading",!!group && layouts[group]);
@@ -621,6 +621,35 @@ function layoutControl(selector,lesson) {
   box.onchange=()=>{ layouts[group]=box.checked; apply(); };
   apply();
 }
+// 開始を確定するまで、元のラウンドと出題順には触れない。
+function confirmRestart(key,mode,menu,begin) {
+  const pending=attempts().get(key);
+  if (!pending) return begin();
+  const prompt=$("#restartPrompt"), player=current;
+  if (prompt.open) return;
+  $("#restartNotice").textContent=modes[pending.hint].title+"の続き（"+pending.count+" / "+
+    pending.sequence.length+"打）を消して、"+modes[mode].title+"を最初から始めます。";
+  $("#keepAttempt").onclick=()=>prompt.close();
+  $("#replaceAttempt").onclick=()=>{
+    if (!prompt.open || !menu.open || document.hidden || current!==player || attempts().get(key)!==pending) return;
+    prompt.close();
+    begin();
+  };
+  prompt.showModal();
+}
+$("#restartPrompt").onkeydown=event=>{
+  if (event.key==="Escape") {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) event.currentTarget.close();
+    return;
+  }
+  if (event.repeat && ["Enter"," "].includes(event.key)) event.preventDefault();
+  if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key)) {
+    event.preventDefault();
+    if (!event.repeat) (event.target===$("#keepAttempt") ? $("#replaceAttempt") : $("#keepAttempt")).focus();
+  }
+};
 function pickMode() {
   layoutControl("#layoutOption",stage().romaji);
   const s = stage(), n = lengthOf(s);
@@ -641,7 +670,7 @@ function pickMode() {
     const b = document.createElement("button");
     b.innerHTML = '<strong>'+stars(i+1)+'</strong><span><b>'+m.title+'</b>'+m.goal(n,s)+'</span>'+icon("go");
     b.classList.toggle("recommended",goalIndex === i);
-    b.onclick = () => { difficulty.close(); startStage(false,mode); };
+    b.onclick = () => confirmRestart(key,mode,difficulty,()=>{ difficulty.close(); startStage(false,mode); });
     $("#modes").append(b);
   });
   $("#difficultyTitle").textContent = previous ? "再開または難易度を選択" : "難易度を選択";
@@ -830,6 +859,7 @@ function drawTarget(strike) {
   const { sequence, count, pair, phase } = round;
   if (round.romaji) romaji.draw(round,strike != null);
   const target = $("#target");
+  target.classList.remove("threeSlots");
   // 最終打鍵でも最後の組を残し、すべて正解済みとして描く。
   const index = Math.min(count,sequence.length-1);
   const start = pair ? index - index%2 : index;

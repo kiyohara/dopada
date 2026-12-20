@@ -94,6 +94,7 @@ function observe(ui) {
     if (el(island)?.getAttribute("aria-pressed")!=="true") ui.click(island);
     ui.click("#start");
     ui.click("#modes button:nth-child("+mode+")");
+    if(document.querySelector("#restartPrompt").open) ui.click("#replaceAttempt");
     check(event("start").active,"開始 "+id);
   }
   function hit(lesson=0) {
@@ -138,6 +139,7 @@ async function audio({run,tap}) {
     check(document.querySelector("#sound").getAttribute("aria-pressed")==="false","初期消音");
     if(document.querySelector(".island[aria-pressed=true]").dataset.stage!=="0-0") ui.click(".island[data-stage=\"0-0\"]");
   ui.click("#start"); ui.click("#modes button");
+  if(document.querySelector("#restartPrompt").open) ui.click("#replaceAttempt");
     event("start");
     miss();
     hit();
@@ -294,6 +296,7 @@ function unavailable(ui) {
   window.dopadaSound=fail;
   if(document.querySelector(".island[aria-pressed=true]").dataset.stage!=="0-0") ui.click(".island[data-stage=\"0-0\"]");
   ui.click("#start"); ui.click("#modes button");
+  if(document.querySelector("#restartPrompt").open) ui.click("#replaceAttempt");
   const press=()=>ui.press(ui.text("#target .current"));
   press();
   check(log.light.at(-1).count===1,"音なしの光");

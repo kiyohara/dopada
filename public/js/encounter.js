@@ -6,6 +6,11 @@ function encounterLane(side) {
   const box=s=>document.querySelector(s).getBoundingClientRect();
   const w=innerWidth,h=innerHeight,header=box("header").bottom;
   const status=box(".status"), keyboard=box("#keyboard");
+  // 文章は横幅いっぱいに広がる。綴りの行の両脇だけを使う。
+  if (document.body.classList.contains("reading")) {
+    return {bottomFirst:true,left:side<0 ? .01 : .88,right:side<0 ? .12 : .99,
+      top:box("#romajiReading").bottom/h+.01,bottom:keyboard.top/h-.02};
+  }
   const edge=r=>side<0 ? r.left : w-r.right;
   const prompt=box("#prompt"), message=box("#message");
   const margin=Math.min(edge(prompt),edge(message),w*.31);

@@ -33,6 +33,7 @@ async function exercise(gl,reduce,light) {
   function start(lesson,mode="always") {
     select(lesson);
     $$("#modes button")[["always","delay","none"].indexOf(mode)].click();
+    if ($("#restartPrompt").open) $("#replaceAttempt").click();
     check(round?.romaji===lesson && !round.trial && round.count===0 && reward.hidden,"開始");
   }
   function type(letter) {

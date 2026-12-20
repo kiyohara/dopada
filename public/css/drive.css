@@ -1,8 +1,18 @@
 /* 上端はステージ全体。昇格時にも、正解した距離は巻き戻さない。 */
 .status { display:grid; grid-template-columns:1fr auto }
 .status > :first-child { justify-self:start }
+.playing .status {
+  --track-top:.28rem;
+  --left-size:clamp(11px,1.46rem,19px);
+  --left-width:calc(6.2 * var(--left-size));
+}
+#remaining {
+  position:fixed; top:var(--track-top); right:4vw; width:var(--left-width);
+  font-size:var(--left-size); line-height:1.1; font-variant-numeric:tabular-nums;
+  color:#99fff1; text-align:center; white-space:nowrap; border-radius:.3em; background:#071935;
+}
 .playing .status #progress {
-  position:fixed; top:.28rem; left:4vw; width:92vw; height:1.28rem;
+  position:fixed; top:var(--track-top); left:4vw; width:calc(92vw - var(--left-width) - .75vw); height:1.28rem;
   background:#10203d; border:1px solid #6e98c9; border-radius:.25rem; overflow:hidden;
   box-shadow:0 .12rem .32rem #0008,inset 0 0 .38rem #030b1f;
 }
@@ -26,7 +36,8 @@
 }
 .replaying #replayBar { top:2rem }
 @media(max-width:670px), (max-height:560px) {
-  .playing .status #progress {top:0; height:min(1.85dvh,9px)}
+  .playing .status {--track-top:0px}
+  .playing .status #progress { height:min(1.85dvh,9px)}
   .playing.romaji #romajiReward { top:10px }
   .replaying #replayBar { top:min(2dvh,10px) }
 }
@@ -128,6 +139,7 @@ body:has(#finish[open]) #levelUp { visibility:hidden }
 }
 @media(max-width:700px), (max-height:450px) {
   #drive>div:first-child { font-size:0 }
+  #drive>div:first-child::before { content:"OD"; font:800 10px Arial,sans-serif; margin-right:.35em }
   #drive b { margin:0 }
   #drive #lv { font-size:max(12px,2rem) }
   #drive { padding:3px 5px; min-width:max(80px,16rem) }

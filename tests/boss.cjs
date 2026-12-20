@@ -130,6 +130,7 @@ checkInChrome(async ({send,run,load,seeds,key,tap,delay})=>{
     ui.press(ui.nextKey());ui.click("#back");
     if(!ui.text("#breakInfo").includes("ヘルプ")) throw Error("ヘルプの参照");
     ui.click("#bossLeave");ui.click("#bossGate");ui.click("#bossModes button");
+    ui.focus("#keepAttempt");ui.click("#replaceAttempt");
     Object.defineProperty(document,"hidden",{configurable:true,value:true});
     document.dispatchEvent(new Event("visibilitychange"));
     delete document.hidden;

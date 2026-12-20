@@ -72,7 +72,8 @@ function mirrorSlots(lanes,aspect,still) {
     const count=still ? 6 : 3;
     const u=((still ? i : Math.floor(i/2))+.5)/count;
     const x=lane.left+(stack ? .5 : side<0 && !still ? u : 1-u)*width/aspect;
-    const y=lane.top+(stack ? u : .5)*height;
+    // 縦に積む場合は下段から埋め、新しい球が降りる途中で既存の球を横切らない。
+    const y=lane.top+(stack ? (lane.bottomFirst ? 1-u : u) : .5)*height;
     const r=Math.min(.074,.42*(stack ? width : height),.43*(stack ? height : width)/count);
     return {x,y,r};
   });

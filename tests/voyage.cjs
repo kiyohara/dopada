@@ -43,8 +43,8 @@ function inspect(game,lesson,expected) {
     const at=Math.min(sequence.length-1,count);
     const {start,size,strike}=romaji.target(r);
     const token=course.positions[at];
-    assert.ok(size>=1 && size<=2 && start+strike===at && strike<size && strike>=0);
-    assert.ok(token.start<=start && start+size<=token.end);
+    assert.ok(size>=1 && size<=3 && start+strike===at && strike<size && strike>=0);
+    assert.ok(token.start===start && start+size===token.end);
     assert.equal(romaji.beat(r).word,ends.includes(count));
     assert.equal(romaji.beat(r).kana,count>0 && course.positions[count-1].end===count);
   }

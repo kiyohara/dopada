@@ -108,6 +108,7 @@ checkInChrome(async({seeds,load,run,delay,key})=>{
     if(ui.text("#combo")!=="6COMBO") throw Error("時間経過でコンボ消失");
     ui.click("#back");
     ui.click("#start");ui.click("#modes button");
+    ui.focus("#keepAttempt");ui.click("#replaceAttempt");
     if(ui.text("#combo")!=="0COMBO" || ui.text("#lv")!=="Lv.1") throw Error("次の練習へ持越し");
   });
   console.log("経過時間・ヘルプ・次の練習への切替 OK");

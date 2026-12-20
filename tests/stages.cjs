@@ -96,6 +96,7 @@ function exercise(test,storage,profiles) {
   function begin(mode=0) {
     check(el("#difficulty").open && all("#modes button").length===3,"難易度選択");
     click(mode==="resume" ? "#continue" : "#modes button:nth-child("+(mode+1)+")");
+    if(mode!=="resume" && el("#restartPrompt").open) click("#replaceAttempt");
     check(!el("#run").hidden && !el("#difficulty").open,"練習開始");
     check(!el("#shareGame").getClientRects().length,"練習中のQRボタン");
     resetCheck();

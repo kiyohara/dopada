@@ -29,6 +29,7 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
       if(document.querySelector(selector).getAttribute("aria-pressed")!=="true") ui.click(selector);
       ui.click("#start");
       ui.click("#modes button:nth-child("+mode+")");
+      if(document.querySelector("#restartPrompt").open) ui.click("#replaceAttempt");
     },id,mode);
     await clean();
   }
@@ -323,6 +324,10 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   assert.doesNotMatch(await text("#message")+await text("#motion"),/[A-Z]/);
   assert.equal((await miss("KeyF","f","F")).animations,0,"視差低減時は静止");
   assert.equal(await text("#keyboard .active b"),"v");
+  await delay(400);
+  assert.equal((await miss("KeyF","f","F")).animations,0,"視差低減中の再誤打");
+  await delay(390);
+  assert.equal(await read('document.querySelector(".mistyped")?.dataset.key'),"F","再誤打から表示時間を数える");
   // ガラスの手の下にある復帰位置を誤打しても刻印と印が隠れない。
   await resize(500,844);
   assert.ok((await miss("KeyF","f","F")).aboveHand,"ガラスの手と重なる誤打の表示");

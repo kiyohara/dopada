@@ -177,6 +177,7 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
       await run((ui,name)=>{
         ui.click("#lab");ui.click("[data-battle="+name+"]");
         ui.click(name==="training" ? "#bossModes button" : "#bossModes [data-mode=none]");
+        if(document.querySelector("#restartPrompt").open) ui.click("#replaceAttempt");
         if(document.querySelector("#kiiboPlay").getAnimations({subtree:true}).length) throw Error("低減");
       },name);
       const before=await run(layout);
@@ -191,6 +192,7 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
     }
     await run(ui=>{
       ui.click('[data-stage="0-0"]');ui.click("#start");ui.click("#modes button");
+      if(document.querySelector("#restartPrompt").open) ui.click("#replaceAttempt");
     });
     await run(layout);
     await run(ui=>ui.click("#back"));

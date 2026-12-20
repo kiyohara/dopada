@@ -135,7 +135,8 @@ function createRomaji() {
     const panel=$("#target"), {start,size}=target(r);
     $("#returnGuide").hidden=true;
     delete panel.dataset.phase;
-    // 固定の左右2枠を使う。1打の母音も左端から。右の残光は入力済みの位置だけ。
+    // 3打を含む練習では、次の読みが短くても押下位置を変えない。
+    panel.classList.toggle("threeSlots",phrases.course(r).threeSlots);
     panel.classList.add("pair");
     panel.replaceChildren();
     for(let i=start;i<start+size;i++) {
@@ -147,9 +148,10 @@ function createRomaji() {
       if (i!==r.count) glyph.setAttribute("aria-hidden","true");
       panel.append(glyph);
     }
-    if (size===1 && strike===1) {
+    if (strike!=null && strike>=size) {
       const slot=document.createElement("span");
       slot.className="strikeSlot";
+      if (panel.classList.contains("threeSlots")) slot.style.gridColumn=String(strike+1);
       slot.setAttribute("aria-hidden","true");
       panel.append(slot);
     }

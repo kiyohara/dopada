@@ -108,7 +108,7 @@ function createBossBattle() {
     origin=source;
     const {name,total,guide}=battles[key], training=key==="training";
     menu.classList.toggle("training",training);
-    layoutControl("#layoutStory",key==="story" ? "phrase" : null);
+    layoutControl("#layoutStory",key==="story" ? "phrase" : key==="words" ? 21 : null);
     menu.classList.toggle("wordBattle",key==="words" || key==="story");
     $("#bossTitle").textContent=name;
     $("#bossHud b").textContent=training ? "残り" : key==="story" ? "夜の影 HP" : key==="words" ? "幻影 HP" : "巨影 HP";
@@ -128,7 +128,7 @@ function createBossBattle() {
       button.dataset.mode = mode;
       button.innerHTML = "<strong>"+m.title+"</strong><span>"+labels[mode]+"</span><small>"+record(mode)+"</small>";
       if(training) button.innerHTML="<strong>最初から</strong><span>ヒント切替自由</span><small>"+record(mode)+"</small>";
-      button.onclick = () => enter(mode,false);
+      button.onclick = () => confirmRestart(key,mode,menu,()=>enter(mode,false));
       return button;
     }));
     replay.refresh(menu);

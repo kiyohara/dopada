@@ -18,11 +18,15 @@ function exercise(ui,total,reduced) {
   let width=0;
   function check(n) {
     if(bar.role!=="progressbar" || +bar.ariaValueNow!==n || +bar.ariaValueMax!==total ||
-       bar.ariaValueText!==total+"打中"+n+"打正解" || bar.innerText.trim())
+       bar.ariaValueText!==total+"打中"+n+"打正解、残り"+(total-n)+"打" || bar.innerText.trim())
       throw Error("進行バーの読み上げと表示 "+n);
     const fill=el("#progress i").getBoundingClientRect().width;
     const length=bar.getBoundingClientRect().width-2*bar.clientLeft;
-    if(fill<width || length<innerWidth*.85 ||
+    const left=el("#remaining"), box=left.getBoundingClientRect(), edge=bar.getBoundingClientRect();
+    if(left.textContent!=="残り "+(total-n)+"打" || box.left<edge.right || box.right>innerWidth ||
+       box.top>edge.bottom || box.bottom<edge.top || left.scrollWidth>left.clientWidth+1 ||
+       box.bottom>el("#combo").getBoundingClientRect().top+1) throw Error("進行バーの残り表示 "+n);
+    if(fill<width || length+box.width<innerWidth*.85 || length<innerWidth*.61 ||
        Math.abs(fill-length*n/total)>.1) throw Error("全体の進行 "+n);
     width=fill;
     const level=steps.filter(step=>n>=step).length;

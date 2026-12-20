@@ -7,7 +7,8 @@ function inspect(ui) {
   const box=s=>el(s).getBoundingClientRect();
   const check=(ok,label)=>{if(!ok) throw Error(innerWidth+"×"+innerHeight+" "+label);};
   const apart=(a,b)=>a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top;
-  let anchor,reading;
+  const anchors=new Map();
+  let reading;
   function sample(label) {
     const glyphs=[...el("#target").querySelectorAll(".glyph")];
     const centers=glyphs.map(node=>{
@@ -16,7 +17,9 @@ function inspect(ui) {
     });
     const x=centers.reduce((sum,c)=>sum+c[0],0)/centers.length;
     const center=[x,centers[0][1],box("#board").top];
-    anchor ||= center;
+    const layout=document.body.classList.contains("reading");
+    if(!anchors.has(layout)) anchors.set(layout,center);
+    const anchor=anchors.get(layout);
     check(Math.abs(x-innerWidth/2)<.6 && center.every((n,i)=>Math.abs(n-anchor[i])<.6),
       label+" 中央 "+anchor.join()+" → "+center.join());
     if(glyphs.length===2) {

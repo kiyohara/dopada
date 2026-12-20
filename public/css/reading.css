@@ -6,7 +6,7 @@ body.playing.reading #run {
   justify-content:center;
 }
 body.reading #run .status {
-  position:absolute; top:2.6dvh; left:5%; width:90%; height:10dvh;
+  position:absolute; top:max(14px,2.6dvh); left:5%; width:90%; height:10dvh;
 }
 body.reading:not(.bossBattle) #run .status > :first-child {position:static}
 body.reading #run #bossHud {top:3dvh; left:5vw; font-size:clamp(10px,2dvh,18px)}
@@ -29,7 +29,7 @@ body.reading #prompt #romajiReading {
   padding:0 1vw .13em; gap:.33em .06em;
   font-size:min(12vw,10dvh); line-height:1.07;
   border:1px solid #83dcff57; border-inline-color:#90f6ffb0; border-radius:1.8rem;
-  background:linear-gradient(115deg,#143558eb,#081934f5 46%,#0e294aed);
+  background:#091c34 linear-gradient(115deg,#143558eb,#081934f5 46%,#0e294aed);
   box-shadow:inset 0 1px #a4eaff36,0 .5rem 1.6rem #020a2740;
 }
 body.reading #romajiReading span {flex:0 0 1em}
@@ -83,10 +83,46 @@ body.reading #keyboard .key.active b {font-size:1em; transform:translateY(-24%)}
 
 @media (max-height:520px) and (orientation:landscape) {
   body.playing.reading #run {padding-top:17dvh; --reading-height:16dvh}
-  body.reading #run .status #combo {height:10dvh}
+  body.reading #run .status #combo {height:9dvh}
   body.reading #board #drive {top:auto; bottom:0; right:auto; left:calc(100% + 2vw)}
 }
 
-#layoutOption, #layoutHelp { font-size:clamp(13px,2.1vmin,20px); color:#acfff2; cursor:pointer }
-#layoutOption input, #layoutHelp input { width:1.2em; height:1.2em; accent-color:#58ffe3; vertical-align:middle }
+#layoutOption, #layoutHelp, #layoutStory { font-size:clamp(13px,2.1vmin,20px); color:#acfff2; cursor:pointer }
+#layoutOption input, #layoutHelp input, #layoutStory input { width:1.2em; height:1.2em; accent-color:#58ffe3; vertical-align:middle }
 #regions:has([data-region="3"]:not([hidden])) {flex-wrap:wrap; grid-template-columns:repeat(auto-fit,minmax(min(42%,11em),1fr))}
+
+/* 拗音のある航路だけ、同じ綴り欄を3等分。文節の切替後も直前の押下位置を保つ。 */
+.playing #prompt #target.pair.threeSlots {
+  --slot:calc((2 * var(--cap) - var(--space)) / 3);
+  grid-template-columns:repeat(3,var(--slot));
+  font-size:calc(var(--slot) * .82);
+}
+#target.threeSlots > .strikeSlot {position:relative; inset:auto; width:auto; grid-row:1}
+.playing #prompt #target.threeSlots.hit::after {width:var(--slot)}
+.playing #prompt #target.threeSlots.hit[data-strike="1"]::after {left:calc(var(--slot) + var(--space))}
+.playing #prompt #target.threeSlots.hit[data-strike="2"]::after {left:auto; right:0}
+
+#restartPrompt {width:min(92vw,31em); padding:1.35em; font-size:clamp(15px,2.2vmin,21px)}
+#restartPrompt h2 {font-size:1.35em; margin:0}
+#restartPrompt p {font-size:1em; margin:1em 0; color:#d9e8fa}
+#restartPrompt .options {margin:0; gap:.7em; flex-wrap:wrap}
+#restartPrompt button {flex:1 1 10em; min-height:46px; color:#a4ffed; background:#0b3549; border:1px solid; border-radius:.6em}
+#restartPrompt #replaceAttempt {color:#ffd092; background:#2b2133}
+#restartPrompt button:focus-visible {outline:3px solid white; outline-offset:3px}
+
+/* 文章の上は進捗と完成絵に、下の余白は呼び出した操作メニューに使う。 */
+body.playing.reading header {top:auto; bottom:1dvh; left:2vw; width:min(52vw,64dvh)}
+body.reading #prompt .fingerGuide {width:calc(100% - 9vw); justify-self:start}
+body.playing.reading :is(#flight,#crownSky,#whaleSky,#mantaSky) {
+  top:45dvh; left:.5vw; right:auto; width:11vw; height:7dvh;
+}
+@media (max-aspect-ratio:1/1) {
+  body.playing.reading header {width:96vw}
+}
+@media (min-aspect-ratio:4/5) and (max-aspect-ratio:1/1) {
+  body.playing.reading header {width:62vw}
+}
+@media (orientation:landscape) and (max-height:520px) {
+  body.playing.reading #run {--board-width:min(58vw,70dvh);padding-bottom:max(17dvh,54px)}
+  body.playing.reading header {width:96vw; bottom:0}
+}

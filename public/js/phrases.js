@@ -41,20 +41,19 @@ const phrases = (() => {
       return {text,units,end:ends.at(-1)};
     });
     if (!sentences.length) throw Error("空の文章");
-    const course={sentences,steps,ends,positions,width};
+    const course={sentences,steps,ends,positions,width,threeSlots:steps.some(keys=>keys.length===3)};
     courses.set(readings,course);
     return course;
   }
   function course(r) {
     return courses.get(r.readings);
   }
-  // 3打の読みは先頭2打→最後の1打。右に余りがあっても次の読みを混ぜない。
+  // 読みの先頭から末尾まで同じ位置に表示し、現在の打鍵だけを進める。
   function target(r) {
     const {positions}=course(r);
     const at=Math.min(r.count,positions.length-1);
-    const token=positions[at];
-    const start=token.start+(at-token.start>=2 ? 2 : 0);
-    return {start,size:Math.min(2,token.end-start),strike:at-start};
+    const {start,end}=positions[at];
+    return {start,size:end-start,strike:at-start};
   }
   function beat(r) {
     const {positions,ends}=course(r);

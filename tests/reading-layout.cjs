@@ -9,7 +9,7 @@ const {checkInChrome}=require("./results.cjs");
 const flat=process.env.READING_FLAT==="1";
 const shots=process.env.READING_SHOTS && fs.mkdtempSync(path.join(process.env.READING_SHOTS,"dopada-reading-"));
 if(shots) console.log(shots);
-checkInChrome(async ({read,run,send,load,seeds,delay})=>{
+checkInChrome(async ({read,run,send,load,seeds,delay,key})=>{
   const records=await read('Object.fromEntries(worlds.flatMap((w,n)=>w.stages.map((s,i)=>[id(i,n),3])))');
   seeds.splice(0,seeds.length,{name:"Test",world:2,records});
   const sizes=[[1194,834,false,false],[834,1194,true,false],[390,844,true,true],
@@ -32,6 +32,7 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
       if(b.getAttribute("aria-pressed")!=="true") b.click();
       ui.click("#start");
       ui.click("#modes button");
+      if (!document.body.matches(".reading")) throw Error("単語の初期表示");
       document.body.classList.remove("reading");
     },light);
     async function shot(name) {
@@ -53,7 +54,7 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
       await run((ui,label)=>{
         const fail=msg=>{throw Error(innerWidth+" "+label+" "+msg)};
         const selectors=["#romajiReading","#target","#finger","#recallHint","#message","#keyboard",
-          "#kiiboPlay","#drive","#combo","#romajiReward","#location","#progress"];
+          "#kiiboPlay","#drive","#combo","#romajiReward","#location","#progress","#remaining"];
         if(document.body.classList.contains("bossBattle")) {
           selectors.splice(selectors.indexOf("#location"),1,"#bossHud");
         }
@@ -179,8 +180,13 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
     await run(ui=>{
       ui.click("#back");
       ui.click("#wordGate");
+      const option=document.querySelector("#layoutStory input");
+      if(!option.checkVisibility() || !option.checked) throw Error("単語戦の文章切替");
+      ui.click("#layoutStory input");
+      if(option.checked) throw Error("単語戦の切替解除");
+      ui.click("#layoutStory input");
       ui.click("#bossModes button");
-      document.body.classList.add("reading");
+      if(!document.body.matches(".reading")) throw Error("日本語ボスの初期表示");
       if(ui.text("#target .current")!=="?" || document.querySelector(".key.active")) throw Error("想起前のヒント");
     });
     await check("ボス");
@@ -189,5 +195,53 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
       if(ui.text("#target .current")!==ui.nextKey()) throw Error("ヒント");
     });
     await check("ヒント");
+
+    // 実際の島選択から、3打の途中で誤打・中断・取消・再開して位置を比べる。
+    await load(true);
+    await run(ui=>{
+      for(const stage of ["romaji-kana","romaji-word","romaji-trio","romaji-recall","romaji-zenith","story-spray"]) {
+        ui.click('[data-stage="'+stage+'"]');
+        ui.click("#start");
+        if(document.querySelector("#layoutOption input").checked!==(stage!=="romaji-kana")) throw Error("初期設定 "+stage);
+        if(stage!=="story-spray") ui.click("#difficulty .close");
+      }
+      ui.click("#modes button");
+    });
+    const sample=()=>run(ui=>{
+      const letters=Array.from(document.querySelectorAll("#target .glyph"));
+      if(ui.text("#target")!=="kyo" || letters.length!==3 || !document.body.matches(".reading"))
+        throw Error("3打の先読み");
+      const edges=letters.map(n=>[n.offsetLeft,n.offsetWidth]);
+      if(edges.some(([x,w],i)=>w<18 || (i && x<edges[i-1][0]+edges[i-1][1]))) throw Error("3枠の幅");
+      const i=letters.findIndex(n=>n.matches(".current"));
+      if(i<0 || letters.some((n,j)=>!n.matches(j<i?".done":j===i?".current":".upcoming")) ||
+        document.querySelector(".key.active")?.dataset.key!=="KYO"[i]) throw Error("3打の強調と指");
+      return [i,edges];
+    });
+    await shot("kyo");
+    const [index,edges]=await sample();
+    assert.equal(index,0);
+    await run(ui=>{ui.press("k");ui.press("x")});
+    assert.deepEqual(await sample(),[1,edges]);
+    await run(ui=>{
+      ui.click("#back");ui.click("#start");document.querySelector("#modes button:last-child").focus();
+      ui.click("#modes button:last-child");ui.focus("#keepAttempt");
+    });
+    await key("Enter");
+    await run(ui=>{ui.focus("#modes button:last-child");ui.click("#continue")});
+    assert.deepEqual(await sample(),[1,edges]);
+    await run(ui=>ui.press("y"));
+    assert.deepEqual(await sample(),[2,edges]);
+    await run(ui=>{
+      ui.press("o");
+      if(ui.text("#target")!=="da" || document.querySelector("#target").dataset.strike!=="2" ||
+        !document.querySelector("#target .strikeSlot")) throw Error("3打から2打");
+      ui.click("#back");ui.click("#start");ui.click("#modes button");
+      ui.click("#replaceAttempt");
+      if(ui.text("#count")!=="0" || ui.text("#target")!=="kyo") throw Error("上書き");
+      ui.click("#help");ui.click("#layoutHelp input");
+      if(document.body.matches(".reading") || document.querySelector("#layoutHelp input").checked)
+        throw Error("文章から通常表示へ");
+    });
   }
 },!flat);

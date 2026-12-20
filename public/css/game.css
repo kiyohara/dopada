@@ -345,6 +345,7 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
 }
 #target[data-power="4"] { --light:#95f4ff; --halo:#ae6dff }
 #target[data-power="5"] { --light:#fff699; --halo:#ff82cb; --outer:#72ffff }
+#target.hit[data-strike="2"] > :is(.glyph,.strikeSlot):last-child,
 #target.hit[data-strike="0"] > .glyph:first-child,
 #target.hit[data-strike="1"] > :is(.glyph,.strikeSlot):nth-child(2) {
   animation:keyPress .19s ease-out;
@@ -357,6 +358,7 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   72% { transform:var(--rise,translateY(-.08rem)) }
 }
 @media(prefers-reduced-motion:no-preference) {
+  #target.hit[data-strike="2"] > :is(.glyph,.strikeSlot):last-child::after,
   #target.hit[data-strike="0"] > .glyph:first-child::after,
   #target.hit[data-strike="1"] > :is(.glyph,.strikeSlot):nth-child(2)::after {
     content:""; position:absolute; pointer-events:none; inset:0;
@@ -387,6 +389,7 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   }
 }
 @media(prefers-reduced-motion:reduce) {
+  #target.hit[data-strike="2"] > :is(.glyph,.strikeSlot):last-child,
   #target.hit[data-strike="0"] > .glyph:first-child,
   #target.hit[data-strike="1"] > :is(.glyph,.strikeSlot):nth-child(2) {
     animation:keyFlash .2s ease-out !important;
