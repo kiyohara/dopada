@@ -50,5 +50,44 @@ checkInChrome(async({seeds,send,run,load,key})=>{
     if(ui.data().profiles[0].dopa || document.body.dataset.partner!=="default" ||
       ui.data().profiles[1].records["0-0"]!==3) throw Error("個別消去");
   });
+  seeds[0]={name:"Test0",records:{},dopa:{balance:270,owned:[]}};
+  await load(true,{mute:false});
+  await run(ui=>{
+    const check=(ok,label)=>{if(!ok)throw Error(label);};
+    const audio=window.dopadaSound;
+    window.sounds=[];
+    window.dopadaSound=(type,data)=>{sounds.push({type,...data});audio(type,data);};
+    ui.click("#prizes");ui.click("#shop");
+    const before=JSON.stringify(ui.data());
+    ui.click("[data-preview=pulse]");
+    check(!sounds.length,"初回OFF");
+    ui.click("#shopSound");
+    const ids=["mechanical","classic","pulse","blade","cat"];
+    for(const id of ids) ui.click("[data-preview="+id+"]");
+    check(sounds.filter(e=>e.type==="preview").map(e=>e.tone).join()===ids.join() &&
+      JSON.stringify(ui.data())===before && dopa.tone()==="mechanical","全種の無料試聴");
+    const set=Storage.prototype.setItem;
+    try {
+      Storage.prototype.setItem=()=>{throw Error("quota");};
+      ui.click("[data-item=blade]");
+      check(dopa.tone()==="mechanical" && profiles[0].dopa.balance===270,"購入保存失敗");
+    } finally {Storage.prototype.setItem=set;}
+    for(const [id,left] of [["classic",270],["pulse",210],["blade",90],["cat",0],["mechanical",0],["pulse",0]]) {
+      ui.click("[data-item="+id+"]");
+      check(dopa.tone()===id && ui.data().profiles[0].dopa.balance===left,"音色と残高 "+id);
+    }
+  });
+  await load(false,{mute:false});
+  await run(ui=>{
+    if(dopa.tone()!=="pulse") throw Error("選択音の復元");
+    ui.player(1);
+    if(dopa.tone()!=="mechanical" || ui.data().profiles[1].dopa) throw Error("音色の混入");
+    ui.player(0);
+    const tones=[], audio=window.dopadaSound;
+    window.dopadaSound=(type,data)=>{if(["hit","finish"].includes(type)) tones.push(data.tone); audio(type,data);};
+    ui.play("#start","0-0",1);
+    if(tones.length!==24 || tones.some(t=>t!=="pulse")) throw Error("最終打を含めた音の適用");
+  });
+  console.log("打鍵音5種の試聴・購入・再選択・復元・プレイヤー分離 OK");
   console.log("ドパの配分・保存失敗・再装備・再挑戦・プレイヤー分離と初期化 OK");
 });

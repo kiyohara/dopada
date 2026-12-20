@@ -2,7 +2,9 @@
 
 // ★は消費しない。ドパの入出金はプレイヤーの記録と一緒に保存する。
 const dopa = (() => {
+  const defaultTone="mechanical";
   const goods = {
+    tone:[[defaultTone,"メカニカル",0],["classic","クラシック",0],["pulse","パルス",60],["blade","光剣",120],["cat","猫",90]],
     keyboard:[["default","標準",0],["aurora","オーロラ",60],["bolt","稲妻",160]],
     partner:[["default","標準",0],["sun","太陽風",90],["lilac","紫星雲",200]],
   };
@@ -11,11 +13,13 @@ const dopa = (() => {
   function wallet(src) {
     const data={balance:Number.isSafeInteger(src?.balance) && src.balance>=0 ? src.balance : 0, owned:[]};
     for (const [group,items] of Object.entries(goods)) {
-      data[group]="default";
+      if(group!=="tone") data[group]="default";
       for (const [id,,cost] of items) {
-        if (!cost || !Array.isArray(src?.owned) || !src.owned.includes(id)) continue;
-        data.owned.push(id);
-        if (src[group]===id) data[group]=id;
+        if (cost) {
+          if (!Array.isArray(src?.owned) || !src.owned.includes(id)) continue;
+          data.owned.push(id);
+        } else if (group!=="tone" || id===defaultTone) continue;
+        if (src?.[group]===id) data[group]=id;
       }
     }
     return data;
@@ -29,16 +33,30 @@ const dopa = (() => {
     next.balance=Math.min(Number.MAX_SAFE_INTEGER,next.balance+amount);
     return next;
   }
+  function tone() { return profiles[current].dopa?.tone || defaultTone; }
+  const switcher=document.getElementById("shopSound");
+  function soundState(enabled) {
+    switcher.setAttribute("aria-pressed",enabled);
+    switcher.textContent=enabled ? "音 ON" : "音 OFF";
+  }
+  switcher.onclick=()=>{
+    toggleSound();
+    document.getElementById("shopStatus").textContent=switcher.textContent;
+  };
   function sync() {
     const w=wallet(profiles[current].dopa);
     document.body.dataset.keyboard=w.keyboard;
     document.body.dataset.partner=w.partner;
     balance.textContent=w.balance.toLocaleString("ja-JP")+" ドパ";
     for (const b of dialog.querySelectorAll("[data-item]")) {
-      const selected=w[b.dataset.group]===b.dataset.item;
+      const selected=(b.dataset.group==="tone" ? tone() : w[b.dataset.group])===b.dataset.item;
       const cost=w.owned.includes(b.dataset.item) ? 0 : Number(b.dataset.cost);
       b.setAttribute("aria-pressed",String(selected));
       b.lastChild.textContent=selected ? "使用中" : cost ? cost+" ドパ" : "選択";
+      if (b.dataset.group==="tone") {
+        if (cost) b.lastChild.textContent="購入 "+cost+" ドパ";
+        b.setAttribute("aria-label",b.dataset.name+"　"+b.lastChild.textContent);
+      }
       b.disabled=cost>w.balance;
     }
   }
@@ -47,7 +65,29 @@ const dopa = (() => {
       const b=document.createElement("button");
       Object.assign(b.dataset,{group,item:id,cost:price});
       b.innerHTML="<i aria-hidden='true'></i>"+name+"<small></small>";
-      dialog.querySelector(group==="partner" ? ".partnerSkins" : ".keyboard").append(b);
+      if(group==="tone") {
+        const row=document.createElement("div"), listen=document.createElement("button");
+        b.dataset.name=name;
+        b.replaceChildren(document.createElement("small"));
+        row.className="toneRow";
+        const label=document.createElement("strong");
+        label.textContent=name;
+        listen.dataset.preview=id;
+        listen.textContent="▶ 試聴";
+        listen.setAttribute("aria-label",name+"を試聴");
+        listen.onclick=()=>{
+          if (!dialog.open || document.hidden) return;
+          const status=document.getElementById("shopStatus");
+          if (switcher.getAttribute("aria-pressed")!=="true") {
+            status.textContent="音 OFF　試聴するには「音 OFF」を押して ON に切り替えてください。";
+            return;
+          }
+          soundOnly("preview",{tone:id});
+          status.textContent=name+"を試聴　残高と装備は変わりません。";
+        };
+        row.append(label,listen,b);
+        dialog.querySelector(".toneList").append(row);
+      } else dialog.querySelector(group==="partner" ? ".partnerSkins" : ".keyboard").append(b);
       b.onclick=()=>{
         if (!dialog.open || b.disabled || b.getAttribute("aria-pressed")==="true") return;
         const player=profiles[current], next=wallet(player.dopa);
@@ -55,7 +95,8 @@ const dopa = (() => {
         if (cost>next.balance) return;
         if (cost) next.owned.push(id);
         next.balance-=cost;
-        next[group]=id;
+        if (group==="tone" && id===defaultTone) delete next.tone;
+        else next[group]=id;
         const updated=profiles.slice();
         updated[current]={...player,dopa:next};
         const status=document.getElementById("shopStatus");
@@ -73,8 +114,8 @@ const dopa = (() => {
   }
   document.getElementById("shop").onclick=()=>{
     sync();
-    document.getElementById("shopStatus").textContent="購入済みの外観は無料で切り替え可能。★の進化はそのまま。";
+    document.getElementById("shopStatus").textContent="購入済みの外観と打鍵音は何度でも無料で切り替えられます。";
     dialog.showModal();
   };
-  return {wallet,reward,credit,sync};
+  return {wallet,reward,credit,sync,tone,soundState};
 })();

@@ -67,7 +67,7 @@ function observe(ui) {
     costs.push(performance.now()-before);
   };
   const event=type=>{
-    const e=events.at(-1);
+    const e=events.findLast(e=>e.type!=="kiibo");
     check(e?.type===type,"通知 "+type+" / "+e?.type);
     return e;
   };
@@ -76,9 +76,10 @@ function observe(ui) {
     ui.press(ui.nextKey());
     const e=events[before];
     check(e?.count===n && e.type===(n===e.total?"finish":"hit"),"打鍵 "+n);
+    check(e.tone==="mechanical","初期の打鍵音 "+n);
     check(e.od.power===e.level && e.od.level===+document.body.dataset.od,"ODと曲の区間 "+n);
     if(e.arrival) {
-      const stars={dragon:8,crown:24,whale:15,manta:32}[e.arrival];
+      const stars={dragon:8,crown:24,whale:15,manta:26}[e.arrival];
       check(e.type==="hit" && e.stars>=stars,"未解放・終了時の登場 "+n);
     }
     return e;
@@ -171,13 +172,20 @@ function observe(ui) {
 }
 
 async function practice(ui) {
-  const {check,event,events,hit,miss,quiet,audible,rhythm,visibility}=window.meter;
+  const {check,event,events,hit,miss,quiet,audible,rhythm,visibility,sample}=window.meter;
   event("enable");
+  await sample(1);
+  await audible("設定復元後の地図");
+  visibility(true);
+  await quiet("地図の非表示");
+  visibility(false);
+  await audible("地図の復帰");
   ui.click('#islands [data-stage="0-0"]');
   ui.click("#start");
   ui.click("#modes button");
   const {total}=event("start");
   check(total===24,"通常24打");
+  check(events.findLastIndex(e=>e.type==="mapLeave")===events.findLastIndex(e=>e.type==="start")-1,"地図と練習の切り替え");
   await audible("再読込後の初打前");
   miss();
   // ODの段数や登場順が変わっても、実際に曲が切り替わった所で測る。
@@ -211,15 +219,19 @@ async function practice(ui) {
   await audible("再ON");
   while(n<total) hit(++n);
   event("finish");
+  check(events.filter(e=>e.type==="kiibo" && e.voice==="win").length===1 &&
+    events.at(-1).voice==="win","祝福の重複または欠落");
   await audible("通常完走");
   ui.click("#again");
-  await quiet("再挑戦の難度選択");
+  event("mapEnter");
+  await audible("再挑戦の難度選択");
   ui.click("#modes button");
   event("start");
   hit(1);
   await audible("再挑戦");
   ui.click("#back");
-  await quiet("中断");
+  event("mapEnter");
+  await audible("中断後の地図");
 
   ui.click('#islands [data-stage="romaji-trio"]');
   ui.click("#start");
@@ -232,7 +244,8 @@ async function practice(ui) {
   }
   check(events.filter(e=>e.type==="finish").length===2,"完走の重複");
   ui.click("#return");
-  await quiet("地図");
+  event("mapEnter");
+  await audible("地図");
   return {early,middle,late};
 }
 
@@ -292,7 +305,8 @@ async function battle(ui) {
   await audible("ボス再挑戦");
   ui.click("#back");
   ui.click("#bossLeave");
-  await quiet("ボス離脱");
+  event("mapEnter");
+  await audible("ボス離脱後の地図");
   return {acts,...report()};
 }
 

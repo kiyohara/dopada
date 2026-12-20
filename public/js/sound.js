@@ -5,6 +5,9 @@
   const rate = 24000, block = rate/16, tick = block/rate; // 120 BPM の32分音符
   const tau = 2*PI, hz = n => 440*2**((n-69)/12);
   const live = new Set(), bells = new Map();
+  const tide = window.dopadaTide;
+  const tones = ["mechanical","pulse","blade","cat"];
+  let onMap = false, lastArrival, lastVoice;
   let audio, output, timer, next, bar, step, level, ending;
   let enabled = false, playing = false, finished = false, unlocked = false;
   let finale, lastHit, lastMiss;
@@ -18,7 +21,7 @@
     return seed/2147483648;
   }
 
-  function open() {
+  function open(keepMusic = false) {
     if (!audio || audio.state === "closed") {
       const Context = window.AudioContext || window.webkitAudioContext;
       if (!Context) return false;
@@ -32,7 +35,8 @@
       output.connect(audio.destination);
     }
     if (audio.state !== "running") {
-      if (!finished) silence();
+      // 地図の操作や再開直後のキーボの声で、復帰待ちの伴奏を取り消さない。
+      if (!finished && !onMap && !keepMusic) silence();
       const context = audio;
       context.resume().catch(() => {
         if (audio === context && audio.state !== "running") silence();
@@ -48,29 +52,61 @@
     try { v.node.stop(); } catch { /* 終了済み */ }
   }
   function silence() {
+    tide?.cancel();
     clearInterval(timer);
     timer = null;
     for (const v of live) cut(v);
     parts.length = 0;
     lastHit = lastMiss = -Infinity;
+    lastVoice = null;
   }
 
-  function play(buffer, at, bg = false, volume = 1) {
+  function play(buffer, at, bg = false, volume = 1, kind = "") {
     // 連打時は伴奏を残し、先に発音した打鍵の余韻を譲る。
-    if (live.size >= 24) cut([...live].find(v => !v.bg) || live.values().next().value);
+    if (live.size >= 24) cut([...live].find(v => !v.bg && (!v.kind || v.kind === "key")) ||
+      [...live].find(v => !v.bg) || live.values().next().value);
     const node = audio.createBufferSource();
     node.buffer = buffer;
-    if (volume === 1) node.connect(output);
+    node.loop = kind === "map";
+    if (volume === 1 && !node.loop) node.connect(output);
     else {
       const gain = audio.createGain();
       gain.gain.value = volume;
+      if (node.loop) {
+        gain.gain.setValueAtTime(0,at);
+        gain.gain.linearRampToValueAtTime(volume,at+.1);
+      } else if (kind === "finalKey") {
+        // 長めの打鍵音も、祝奏の直前の静寂には残さない。
+        gain.gain.setValueAtTime(volume,at+.105);
+        gain.gain.linearRampToValueAtTime(0,at+.145);
+      }
       node.connect(gain).connect(output);
     }
-    const v = {node, at, bg};
+    const v = {node, at, bg, kind};
     live.add(v);
     node.onended = () => live.delete(v);
     node.start(at);
-    node.stop(at+buffer.duration);
+    if (!node.loop) node.stop(at+buffer.duration);
+  }
+
+  function stopKind(kind) {
+    for (const v of live) if (v.kind === kind) cut(v);
+  }
+  function mapMusic() {
+    if (!onMap || !enabled || document.hidden || !tide || !open()) return;
+    for (const v of live) if (v.kind === "map") return;
+    tide.map(audio,buffer => {
+      if (onMap && enabled && !document.hidden) play(buffer,audio.currentTime,true,.9,"map");
+    });
+  }
+  function speak(voice) {
+    if (!tide || !["hello","cheer","win"].includes(voice)) return;
+    const t = audio.currentTime;
+    if (lastVoice?.name === voice && (t-lastVoice.at < .42 || (finished && voice === "win"))) return;
+    lastVoice = {name:voice,at:t};
+    stopKind("kiibo");
+    const at = voice === "win" && finale != null ? max(t,finale+.32) : t;
+    play(tide.get(audio,voice),at,false,.64,"kiibo");
   }
 
   // 各声部は小節内の発音位置と、次に合成するサンプルの位置だけを持つ。
@@ -274,9 +310,20 @@
     sweep(t+.016,.88,.16,false,.24);
   }
 
-  // 仲間は小節の途中にも現れる。予約済みの区間だけ別音源で重ね、
-  // 続きは同じ位相で伴奏に引き継ぐ。曲の区間も変わるときは伴奏に直接合成。
+  // 仲間は小節途中でも登場する。曲の区間が変わるときも同じ声を一度だけ鳴らす。
   function companion(t,{arrival,stars},opening) {
+    if (tide) {
+      const name = arrival === "crown" ? "dragon" : arrival;
+      const threshold = {dragon:8,crown:24,whale:15,manta:26};
+      if (!Object.hasOwn(threshold,arrival) || !Number.isFinite(stars) ||
+          stars < threshold[arrival] || (arrival === "dragon" && stars >= 24) ||
+          name === lastArrival) return;
+      lastArrival = name;
+      stopKind("partner");
+      play(tide.get(audio,name),t,false,.74,"partner");
+      return;
+    }
+    // 追加音源が読み込めないときだけ、従来の登場音を使う。
     const first = parts.length;
     if (arrival === "dragon" && stars >= 8) beast(0,false);
     else if (arrival === "crown" && stars >= 24) beast(0,true);
@@ -506,7 +553,7 @@
   }
 
   // 打鍵の短い波形だけを音程ごとに再利用する。キャッシュのキーは譜面内の定数に限定。
-  function stamp(t,n,g,p=0,d=.23,pluck=false) {
+  function stamp(t,n,g,p=0,d=.23,pluck=false,kind="") {
     const key = [n,p,d,pluck].join("/");
     let buffer = bells.get(key);
     if (!buffer) {
@@ -521,16 +568,27 @@
       }
       bells.set(key,buffer);
     }
-    play(buffer,t,false,g);
+    play(buffer,t,false,g,kind);
+  }
+  function keySound(t,data,gain,preview=false) {
+    const pitch = [81,79,86,81,76,79,81,86][((data.count || 1)-1)%8];
+    // 区間内の昇格では拍を戻さず、打鍵の高音を少しずつ前に出す。
+    const presence = .8+.2*(data.od?.intensity ?? 1);
+    if (tide && tones.includes(data.tone)) {
+      const kind = preview ? "preview" : finished ? "finalKey" : "key";
+      const keys = [...live].filter(v => v.kind === "key");
+      if (kind === "key" && keys.length >= 3) cut(keys[0]);
+      play(tide.get(audio,data.tone),t,false,.76*gain*presence,kind);
+    } else {
+      const kind = preview ? "preview" : "";
+      stamp(t,pitch,.262*gain*presence,0,.148,false,kind);
+      stamp(t,62,.125*gain,0,.115,true,kind);
+    }
   }
   function strike(t,data) {
     const gain = t-lastHit < .095 ? .54 : 1;
     lastHit = t;
-    const pitch = [81,79,86,81,76,79,81,86][((data.count || 1)-1)%8];
-    // 区間内の昇格では拍を戻さず、打鍵の高音を少しずつ前に出す。
-    const presence = .8+.2*(data.od?.intensity ?? 1);
-    stamp(t,pitch,.262*gain*presence,0,.148);
-    stamp(t,62,.125*gain,0,.115,true);
+    keySound(t,data,gain);
     if (finished) {
       if (data.drive > 0 && data.drive === data.total)
         stamp(t+.032,90,.154,.25,.073);
@@ -549,8 +607,25 @@
   }
 
   function cue(type, data) {
+    if (type === "resume" && onMap && !data.active) return mapMusic();
+    if (type === "mapLeave") {
+      if (onMap) silence();
+      onMap = false;
+      return;
+    }
+    if (type === "mapEnter") {
+      if (!onMap) {
+        silence();
+        playing = finished = unlocked = false;
+        finale = null;
+        onMap = true;
+      }
+      return mapMusic();
+    }
     if (type === "disable") enabled = false;
     if (type === "stop" || type === "start") {
+      onMap = false;
+      lastArrival = null;
       finished = unlocked = false;
       finale = null;
       playing = type === "start";
@@ -561,6 +636,11 @@
     if (type === "enable") {
       enabled = true;
       if (data.active != null) playing = data.active && !finished;
+      if (onMap && !playing && tide) return mapMusic();
+    }
+    if (playing && onMap) {
+      onMap = false;
+      silence();
     }
     if (type === "finish") {
       if (finished) return;
@@ -573,8 +653,13 @@
     else if (type === "start" || !level) level = 1;
     if (!enabled || document.hidden || ["pause","stop","disable"].includes(type)) return silence();
     if ((type === "hit" || type === "miss" || type === "resume") && !playing) return;
-    if (!open()) return;
+    if (!open(type === "kiibo")) return;
     const t = audio.currentTime;
+    if (type === "kiibo") return speak(data.voice);
+    if (type === "preview") {
+      stopKind("preview");
+      return keySound(t,data,1,true);
+    }
     // 主役の交代・再登場はゲームが昇格した打鍵でだけ通知する。
     const promotion = type === "hit" && data.up ? data : null;
     switch (type) {
@@ -611,6 +696,14 @@
   window.dopadaSound = (type, data = {}) => {
     try { cue(type,data); } catch { silence(); }
   };
-  document.addEventListener("visibilitychange",() => { if (document.hidden) silence(); });
+  function restoreMap() {
+    if (onMap) window.dopadaSound("mapEnter");
+  }
+  document.addEventListener("visibilitychange",() => document.hidden ? silence() : restoreMap());
   window.addEventListener("pagehide",silence);
+  window.addEventListener("pageshow",restoreMap);
+  // バックグラウンドから戻った後、再開に再度の操作が必要な端末にも対応する。
+  for (const type of ["keydown","touchend","click"]) window.addEventListener(type,() => {
+    if (onMap && enabled && audio && audio.state !== "running") restoreMap();
+  },true);
 })();

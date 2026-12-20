@@ -20,3 +20,19 @@
 #customize [data-item=lilac] i,body[data-partner=lilac] .kiiboArt {filter:hue-rotate(82deg) saturate(1.25)}
 .dopaEarn {color:#ffd581;white-space:nowrap;font-weight:800}
 @media(max-width:540px){#collection .showOptions {gap:.35em} #shop {font-size:13px}}
+#customize .toneShelf {border-top:1px solid #486687; padding-top:.6em}
+#customize .toneTitle {display:flex;justify-content:space-between;align-items:center;margin:0}
+#customize .toneShelf p {font-size:.83em;color:#bdd4eb;margin:.18em 0 .65em}
+#customize .toneList {grid-template-columns:1fr;gap:.3em}
+#customize .toneRow {grid-template-columns:minmax(0,1fr) 5.4em 8.3em;align-items:center;
+  gap:.28em;margin:0;line-height:1.2;font-size:clamp(13px,1.95vmin,18px)}
+#customize .toneShelf button {min-height:44px;align-items:center;padding:.3em .22em}
+#customize .toneShelf button small {font-size:1em}
+#customize .toneShelf [data-preview] {color:#91eaff;border:1px solid #4487ac;background:#0a223a}
+#customize .toneRow strong {overflow-wrap:anywhere}
+#customize #shopSound {min-width:6em}
+#customize :focus-visible {outline:3px solid #ffe373;outline-offset:1px}
+@media(max-width:360px) {
+  #customize {padding:12px}
+  #customize .toneRow {grid-template-columns:1fr 4.8em 8em}
+}

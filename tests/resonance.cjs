@@ -31,7 +31,8 @@ function observe(ui) {
     const original=window[fn];
     check(typeof original==="function",fn+" 未接続");
     window[fn]=(type,data)=>{
-      log[name].push({type,...data});
+      // 地図の曲・キーボの声は音だけ。打鍵等の共通通知は全件比較する。
+      if(name!=="sound" || !["mapEnter","mapLeave","kiibo"].includes(type)) log[name].push({type,...data});
       painting=name==="light";
       try {return original(type,data);}
       catch (e) {errors.push(name+" "+type+" "+e.message);throw e;}
@@ -198,7 +199,7 @@ async function audio({run,tap}) {
     const {output,stop,play,hit}=window.probe;
     await output(true,"再ON");
     stop();
-    await output(false,"中断");
+    await output(true,"中断後の地図BGM");
     play("romaji-word");
     for (let i=0;i<48;i++) hit(17);
     await output(true,"完走");

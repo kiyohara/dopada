@@ -538,6 +538,7 @@ function showMap(i, opened = [], from = null) {
   $("#flight").classList.remove("hit");
   $("#world").hidden = $("#brand").hidden = shareGame.hidden = false;
   $("#run").hidden = $("#back").hidden = true;
+  setMapAudio(true);
   $("#particles").replaceChildren();
   drawAscent(opened);
   battle.placeGate();
@@ -655,6 +656,15 @@ const keyboard = $("#keyboard");
 const keys = buildSanwa(keyboard);
 const feedback = keyboardFeedback(keyboard,keys);
 // どちらかの演出が使えなくても、もう一方の演出と次の入力は続ける。
+function soundOnly(type,data={}) {
+  try { window.dopadaSound?.(type,data); } catch { /* 音源が使えなくても操作を続ける */ }
+}
+let mapAudio=false;
+function setMapAudio(on) {
+  if (on===mapAudio) return;
+  mapAudio=on;
+  soundOnly(on ? "mapEnter" : "mapLeave");
+}
 function emitCue(type,details = {}) {
   const count = round?.count ?? 0, lesson = round?.romaji || 0;
   const correct = type === "hit" || type === "finish";
@@ -664,12 +674,12 @@ function emitCue(type,details = {}) {
     arrival:type==="hit" && details.up ? round.arrival : "",
     combo:round?.combo ?? 0, bestCombo:round?.bestCombo ?? 0,
     stars:round?.stars ?? starCount(),
+    ...(correct ? {tone:dopa.tone()} : {}),
     key:correct ? round.sequence[count-1] : "", up:false,
     ...(correct && lesson ? romaji.beat(round) : {kana:false,word:false}),
     romaji:lesson, active:round?.since != null && !document.hidden && !guide.open && !finish.open,
     ...details,
   };
-  if (round) kiibo.react(type,data);
   if (round?.boss && ["start","hit","miss","pause","resume","finish","stop"].includes(type)) {
     try { window.bossArt?.(type,data); }
     catch { /* 背景が描けなくてもプレイを続ける */ }
@@ -678,6 +688,7 @@ function emitCue(type,details = {}) {
     try { window[name]?.(type,{...data}); }
     catch { /* 採点と表示を優先 */ }
   }
+  if (round) kiibo.react(type,data);
 }
 function jump(el) {
   el.classList.remove("hit");
@@ -753,6 +764,7 @@ document.addEventListener("visibilitychange", () => {
 
 function startStage(trial = false, mode = "always", resume = false, boss = false, recording = null) {
   if (boss ? !bossReady(battle.key) : !unlocked(selected)) return;
+  setMapAudio(false);
   $("#flight").classList.remove("hit");
   const key = boss ? battle.key : id(), previous = resume && attempts().get(key);
   let s = boss ? battles[key] : stage();
@@ -1290,6 +1302,7 @@ window.addEventListener("keydown", event => {
 });
 const soundKey = "dopada.sound.v1";
 function displaySound(enabled) {
+  dopa.soundState(enabled);
   sound.setAttribute("aria-pressed",enabled);
   sound.innerHTML = icon(enabled ? "soundIcon" : "muteIcon");
 }
@@ -1298,13 +1311,14 @@ displaySound(pendingSound);
 // 自動再生を避け、保存済みのONは最初の操作で音源にも反映する。
 function restoreSound(event) {
   if (!pendingSound || document.hidden) return;
-  if (event.composedPath().includes(sound) &&
+  if ((event.composedPath().includes(sound) || event.composedPath().includes($("#shopSound"))) &&
       (event.type !== "keydown" || ["Enter"," "].includes(event.key))) return;
   pendingSound = false;
   emitCue("enable");
 }
 for (const type of ["keydown","touchend","click"]) window.addEventListener(type,restoreSound,true);
-sound.onclick = () => {
+sound.onclick=toggleSound;
+function toggleSound() {
   const enabled = sound.getAttribute("aria-pressed") !== "true";
   pendingSound = false;
   displaySound(enabled);

@@ -25,7 +25,9 @@ function observe(ui) {
     const check=(ok,label)=>{if(!ok) throw Error(label+" "+n);};
     for(const [name,log] of Object.entries(events)) {
       const cue=log.at(-1);
-      check(log.length===n+1 && cue.type===type && cue.count===n &&
+      const leaving=name==="dopadaSound";
+      if(leaving) check(log[0]?.type==="mapLeave","地図音の終了");
+      check(log.length===n+1+Number(leaving) && cue.type===type && cue.count===n &&
         cue.combo===n && cue.stars===60,name+" の同期");
       if(name!=="bossArt") check(cue.boss===true && cue.total===200 &&
         cue.arrival===arrival && cue.drive===n && cue.beat===beat && cue.level===level && cue.od.level===od &&

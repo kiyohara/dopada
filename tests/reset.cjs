@@ -102,7 +102,7 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
   };
   assert.deepEqual(await reload(),["true","#soundIcon","★ 0"]);
   await key("f");
-  assert.deepEqual(await read("window.calls.slice(0,3)"),["enable","start","hit"]);
+  assert.deepEqual(await read('window.calls.filter(x=>x!=="kiibo").slice(0,4)'),["enable","mapLeave","start","hit"]);
   assert.deepEqual(await reload(),["true","#soundIcon","★ 0"]);
   await tap("#help");
   assert.deepEqual(await read("window.calls.filter(x=>x==='enable')"),["enable"]);

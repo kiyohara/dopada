@@ -111,9 +111,15 @@ const kiibo = (() => {
     last=now;
     silence();
     message.textContent=line;
+    if (!["miss","hint"].includes(motion)) speak(motion==="hello" ? "hello" : "cheer");
     voice={motion,line,timer:setTimeout(silence,1250)};
   }
+  function speak(voice) {
+    if (!round.playback && !document.hidden && sound.getAttribute("aria-pressed")==="true")
+      soundOnly("kiibo",{voice});
+  }
   function react(type,data) {
+    if(type==="finish" && !round.trial) speak("win");
     if (flight?.effect?.target===play && type!=="start") flight.cancel();
     if (["stop","pause","finish"].includes(type)) return stop();
     if (!data.active || round.playback || !["start","resume","miss","hit"].includes(type)) return;

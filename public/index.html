@@ -33,6 +33,7 @@
   <script defer src="js/ascent.js"></script>
   <script defer src="js/map.js"></script>
   <script defer src="js/horizon.js"></script>
+  <script defer src="js/star-tide.js"></script>
   <script defer src="js/sound.js"></script>
   <script defer src="js/festival.js"></script>
   <script defer src="js/resonance.js"></script>
@@ -218,6 +219,11 @@
     <output id="balance"></output>
     <section>鍵盤<div class="keyboard"></div></section>
     <section>キーボ<div class="partnerSkins"></div></section>
+    <section class="toneShelf" aria-labelledby="toneTitle">
+      <div class="toneTitle"><strong id="toneTitle">打鍵音</strong><button type="button" id="shopSound" aria-pressed="false">音 OFF</button></div>
+      <p>試聴は無料。ドパは購入時だけ使います。</p>
+      <div class="toneList"></div>
+    </section>
     <p id="shopStatus" role="status"></p>
     <small>島やボス戦をクリアしてドパを獲得。打数・正確さ・最高コンボで増加します。</small>
   </dialog>
