@@ -8,6 +8,10 @@
 - 公開用の説明は一般化した要件から書き起こし、再現には架空データを使う。公開前に担当者が差分、送信対象の全履歴、画像内の文字、ファイル名、メタデータ、ログを確認する。疑いが残るものは送らない。投稿や push の許可を受けてもこのルールは必ず守る。
 - 共有DBにも個人情報を保存しない。課題は[課題管理の手順](docs/development/WORKFLOW.md)に従う。ローカル記録と公開を切り分ける。
 
+## 独立QAの入口
+
+開発体制の外で行う独立QAの担当と評価担当は、代表・開発チーフの役割を引き受けず、共有DBを読み書きしない。初見観察前は指定されたスキルと[共通仕様](docs/qa/report.md)だけを読む。必須の指示や自動読込で操作の答えを知った場合は初見としない。開発担当の運用は以下のとおり。
+
 ## 代表とチーフ
 
 - **開始時**　[共有記録の手順](docs/development/COORDINATION.md)に従う。代表は [差分と全体要約](docs/development/HANDOVER.md) を `python3 scripts/coord.py delta` で読み、チーフは `python3 scripts/coord.py briefing` と `python3 scripts/coord.py inbox --role <担当>` を確認する。担当は `orchestrator` または [登録済みのチーフ](scripts/roles.py)。常設担当の変更は[チーフセッションの追加と削除](docs/development/CHIEFS.md)に従う。代表は [代表用一覧](docs/development/OVERVIEW.md)（`python3 scripts/status.py --overview`）で判断待ち・停滞・編集の重複を確認し、`audit` で会話の共有漏れも照合する。一時担当は共有DBを読み書きしない。
