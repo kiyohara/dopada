@@ -674,7 +674,7 @@ function jump(el) {
 // steps は左から順に打つ2文字のお題。solo があれば、その後は1文字ずつ出す。
 function lengthOf(s) {
   if (s.pool) return s.draw*s.pool[0].length*2;
-  if (s.steps) return s.steps.length*2 + (s.solo?.length || 0);
+  if (s.steps) return s.steps.join('').length + (s.solo?.length || 0);
   return s.keys.length === 2 ? 24 : 30;
 }
 function questions(s) {
@@ -750,12 +750,12 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   $("#mode").textContent = modes[mode].title;
   round = previous || {
     boss, readings:s.readings, combo:0, bestCombo:0,
-    trial, romaji:s.romaji || 0, recall:!!s.pool || s.romaji===21, stars:recording?.stars ?? starCount(),
+    trial, romaji:s.romaji || 0, recall:!!s.recall || !!s.pool || s.romaji===21, stars:recording?.stars ?? starCount(),
     sequence:recording ? [...recording.questions] : boss && !s.steps ? bossQuestions(key) : questions(s),
     count:0, unaided:0, mistakes:0, time:0,
     playback:recording && {events:recording.events,index:0},
     log:boss && !recording ? [] : null,
-    pairUntil:(s.steps?.length || 0)*2,
+    pairUntil:s.steps?.join('').length || 0,
     get phase() { return s.solo ? (this.pair ? "return" : "single") : null; },
     get pair() { return Math.min(this.count,this.sequence.length-1) < this.pairUntil; },
     since:null, questionStart:0, shown:false, missed:false, hint:mode,
@@ -795,6 +795,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
 }
 
 function drawTarget(strike) {
+  if (romaji.drawTarget(round,strike)) return;
   const { sequence, count, pair, phase } = round;
   if (round.romaji) romaji.draw(round,strike != null);
   const target = $("#target");
@@ -1157,7 +1158,7 @@ function answer(letter,event,acceptedAt) {
   if (round.boss) recordBeat(0,acceptedAt);
   if (round.hint !== "always" && !round.shown && !round.missed && (round.hint === "none" || round.time-round.questionStart < 2000)) round.unaided++;
   // 次の組に進む前に、実際に打った側を記録する。
-  const strike = round.pair ? round.count%2 : 0;
+  const strike = round.romaji==="phrase" ? romaji.target(round).strike : round.pair ? round.count%2 : 0;
   round.count++;
   round.combo++;
   round.bestCombo = Math.max(round.bestCombo,round.combo);

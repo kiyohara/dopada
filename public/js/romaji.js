@@ -26,14 +26,18 @@ function createRomaji() {
       tip:recallTip, pool:trio, draw:12},
   };
   // 文の並びを中断中のラウンドと共有し、再開時に抽選や再分割をしない。
-  const courses=new WeakMap();
   function addPhraseLesson(definition,extra={}) {
     const {number,readings}=definition;
     const course=phrases.compile(readings,{...spellings,...extra});
-    courses.set(readings,course);
     return lessons[number]={...definition,romaji:"phrase",steps:course.steps};
   }
   if (typeof phrases!=="undefined") addPhraseLesson(phrases.bridge);
+  if (typeof voyage!=="undefined") {
+    for(const lesson of voyage.lessons) addPhraseLesson(lesson,voyage.spellings);
+  }
+  if (typeof story!=="undefined") {
+    for(const lesson of story.lessons) addPhraseLesson(lesson,story.spellings);
+  }
 
   // アリーナの旧録画はこの18語を各2巡。島の語彙とは独立させる。
   const vocabulary = ["こねこ","はなみ","なかま","もなか","なまこ","せなか",
@@ -113,26 +117,54 @@ function createRomaji() {
     finish.classList.remove("romajiResult");
   }
   // 通常の単語と短文の境界を、昇格・音・光で共有する。
-  function ends({readings}) {
-    const course=courses.get(readings);
-    if (course) return course.ends;
+  function ends(r) {
+    if (r.romaji==="phrase") return phrases.course(r).ends;
     let n=0;
-    return readings.map(word=>n+=word.length*2);
+    return r.readings.map(word=>n+=word.length*2);
   }
-  function beat({romaji,readings,count}) {
-    const kana=!!romaji && count>0 && count%2===0;
-    const word=kana && romaji!==16 && (courses.get(readings)?.ends.includes(count) ??
-      count%(readings[0].length*2)===0);
+  function beat(r) {
+    if (r.romaji==="phrase") return phrases.beat(r);
+    const kana=!!r.romaji && r.count>0 && r.count%2===0;
+    const word=kana && r.romaji!==16 && r.count%(r.readings[0].length*2)===0;
     return {kana,word};
   }
-  function draw({romaji,count,sequence,readings},hit) {
+  function target(r) { return phrases.target(r); }
+  function drawTarget(r,strike) {
+    if (r.romaji!=="phrase") return false;
+    draw(r,strike!=null);
+    const panel=$("#target"), {start,size}=target(r);
+    $("#returnGuide").hidden=true;
+    delete panel.dataset.phase;
+    // 固定の左右2枠を使う。1打の母音も左端から。右の残光は入力済みの位置だけ。
+    panel.classList.add("pair");
+    panel.replaceChildren();
+    for(let i=start;i<start+size;i++) {
+      const glyph=document.createElement("span");
+      const masked=r.recall && i>=r.count;
+      glyph.className="glyph "+(i<r.count ? "done" : i===r.count ? "current" : "upcoming");
+      glyph.classList.toggle("masked",masked);
+      setGlyph(glyph,masked ? "?" : r.sequence[i].toLowerCase());
+      if (i!==r.count) glyph.setAttribute("aria-hidden","true");
+      panel.append(glyph);
+    }
+    if (size===1 && strike===1) {
+      const slot=document.createElement("span");
+      slot.className="strikeSlot";
+      slot.setAttribute("aria-hidden","true");
+      panel.append(slot);
+    }
+    return true;
+  }
+  function draw(r,hit) {
+    const {romaji,count,sequence,readings}=r;
+    if (romaji==="phrase") {
+      reading.hidden = $("#romajiHelp").hidden = false;
+      phrases.draw(reading,phrases.course(r),count);
+      return;
+    }
     // 子音だけを打った時点では、直前に完成したかなの光を再生し直さない。
     if (hit && count%2) return;
     reading.hidden = $("#romajiHelp").hidden = false;
-    if (romaji==="phrase") {
-      phrases.draw(reading,courses.get(readings),count);
-      return;
-    }
     const size = sequence.length/readings.length;
     const index = Math.floor(Math.min(count,sequence.length-1)/size);
     const word = readings[index];
@@ -178,5 +210,5 @@ function createRomaji() {
       gallery.append(figure);
     }
   }
-  return {lessons,addPhraseLesson,ends,beat,wordBattle,recall,preload,draw,clearReward,reset,result};
+  return {lessons,addPhraseLesson,ends,beat,target,drawTarget,wordBattle,recall,preload,draw,clearReward,reset,result};
 }

@@ -10,43 +10,83 @@ const phrases = (() => {
       "こねこも なかま","かごは ここ","なかみは こま"],
   };
 
-  // 文・文節・かなを打鍵位置に対応付ける。終端はすべて「そこまでの正解数」。
-  // 長い文でも文節の境界だけをODに渡し、表示には文全体を残す。
+  // 文・文節・読みの終端は、その時点の累積正解数。読みごとに1〜3打。
+  // 同じ配列を中断・復帰時にも使い、ゲームの保存データには位置表を含めない。
+  const courses=new WeakMap();
   function compile(readings,spellings) {
-    const steps=[], ends=[];
+    const steps=[], ends=[], positions=[];
+    let width=0;
     const sentences=readings.map(text=>{
       const units=text.split(" ").map(word=>{
-        if (!word) throw Error("空の文節");
-        const start=steps.length*2;
-        for (const kana of word) {
-          const pair=spellings[kana];
-          if (!/^[A-Z]{2}$/.test(pair)) throw Error("未定義のかな "+kana);
-          steps.push(pair);
+        if (!word || word.length>12) throw Error("文節は1〜12文字");
+        width=Math.max(width,word.length);
+        const start=positions.length, letters=[];
+        for (let i=0;i<word.length;) {
+          const pair=word.slice(i,i+2);
+          const kana=pair.length===2 && spellings[pair] ? pair : word[i];
+          const keys=kana==="っ" ? spellings[word[i+1]]?.[0] : spellings[kana];
+          if (!keys || !/^[A-Z]{1,3}$/.test(keys) || (kana==="っ" && /[AIUEON]/.test(keys)))
+            throw Error("未対応の読み "+kana);
+          const token={kana,keys,start:positions.length,end:positions.length+keys.length};
+          for(let j=0;j<keys.length;j++) positions.push(token);
+          letters.push(token);
+          steps.push(keys);
+          i+=kana.length;
         }
-        const end=steps.length*2;
+        const end=positions.length;
         ends.push(end);
-        return {word,start,end};
+        return {word,start,end,letters};
       });
+      if(units.length>2) throw Error("1画面は2文節まで");
       return {text,units,end:ends.at(-1)};
     });
     if (!sentences.length) throw Error("空の文章");
-    return {sentences,steps,ends};
+    const course={sentences,steps,ends,positions,width};
+    courses.set(readings,course);
+    return course;
+  }
+  function course(r) {
+    return courses.get(r.readings);
+  }
+  // 3打の読みは先頭2打→最後の1打。右に余りがあっても次の読みを混ぜない。
+  function target(r) {
+    const {positions}=course(r);
+    const at=Math.min(r.count,positions.length-1);
+    const token=positions[at];
+    const start=token.start+(at-token.start>=2 ? 2 : 0);
+    return {start,size:Math.min(2,token.end-start),strike:at-start};
+  }
+  function beat(r) {
+    const {positions,ends}=course(r);
+    return {kana:positions[r.count-1]?.end===r.count,word:ends.includes(r.count)};
   }
 
-  // 現在の文のかなを固定したまま、下線と完了状態だけを移す。
+  // 文章中心の表示は専用CSSに任せる。切替時も入力やヒントは再初期化しない。
+  function ensureStyle() {
+    if (document.getElementById("phraseStyle")) return;
+    const style=document.createElement("style");
+    style.id="phraseStyle";
+    style.textContent=`
+      .playing:not(.reading) #romajiReading[data-phrase] {
+        width:100%; flex-direction:column; gap:.18em;
+        font-size:calc(var(--wing) / var(--phrase-columns));
+      }
+      .playing:not(.reading) #romajiReading[data-phrase] .phraseUnit {
+        display:flex; line-height:1.1; min-height:1.1em;
+      }
+    `;
+    document.head.append(style);
+  }
   function draw(node,course,count) {
     const sentence=course.sentences.find(s=>count<s.end) || course.sentences.at(-1);
     if (node.getAttribute("aria-label")!==sentence.text || !node.hasAttribute("data-phrase")) {
+      ensureStyle();
       node.dataset.phrase="";
       node.setAttribute("aria-label",sentence.text);
-      node.style.width="var(--phrase-width, 100%)";
-      node.style.flexDirection="var(--phrase-flow, column)";
-      node.style.fontSize="var(--phrase-size, calc(var(--wing) / 4.6))";
-      node.style.gap="var(--phrase-gap, .22em)";
+      node.style.setProperty("--phrase-columns",Math.max(4.6,course.width+.3));
       node.replaceChildren(...sentence.units.map(({word})=>{
         const unit=document.createElement("b");
         unit.className="phraseUnit";
-        unit.style.display="flex";
         for (const kana of word) {
           const letter=document.createElement("span");
           letter.textContent=kana;
@@ -55,22 +95,23 @@ const phrases = (() => {
         return unit;
       }));
     }
-    sentence.units.forEach(({start,end},i)=>{
+    sentence.units.forEach(({start,end,letters},i)=>{
       const unit=node.children[i];
       unit.classList.toggle("active",start<=count && count<end);
-      const current=Math.floor((count-start)/2);
-      for (let j=0;j<unit.children.length;j++) {
-        const letter=unit.children[j];
-        const state=j<current ? "done" : j===current ? "current" : "";
-        if (letter.className!==state) letter.className=state;
+      let col=0;
+      for (const token of letters) {
+        const state=count>=token.end ? "done" : count>=token.start ? "current" : "";
+        for(let j=0;j<token.kana.length;j++) {
+          const letter=unit.children[col++];
+          if(letter.className!==state) letter.className=state;
+        }
       }
     });
   }
   function reset(node) {
-    if (!node.hasAttribute("data-phrase")) return;
     delete node.dataset.phrase;
     node.removeAttribute("aria-label");
-    for (const key of ["width","flex-direction","font-size","gap"]) node.style.removeProperty(key);
+    node.style.removeProperty("--phrase-columns");
   }
-  return {bridge,compile,draw,reset};
+  return {bridge,compile,course,draw,reset,target,beat};
 })();

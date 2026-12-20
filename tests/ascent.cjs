@@ -495,7 +495,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await dismissUnlock();
     await delay(430);
     await run(ui=>ui.result("#again"));
-    assert.equal(await read('document.querySelectorAll("#routes button").length'),1);
+    assert.equal(await read('document.querySelectorAll("#routes button").length'),0);
     await tap("#return");
     await run(ui=>ui.map(3,"extra-pair"));
     assert.deepEqual(await visible(),["0-0","extra-pair"]);

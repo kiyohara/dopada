@@ -169,3 +169,10 @@
   #finish.celebrating #resultScore #earned {font-size:1.95em}
   #finish.celebrating :is(.celebrateAccuracy,#driveSummary) b {font-size:1.05em}
 }
+
+/* 12語の一覧でも次の操作を同じ画面に収める。 */
+#finish.celebrating #romajiGallery:has(figure:nth-child(12)) {
+  grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+  gap:.15em;
+}
+#finish.celebrating #romajiGallery:has(figure:nth-child(12)) img {height:min(6dvh,9vw) !important}
