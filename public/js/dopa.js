@@ -48,6 +48,9 @@ const dopa = (() => {
     document.body.dataset.keyboard=w.keyboard;
     document.body.dataset.partner=w.partner;
     balance.textContent=w.balance.toLocaleString("ja-JP")+" ドパ";
+    document.getElementById("dopaTotal").textContent=w.balance<100000 ? w.balance.toLocaleString("ja-JP") :
+      w.balance.toLocaleString("ja-JP",{notation:"compact",maximumFractionDigits:1});
+    document.getElementById("wallet").setAttribute("aria-label","カスタマイズ　残高 "+balance.textContent);
     for (const b of dialog.querySelectorAll("[data-item]")) {
       const selected=(b.dataset.group==="tone" ? tone() : w[b.dataset.group])===b.dataset.item;
       const cost=w.owned.includes(b.dataset.item) ? 0 : Number(b.dataset.cost);
@@ -112,7 +115,7 @@ const dopa = (() => {
       };
     }
   }
-  document.getElementById("shop").onclick=()=>{
+  document.getElementById("wallet").onclick=document.getElementById("shop").onclick=()=>{
     sync();
     document.getElementById("shopStatus").textContent="購入済みの外観と打鍵音は何度でも無料で切り替えられます。";
     dialog.showModal();

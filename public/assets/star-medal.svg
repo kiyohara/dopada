@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="rim" x2=".46" y2="1">
+      <stop stop-color="#fffbe6"/><stop offset=".27" stop-color="#ffdc63"/>
+      <stop offset=".53" stop-color="#ff9328"/><stop offset=".78" stop-color="#ffe881"/><stop offset="1" stop-color="#e67d21"/>
+    </linearGradient>
+    <radialGradient id="core" cx=".4" cy=".2" r=".7">
+      <stop stop-color="#ffec8a"/><stop offset=".64" stop-color="#ffab24"/><stop offset="1" stop-color="#bf4b06"/>
+    </radialGradient>
+    <path id="star" d="M40 4L51 26 76 30 58 48 62 73 40 61 18 73 22 48 4 30 29 26Z"/>
+  </defs>
+  <circle cx="40" cy="41" r="31" fill="#7c350b" stroke="url(#rim)" stroke-width="5"/>
+  <use href="#star" y="4" stroke="#803500" stroke-width="4"/>
+  <use href="#star" fill="url(#core)" stroke="url(#rim)" stroke-width="5"/>
+  <path d="M40 6V40L30 28ZM7 31L40 40 23 48ZM40 40L19 70 40 59ZM40 40L60 70 56 47ZM40 40L72 31 50 28Z" fill="#fff5a0"/>
+  <path d="M40 6L30 28 7 31M40 6L50 28 72 31" fill="none" stroke="#fffde1" stroke-width="3"/>
+  <path d="M29 16Q30 26 41 27Q30 28 29 38Q28 28 17 27Q28 26 29 16" fill="white"/>
+</svg>

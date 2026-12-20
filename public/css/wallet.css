@@ -1,0 +1,81 @@
+/* 進行と残高は独立した入口。★を含む合計値は読み上げ・記録照合用に保つ。 */
+.playing #wallet { display:none }
+body:not(.playing) header #wallet {
+  display:grid; flex:none; gap:0; align-content:center; justify-items:center;
+  padding:0 .72em; line-height:1.1; color:#edffff; font-size:clamp(13px,1.36vw,19px);
+  background:linear-gradient(120deg,#14535e,#113650 68%,#102840);
+  box-shadow:inset 0 0 0 1px #66ffe4ad;
+}
+body:not(.playing) header #wallet:hover {box-shadow:inset 0 0 0 2px var(--mint)}
+#starTotal {
+  justify-self:center; text-align:left; background:url(../assets/star-medal.svg) left center / 1.05em 1.05em no-repeat;
+}
+#starTotal:not([data-number])::first-letter { color:transparent; text-shadow:none }
+#starTotal[data-number] {padding-left:1.14em}
+#dopaTotal {
+  display:block; color:#80ffeb; font:bold 1.35em/1.12 Arial,sans-serif;
+  background:url(../assets/dopa-coin.svg) left center / 1.08em 1.08em no-repeat;
+  padding-left:1.18em; max-width:8em; overflow:hidden; text-overflow:ellipsis;
+}
+#wallet span {font-size:max(11px,.76em)}
+#balance::before,.dopaEarn::before {
+  content:""; display:inline-block; width:1.1em; height:1.1em; vertical-align:-.16em;
+  margin-right:.22em; background:url(../assets/dopa-coin.svg) center / contain no-repeat;
+}
+#balance {overflow-wrap:anywhere}
+body:not(.playing) header #prizes {flex:none}
+body:not(.playing) header #player {min-width:56px; gap:.35em}
+body:not(.playing) header button:focus-visible {outline:2px solid white; outline-offset:1px}
+@media (max-width:960px) {
+  body:not(.playing) header {gap:4px}
+  body:not(.playing) header :is(#wallet,#player,#lab,#worlds) {padding-inline:6px}
+  #dopaTotal {max-width:6em}
+  #worlds {margin-left:0}
+}
+@media (min-width:736px) and (max-width:840px) {
+  #brand {font-size:0}
+  #brand svg {width:38px;height:31px}
+}
+/* 横持ちの小画面では地図の高さを保ったまま、長い目標を下の行に移す。 */
+@media (max-width:735px) {
+  body:not(.playing) header :is(#wallet,#prizes) {
+    margin:0; padding:0 4px; font-size:12px; column-gap:4px; min-width:0;
+  }
+  body:not(.playing) header #wallet {padding-inline:3px}
+  #wallet span,.shelfName {font-size:11px}
+  #starTotal {justify-self:end}
+  #dopaTotal {font-size:15px; max-width:5.2em}
+  #nextReward {font-size:11px;gap:3px}
+  body:not(.playing) header :is(#player,#lab,#worlds) {font-size:12px; padding:0 2px}
+  #worlds svg {display:none}
+}
+@media (min-width:561px) and (max-width:735px) and (max-height:550px) {
+  body:not(.playing) header #prizes {margin-left:auto}
+  body:not(.playing) header {gap:3px}
+  #brand {font-size:0}
+  #brand svg {display:block;width:26px;height:22px}
+}
+@media (min-width:561px) and (max-width:639px) and (max-height:550px) {
+  #brand {display:none}
+}
+@media (max-width:560px), (max-width:735px) and (min-height:551px) {
+  body:not(.playing) header {
+    gap:4px 3px; grid-template-columns:18% 18% minmax(0,1fr) repeat(3,44px);
+    grid-template-areas:"brand brand player qr sound help" "atlas lab prizes prizes wallet wallet";
+  }
+  #wallet {grid-area:wallet}
+  #brand {font-size:clamp(15px,4vw,24px)}
+  body:not(.playing) header #prizes {grid-template-columns:min-content max-content}
+  body:not(.playing) header #prizes {padding:0 1px}
+}
+@media (max-width:470px) {
+  body:not(.playing) header {
+    grid-template-columns:1fr 1fr minmax(58px,1fr) repeat(3,44px);
+  }
+  body:not(.playing) header #prizes {
+    grid-template-rows:17px 24px; column-gap:2px;
+  }
+  #nextReward {flex-direction:column;line-height:12px;gap:0}
+  #starTotal {font-size:14px}
+  #brand svg {width:20px;height:18px}
+}

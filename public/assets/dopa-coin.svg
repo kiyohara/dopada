@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <defs>
+    <linearGradient id="edge" x2=".35" y2="1">
+      <stop stop-color="#fff"/><stop offset=".2" stop-color="#aafff6"/><stop offset=".45" stop-color="#24ffd6"/>
+      <stop offset=".7" stop-color="#0094af"/><stop offset="1" stop-color="#78fff2"/>
+    </linearGradient>
+    <linearGradient id="jade" x2=".5" y2="1">
+      <stop stop-color="#00d2bc"/><stop offset=".54" stop-color="#007389"/><stop offset="1" stop-color="#003557"/>
+    </linearGradient>
+  </defs>
+  <circle cx="40" cy="43" r="36" fill="#005981" stroke="#53c2f4" stroke-width="2"/>
+  <circle cx="40" cy="38" r="36" fill="url(#edge)" stroke="#a3fff6" stroke-width="2"/>
+  <circle cx="40" cy="38" r="29" fill="url(#jade)" stroke="#005465" stroke-width="3"/>
+  <circle cx="40" cy="38" r="32" fill="none" stroke="#048da1" stroke-width="3" stroke-dasharray="1.6 4.67"/>
+  <path fill="#fff" opacity=".2" d="M13 35Q20 6 52 13L64 24Q35 22 15 49Z"/>
+  <path fill="#003456" d="M31 22H44C73 22 61 61 38 61H20Z"/>
+  <path fill="#cbfff4" fill-rule="evenodd" d="M31 19H44C73 19 61 58 38 58H20ZM38 29L32 48H39C51 48 56 29 44 29Z"/>
+  <path fill="#fff" d="M31 19H44Q59 19 59 32Q51 23 29 27Z"/>
+  <path fill="white" d="M19 6L21 16 31 18 21 20 19 30 17 20 7 18 17 16Z"/>
+</svg>

@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="css/reading.css">
   <link rel="stylesheet" href="css/celebrate.css">
   <link rel="stylesheet" href="css/arrival.css">
+  <link rel="stylesheet" href="css/wallet.css">
   <script defer src="js/arrival.js"></script>
   <link rel="stylesheet" href="css/dopa.css">
   <script defer src="js/kiibo-art.js"></script>
@@ -109,6 +110,7 @@
       <b id="starTotal"></b><span class="shelfName">コレクション</span>
       <span id="nextReward"></span>
     </button>
+    <button id="wallet" class="slate" aria-haspopup="dialog"><b id="dopaTotal"></b><span>カスタマイズ</span></button>
     <button id="shareGame" class="square" aria-label="公開版のQRコード" aria-haspopup="dialog">QR</button>
     <button id="sound" class="square" aria-label="音" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#muteIcon"/></svg></button>
     <button id="help" class="square" aria-label="遊び方" aria-haspopup="dialog">?</button>
@@ -216,7 +218,7 @@
     </div>
   </dialog>
   <dialog id="customize" aria-labelledby="shopTitle">
-    <button class="square close" aria-label="コレクションへ戻る">×</button>
+    <button class="square close" aria-label="カスタマイズを閉じる">×</button>
     <h2 id="shopTitle">カスタマイズ</h2>
     <output id="balance"></output>
     <section>鍵盤<div class="keyboard"></div></section>
