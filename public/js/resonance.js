@@ -172,6 +172,24 @@
     frame = requestAnimationFrame(paint);
   }
 
+  function fitSurface(vw,vh) {
+    const scale = Math.min(1,Math.sqrt((compact ? 290000 : 930000)/(vw*vh)));
+    w = Math.round(vw*scale);
+    h = Math.round(vh*scale);
+    if (surface.width!==w || surface.height!==h) {
+      surface.width = w;
+      surface.height = h;
+      guard = null;
+    }
+    unit = Math.min(w,h)/720;
+    if (!guard) {
+      guard = ctx.createRadialGradient(w/2,h*.27,w*.27,w/2,h*.27,w*.5);
+      guard.addColorStop(0,"#000");
+      guard.addColorStop(1,"#0000");
+    }
+    return scale;
+  }
+
   window.dopadaLight = (type,data={}) => {
     if (["pause","stop","miss","start","resume"].includes(type)) {
       previousHit=-Infinity;
@@ -201,20 +219,6 @@
     if (still) return;
     ctx ??= surface.getContext("2d");
     if (!ctx) return;
-    const scale = Math.min(1,Math.sqrt((compact ? 290000 : 930000)/(innerWidth*innerHeight)));
-    w = Math.round(innerWidth*scale);
-    h = Math.round(innerHeight*scale);
-    if (surface.width!==w || surface.height!==h) {
-      surface.width = w;
-      surface.height = h;
-      guard = null;
-    }
-    unit = Math.min(w,h)/720;
-    if (!guard) {
-      guard = ctx.createRadialGradient(w/2,h*.27,w*.27,w/2,h*.27,w*.5);
-      guard.addColorStop(0,"#000");
-      guard.addColorStop(1,"#0000");
-    }
     count = data.drive ?? data.count ?? 0;
     total = data.total || 24;
     const stars = data.stars ?? 0;
@@ -238,19 +242,23 @@
     impact.rapid = data.combo>1 && started-previousHit<360 ? Math.min(1,(impact.rapid || 0)+.25) : 0;
     previousHit = started;
     frame = requestAnimationFrame(() => {
+      // 打鍵中は時刻と強度だけを確定。最初の描画で、書き込み前に寸法をまとめて読む。
+      const vw = innerWidth, vh = innerHeight;
+      if (!vw || !vh) return clear();
       const rect = board.getBoundingClientRect();
+      const scale = fitSurface(vw,vh);
       origin = (rect.left+rect.width*(pos?.x ?? .5))*scale;
       if (impact.intensity>0) {
-        const width = Math.min(compact ? 420 : 780,innerWidth);
-        const height = Math.round(width*rect.height/innerWidth);
+        const width = Math.min(compact ? 420 : 780,vw);
+        const height = Math.round(width*rect.height/vw);
         if (width && height) {
           if (front.width!==width || front.height!==height) {
             front.width = width;
             front.height = height;
           }
-          impact.x = origin/scale*width/innerWidth;
+          impact.x = origin/scale*width/vw;
           impact.y = height*(pos?.y ?? .5);
-          impact.width = rect.width*width/innerWidth;
+          impact.width = rect.width*width/vw;
           overlay ??= front.getContext("2d");
           front.hidden = !overlay;
         }

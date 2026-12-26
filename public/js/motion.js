@@ -76,17 +76,31 @@ function replayPose({before,after},side,ms) {
     return {...next,phase:.42*(1-(next.ms-ms)/next.approach)};
   }
 }
-function animateGlass(from,to,center,unit) {
-  canvas.hidden = false;
+// キーは鍵盤内の割合で固定。押下中の変形を含まない座標をサイズごとに一度だけ読む。
+// 打鍵で案内を書き換えた直後に、画面全体のレイアウトを確定させない。
+let handLayout;
+function measureHandLayout(glass) {
+  const width=keyboard.clientWidth, height=keyboard.clientHeight;
+  const centers=new Map();
+  for (const key of [...home,...Object.keys(origin)]) {
+    const cap=keys.get(key);
+    centers.set(key,[cap.offsetLeft+cap.offsetWidth/2,cap.offsetTop+cap.offsetHeight/2]);
+  }
+  const layout={width,height,glassHeight:glass ? canvas.clientHeight : 0,center:key=>centers.get(key),
+    reading:document.body.classList.contains("reading")};
+  if (width && height) handLayout=layout;
+  return layout;
+}
+function animateGlass(from,to,layout,unit) {
+  const {width,glassHeight:height,center}=layout;
   const ratio = Math.min(2,devicePixelRatio);
-  const width = canvas.clientWidth, height = canvas.clientHeight;
   if (canvas.width !== Math.round(width*ratio)) canvas.width = Math.round(width*ratio);
   if (canvas.height !== Math.round(height*ratio)) canvas.height = Math.round(height*ratio);
   const anchors = {};
   for (const name of home+to) anchors[name] = center(name).map(v => v/unit);
   // キーを覆う瞬間も、戻る場所を小さな目印で示す。
   overlay.style.display = "block";
-  overlay.setAttribute("viewBox","0 0 "+width+" "+keyboard.clientHeight);
+  overlay.setAttribute("viewBox","0 0 "+width+" "+layout.height);
   const [x,y] = anchors[from], [tx,ty] = anchors[to];
   const marker = from === to ? "" :
     '<g transform="translate('+(x+(tx>x ? -.25 : .25))+' '+(y-.175)+')">'+
@@ -163,27 +177,29 @@ function renderMotion(mode, from, to) {
   overlay.replaceChildren();
   lastMotion = [mode,from,to];
   pressed?.classList.remove("down");
-  canvas.hidden = true;
-  $("#compat").hidden = true;
   if (mode === "D") prepareGlass();
-  if (mode === "D" && !drawGlass) {
-    mode = "flat";
-    $("#compat").hidden = false;
-  }
+  if (mode === "D" && !drawGlass) mode = "flat";
+  canvas.hidden = mode !== "D";
+  $("#compat").hidden = mode !== "flat";
   perfLab.hand(mode === "D");
   overlay.classList.toggle("above",mode === "D");
   overlay.style.display = mode === "A" ? "none" : "block";
-  if (mode === "A") return;
-  const center = key => {
-    const cap = keys.get(key);
-    return [cap.offsetLeft+cap.offsetWidth/2,cap.offsetTop+cap.offsetHeight/2];
-  };
+  // 次の練習やヘルプでの表示切替は、サイズ変更通知より先に始まることがある。
+  if (mode === "A") {
+    handLayout=undefined;
+    return;
+  }
+  const glass=mode==="D";
+  const reuse=handLayout && (!glass || handLayout.glassHeight) &&
+    handLayout.reading===document.body.classList.contains("reading");
+  const layout=reuse ? handLayout : measureHandLayout(glass);
+  const {center}=layout;
   const [x,y] = center(from);
   const [endX,endY] = center(to);
   const unit = y-center("R")[1];
-  if (mode === "D") return animateGlass(from,to,center,unit);
+  if (glass) return animateGlass(from,to,layout,unit);
   const dx = endX-x, dy = endY-y;
-  overlay.setAttribute("viewBox", "0 0 "+keyboard.clientWidth+" "+keyboard.clientHeight);
+  overlay.setAttribute("viewBox", "0 0 "+layout.width+" "+layout.height);
 
   // WebGL 非対応・喪失時は平面の手で、使う指だけを伸ばす。
   // ホーム位置の文字を隠さないように、指先は印字の少し下に置く。
@@ -234,6 +250,7 @@ function renderMotion(mode, from, to) {
   frame(startTime);
 }
 new ResizeObserver(() => {
+  handLayout=undefined;
   if (round && lastMotion) renderMotion(...lastMotion);
 }).observe(keyboard);
 reduced.addEventListener("change", () => { if (round && lastMotion) renderMotion(...lastMotion); });

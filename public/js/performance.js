@@ -108,11 +108,12 @@ const perfLab = (() => {
   // 400-SKB073 のキー中心を縦ピッチで正規化。地図からでも同一の入力で実行できる。
   function samples() {
     const anchors = {};
-    ["ASDFGHJKL;","QWERTYUIOP"].forEach((row,n)=>{
+    const upper = "QWERTYUIOP";
+    ["ASDFGHJKL;",upper].forEach((row,n)=>{
       [...row].forEach((key,i)=>anchors[key]=[(222.5-21*n+i*95)/98,3.25-n]);
     });
     const inputs = [];
-    for (const to of home+lab.keys) {
+    for (const to of home+upper) {
       for (const [reach,press] of [[0,0],[.5,0],[1,1],[.75,0]]) {
         inputs.push([anchors,origin[to]||to,to,reach,Math.sin(Math.PI*reach),press]);
       }
