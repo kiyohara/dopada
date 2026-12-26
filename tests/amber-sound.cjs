@@ -40,7 +40,7 @@ async function exercise(source) {
     win,doc,(fn,ms)=>{const id=setInterval(fn,ms);timers.add(id);return id;},
     id=>{clearInterval(id);timers.delete(id);});
   const cue=win.dopadaSound, tide=win.dopadaTide, amber=tide.amber;
-  const get=id=>tide.get(ctx,id), count=id=>starts.filter(b=>b===get(id)).length;
+  const get=(id,variant)=>tide.get(ctx,id,variant), count=(id,variant)=>starts.filter(b=>b===get(id,variant)).length;
   const music={music:"amber",od:{level:1}}, clear={kind:"clear"}, perfect={kind:"perfect"};
   tide.amber=context=>{
     const render=amber(context);
@@ -93,18 +93,18 @@ async function exercise(source) {
   await wait(280);
   check(levels.at(-1)===8 && sample()>.001,"途中復帰");
   for(let i=0;i<36;i++) cue("hit",{tone:"cat"});
-  check([...live].filter(n=>n.buffer===get("cat")).length===3,"連打上限");
+  check([...live].filter(n=>n.buffer===get("cat","rapid")).length===3,"連打上限");
   cue("disable");cue("hit");await quiet("練習の消音");
   cue("enable",{active:true,...music});
   cue("start",music);cue("start",music);
   await wait(220);
   check(timers.size===1 && levels.at(-1)===1,"再挑戦");
-  const before=count("cat");
+  const before=count("cat","final");
   for(let i=0;i<2;i++){
     cue("finish",{tone:"cat"});
     cue("unlock",{upper:true});
   }
-  check(count("cat")===before+1 && count("amberFinish")===1 && count("amberUnlock")===1 &&
+  check(count("cat","final")===before+1 && count("amberFinish")===1 && count("amberUnlock")===1 &&
     !timers.size,"最終打、完走、上位解放");
   cue("finale",clear);
   check(count("amberFinish")===1,"完走音の二重発音");

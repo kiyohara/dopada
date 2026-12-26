@@ -81,16 +81,18 @@ async function exercise(source){
     const ch=map.getChannelData(c);
     check(Math.abs(ch[0]-ch[ch.length-1])<.03,"ループ境界の段差");
   }
-  const get=name=>win.dopadaTide.get(context,name);
-  const assets=[...tones,"hello","cheer","win","dragon","whale","manta"];
-  const clips=assets.map(get);
-  check(new Set(clips).size===10,"音色の取り違え");
+  const get=(name,variant)=>win.dopadaTide.get(context,name,variant);
+  const assets=[...tones,"hello","cheer","win","dragon","crown","whale","manta"];
+  const clips=assets.map(name=>get(name));
+  check(new Set(clips).size===11,"音色の取り違え");
   for(const [i,buffer] of clips.entries()){
     const l=buffer.getChannelData(0),r=buffer.getChannelData(1);
     let power=0;
     for(let j=0;j<l.length;j++) power+=l[j]**2+r[j]**2;
     check(power/(2*l.length)>.0005 && power/(2*l.length)<.01,"音量 "+assets[i]);
   }
+  const dragon=get("dragon").getChannelData(0),crown=get("crown").getChannelData(0);
+  check(dragon.some((v,i)=>Math.abs(v-crown[i])>.05),"天冠の低い副声");
   for(const voice of ["hello","cheer","win"]){
     cue("kiibo",{voice});cue("kiibo",{voice});
     check(count(get(voice))===1 && live.size===2,"声の重複 "+voice);
@@ -115,10 +117,12 @@ async function exercise(source){
   cue("start",{level:1});
   check(!loops().length && timers.size===1,"地図と練習の重複");
   for(const tone of [undefined,"classic","unknown"]){
+    await advance(.115);
     cue("hit",{count:1,tone});
     check(starts.at(-2).buffer===classic[0] && starts.at(-1).buffer===classic[1],"従来の打鍵");
   }
   for(const tone of tones){
+    await advance(.115);
     const n=count(get(tone));
     cue("hit",{count:3,tone,word:true,romaji:18});
     check(count(get(tone))===n+1 && starts.at(-4).buffer===get(tone),"語完成と打鍵 "+tone);
@@ -127,7 +131,7 @@ async function exercise(source){
   cue("miss",{tone:"cat",arrival:"whale",up:true,stars:50});
   check(starts.length===before+1 && !clips.includes(starts.at(-1).buffer),"誤打音");
   for(const [arrival,stars,level] of [["dragon",8,2],["whale",15,2],["manta",26,3],["crown",24,4]]){
-    const buffer=get(arrival==="crown"?"dragon":arrival),n=count(buffer);
+    const buffer=get(arrival),n=count(buffer);
     const hit={tone:"mechanical",level,up:true,stars,arrival};
     cue("hit",{...hit,level:1,stars:stars-1});
     cue("hit",{...hit,level:1,up:false});
@@ -151,9 +155,9 @@ async function exercise(source){
   check(sample()>.01 && timers.size===1,"発声終了後の練習曲の復帰");
   for(const tone of tones){
     cue("start");
-    const n=count(get(tone));
+    const n=count(get(tone,"final"));
     cue("finish",{drive:24,total:24,tone});cue("finish",{tone});
-    check(count(get(tone))===n+1,"最終打 "+tone);
+    check(count(get(tone,"final"))===n+1,"最終打 "+tone);
   }
   cue("kiibo",{voice:"win"});cue("kiibo",{voice:"win"});
   check(count(get("win"))===2,"祝福が重複");
