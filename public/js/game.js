@@ -1021,9 +1021,16 @@ function burst(amount) {
     setTimeout(()=>p.remove(),1300);
   }
 }
+// 結果表示も丸める前の値で、今回届かなかった条件だけを使う。
+function masterGoals(r) {
+  const n = r.sequence.length, goals = [];
+  if (n/(n+r.mistakes) < .9) goals.push("正確さ90%以上");
+  if (r.time/n > 2000) goals.push("平均2秒以内");
+  return goals;
+}
 function rating(r) {
   const n = r.sequence.length;
-  if (r.hint === "none" && n/(n+r.mistakes) >= .9 && r.time/n <= 2000) return 3;
+  if (r.hint === "none" && !masterGoals(r).length) return 3;
   return r.unaided / n >= .6 ? 2 : 1;
 }
 let opened = [];
@@ -1177,7 +1184,8 @@ function complete() {
   } else if (round.advance && selected === worlds[world].stages.length-1 && worlds[world+1]) {
     changes.push("新しい世界「"+worlds[world+1].name+"」を解放");
   } else if (opened.length) {
-    changes.push(choices.map(({i,w}) => worlds[w].stages[i].name).join("・")+"への道が開いた");
+    const names = choices.map(({i,w}) => worlds[w].stages[i].name);
+    changes.push(names.join("・") + (names.length > 1 ? "　順番は自由" : "への道が開いた"));
   }
   $("#summary").textContent = changes.join("　");
   $("#summary").hidden = !changes.length;

@@ -30,6 +30,9 @@
 #finish.celebrating #resultScore #record {
   grid-area:6/1/7/3; font-size:.87em; color:#e0ebff; padding-top:.15em;
 }
+#finish.celebrating #record .masterGoal {
+  display:block; color:#ffe399; line-height:1.4; text-wrap:balance;
+}
 #finish.celebrating #resultScore .celebrateAccuracy {grid-area:5/1}
 #finish.celebrating #resultScore #driveSummary {
   grid-area:5/2; display:grid; grid-template-columns:1fr 1.16fr; color:inherit;

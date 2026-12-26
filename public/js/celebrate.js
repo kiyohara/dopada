@@ -79,6 +79,15 @@ window.celebrateResult = (() => {
       duplicate.textContent=detail;
       record.replaceChildren(parts[0],duplicate,parts[1]);
     }
+    if(round.hint==="none") {
+      const goals=masterGoals(round);
+      if(goals.length) {
+        const next=document.createElement("span");
+        next.className="masterGoal";
+        next.textContent="★3まで　"+goals.join("・");
+        record.append(next);
+      }
+    }
     compactReward();
     score.querySelector(".celebrateOrbit")?.remove();
     score.append(orbit());
