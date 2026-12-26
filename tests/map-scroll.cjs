@@ -53,6 +53,24 @@ async function sweep(ui,mode) {
   return {times,frames,updates,max};
 }
 
+// 追加分はこのページのメモリ上だけに置き、既存の島絵を同じ密度で並べる。
+function extendRoute(ui,count) {
+  const art=worlds.flatMap(w=>w.stages.map(s=>s.id));
+  for(let n=art.length;n<count;n+=5) {
+    const stages=Array.from({length:5},(_,i)=>({
+      ...worlds[0].stages[0],id:"test-"+(n+i),name:"星の島"+(n+i+1)
+    }));
+    for(const s of stages) records[s.id]=3;
+    worlds.push({name:"星空",linear:true,stages,colors:worlds[0].colors});
+  }
+  drawAscent([]);
+  battle.placeGate();
+  document.querySelectorAll('[data-isle^="test-"]').forEach((node,i)=>node.dataset.isle=art[i%art.length]);
+  window.syncAltitude(selectCentralIsland);
+  choose(0,0,false);
+  centerAscent(id());
+}
+
 checkInChrome(async ({run,read,send,load,seeds,delay,key})=>{
   const ratio=Number(process.env.MAP_DPR || 1);
   await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:ratio,mobile:true});
@@ -85,9 +103,43 @@ checkInChrome(async ({run,read,send,load,seeds,delay,key})=>{
     console.log(mode,"task/style",median("task"),median("style"),"ms p50/p95/max",percentile(.5),percentile(.95),percentile(1),
       "25ms超",all.filter(t=>t>25).length+"/"+all.length,"更新/96フレーム",runs[1].updates,"距離",runs[1].max);
   }
+  for(const count of [30,60,100]) {
+    await load(true);
+    await run(extendRoute,count);
+    await delay(300);
+    const {times,updates,max}=await run(sweep,"full");
+    times.sort((a,b)=>a-b);
+    console.log(count+"島",max+"px","p95",times[Math.ceil(times.length*.95)-1].toFixed(1),"更新",updates);
+    if(process.env.MAP_ENTRY) continue;
+    assert.equal(updates.sky,0);
+    assert.equal(updates.selection,0);
+    await run(async(ui,count)=>{
+      const map=$("#map"), rail=$("#altitudeRail"), h=map.getBoundingClientRect().height;
+      const buttons=$$("#islands > .island"), max=map.scrollHeight-map.clientHeight;
+      const check=(ok,msg)=>{if(!ok) throw Error(count+"島 "+msg);};
+      check(buttons.length===count && Math.abs(max/h-(count-5)*.8)<.01,"航路の長さ");
+      check($$(".hzBand").length===count-4 && $$(".altitudeMark").length===count-4,"背景と目盛り");
+      check(getComputedStyle($("#roads")).filter==="none","全長に影がかかっている");
+      check(getComputedStyle(map).backgroundColor!=="rgba(0, 0, 0, 0)","窓の下地");
+      const sky=$(".orbitSky");
+      check(getComputedStyle(sky,"::before").maskImage==="none" &&
+        getComputedStyle(sky,"::after").opacity==="1","宇宙全体の合成");
+      check(Number.parseFloat(getComputedStyle(sky).backgroundSize.split(" ")[1])<=h*6.4+1,
+        "航路を延ばしても宇宙の画像は8段まで");
+      for(const i of [count-1,Math.floor(count/2),0]) {
+        const target=buttons[i], key=target.dataset.stage;
+        map.scrollTop=max*(1-Number(target.dataset.band)/(count-5));
+        for(let n=0;n<50 && id()!==key;n++) await new Promise(resolve=>setTimeout(resolve,40));
+        check(id()===key && target.matches('[aria-pressed="true"]') && target.querySelector("#kiiboMap"),"停止位置と選択 "+i);
+        check(Math.abs(Number(rail.ariaValueNow)-map.scrollTop)<=1,"高度計 "+i);
+        const r=target.getBoundingClientRect();
+        check(target.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),"タップ位置 "+i);
+      }
+    },count);
+  }
   if(process.env.MAP_ENTRY) return;
   for(const {updates} of samples.get("full")) {
-    assert.ok(updates.sky>0 && updates.sky<=96*4,"航路と視差更新範囲");
+    assert.equal(updates.sky,0,"高速移動中の装飾更新");
     assert.equal(updates.selection,0,"高速移動の途中で選択を切り替えない");
   }
   for(const {updates} of samples.get("light")) assert.equal(updates.sky,0);

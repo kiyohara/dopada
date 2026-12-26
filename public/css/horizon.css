@@ -1,6 +1,6 @@
 /* 奥から空・目印・航路・島。装飾は解放済みの高さで切り取る。 */
 #horizon {
-  position:absolute; inset:0; overflow:hidden; pointer-events:none; user-select:none;
+  position:absolute; inset:0; overflow:hidden; overflow:clip; pointer-events:none; user-select:none;
 }
 #horizon > svg {position:absolute}
 .hzBand {
@@ -16,8 +16,8 @@
   background:linear-gradient(transparent,var(--haze) 26% 74%,transparent);
 }
 .hzFar,.hzNear {position:absolute; inset:0}
-.hzFar {opacity:.9}
-.hzHigh .hzFar {opacity:.66}
+.hzFar svg {opacity:.9}
+.hzHigh .hzFar svg {opacity:.66}
 .hzFar svg {
   position:absolute; width:min(30vw,47cqh); left:2%; top:50%; translate:0 -50%;
 }
@@ -25,7 +25,7 @@
 .hzFar::before {
   content:""; position:absolute; inset:0;
   background:radial-gradient(ellipse 36% 48% at 15% 50%,var(--mist),transparent);
-  opacity:.38;
+  opacity:.28;
 }
 .hzEast .hzFar::before {transform:scaleX(-1)}
 /* 天空の試練。手前に森の稜線、雲海には光の差す薄雲を重ねる。 */
@@ -77,7 +77,7 @@
   background:
     radial-gradient(ellipse 69% 22% at 28% 47%,transparent 70%,var(--light) 70.6%,transparent 71.4%),
     radial-gradient(ellipse 52% 38% at 18% 42%,var(--mist),transparent);
-  opacity:.53;
+  opacity:.36;
 }
 .hzGate {
   position:absolute; top:98%; z-index:1; left:0; width:100%; display:flex;
@@ -99,7 +99,6 @@
 }
 .hzGate::after {transform:scaleX(-1)}
 #horizon.hzStill .hzBand:not(:first-of-type) .hzNear {display:none}
-#horizon.hzStill .hzBand:not(:first-of-type) .hzFar svg {transform:none !important}
 #horizon.hzStill .hzFar::after {display:none}
 
 @media (max-width:640px) {
@@ -111,3 +110,41 @@
 @container (height < 290px) {
   .hzGate b {font-size:10px; padding-block:.22em}
 }
+
+#buildVersion {font-size:clamp(11px,.5em,16px); font-weight:600; color:var(--mint); white-space:nowrap}
+
+/* スクロール内容とは別に、地図窓そのものにも不透明な星空を敷く。 */
+#map {
+  background:
+    radial-gradient(circle at 27px 39px,#9adfff 1px,transparent 1.5px) 0 0 / 127px 109px,
+    linear-gradient(145deg,#163b65,#152d57 55%,#265078) #183453;
+}
+#journey {background:#183453}
+#journey #roads {filter:none}
+#islands .island:not([aria-pressed=true]) .isleArt {filter:none}
+
+/* 宇宙の下8段は元の絵の縮尺を維持。上に島が増えても画像を引き伸ばさない。
+   外側の解放範囲と切り取りは地図側のまま。大きなマスクと半透明の合成面を作らない。 */
+#journey .orbitSky {
+  overflow:hidden; overflow:clip;
+  background:#080f2d url(../assets/ascent-orbit.svg) center bottom / 100% 640cqh no-repeat;
+}
+#journey .orbitSky::before {
+  inset:auto 0 640cqh; height:320cqh;
+  -webkit-mask-image:none; mask-image:none;
+  background:
+    radial-gradient(ellipse 61% 28% at 50% 58%,transparent 73%,#c1edff38 74%,transparent 75%),
+    radial-gradient(ellipse 58% 41% at 26% 56%,#007dc2a6,transparent),
+    radial-gradient(ellipse 55% 43% at 74% 53%,#b649829e,transparent);
+}
+#journey .orbitSky::after {
+  inset:auto 0 960cqh; height:320cqh; opacity:1;
+  background:
+    radial-gradient(circle at 76% 41%,#311943 0 6vmin,#ff7454 7vmin,#ffebaf 7.3vmin,#fa895980 7.6vmin,transparent 12vmin),
+    radial-gradient(ellipse 68% 23% at 67% 50%,transparent 54%,#ffd2b284 55%,transparent 56%),
+    radial-gradient(ellipse 80% 39% at 71% 45%,#d75f56aa,transparent),
+    radial-gradient(ellipse 75% 43% at 38% 56%,#763cbdaa,transparent);
+}
+
+/* 雲と星が動くと、その上の航路全体が別の合成面になる。流星と選択島だけを動かす。 */
+#journey .ascentSky::before,#journey .ascentSky::after {animation:none}

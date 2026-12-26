@@ -13,7 +13,10 @@ function checkSky(ui,count,reduced) {
     return;
   }
   const motions=layers(), meteors=motions.filter(a=>a.animationName==="mapMeteor");
-  expect(motions.length===6 && meteors.length===2,"島の数に依存しない演出");
+  expect(motions.length===4 && meteors.length===2 &&
+    motions.some(a=>a.animationName==="isleFloat") && motions.some(a=>a.animationName==="isleStars"),
+    "流星と選択した島だけを動かす");
+  expect(!el(".ascentSky").getAnimations({subtree:true}).length,"遠景の雲と星は静止");
   expect(motions.every(a=>a.playState==="running"),"初期状態の動き");
   expect(["::before","::after"].every(p=>{
     const style=getComputedStyle(islands,p);

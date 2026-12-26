@@ -102,7 +102,7 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
     const dy=s=>new DOMMatrix(getComputedStyle(band.querySelector(s)).transform).m42;
     return [dy(".hzFar svg"),dy(".hzNear"),moves.length];
   });
-  assert.ok(motion[0]<0 && motion[1]>0 && motion[2]<=4,"遠近と更新範囲 "+motion);
+  assert.deepEqual(motion,[0,0,0],"目印と地形は同じ高度に固定");
   await run(()=>{document.querySelector("#map").scrollTop=0});
   for(let i=0;i<30 && await read("id()")!==ids.at(-1);i++) await delay(40);
   assert.equal(await read("id()"),ids.at(-1));
@@ -146,7 +146,7 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
       await shot(width+"-"+w+"-"+i);
     }
   }
-  // 30島を往復。各フレームの装飾の更新は前景3段と遠景の目印1つまで。
+  // 30島を往復。スクロールによる装飾の書き換えは行わない。
   await size(1194,834);
   await wait();
   const peak=await run(async ()=>{
@@ -161,7 +161,7 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
     }
     return peak;
   });
-  assert.ok(peak>0 && peak<=4,"描画更新数 "+peak);
+  assert.equal(peak,0,"描画更新数");
   await delay(320);
   await read("moves.length=0");
   await wait();
@@ -198,7 +198,7 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
     document.dispatchEvent(new Event("visibilitychange"));
   });
   await wait();
-  assert.ok(await read("moves.length>0"));
+  assert.equal(await read("moves.length"),0,"復帰時の不要な装飾更新");
   await run(()=>{
     for(const id of Object.keys(records)) delete records[id];
     drawAscent([]);
@@ -206,5 +206,5 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
     choose(0,0,false);
   });
   await check(1,1);
-  console.log("地図・世界境界・飛び地・操作・視差・停止を確認",motion);
+  console.log("地図・世界境界・飛び地・操作・固定背景・停止を確認",motion);
 },false);
