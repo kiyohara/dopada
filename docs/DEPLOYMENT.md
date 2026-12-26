@@ -44,6 +44,8 @@ GitHub の [Pages 設定](https://github.com/kiyohara/dopada/settings/pages) の
 
 ## リリース手順
 
+**公開前の保留事項**　[配信範囲と公開判断](game/assets.md#配信範囲と公開判断) の旧背景2点を確認する。保留中は公開リポジトリへの送信、リリースタグの作成、手動配信を行わない。下記のローカル検査は実施できる。
+
 リポジトリのルートで実行する。テストには Node.js と Python 3.9 以降、配信確認には curl を使う。
 
 ```sh

@@ -1,6 +1,6 @@
 # 実装から挙動を確かめる
 
-対象は DOPADA v0.20.0。初見のUI評価は、仕様やマニュアルを読んでいない独立したセッションで先に行う。このページは観察後に、操作を再現して原因を調べるための索引である。
+基準版は DOPADA v0.21.0。開発版の検証では対象コミットを併記する。[資料台帳](coverage.md) の再編前の履歴や[画面例](../game/visuals.md)は v0.20.0 当時のもの。初見のUI評価は、仕様やマニュアルを読んでいない独立したセッションで先に行う。このページは観察後に、操作を再現して原因を調べるための索引である。
 
 [ルート](../../README.md) · [操作](../game/manual.md) · [進行表](../game/progression.md) · [計測](performance.md) · [資料台帳](coverage.md)
 
@@ -33,7 +33,7 @@
 | 開いているページ内 | `sessions` の中断位置、`layouts` の表示設定、描画・計測設定 | ページ再読み込みで中断位置は失われる。別タブで続きを開く機能はない |
 | 匿名再生 | リンクから検証した一戦と再生中の一時設定 | 既存プレイヤーの保存を読み書きせず、結果・解放・ドパも更新しない |
 
-`readRaw` と `makePlayer` は有効なプロフィールがない場合に旧形式 `dopada.worlds.v3` と `dopada.sky.v1` も参照する。`sameSave` はオブジェクトの項目順や空白を無視し、プレイヤーの配列順を区別する。`writeProfiles` は書き込み直前に前回の内容と照合し、別タブで変更されていれば保存を停止する。複数タブを同時にロックする仕組みはない。
+`readRaw` と `makePlayer` は有効なプロフィールがない場合に旧形式 `dopada.worlds.v3` と `dopada.sky.v1` も参照する。`sameSave` はオブジェクトの項目順や空白を無視し、プレイヤーの配列順を区別する。`writeProfiles` は書き込み直前に前回の内容と照合し、同じ人の選択位置だけが変わった場合と、成績や所持品が変わった場合を区別する。進捗の競合を検出すると保存を止め、再読込を案内する。複数タブを同時にロックする仕組みはない。
 
 保存に失敗しても画面上だけで島の成績が進む場合がある。ドパの確定、購入、プレイヤーのリセットは保存成功を確認する。リセットは選んだ人の名前を残して初期化する。録画の保存に失敗したときは、従来の録画を保って成績等の保存を再試行する場合がある。再読み込み、ほかのプレイヤーへの切り替え、元のプレイヤーへの復帰を別々に試す。
 
@@ -43,14 +43,15 @@
 
 | 領域 | 主な実装と確認点 | 関連検査 |
 | --- | --- | --- |
-| 地図・分岐 | `map.js` の島配置と中央選択、`ascent.js` の高度計と移動、`horizon.js` の遠景。解放前の露出、タッチ中の選択、回転、到着とスキップを区別 | ascent、ascent-motion、horizon、map-scroll、meteors、routes、resume-island、guide-ui |
-| 英字・指と入力 | `game.js` の `questions`、`keyboard.js` のキー表示と誤打、`focus.js` のプレイ中メニュー。往復から単打への移行、同字連続、Shift両側を確認 | curriculum、twin-bridge、stages、return-motion、key-feedback、press、focus |
+| 地図・分岐 | `map.js` の島配置と中央選択、`ascent.js` の高度計と移動、`horizon.js` の遠景。解放前の露出、タッチ中の選択、回転、到着とスキップを区別 | ascent、ascent-motion、horizon、map-scroll、meteors、routes、resume-island、guide-ui、keyboard-flow |
+| 英字・指と入力 | `game.js` の `questions`、`keyboard.js` のキー表示と誤打、`focus.js` のプレイ中メニュー。往復から単打への移行、同字連続、Shift両側を確認 | curriculum、twin-bridge、stages、return-motion、key-feedback、press、focus、hands、hand-layout、hand-rotation、input-cost |
 | 日本語 | `romaji.js` が出題・想起・語の絵、`voyage.js` と `story.js` が文章、`phrases.js` が表示、`spelling.js` が綴りを扱う。単語戦内部の数値21と第21島のIDは別 | romaji、romaji-motion、recall、zenith、chart、arc、voyage、story、phrases、reading-layout、spelling、alternate |
-| 成績・解放 | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回の★、過去最高、純増、複数解放、再挑戦を分ける | results、result-motion、celebrate、stellar、progress |
+| 成績・解放 | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回の★、過去最高、純増、複数解放、再挑戦を分ける | results、result-motion、result-goal、celebrate、stellar、progress |
 | ODと仲間 | `drive.js` の昇格境界と編成、`arrival.js` の登場名、`kiibo.js` と `kiibo-art.js` の相棒。録画では記録時の★を使う | drive、drive-flow、combo、od-sync、growth、arrival、kiibo、kiibo-art |
 | 描画 | `sky3d.js`、`encounter.js`、`lights.js`、`dragon.js`、`manta.js`、`whale.js`、`whale-motion.js` のモデルと動き。`effects.js` の平面描画。練習・鑑賞・録画、画質変更、描画復帰を別に確認 | dragon、dragon-motion、whale、manta、flight、swoop、skyline、encounter、mirror-wave、fireworks、collection |
-| 音と光 | `game.js` の `emitCue` から `sound.js`・`star-tide.js`、`resonance.js`・`festival.js` へ。ミュート、休止、再開、最終打、視差低減を切り分ける | sound、sound-play、star-tide、resonance、festival、afterglow |
+| 音と光 | `game.js` の `emitCue` から `sound.js`・`star-tide.js`、`resonance.js`・`festival.js` へ。ミュート、休止、再開、最終打、視差低減を切り分ける | sound、sound-play、tone-contract、star-tide、resonance、festival、afterglow |
 | 装備・購入 | `dopa.js` の残高・権利・装備、`key-art.js`・`cosmic-art.js` の見た目。無料試用、購入、再選択、閉じたときのフォーカスを確認 | dopa、wallet、key-art、cosmic-art |
+| 記録・初期化 | `game.js` の `makePlayer`・`writeProfiles`。別の人の記録、別タブの進捗と選択位置、保存失敗時の再試行を確認 | profile-conflict、reset |
 | アリーナ | `arena.js` の一覧、`boss.js` の出題・得点・戦いごとの記録、`boss-art.js` の演出。島の★は変えない | arena、training、keys、battle、battle-motion、boss、boss-art、boss-flight、romaji-boss、score |
 | 再生・共有 | `replay.js` の記録検証・時刻・再生、`replay-link.js` のリンク形式。旧録画、破損、停止、再生後の画面と保存を確認 | replay、replay-link、replay-share、replay-hand、replay-motion |
 
