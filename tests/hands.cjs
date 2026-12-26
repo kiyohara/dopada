@@ -3,14 +3,17 @@ const fs = require("node:fs");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const read = name => fs.readFileSync(path.join(__dirname,name),"utf8");
-const {createJsHands,createWasmHands} = new Function(
-  read("../public/wasm/glass.wasm.js")+read("../public/js/glass.js")+"\nreturn {createJsHands,createWasmHands}"
-)();
+const perfLab = {gameGPU(){}, build(...args){this.engine.build(...args); return this.engine;}};
+const {createGlass,createJsHands,createWasmHands} = new Function("perfLab",
+  read("../public/wasm/glass.wasm.js")+read("../public/js/glass.js")+"\nreturn {createGlass,createJsHands,createWasmHands}"
+)(perfLab);
 
 const anchors = {};
 const lowerRow = ["ZXCVBNM","ASDFFJJ"];
 const horizontal = ["GH","FJ"];
-for (const [row,x,y] of [["ASDFGHJKL;",182,278],["QWERTYUIOP",161,180],[lowerRow[0],230,376]]) {
+const numbers = ["1234567890","ASDFFJJKL;"];
+const rows = [["ASDFJKL;","ASDFJKL;"],horizontal,["QWERTYUIOP","ASDFFJJKL;"],lowerRow,numbers];
+for (const [row,x,y] of [["1234567890",120,84],["ASDFGHJKL;",182,278],["QWERTYUIOP",161,180],[lowerRow[0],230,376]]) {
   [...row].forEach((key,i)=>anchors[key]=[(x+40.5+i*95)/98,(y+40.5)/98]);
 }
 
@@ -59,11 +62,60 @@ function compare(a,b,key) {
   return max;
 }
 
+// 通常の描画入口を通り、WebGLに渡す直前のバッファを照合する。
+function checkFollow(meshes) {
+  const draws=meshes.map(()=>createGlass({}, {begin(){}, draw(){}}));
+  const base=createJsHands(meshes[0].sides,true);
+  for (const [letters,bases] of rows) {
+    for (const [k,to] of [...letters].entries()) {
+      const from=bases[k], right="JKL;".includes(from);
+      const active=(right ? ";LKJ" : "ASDF").indexOf(from);
+      const start=(right ? 132 : 0)+21;
+      const offsets=Array.from({length:4},(_,i)=>8*(start+i*22+(i>active ? 4 : 0)));
+      let approach, peak;
+      for (const phase of [0,.025,.14,.29,.32,.42,.48,.61,.76,.94,.97,1]) {
+        const smooth=x=>(1-Math.cos(Math.PI*Math.max(0,Math.min(1,x))))/2;
+        const reach=smooth(phase/.29)-smooth((phase-.66)/.28);
+        const pressure=smooth((phase-.3)/.12)-smooth((phase-.56)/.1);
+        base.build(anchors,from,to,reach,Math.sin(reach*Math.PI),pressure);
+        draws.forEach((draw,i)=>{
+          perfLab.engine=meshes[i];
+          assert.equal(draw(anchors,from,to,phase,0,1,16,12),pressure);
+          assert.deepEqual(meshes[i].faces,base.faces);
+        });
+        const [js,wasm,jsGPU,wasmGPU]=meshes;
+        compare(js.points,wasm.points,to);
+        compare(jsGPU.points,wasmGPU.points,to);
+        const p=jsGPU.points;
+        // 変更を許すのは同じ手の非担当3指の中心だけ。半径・材質・接続も固定。
+        const expected=base.points.slice();
+        for (const [i,offset] of offsets.entries()) {
+          if (i===active || from===to || phase===0 || phase===1) continue;
+          if (phase===.025) assert.equal(p[offset+2]>expected[offset+2],Math.abs(i-active)===1);
+          if (phase===.48) {
+            assert.ok(p[offset+2]>expected[offset+2] && p[offset+2]<.72);
+            if (letters===numbers[0]) assert.ok(p[offset+1]<expected[offset+1]);
+          }
+          for (let j=offset;j<offset+22*8;j+=8) expected.set(p.subarray(j,j+3),j);
+        }
+        assert.deepEqual(p,expected);
+        if (from===to) continue;
+        const near=offsets[active===0?1:active-1];
+        if (phase===.29) approach=p.slice(near,near+2);
+        if (phase===.32) assert.notDeepEqual(approach,p.slice(near,near+2));
+        if (phase===.42) peak=p.slice(near,near+3);
+        if (phase===.61) assert.deepEqual(peak,p.slice(near,near+3));
+        if (phase===.97) assert.ok(p[near+2]>.32);
+      }
+    }
+  }
+}
+
 async function check(sides) {
   const js=createJsHands(sides), wasm=await createWasmHands(sides);
   const jsGPU=createJsHands(sides,true), wasmGPU=await createWasmHands(sides,true);
   let maxError=0,poses=0;
-  for (const [letters,bases] of [["ASDFJKL;","ASDFJKL;"],horizontal,["QWERTYUIOP","ASDFFJJKL;"],lowerRow]) {
+  for (const [letters,bases] of rows) {
     for (const [i,to] of [...letters].entries()) {
       for (const [reach,press] of [[0,0],[0.2,0],[0.5,0],[0.8,0],[1,0],[1,0.6],[1,1]]) {
         const args = [anchors,bases[i],to,reach,Math.sin(reach*Math.PI),press];
@@ -81,6 +133,7 @@ async function check(sides) {
       for (const mesh of [jsGPU,wasmGPU]) checkReach(mesh,bases[i],to);
     }
   }
+  checkFollow([js,wasm,jsGPU,wasmGPU]);
   console.log(poses+" poses, "+js.points.length/7+" vertices, "+js.faces.length/3+" triangles, max error "+maxError);
 }
 (async()=>{for (const sides of [12,24,48,96,192]) await check(sides);})()
