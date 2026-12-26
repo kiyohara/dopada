@@ -18,7 +18,7 @@
 
 [public/index.html](../../public/index.html) が画面、スタイル、スクリプトの読み込み順を定める。相対パスと `defer` を使い、各スクリプトは同じページの状態を共有する。たとえば `game.js` は `romaji.js` の関数を使い、後から読み込む描画コードは練習中の `round` を参照する。JSファイルを単独で開いても同じ環境にはならない。
 
-1. **起動**　[game.js](../../public/js/game.js) の `makePlayer` が既知の島IDと★を復元する。通常は地図、`#replay=` 付きの起動は録画の受信画面に進む。
+1. **起動**　[game.js](../../public/js/game.js) の `makePlayer` が既知の島IDと★を復元する。最後に明示的に選択・プレイした島が解放済みなら優先し、未保存なら進行度を使う。通常は地図、`#replay=` 付きの起動は録画の受信画面に進む。
 2. **選択**　`onRoute` は本線の到達可否、`unlocked` は旧記録による再挑戦も含めて判定する。`choose` は表示と選択を更新する。手動スクロールに追従するだけでは保存しない。
 3. **開始と中断**　`confirmRestart` は中断済みなら新規開始を確認する。`startStage` は新しいお題を作るか、同じプレイヤー・島または戦いの状態を再利用する。再開時には再抽選しない。
 4. **入力**　`keydown` から `answer` へ進む。英字とセミコロンは物理キーの位置を優先。変換中・修飾キーの組み合わせ・長押しの扱いと、ダイアログや再生中のキー操作は分岐する。実際にどの指を使ったかは計測しない。
@@ -43,7 +43,7 @@
 
 | 領域 | 主な実装と確認点 | 関連検査 |
 | --- | --- | --- |
-| 地図・分岐 | `map.js` の島配置と中央選択、`ascent.js` の高度計と移動、`horizon.js` の遠景。解放前の露出、タッチ中の選択、回転、到着とスキップを区別 | ascent、ascent-motion、horizon、map-scroll、meteors、routes |
+| 地図・分岐 | `map.js` の島配置と中央選択、`ascent.js` の高度計と移動、`horizon.js` の遠景。解放前の露出、タッチ中の選択、回転、到着とスキップを区別 | ascent、ascent-motion、horizon、map-scroll、meteors、routes、resume-island、guide-ui |
 | 英字・指と入力 | `game.js` の `questions`、`keyboard.js` のキー表示と誤打、`focus.js` のプレイ中メニュー。往復から単打への移行、同字連続、Shift両側を確認 | curriculum、twin-bridge、stages、return-motion、key-feedback、press、focus |
 | 日本語 | `romaji.js` が出題・想起・語の絵、`voyage.js` と `story.js` が文章、`phrases.js` が表示、`spelling.js` が綴りを扱う。単語戦内部の数値21と第21島のIDは別 | romaji、romaji-motion、recall、zenith、chart、arc、voyage、story、phrases、reading-layout、spelling、alternate |
 | 成績・解放 | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回の★、過去最高、純増、複数解放、再挑戦を分ける | results、result-motion、celebrate、stellar、progress |
@@ -74,8 +74,8 @@
 
 - ゲームは [public/](../../public/) 内で完結する。画像は [assets](../../public/assets/)、表示規則は [css](../../public/css/)。[Three.js の同梱手順](../../vendor/README.md) と [ガラスの手の生成手順](../../hands/README.md) に従い、生成物 `vendor/three.min.js` と `wasm/glass.wasm.js` の由来を追う。
 - `glass.js` が手の形状計算、`motion.js` が表示を担う。`performance.js` と `stress.js` の測定対象は [性能QA](performance.md) で確認する。平面の代替表示、WebGL 2 の描画、実機の体感は分けて記録する。
-- **CPU単体比較の制約**　[performance.js](../../public/js/performance.js) の `samples` は `home + lab.keys` を走査するが、[HTML](../../public/index.html) の `lab` はアリーナボタンで、上段のキー列を提供しない。失敗時に `unavailable` が出す「Wasm を休止」はコンソールの警告。画面での確認方法と切り分けは [CPU単体比較](performance.md#cpuで両手を生成) に従い、[手の一致検査](../../tests/hands.cjs) の結果と分けて記録する。
-- 基本検査は [リリース手順](../DEPLOYMENT.md#リリース手順) にある5コマンド。WebGL は [tests/hands.html](../../tests/hands.html) をブラウザで開く。[tests/whale.html](../../tests/whale.html) は描画検査の補助ページ。Chrome を必要とする検査は、対応する起動方法を各ファイル冒頭で確認する。
+- **CPU単体比較**　v0.20.0 にあった上段の入力列の参照誤りは修正済み。[比較の確認手順](performance.md#cpuで両手を生成) と [72姿勢の検査](../../tests/hand-layout.cjs) を参照。測定時間は [手の一致検査](../../tests/hands.cjs) や [WebGL 回転時の画素寸法](../../tests/hand-rotation.cjs) の結果と分けて記録する。
+- 基本検査は [リリース手順](../DEPLOYMENT.md#リリース手順) にあるコマンドで行う。Chrome の短時間版と全件版は [一括検査](../../scripts/browser.py) で選べる。WebGL は [tests/hands.html](../../tests/hands.html) をブラウザで開く。[tests/whale.html](../../tests/whale.html) は描画検査の補助ページ。Chrome を必要とする検査は、対応する起動方法を各ファイル冒頭で確認する。
 
 リポジトリのルートから、目的に応じて実行する例。
 

@@ -9,7 +9,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-NODE_ONLY = {"flight", "hands", "replay-link", "score", "spelling"}
+NODE_ONLY = {"flight", "hands", "replay-link", "score", "spelling", "tone-contract"}
 SMOKE = ("alternate", "arena", "ascent-motion")
 
 
@@ -55,7 +55,7 @@ def main():
     if not chrome or not shutil.which("node"):
         parser.error("Node.js と Chrome が必要です。Chrome の実行ファイルは CHROME_BIN で指定できます")
     env = dict(os.environ, CHROME_BIN=os.path.abspath(chrome))
-    for key in ("MAP_ENTRY", "MAP_DIAG", "MAP_DPR", "HORIZON_SHOTS", "READING_SHOTS", "READING_FLAT"):
+    for key in ("COST_ENTRY", "COST_REVERSE", "MAP_ENTRY", "MAP_DIAG", "MAP_DPR", "HORIZON_SHOTS", "READING_SHOTS", "READING_FLAT"):
         env.pop(key, None)
     failed = []
     for i, name in enumerate(names, 1):

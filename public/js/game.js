@@ -5,25 +5,25 @@ const guide = $("#guide"), finish = $("#finish"), sound = $("#sound");
 const shareGame = $("#shareGame"), shareDialog = $("#shareDialog");
 const icon = id => '<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#' + id + '"/></svg>';
 
-// ここで島の名前と練習するキーを決める。
+// id は保存済みの記録と地図が共有する。島を移動しても変更・再利用しない。
 const sky = [
-  { name: "はじまりの島", keys: "FJ", intro: "左右の人さし指で f と j を打つ。", symbol: "summit" },
-  { name: "風の森", keys: "DK", intro: "中指で d と k を打つ。", symbol: "wind" },
-  { name: "紅蓮の塔", keys: "SL", intro: "薬指で s と l を打つ。", symbol: "flame" },
-  { name: "氷晶の峰", keys: "A;", intro: "小指で a と ; を打つ。", symbol: "ice" },
-  { name:"天空城", symbol:"crown", intro:"人さし指で g と h へ。中段10キーの総合練習。",
+  { id:"0-0", name: "はじまりの島", keys: "FJ", intro: "左右の人さし指で f と j を打つ。", symbol: "summit" },
+  { id:"0-1", name: "風の森", keys: "DK", intro: "中指で d と k を打つ。", symbol: "wind" },
+  { id:"0-2", name: "紅蓮の塔", keys: "SL", intro: "薬指で s と l を打つ。", symbol: "flame" },
+  { id:"0-3", name: "氷晶の峰", keys: "A;", intro: "小指で a と ; を打つ。", symbol: "ice" },
+  { id:"0-4", name:"天空城", symbol:"crown", intro:"人さし指で g と h へ。中段10キーの総合練習。",
     steps:["GF","HJ","GF","HJ"], solo:"DKSLA;GHFJAHLSG;JDKFDLKS" },
 ];
 const ruins = [
-  { name:"時空の門", symbol:"summit", intro:"人さし指で r・u・t・y。戻って f・j も打つ。",
+  { id:"1-0", name:"時空の門", symbol:"summit", intro:"人さし指で r・u・t・y。戻って f・j も打つ。",
     steps:["RF","UJ","TF","YJ","RF","UJ","TF","YJ"], solo:"RUTYRYUT" },
-  { name:"水の庭園", symbol:"wind", intro:"中指で e・i から d・k に戻って打つ。",
+  { id:"1-1", name:"水の庭園", symbol:"wind", intro:"中指で e・i から d・k に戻って打つ。",
     steps:["ED","IK","ED","IK","ED","IK","ED","IK"], solo:"EIIEIEEI" },
-  { name:"紫水晶の神殿", symbol:"gem", intro:"薬指で w・o から s・l に戻って打つ。",
+  { id:"1-2", name:"紫水晶の神殿", symbol:"gem", intro:"薬指で w・o から s・l に戻って打つ。",
     steps:["WS","OL","WS","OL","WS","OL","WS","OL"], solo:"WOOWOWWO" },
-  { name:"時計の塔", symbol:"ice", intro:"小指で q・p から a・; に戻って打つ。",
+  { id:"1-3", name:"時計の塔", symbol:"ice", intro:"小指で q・p から a・; に戻って打つ。",
     steps:["QA","P;","QA","P;","QA","P;","QA","P;"], solo:"QPPQPQQP" },
-  { name:"星の観測所", keys:"RUEIWOQPTY", intro:"上段の全10キーを1文字ずつ。30文字で夜空に星を取り戻せ！", symbol:"crown" },
+  { id:"1-4", name:"星の観測所", keys:"RUEIWOQPTY", intro:"上段の全10キーを1文字ずつ。30文字で夜空に星を取り戻せ！", symbol:"crown" },
 ];
 
 const home = "ASDFJKL;";
@@ -110,7 +110,7 @@ const modes = {
   none: { title:"マスター", goal:() => "ヒントなしで正確さ90%以上・平均2秒以内" },
 };
 let round = null, selected = 0;
-function id(i = selected, w = world) { return worlds[w].stages[i].id ?? w+"-"+i; }
+function id(i = selected, w = world) { return worlds[w].stages[i].id; }
 // 橋より先に島を追加しても、前提は元の14島に固定する。
 const bridgeKeys = [
   "0-0","0-1","0-2","0-3","0-4","1-0","1-1","1-2","1-3","1-4",
@@ -135,7 +135,7 @@ function makePlayer(name, data, old) {
       const key = id(i,w);
       const best = data?.records?.[key];
       if ([1,2,3].includes(best)) records[key] = best;
-      else if (!w && Array.isArray(old) && old.includes(i)) records[key] = 1;
+      else if (Array.isArray(old) && old.some(n => Number.isInteger(n) && key==="0-"+n)) records[key] = 1;
     }
   }
   // 旧版で観測所まで進んだプレイヤーも、次の未クリア島から始められる。

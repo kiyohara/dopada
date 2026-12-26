@@ -10,7 +10,7 @@ async function exercise(source) {
   function check(ok,message) { if (!ok) throw Error(message); }
   const install = new Function("window","document","setInterval","clearInterval",source);
   const rate = 44100;
-  const length = 124;
+  const length = 128;
   const context = new OfflineAudioContext(2,length*rate,rate);
   const doc = new EventTarget(), win = new EventTarget();
   const active = new Set(), timers = new Map();
@@ -231,12 +231,16 @@ async function exercise(source) {
     const hit=extra=>sample("hit",{...base,...extra},initial);
     const plain=hit({});
     const arrivals=[];
-    for (const [arrival,stars] of [["dragon",8],["crown",24],["whale",15],["manta",32]]) {
+    for (const [arrival,stars] of [["dragon",8],["crown",24],["whale",15],["manta",26]]) {
       const at=hit({arrival,stars});
       compare(plain,at,true,"登場 "+arrival);
       compare(plain,hit({arrival,stars:stars-1}),false,"未解放 "+arrival);
       compare(at,hit({arrival,stars,boss:true,count:13,beat:13,drive:13}),false,"モード・打数 "+arrival);
       for (const prev of arrivals) compare(prev,at,true,"登場音の区別 "+arrival);
+      if (arrival==="manta") for (const n of [31,32]) {
+        compare(at,hit({arrival,stars:n}),false,"マンタの代替音 ★"+n);
+      }
+      if (arrival==="dragon") compare(plain,hit({arrival,stars:24}),false,"進化後の飛龍");
       arrivals.push(at);
     }
     compare(plain,hit({arrival:undefined}),false,"交代なし");

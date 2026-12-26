@@ -60,13 +60,16 @@ const dopa = (() => {
       const selected=b.dataset.group==="set" ? w.keyboard===b.dataset.item && w.partner===b.dataset.item :
         (b.dataset.group==="tone" ? tone() : w[b.dataset.group])===b.dataset.item;
       const cost=w.owned.includes(b.dataset.item) ? 0 : Number(b.dataset.cost);
+      b.disabled=cost>w.balance;
       b.setAttribute("aria-pressed",String(selected));
       b.lastChild.textContent=selected ? "使用中" : cost ? cost+" ドパ" : "選択";
       if (b.dataset.group==="tone") {
-        if (cost) b.lastChild.textContent="購入 "+cost+" ドパ";
+        if (!window.dopadaTones?.includes(b.dataset.item)) {
+          b.disabled=true;
+          b.lastChild.textContent="音源なし";
+        } else if (cost) b.lastChild.textContent="購入 "+cost+" ドパ";
         b.setAttribute("aria-label",b.dataset.name+"　"+b.lastChild.textContent);
       }
-      b.disabled=cost>w.balance;
     }
   }
   for (const [group,items] of Object.entries(goods)) {
@@ -82,10 +85,11 @@ const dopa = (() => {
         const label=document.createElement("strong");
         label.textContent=name;
         listen.dataset.preview=id;
+        listen.disabled=!window.dopadaTones?.includes(id);
         listen.textContent="▶ 試聴";
         listen.setAttribute("aria-label",name+"を試聴");
         listen.onclick=()=>{
-          if (!dialog.open || document.hidden) return;
+          if (listen.disabled || !dialog.open || document.hidden) return;
           const status=document.getElementById("shopStatus");
           if (switcher.getAttribute("aria-pressed")!=="true") {
             status.textContent="音 OFF　試聴するには「音 OFF」を押して ON に切り替えてください。";

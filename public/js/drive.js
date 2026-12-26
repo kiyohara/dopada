@@ -52,12 +52,16 @@ function mirrorCount(limit,od) {
   return rank===5 ? 6 : rank;
 }
 // 解放順に一度ずつ。飛龍の進化で枠数と出番は変わらない。
-function driveLineup(stars,boss) {
+function drivePartners(stars) {
   const team=[];
   const dragon=itemLevel("dragon",stars);
   if (dragon) team.push(dragon===2 ? "crown" : "dragon");
   if (itemLevel("whale",stars)) team.push("whale");
   if (itemLevel("manta",stars)) team.push("manta");
+  return team;
+}
+function driveLineup(stars,boss) {
+  const team=drivePartners(stars);
   const levels=team.length===3 ? (boss ? [2,10,19] : [2,5,8]) : (boss ? [2,14] : [2,6]);
   return team.map((partner,i)=>({partner,entryLevel:levels[i]}));
 }

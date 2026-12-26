@@ -58,9 +58,10 @@ node tests/flight.cjs
 node tests/replay-link.cjs
 node tests/score.cjs
 node tests/spelling.cjs
+node tests/tone-contract.cjs
 ```
 
-[CI](../.github/workflows/pages.yml) では上記を実行する。手の形状に加え、飛行姿勢、録画リンクの往復、採点、別綴りを Chrome なしで検査する。[QA の検査](../tests/qa.py) は架空の報告を使い、外部サービスを呼び出さない。
+[CI](../.github/workflows/pages.yml) では上記を実行する。手の形状に加え、飛行姿勢、録画リンクの往復、採点、別綴り、打鍵音の商品と音源の対応を Chrome なしで検査する。[QA の検査](../tests/qa.py) は架空の報告を使い、外部サービスを呼び出さない。
 
 [配信ファイル検査](../scripts/pages.py) は HTML・CSS の参照、`public/js/` にある引用符付きの `assets/` パスをたどる。語の絵は[先読み処理を実行](../scripts/romaji-assets.cjs)して組み立て後の名前を列挙する。参照切れは失敗、参照の見つからない素材は確認候補とし自動削除しない。コメントや動的な式を一般に解析する仕組みではないため、新しい組み立て方を導入する際は列挙方法と[欠落テスト](../tests/ci.py)も追加する。
 
@@ -74,7 +75,7 @@ python3 scripts/browser.py all --list
 python3 scripts/browser.py all
 ```
 
-短時間版は別綴りでの入力と再開・アリーナ・地図の移動を検査する。全件版は `tests/*.cjs` から上の Node 専用5件を除いて自動列挙し、クジラのブラウザ検査も有効にする。実データを使わず、個別検査向けの地図URLや画像出力の環境変数は引き継がない。1件ずつ上限180秒（`--timeout 秒数` で調整）で実行し、失敗があれば最後に一覧を出して非ゼロで終了する。再現時は該当のファイルを単独で実行する。実機での確認と HTML の検査は別に行う。
+短時間版は別綴りでの入力と再開・アリーナ・地図の移動を検査する。全件版は `tests/*.cjs` から上の Node 専用6件を除いて自動列挙し、クジラのブラウザ検査も有効にする。実データを使わず、個別検査向けの地図URLや画像出力の環境変数は引き継がない。1件ずつ上限180秒（`--timeout 秒数` で調整）で実行し、失敗があれば最後に一覧を出して非ゼロで終了する。再現時は該当のファイルを単独で実行する。実機での確認と HTML の検査は別に行う。
 
 Chrome や Safari で描画も確認するときは [tests/hands.html](../tests/hands.html) を開く。ゲームの動作確認では最初の島で F と J を24回打ち、再読み込みしても★が残るかを確認する。
 

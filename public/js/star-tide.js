@@ -159,8 +159,7 @@ window.dopadaTide=(()=>{
     return balance(manta,.066,.31);
   }
 
-  function keys(store){
-    const noise=random(782);
+  function mechanicalKey(noise){
     const press=clip(.136);
     for(const [at,f,g] of [[0,1320,.85],[.012,480,1],[.063,980,.42]]){
       let z=0;
@@ -170,11 +169,15 @@ window.dopadaTide=(()=>{
           Math.exp(-126*x)*(sin(f*x)+1.92*z)+Math.exp(-77*x)*.54*sin(f*.41*x));
       });
     }
-    store("mechanical",balance(press,.044,.29));
+    return balance(press,.044,.29);
+  }
+  function pulseKey(){
     const pulse=clip(.201);
     layer(pulse,0,.201,0,x=>Math.exp(-23*x)*(sin(740*x+.24*Math.exp(-60*x)*sin(1480*x))+
       .54*sin(370*x)+.22*sin(2220*x)*Math.exp(-18*x)));
-    store("pulse",balance(pulse,.046,.24));
+    return balance(pulse,.046,.24);
+  }
+  function bladeKey(noise){
     const blade=clip(.25);
     let air=0;
     layer(blade,0,.25,0,x=>{
@@ -183,7 +186,9 @@ window.dopadaTide=(()=>{
       return (1-Math.exp(-245*x))*Math.exp(-18*x)*(.67*air+
         Math.tanh(1.73*sin(y+.137*sin(y*2.01))+.29*sin(y*3))+.4*sin(y*.5));
     });
-    store("blade",balance(blade,.048,.25));
+    return balance(blade,.048,.25);
+  }
+  function catKey(){
     const cat=clip(.254);
     let y=0;
     layer(cat,0,.254,0,x=>{
@@ -192,8 +197,11 @@ window.dopadaTide=(()=>{
       return Math.min(1,x*125)*Math.exp(-6*x)*Math.min(1,(.254-x)*21)*
         (sin(y)+(.32+.5*open)*sin(y*2)+.55*open*sin(3*y)+.21*sin(5*y));
     });
-    store("cat",balance(cat,.045,.183));
+    return balance(cat,.045,.183);
   }
+  // メカニカルと光剣は乱数列を共有するため、合成順も音色の一部。
+  const keyMakers={mechanical:mechanicalKey,pulse:pulseKey,blade:bladeKey,cat:catKey};
+  const tones=Object.freeze(Object.keys(keyMakers));
 
   const make={
     dragon:roar,whale:song,manta:flutter,
@@ -210,8 +218,10 @@ window.dopadaTide=(()=>{
   function get(context,name){
     if(!cache.has(name)){
       if(Object.hasOwn(make,name)) store(context,name,make[name]());
-      else if(["mechanical","pulse","blade","cat"].includes(name))
-        keys((key,pcm)=>store(context,key,pcm));
+      else if(tones.includes(name)){
+        const noise=random(782);
+        for(const id of tones) store(context,id,keyMakers[id](noise));
+      }
     }
     return cache.get(name);
   }
@@ -255,5 +265,5 @@ window.dopadaTide=(()=>{
     }
     pending=setTimeout(advance,0);
   }
-  return {get,map,cancel};
+  return {get,map,cancel,tones};
 })();

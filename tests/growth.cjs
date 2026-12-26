@@ -22,6 +22,61 @@ function player(total,index) {
   return {name:"Test"+index,world:count<5 ? 0 : count<10 ? 1 : 2,records};
 }
 
+// 順番の変更や新しい島の挿入で、旧記録が別の課題へ移らないこと。
+function checkIslandIds() {
+  const names=["はじまりの島","風の森","紅蓮の塔","氷晶の峰","天空城",
+    "時空の門","水の庭園","紫水晶の神殿","時計の塔","星の観測所"];
+  const all=worlds.flatMap(w=>w.stages.map(s=>s.id));
+  if(all.some(key=>typeof key!=="string" || !key) || new Set(all).size!==all.length)
+    throw Error("島のIDが未設定または重複");
+  const original=worlds.slice(0,2).map(w=>w.stages);
+  try {
+    original.forEach((stages,w)=>{
+      worlds[w].stages=[{id:"sample-"+w},...stages.slice().reverse()];
+    });
+    const saved=makePlayer("Test",{records:{"0-2":3,"1-4":2},lastIsland:"1-4"},[0,4]);
+    const expected={"0-0":1,"0-2":3,"0-4":1,"1-4":2};
+    for(const [n,name] of names.entries()) {
+      const w=Math.floor(n/5), i=worlds[w].stages.findIndex(s=>s.name===name);
+      const key=w+"-"+n%5;
+      if(i<0 || id(i,w)!==key || saved.records[key]!==expected[key]) throw Error("旧記録 "+name);
+    }
+    if(saved.lastIsland!=="1-4" || starCount(saved.records)!==7) throw Error("島の追加と旧記録");
+  } finally {
+    original.forEach((stages,w)=>{worlds[w].stages=stages;});
+  }
+}
+
+function checkGuide(ui,limits) {
+  const guide=ui.text("#guide");
+  const {dragon,whale,manta}=limits;
+  const expected=[
+    "★"+dragon[0]+"で飛龍、★"+whale[0]+"でクジラ、★"+manta[0]+"でマンタが合流",
+    "★"+dragon[1]+"で飛龍、★"+manta[1]+"でマンタ、★"+whale[1]+"でクジラが進化",
+  ];
+  const levels=(stars,arena)=>driveLineup(stars,arena).map(p=>p.entryLevel);
+  const two=levels(whale[0],false), three=levels(manta[0],false);
+  const arenaTwo=levels(whale[0],true), arenaThree=levels(manta[0],true);
+  expected.push("飛龍はODLv."+two[0]+"で登場",
+    "2体ならクジラは通常練習でLv."+two[1]+"、アリーナでLv."+arenaTwo[1]+"から",
+    "3体ならクジラとマンタが通常練習でLv."+three.slice(1).join("・")+"MAX、アリーナでLv."+
+      arenaThree.slice(1).join("・")+"に登場し、Lv."+bossDrive(bossLength).at(-1).level+"でMAX");
+  for(const text of expected) if(!guide.includes(text)) throw Error("遊び方 "+text);
+  if(three.at(-1)!==practiceDrive.at(-1).level) throw Error("島のMAX");
+
+  for(let n=0;n<=maxStars;n++) {
+    const active=prizes.filter(p=>p.watch && p.stars<=n && !(p.effect==="dragon" && n>=dragon[1]));
+    const normal=driveLineup(n,false), arena=driveLineup(n,true);
+    if(active.length!==normal.length || active.length!==arena.length) throw Error("仲間の数 ★"+n);
+    for(const prize of active) {
+      const effect=prize.effect;
+      const a=normal.find(p=>p.partner===effect), b=arena.find(p=>p.partner===effect);
+      if(!a || !b || timingLabel(prize,n)!=="通常練習 OD Lv."+a.entryLevel+"　アリーナ OD Lv."+b.entryLevel)
+        throw Error("コレクションの案内 "+effect+" ★"+n);
+    }
+  }
+}
+
 checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
   const cases = [
     [7,"dragon","天空の飛龍","紙吹雪","星空の大花火"],
@@ -39,8 +94,10 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
   const size = (width,height)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
   await size(1194,834);
   await load(true);
+  await run(checkIslandIds);
+  await run(checkGuide,limits);
+  console.log("島ID・旧版からの移行・合流と進化・遊び方・ODの案内 OK");
   await run((ui,limits)=>{
-    if(!ui.text("#guide").includes("★26でマンタが合流。★24で飛龍、★32でマンタ、★40でクジラが進化")) throw Error("合流・進化の案内");
     for (let n=0;n<=90;n++) {
       for (const [effect,steps] of Object.entries(limits)) {
         if (itemLevel(effect,n)!==steps.filter(t=>n>=t).length) throw Error(effect+" ★"+n);

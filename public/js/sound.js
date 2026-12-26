@@ -6,7 +6,9 @@
   const tau = 2*PI, hz = n => 440*2**((n-69)/12);
   const live = new Set(), bells = new Map();
   const tide = window.dopadaTide;
-  const tones = ["mechanical","pulse","blade","cat"];
+  const tones = tide?.tones ?? [];
+  window.dopadaTones = Object.freeze(["classic",...tones]);
+  let warnedTone = false;
   let onMap = false, lastArrival, lastVoice;
   let audio, output, timer, next, bar, step, level, ending;
   let enabled = false, playing = false, finished = false, unlocked = false;
@@ -312,12 +314,11 @@
 
   // 仲間は小節途中でも登場する。曲の区間が変わるときも同じ声を一度だけ鳴らす。
   function companion(t,{arrival,stars},opening) {
+    // 通常音と代替音で、録画を含めて映像と同じ編成を使う。
+    if (!arrival || !Number.isFinite(stars) || !drivePartners(stars).includes(arrival)) return;
     if (tide) {
       const name = arrival === "crown" ? "dragon" : arrival;
-      const threshold = {dragon:8,crown:24,whale:15,manta:26};
-      if (!Object.hasOwn(threshold,arrival) || !Number.isFinite(stars) ||
-          stars < threshold[arrival] || (arrival === "dragon" && stars >= 24) ||
-          name === lastArrival) return;
+      if (name === lastArrival) return;
       lastArrival = name;
       stopKind("partner");
       play(tide.get(audio,name),t,false,.74,"partner");
@@ -325,9 +326,9 @@
     }
     // 追加音源が読み込めないときだけ、従来の登場音を使う。
     const first = parts.length;
-    if (arrival === "dragon" && stars >= 8) beast(0,false);
-    else if (arrival === "crown" && stars >= 24) beast(0,true);
-    else if ((arrival === "whale" && stars >= 15) || (arrival === "manta" && stars >= 32)) {
+    if (arrival === "dragon") beast(0,false);
+    else if (arrival === "crown") beast(0,true);
+    else if (arrival === "whale" || arrival === "manta") {
       // マンタにはクジラと共通の風だけを使う。
       if (arrival === "whale") for (const side of [-1,1]) {
         voice(cues,0,1.65,.077,side*.51,.51,x =>
@@ -574,12 +575,16 @@
     const pitch = [81,79,86,81,76,79,81,86][((data.count || 1)-1)%8];
     // 区間内の昇格では拍を戻さず、打鍵の高音を少しずつ前に出す。
     const presence = .8+.2*(data.od?.intensity ?? 1);
-    if (tide && tones.includes(data.tone)) {
+    if (tones.includes(data.tone)) {
       const kind = preview ? "preview" : finished ? "finalKey" : "key";
       const keys = [...live].filter(v => v.kind === "key");
       if (kind === "key" && keys.length >= 3) cut(keys[0]);
       play(tide.get(audio,data.tone),t,false,.76*gain*presence,kind);
     } else {
+      if (data.tone != null && data.tone !== "classic" && !warnedTone) {
+        warnedTone = true;
+        console.warn("指定の打鍵音を読み込めないため、クラシックで再生します。");
+      }
       const kind = preview ? "preview" : "";
       stamp(t,pitch,.262*gain*presence,0,.148,false,kind);
       stamp(t,62,.125*gain,0,.115,true,kind);
