@@ -1,13 +1,14 @@
 // node tests/map-scroll.cjs。MAP_DIAG=1 で要因を一つずつ外す。MAP_ENTRY に比較元の index.html を指定可。
+// MAP_MATRIX=landscape / portrait は部分解放・全解放・長い航路を同じ距離と全長の両方で比較する。
 "use strict";
 const assert=require("node:assert/strict");
 const {checkInChrome}=require("./results.cjs");
 
-async function sweep(ui,mode) {
+async function sweep(ui,mode,near=false) {
   const el=s=>document.querySelector(s);
   const map=el("#map"), rail=el("#altitudeRail"), sky=el("#horizon");
   const quality=el("#quality");
-  const choice=mode==="light"?"0":"1";
+  const choice=({light:"0",auto:"auto",high:"2"})[mode] || "1";
   if(quality.value!==choice) {
     quality.value=choice;
     quality.dispatchEvent(new Event("change"));
@@ -19,19 +20,26 @@ async function sweep(ui,mode) {
     art:"#islands .isleArt{visibility:hidden}",
     shadows:"#roads,#islands .isleArt{filter:none}",
     sky:"#horizon{display:none}",
-    static:"#horizon .hzFar,#horizon .hzNear{transform:none!important}#horizon .hzBand:not(:first-of-type) svg{transform:none!important}",
+    static:"#horizon .hzFar,#horizon .hzNear{transform:none!important}#horizon .hzBand:not(:first-of-type) .hzFar > *{transform:none!important}",
   }[mode] || "";
   document.head.append(style);
   const block=e=>e.stopImmediatePropagation();
   if(mode==="events") map.addEventListener("scroll",block,true);
   const max=map.scrollHeight-map.clientHeight;
-  const path=[1,0,.73,.22,1,0,1];
+  const span=near ? map.clientHeight*1.6 : max;
+  const path=near ? [0,1,0,1,0] : [1,0,.73,.22,1,0,1];
+  const steps=near ? 24 : 16;
   const times=[],updates={sky:0,rail:0,selection:0};
-  map.scrollTop=max;
+  map.scrollTop=span*path[0];
+  if(near) await new Promise(ok=>setTimeout(ok,200));
   for(let i=0;i<6;i++) await frame();
+  let changes=0,peak=0;
   const watch=new MutationObserver(list=>{
     for(const e of list) {
-      if(sky.contains(e.target)) updates.sky++;
+      if(sky.contains(e.target)) {
+        updates.sky++;
+        changes++;
+      }
       if(rail.contains(e.target)) updates.rail++;
       if(e.attributeName==="aria-pressed") updates.selection++;
     }
@@ -39,9 +47,11 @@ async function sweep(ui,mode) {
   watch.observe(el("#world"),{attributes:true,subtree:true});
   let last=await frame();
   for(let n=1;n<path.length;n++) {
-    for(let i=1;i<=16;i++) {
-      map.scrollTop=max*(path[n-1]+(path[n]-path[n-1])*i/16);
+    for(let i=1;i<=steps;i++) {
+      changes=0;
+      map.scrollTop=span*(path[n-1]+(path[n]-path[n-1])*i/steps);
       const now=await frame();
+      peak=Math.max(peak,changes);
       times.push(now-last);
       last=now;
     }
@@ -50,7 +60,7 @@ async function sweep(ui,mode) {
   watch.disconnect();
   map.removeEventListener("scroll",block,true);
   style.remove();
-  return {times,frames,updates,max};
+  return {times,frames,updates,max,peak};
 }
 
 // 追加分はこのページのメモリ上だけに置き、既存の島絵を同じ密度で並べる。
@@ -72,12 +82,39 @@ function extendRoute(ui,count) {
 }
 
 checkInChrome(async ({run,read,send,load,seeds,delay,key})=>{
+  const matrix=process.env.MAP_MATRIX;
   const ratio=Number(process.env.MAP_DPR || 1);
-  await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:ratio,mobile:true});
+  await send("Emulation.setDeviceMetricsOverride",{...(matrix==="portrait"?{width:834,height:1194}:{width:1194,height:834}),deviceScaleFactor:ratio,mobile:true});
   await send("Performance.enable");
   const metrics=async()=>Object.fromEntries((await send("Performance.getMetrics")).metrics.map(m=>[m.name,m.value]));
   const ids=await read("worlds.flatMap((w,n)=>w.stages.map((s,i)=>id(i,n)))");
   assert.equal(ids.length,30);
+  if(matrix) {
+    for(const count of [20,29,30,60,100]) {
+      const done=ids.slice(0,count<30 ? count-1 : 30);
+      seeds.splice(0,seeds.length,{name:"Test",world:0,records:Object.fromEntries(done.map((s,i)=>[s,i%3+1]))});
+      await load(true);
+      await run(extendRoute,count);
+      await delay(300);
+      assert.equal(await read('$$(".island").length'),count);
+      assert.equal(await read('$("#journey").classList.contains("frontier")'),count<30);
+      for(const mode of ["fast","auto","high","light"]) {
+        const {times,updates,peak}=await run(sweep,mode,mode!=="fast");
+        times.sort((a,b)=>a-b);
+        const ms=q=>times[Math.ceil(times.length*q)-1].toFixed(1);
+        console.log(count,mode,"p50/p95/max",ms(.5),ms(.95),ms(1),"25ms超",times.filter(t=>t>25).length,
+          "背景更新 合計/最大",updates.sky,peak);
+        await delay(300);
+        if(process.env.MAP_ENTRY) continue;
+        assert.equal(updates.selection,0);
+        if(mode==="fast" || mode==="light") assert.equal(updates.sky,0);
+        else assert.ok(updates.sky>0 && peak<=6,"隣接2段の視差と前の段の解除");
+        assert.equal(await read("id()"),mode==="fast" ? ids[0] : await read('$$(".island").at(-1).dataset.stage'));
+        assert.ok(await read('$$(".hzNear,.hzFar > *").filter(el=>el.style.transform).length<=4'));
+      }
+    }
+    return;
+  }
   seeds.splice(0,seeds.length,{name:"Test",world:0,records:Object.fromEntries(ids.map((s,i)=>[s,i%3+1]))});
   await load(true);
   await read("choose(0,0)");

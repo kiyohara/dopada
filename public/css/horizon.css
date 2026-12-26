@@ -148,3 +148,21 @@
 
 /* 雲と星が動くと、その上の航路全体が別の合成面になる。流星と選択島だけを動かす。 */
 #journey .ascentSky::before,#journey .ascentSky::after {animation:none}
+
+/* 大きな目印のない段には世界色の小さな衛星を置く。光輪も衛星の範囲に限定する。 */
+.hzMoon {
+  position:absolute; left:10%; top:36%; width:min(12vw,16cqh); aspect-ratio:1;
+  border-radius:50%; opacity:.76;
+  background:radial-gradient(circle at 28% 22%,white,var(--light) 8%,var(--mist) 24%,var(--abyss,#102575) 56%,#090e31 76%,var(--light));
+  box-shadow:0 0 2cqh color-mix(in srgb,var(--mist) 42%,transparent);
+}
+.hzMoon::before {
+  content:""; position:absolute; inset:35% -27%;
+  border:1px solid var(--light); border-top-color:transparent; border-radius:50%; rotate:-27deg;
+}
+.hzMoon::after {
+  content:""; position:absolute; top:20%; right:-26%; width:9%; aspect-ratio:1;
+  border-radius:50%; background:white; box-shadow:0 0 7px 2px var(--light);
+}
+.hzEast .hzMoon {left:auto;right:14%;scale:-1 1}
+#horizon.hzStill .hzMoon {display:none}

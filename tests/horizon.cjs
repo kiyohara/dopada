@@ -89,6 +89,7 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
   }
 
   await go(1,0);
+  await delay(200);
   await run(()=>{
     const map=document.querySelector("#map");
     window.moves=[];
@@ -102,7 +103,33 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
     const dy=s=>new DOMMatrix(getComputedStyle(band.querySelector(s)).transform).m42;
     return [dy(".hzFar svg"),dy(".hzNear"),moves.length];
   });
-  assert.deepEqual(motion,[0,0,0],"目印と地形は同じ高度に固定");
+  assert.ok(motion[0]<-15 && motion[1]>10 && motion[2]>0 && motion[2]<=4,
+    "遠景と水晶の視差 "+motion);
+  await shot("depth");
+  await run(()=>{
+    const map=$("#map");
+    map.scrollTop+=map.clientHeight*.32;
+  });
+  await delay(180);
+  assert.ok(await read(`new DOMMatrix(getComputedStyle($('.hzBand[data-hz="1"] .hzFar svg')).transform).m42>15`),"反転時に遠景も逆へ");
+  // 2回続けてイベント間隔が延びたときは移動を優先し、停止位置でだけ復帰する。
+  const delayed=await run(()=>{
+    const map=$("#map"), target=$('.hzBand[data-hz="1"] .hzFar svg');
+    let now=performance.now()+150;
+    Object.defineProperty(performance,"now",{configurable:true,value:()=>now});
+    try {
+      return [1,2,3,4].map(()=>{
+        now+=45;
+        map.scrollTop+=9;
+        map.dispatchEvent(new Event("scroll"));
+        return target.style.transform;
+      });
+    } finally { delete performance.now; }
+  });
+  assert.notEqual(delayed[0],delayed[1]);
+  assert.equal(delayed[1],delayed[3]);
+  await delay(180);
+  assert.notEqual(await read(`$('.hzBand[data-hz="1"] .hzFar svg').style.transform`),delayed[3]);
   await run(()=>{document.querySelector("#map").scrollTop=0});
   for(let i=0;i<30 && await read("id()")!==ids.at(-1);i++) await delay(40);
   assert.equal(await read("id()"),ids.at(-1));
@@ -146,7 +173,11 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
       await shot(width+"-"+w+"-"+i);
     }
   }
-  // 30島を往復。スクロールによる装飾の書き換えは行わない。
+  // 各世界の配色は島と共通。地上・飛び地に衛星を足さない。
+  assert.ok(await read(`$$(".hzMoon").length>0 && !$('.hzBand[data-hz="0"] .hzMoon') &&
+    $$(".hzBand").every(band=>getComputedStyle(band).getPropertyValue("--dawn")===
+      getComputedStyle($('.island[data-zone="'+band.dataset.hz+'"]')).getPropertyValue("--dawn"))`));
+  // 30島を高速往復。慣性移動中は装飾を書き換えない。
   await size(1194,834);
   await wait();
   const peak=await run(async ()=>{
@@ -181,6 +212,9 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
     await run(()=>{moves.length=0;document.querySelector("#map").scrollTop+=45});
     await wait();
     assert.equal(await read("moves.length"),0);
+    await delay(150);
+    assert.equal(await read('moves.length'),0);
+    assert.ok(await read('$$(".hzFar > *, .hzNear").every(n=>!n.style.transform)'));
     await shot(mode);
   }
   await reduce("no-preference");
@@ -198,7 +232,10 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
     document.dispatchEvent(new Event("visibilitychange"));
   });
   await wait();
-  assert.equal(await read("moves.length"),0,"復帰時の不要な装飾更新");
+  assert.ok(await read("moves.length>0 && moves.length<=4"),"復帰時は表示範囲だけ合わせる");
+  await read("moves.length=0");
+  await delay(200);
+  assert.equal(await read("moves.length"),0,"復帰後の静止");
   await run(()=>{
     for(const id of Object.keys(records)) delete records[id];
     drawAscent([]);
@@ -206,5 +243,5 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
     choose(0,0,false);
   });
   await check(1,1);
-  console.log("地図・世界境界・飛び地・操作・固定背景・停止を確認",motion);
+  console.log("地図・世界境界・飛び地・操作・視差・停止を確認",motion);
 },false);

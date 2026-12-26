@@ -1,6 +1,6 @@
 "use strict";
 
-// 空と目印は島と同じ座標に固定。慣性スクロールや急反転の途中で装飾を更新しない。
+// 地形と航路は島の座標に固定。窓のそばの天体と浮遊物だけに視差を付ける。
 (() => {
   const map=document.querySelector("#map"), journey=document.querySelector("#journey");
   const islands=document.querySelector("#islands"), roads=document.querySelector("#roads");
@@ -77,6 +77,75 @@
 
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const quality=document.querySelector("#quality");
+  // 下から順に並ぶ等間隔の段。再挑戦だけの島は上側にあり、この配列に含めない。
+  const planes=[];
+  let height=0, stride=0, bottom=0, previous=0, first=-1;
+  let slow=0, lastTime=0, timer=0;
+
+  function place(index,offset) {
+    const plane=planes[index];
+    if(!plane || plane.offset===offset) return;
+    plane.offset=offset;
+    if(plane.far) plane.far.style.transform=offset ? "translateY("+(-offset)+"px)" : "";
+    if(plane.near) plane.near.style.transform=offset ?
+      "translateY("+Math.round(offset*.65)+"px) rotate("+(offset/height*70).toFixed(1)+"deg)" : "";
+  }
+  function reset() {
+    if(first>=0) {
+      place(first,0);
+      place(first+1,0);
+      first=-1;
+    }
+  }
+  function paint(top) {
+    if(!stride || document.hidden || layer.classList.contains("hzStill")) return;
+    const row=(bottom-top)/stride;
+    const i=Math.max(0,Math.floor(row));
+    if(first!==i) {
+      if(first>=0) {
+        if(first<i || first>i+1) place(first,0);
+        if(first+1<i || first+1>i+1) place(first+1,0);
+      }
+      first=i;
+    }
+    // 中央で島と同じ高度を通り、隣の段まで離れると元の座標に戻る。
+    for(let n=i;n<=i+1;n++) {
+      const d=row-n;
+      place(n,Math.abs(d)<1 ? Math.round(Math.sin(d*Math.PI)*height*.105) : 0);
+    }
+  }
+  function scroll() {
+    if(!stride || document.hidden || layer.classList.contains("hzStill")) return;
+    const top=map.scrollTop, delta=Math.abs(top-previous);
+    previous=top;
+    const now=performance.now();
+    slow=now-lastTime>32 && now-lastTime<100 ? slow+1 : 0;
+    lastTime=now;
+    // フリックや処理落ちが続く間は地図のスクロールを優先。停止後に一度だけ合わせる。
+    if(timer || delta>height*.21 || slow>=2) {
+      clearTimeout(timer);
+      timer=setTimeout(()=>{
+        timer=0;
+        slow=0;
+        paint(previous);
+      },100);
+      return;
+    }
+    paint(top);
+  }
+  function refresh() {
+    clearTimeout(timer);
+    timer=lastTime=slow=0;
+    const still=reduced.matches || quality?.value==="0";
+    layer.classList.toggle("hzStill",still);
+    if(document.hidden) return;
+    height=map.clientHeight;
+    bottom=journey.offsetHeight-height;
+    stride=planes.length>1 ? journey.offsetHeight*(planes[0].y-planes[1].y)/100 : 0;
+    previous=map.scrollTop;
+    if(still || !height || !stride) reset();
+    else paint(previous);
+  }
   function rebuild() {
     const lookup=new Map(ascentBands(worlds).flat().map(({key,w})=>[key,w]));
     const rows=new Map();
@@ -86,6 +155,8 @@
       if(w===undefined || rows.has(node.dataset.band)) continue;
       rows.set(node.dataset.band,{w,y:parseFloat(node.style.top)});
     }
+    planes.length=0;
+    first=-1;
     layer.replaceChildren();
     if(!rows.size) return;
     const edge=parseFloat(journey.style.getPropertyValue("--replay-edge")) || 0;
@@ -106,7 +177,12 @@
       near.className="hzNear";
       if(step % (w===4 ? 4 : 3) === 0) {
         far.innerHTML='<svg viewBox="0 0 300 260">'+marks[Math.min(w,marks.length-1)]+'</svg>';
+      } else if(w) {
+        const moon=document.createElement("i");
+        moon.className="hzMoon";
+        far.append(moon);
       }
+      planes.push({y,offset:0,far:w ? far.firstElementChild : null,near:w ? near : null});
       band.append(far,near);
       if(first) {
         const gate=document.createElement("div");
@@ -120,10 +196,13 @@
       last=w;
       step++;
     }
+    refresh();
   }
-  function refresh() {
-    layer.classList.toggle("hzStill",reduced.matches || quality?.value==="0");
-  }
+  const sizes=new ResizeObserver(refresh);
+  sizes.observe(map);
+  sizes.observe(journey);
+  map.addEventListener("scroll",scroll,{passive:true});
+  document.addEventListener("visibilitychange",refresh);
   new MutationObserver(rebuild).observe(islands,{childList:true});
   reduced.addEventListener("change",refresh);
   quality?.addEventListener("change",refresh);
