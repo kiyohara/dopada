@@ -67,6 +67,12 @@ const jisCaps = new Map([
   ["BracketLeft","@"], ["BracketRight","["], ["Semicolon",";"], ["Quote",":"],
   ["Backslash","]"], ["Comma",","], ["Period","."], ["Slash","/"], ["IntlRo","\\"],
 ]);
+// 数字段の練習ではテンキーや Shift 記号を正答にしない。
+function rowDigit(event) {
+  if (event.shiftKey || event.location===KeyboardEvent.DOM_KEY_LOCATION_NUMPAD) return;
+  if (/^Digit[0-9]$/.test(event.code)) return event.code.slice(-1);
+}
+
 function pressedCap(caps,{code,key,location} = {}) {
   if (location === KeyboardEvent.DOM_KEY_LOCATION_NUMPAD) return;
   if (/^Key[A-Z]$/.test(code)) return caps.get(code.slice(3));

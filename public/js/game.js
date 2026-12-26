@@ -29,7 +29,8 @@ const ruins = [
 const home = "ASDFJKL;";
 const lowerOrigin = { Z:"A", X:"S", C:"D", V:"F", B:"F", N:"J", M:"J" };
 const centerOrigin = { G:"F", H:"J" };
-const origin = { ...centerOrigin, Q:"A", W:"S", E:"D", R:"F", T:"F", Y:"J", U:"J", I:"K", O:"L", P:";", ...lowerOrigin };
+const digitOrigin = {1:"A",2:"S",3:"D",4:"F",5:"F",6:"J",7:"J",8:"K",9:"L",0:";"};
+const origin = { ...digitOrigin, ...centerOrigin, Q:"A", W:"S", E:"D", R:"F", T:"F", Y:"J", U:"J", I:"K", O:"L", P:";", ...lowerOrigin };
 const fingers = ["小指", "薬指", "中指", "人さし指"];
 // 星の航路へ移した島も、以前の記録と同じIDを使う。
 const bridgeId = "extra-twin-bridge";
@@ -794,11 +795,13 @@ function jump(el) {
 
 // steps は左から順に打つ2文字のお題。solo があれば、その後は1文字ずつ出す。
 function lengthOf(s) {
+  if (s.groups) return s.groups.join("").length;
   if (s.pool) return s.draw*s.pool[0].length*2;
   if (s.steps) return s.steps.join('').length + (s.solo?.length || 0);
   return s.keys.length === 2 ? 24 : 30;
 }
 function questions(s) {
+  if (s.groups) return [...s.groups.join("").toUpperCase()];
   if (s.steps) return [...s.steps.join(""), ...(s.solo || "")];
   // 最初は規則的に。2周目以降も各キーの出題数をそろえ、同じキーは2回まで。
   if (s.keys.length === 2) {
@@ -873,7 +876,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   $("#mode").hidden = trial;
   $("#mode").textContent = modes[mode].title;
   round = previous || {
-    boss, readings:s.readings, combo:0, bestCombo:0, ratedCombo:0, ratedBest:0,
+    boss, groups:s.groups, readings:s.readings, combo:0, bestCombo:0, ratedCombo:0, ratedBest:0,
     spell:s.romaji ? spelling.create(s.readings,s.steps,{legacy:!!recording && recording.typed==null}) : null,
     trial, romaji:s.romaji || 0, recall:!!s.recall || !!s.pool || s.romaji===21, stars:recording?.stars ?? starCount(),
     sequence:recording ? [...recording.questions] : boss && !s.steps ? bossQuestions(key) : questions(s),
@@ -932,8 +935,21 @@ function drawTarget(strike) {
   const index = Math.min(count,sequence.length-1);
   const start = pair ? index - index%2 : index;
   const returnGuide = $("#returnGuide");
-  returnGuide.hidden = !phase;
-  if (phase) {
+  returnGuide.hidden = !phase && !round.groups;
+  if (round.groups) {
+    delete target.dataset.phase;
+    // 数列のまとまりを保つ。1文字ごとのお題と入力位置は動かさない。
+    let offset = index;
+    for (const group of round.groups) {
+      if (offset < group.length) {
+        const current = document.createElement("u");
+        current.textContent = group[offset];
+        returnGuide.replaceChildren(group.slice(0,offset),current,group.slice(offset+1));
+        break;
+      }
+      offset -= group.length;
+    }
+  } else if (phase) {
     target.dataset.phase = phase;
     returnGuide.textContent = pair ? "2打　戻って打つ" : "1打　戻すだけ";
   } else {
@@ -1004,6 +1020,7 @@ function drawHint() {
     round.phase === "return" && round.count%2 ? "同じ指で "+letter+" に戻って打つ" :
     round.phase === "return" ? letter+" を打って、同じ指で "+base+" を打つ" :
     round.phase === "single" && key !== from ? letter+" を打ったら "+base+" に指を置くだけ" :
+    digitOrigin[key] ? base+" から数字段の "+key+" を打ち、"+base+" へ戻す" :
     centerOrigin[key] ? base+" の"+(key === "G" ? "右" : "左")+"となりの "+letter+" を打ち、"+base+" へ戻す" :
     key !== from ? base+" から "+(lowerOrigin[key] ? "下段の " : "")+letter+" を打ち、"+base+" へ戻す" :
     round.pair && origin[previous] === key ? $("#finger").textContent+"を "+letter+" に戻して打つ" :
@@ -1448,6 +1465,11 @@ window.addEventListener("keydown", event => {
   if (key?.length === 1) playMenu.hide();
   if (["Tab","Enter","CapsLock","Control","Alt","Meta"].includes(event.key)) return;
   event.preventDefault();
+  if (round.groups && (/^(Digit|Numpad)[0-9]$/.test(event.code) || /^[0-9]$/.test(key))) {
+    const digit = rowDigit(event);
+    if (digit) answer(digit,event);
+    return;
+  }
   if (key?.length === 1) answer(key,event);
 });
 const soundKey = "dopada.sound.v1";
