@@ -139,3 +139,52 @@
   body:is(.travel,.lightFX,:has(dialog[open],#quality option[value="0"]:checked)) #world
     :is(.ascentSky,.island .isleArt,#islands)::after {animation-play-state:paused}
 }
+
+/* 解放済みの島と到着先の絵で同じ色・シルエットを使う。 */
+:is([data-zone="0"],[data-region="0"],#horizon [data-hz="0"]) {
+  --dawn:#baffc9; --skyline:#1bc799; --abyss:#064a53;
+  --sign:polygon(0 14%,46% 38%,50% 19%,54% 38%,100% 14%,87% 44%,62% 49%,85% 54%,71% 69%,57% 65%,50% 96%,43% 65%,29% 69%,15% 54%,38% 49%,13% 44%);
+}
+:is([data-zone="1"],[data-region="1"],#horizon [data-hz="1"]) {
+  --dawn:#ffde81; --skyline:#fa6738; --abyss:#6c1638;
+  --sign:polygon(49% 0,72% 29%,72% 49%,90% 33%,95% 68%,80% 91%,61% 100%,66% 76%,49% 53%,33% 83%,39% 100%,16% 87%,5% 63%,18% 24%,31% 42%);
+}
+:is([data-zone="2"],[data-region="2"],#horizon [data-hz="2"]) {
+  --dawn:#fff699; --skyline:#f6b337; --abyss:#6a385b;
+  --sign:polygon(48% 1%,88% 1%,54% 39%,92% 39%,18% 100%,39% 56%,7% 56%);
+}
+:is([data-zone="3"],[data-region="3"],#horizon [data-hz="3"]) {
+  --dawn:#98faff; --skyline:#269fee; --abyss:#102575;
+  --sign:polygon(0 84%,20% 62%,32% 31%,53% 9%,82% 10%,100% 30%,74% 28%,57% 47%,66% 67%,87% 70%,100% 58%,90% 86%,70% 96%,45% 86%,35% 69%,22% 88%);
+}
+:is([data-zone="4"],[data-region="4"],#horizon [data-hz="4"]) {
+  --dawn:#fccaff; --skyline:#b766fc; --abyss:#401878;
+  --sign:polygon(50% 0,61% 34%,90% 11%,69% 41%,100% 50%,68% 60%,85% 86%,59% 68%,50% 100%,40% 68%,14% 87%,32% 59%,0 50%,32% 40%,12% 11%,41% 32%);
+}
+#horizon .hzBand[data-hz] {
+  --mist:var(--skyline); --light:var(--dawn);
+  background:linear-gradient(transparent,color-mix(in srgb,var(--skyline) 29%,transparent) 50%,transparent);
+}
+#horizon .hzBand .hzGate {color:var(--dawn); border-color:var(--skyline)}
+#islands .island[data-zone] .isleArt {position:relative}
+#islands .island[data-zone] .isleArt::before,
+#regions [data-region] small::before, .worldVista::after {
+  content:""; display:inline-block; aspect-ratio:1;
+  background:linear-gradient(135deg,white 14%,var(--dawn) 42%,var(--skyline) 44%,var(--dawn) 90%);
+  clip-path:var(--sign); pointer-events:none;
+}
+#islands .island[data-zone] .isleArt::before {
+  position:absolute; width:clamp(17px,18%,51px); top:2%; left:0;
+}
+#islands .island[data-zone]::before {
+  content:""; position:absolute; inset:-18% -12%; z-index:-1; border-radius:50%;
+  background:radial-gradient(ellipse,var(--skyline),transparent 69%); pointer-events:none;
+}
+#islands .island[data-zone][aria-pressed=true]::before {
+  background:radial-gradient(ellipse,#fffabd 5%,var(--dawn) 24%,transparent 70%);
+}
+#islands .island[data-zone][aria-pressed=false] .label,
+#regions button[data-region] {
+  background:linear-gradient(135deg,var(--abyss),#071733 80%); border-color:var(--dawn);
+}
+#regions [data-region] small::before {width:1.4em; vertical-align:middle; margin-right:.5em}

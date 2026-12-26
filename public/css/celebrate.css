@@ -190,3 +190,32 @@
   #finish.celebrating.romajiResult #resultActions {padding-top:.15em; margin-top:.12em;gap:.18em}
   #finish.celebrating.romajiResult #romajiGallery:has(figure:nth-child(12)) img {height:4dvh !important}
 }
+
+/* 既存の進行メッセージに、新しく開いた世界の入口を添える。 */
+#finish.celebrating #summary:has(.worldVista) {
+  display:flex; align-items:center; text-align:left; gap:.9em;
+  padding:.22em .75em; color:white; font-weight:bold;
+  background:radial-gradient(ellipse at 12% 90%,var(--skyline),transparent 41%),
+    linear-gradient(115deg,var(--abyss),#091c3b 72%);
+  border:1px solid var(--dawn); border-radius:.8em;
+}
+.worldVista {
+  position:relative; flex:none; width:min(29%,8em);
+  background:radial-gradient(circle at 50% 48%,#fff9,transparent 59%);
+}
+.worldVista::before {
+  content:""; position:absolute; inset:8% 14%; border-radius:50%;
+  border:1px solid var(--dawn); transform:rotate(-14deg); box-shadow:0 0 .6em var(--skyline);
+}
+.worldVista::after {position:absolute; left:0; top:0; width:23%}
+.worldVista .isleArt {position:relative; width:100%}
+@media(max-height:660px),(max-width:440px) {
+  #finish.celebrating #summary:has(.worldVista) {padding:.14em .4em; gap:.5em}
+  .worldVista {width:min(25%,5.5em)}
+}
+@media(max-width:390px) and (max-height:620px) {
+  #finish.celebrating.romajiResult:has(.worldVista) #romajiGallery {margin-top:.2em}
+  #finish.celebrating.romajiResult:has(.worldVista) .worldVista {width:3.8em}
+  #finish.celebrating.romajiResult:has(.worldVista) #rank {--kiiboSize:7em}
+  #finish.celebrating.romajiResult:has(.worldVista) #resultPanel:has(#romajiGallery:not([hidden])) {padding-block:.35em}
+}

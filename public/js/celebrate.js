@@ -29,6 +29,25 @@ window.celebrateResult = (() => {
     return layer;
   }
 
+  function worldVista(round) {
+    const summary=document.getElementById("summary");
+    delete summary.dataset.zone;
+    if (!round.advance || summary.hidden) return;
+    // 最初の世界は入口の初クリア。以降は前世界の終点を初めて越えたとき。
+    // 旧記録に次世界の島があっても、本線に合流したことを条件にする。
+    const zone=world===0 && selected===0 ? 0 : world+1;
+    if (!worlds[zone] || (zone && selected!==worlds[world].stages.length-1) || !onRoute(0,zone)) return;
+    const vista=document.createElement("span");
+    vista.className="worldVista";
+    vista.setAttribute("aria-hidden","true");
+    const art=document.createElement("span");
+    art.className="isleArt";
+    art.dataset.isle=id(0,zone);
+    vista.append(art);
+    summary.dataset.zone=zone;
+    summary.prepend(vista);
+  }
+
   function compactReward() {
     // 直近の解放と合計を残す。次の目標はコレクションで確認できる。
     const button=document.getElementById("prizeResult");
@@ -52,6 +71,9 @@ window.celebrateResult = (() => {
     // 閉じた直後に次の結果が開いた場合、古い close で新しい演出を消さない。
     if(dialog.open) return;
     dialog.classList.remove("celebrating");
+    const summary=document.getElementById("summary");
+    summary.querySelector(".worldVista")?.remove();
+    delete summary.dataset.zone;
     score.querySelector(".celebrateOrbit")?.remove();
     score.querySelector(".celebrateAccuracy")?.remove();
   });
@@ -88,6 +110,7 @@ window.celebrateResult = (() => {
         record.append(next);
       }
     }
+    worldVista(round);
     compactReward();
     score.querySelector(".celebrateOrbit")?.remove();
     score.append(orbit());
