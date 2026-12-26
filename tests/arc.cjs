@@ -21,6 +21,10 @@ checkInChrome(async({seeds,load,run,send,tap,delay,key})=>{
       if(n>=28) check(letters.length===[92,176,222][n-28],"打数");
       for(const c of letters) ui.press(c.toLowerCase());
       check($("#finish").open && ui.data().profiles[0].records[island.id]===3,"完走");
+      if (n===25 || n===30) {
+        check(!$("#unlockCutin").hidden && ui.text("#unlockName")===(n===25?"極光のクジラ":"天球のマンタ"),"進化");
+        ui.click("#unlockCutin");
+      }
       check($("#bossFromResult").hidden===(n!==30),"結果の導線");
       if(n===30) check(ui.text("#summary").includes("琥珀の機関星") && starCount()===90 &&
         ui.text("#routes").includes("双星の発射台"),"ボス戦と第31島を選択");

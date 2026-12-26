@@ -83,6 +83,8 @@ checkInChrome(async ({send,load,seeds,run,key,delay,tap})=>{
   await run(async (ui,list)=>{
     flow.recall(3);
     flow.play(list,3,7,72,11);
+    if (ui.text("#unlockName")!=="日輪の飛龍") throw Error("飛龍の進化");
+    ui.click("#unlockCutin");
     await flow.gallery(list,true,61);
     if(ui.text("#routes")!=="青の入り江" || ui.text("#earned")!=="★★★" || ui.text("#prizeResult").includes("挑戦完了"))
       throw Error("最終島の★60達成");
@@ -106,10 +108,18 @@ checkInChrome(async ({send,load,seeds,run,key,delay,tap})=>{
   await load();
   await run(ui=>{
     ui.map(60,"romaji-zenith");
+    if(document.querySelector('[data-stage="romaji-phrase"]')) throw Error("短文の先取り");
     ui.click('[data-stage="voyage-vowels"]');
     ui.map(60,"voyage-vowels");
   });
   assert.deepEqual(await saved(),[records(20),gap,{},{...records(19),"romaji-zenith":1}]);
+  await run(ui=>{
+    ui.click("#start");ui.click("#modes button");
+    for(const c of round.sequence) ui.press(c.toLowerCase());
+    ui.click("#return");
+  });
+  await load();
+  if(!await run(()=>!!document.querySelector('[data-stage="romaji-phrase"]'))) throw Error("母音後の短文");
   console.log("旧19島と飛び地・6語・個人別の問題順と中断・初回達成と★60・再読込 OK");
 
   await resize(834,1194);

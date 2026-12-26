@@ -212,8 +212,100 @@ function buildManta(T) {
     ring.position.set(body.position.x*parallax,body.position.y*parallax,0);
     ring.rotation.set(-.65,reverse ? -.22 : .22,t*.32,"YXZ");
   }
-  // 既存の引数なしの鑑賞は星環のまま。切替時にメッシュを作り直さない。
+  // 旋回・退場時も本体と同じ位相でしなる一対の副翼。尾の両側へ扇を開く。
+  function buildFans() {
+    const p=[],uv=[],tri=[];
+    for(const s of [-1,1]) {
+      for(let i=0;i<=24;i++) {
+        const t=i/24, x=.12+1.03*t;
+        const z=-.32-.93*t+.2*sin(PI*t), w=(.115+.15*sin(PI*t))*(1-t**3);
+        const y=.02+.25*t*t-.18*sin(PI*t);
+        for(let j=0;j<=6;j++) {
+          const v=j/6, k=p.length/3;
+          p.push(s*x,y+.055*sin(PI*v)*(1-t),z+w*(2*v-1));
+          uv.push(t,v);
+          if(i && j) tri.push(k-8,k-7,k,k-8,k,k-1);
+        }
+      }
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute("position",new T.Float32BufferAttribute(p,3));
+    geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+    geo.setIndex(tri);
+    const mesh=new T.Mesh(geo,new T.ShaderMaterial({
+      uniforms,side:T.DoubleSide,
+      vertexShader:`
+        uniform float phase,fold;
+        varying vec2 wing;
+        void main(){
+          vec3 v=position;
+          float r=abs(v.x)*.8;
+          v.x*=1.-fold*r*r;
+          v.y+=.36*r*r*sin(phase-3.4*r+1.4*v.z);
+          wing=uv;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(v,1.);
+        }`,
+      fragmentShader:`
+        uniform float phase,pulse;
+        varying vec2 wing;
+        void main(){
+          float t=wing.x,v=wing.y;
+          float stripe=abs(v-.52-.13*sin(t*7.));
+          float edge=smoothstep(.36,.49,abs(v-.5));
+          float shine=.5+.5*sin(12.*t-2.*phase);
+          vec3 color=mix(vec3(.08,.035,.3),vec3(.47,.18,.9),v);
+          color+=edge*mix(vec3(1.,.64,.09),vec3(.08,1.,.91),v);
+          color+=vec3(.33,1.,.95)*(.65+shine+pulse)*(1.-smoothstep(.025,.07,stripe));
+          gl_FragColor=vec4(color,1.);
+        }`
+    }));
+    mesh.name="manta-fans";
+    mesh.frustumCulled=false;
+    return mesh;
+  }
+  // 傾きの違う二本の軌道を立体的に交差させ、従来の環と一緒に回す。
+  function buildGlobe() {
+    const positions=[],rgb=[],tri=[];
+    for(const s of [-1,1]) {
+      const point=(a,r,color)=>{
+        const x=r*cos(a),y=r*sin(a);
+        positions.push(.87*x-.25*s*y,.5*s*x+.435*y,.866*y);
+        rgb.push(...color);
+      };
+      for(let i=0;i<=80;i++) {
+        const a=i*PI/40,k=positions.length/3;
+        point(a,1.53,s<0 ? amethyst : gold);
+        point(a,1.55,ivory);
+        if(i) tri.push(k-2,k-1,k,k,k-1,k+1);
+      }
+      for(let i=0;i<8;i++) {
+        const a=i*PI/4,k=positions.length/3;
+        point(a,1.68,ivory);point(a-.04,1.54,gold);
+        point(a,1.4,ivory);point(a+.04,1.54,gold);
+        tri.push(k,k+1,k+2,k,k+2,k+3);
+      }
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));
+    geo.setAttribute("color",new T.Float32BufferAttribute(rgb,3));
+    geo.setIndex(tri);
+    const mesh=new T.Mesh(geo,ring.material);
+    // 天球の緯線は正面を横切るので、遠近を含めてもカードの縁に収める。
+    mesh.scale.setScalar(.78);
+    mesh.name="manta-globe";
+    return mesh;
+  }
+  let fans,globe;
   function setForm(rank) {
+    if(rank===3) {
+      fans??=buildFans();
+      globe??=buildGlobe();
+      if(!fans.parent) body.add(fans);
+      if(!globe.parent) ring.add(globe);
+    } else if(fans?.parent) {
+      body.remove(fans);
+      ring.remove(globe);
+    }
     uniforms.azure.value=rank===1;
     if(ring.visible===(rank!==1)) return;
     ring.visible=rank!==1;

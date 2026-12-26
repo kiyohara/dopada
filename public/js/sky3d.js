@@ -15,6 +15,8 @@ const skyShow = (() => {
   const prizeFor=effect=>prizes.find(p=>p.effect===effect);
   const earned=(effect,total=starCount())=>total>=prizeFor(effect)?.stars;
   let team=[];
+  // 個別鑑賞では選んだ形態、練習と集合では開始時点の形態を保つ。
+  const ranks={};
   let frame,active=false,elapsed=0,last=0,angle=0,kick=0;
   let quality=1,windowStart=0,frames=0,slow=0,fast=0;
   let scale,mirrorLimit,fireworkLimit,sampledRate,fireTime=0;
@@ -45,6 +47,7 @@ const skyShow = (() => {
     if (typeof buildManta!=="function") return;
     try {
       manta=buildManta(T);
+      if (formLevel("manta",starCount())===3) manta.root.setForm(3);
       scene.add(manta.root);
       manta.glide("card",0,1,0,true);
       renderer.render(scene,camera);
@@ -59,6 +62,7 @@ const skyShow = (() => {
     if (typeof buildWhale!=="function" || typeof createWhaleMotion!=="function") return;
     try {
       whale=createWhaleMotion(buildWhale(T));
+      if (formLevel("whale",starCount())===3) whale.root.setForm(3,quality===0);
       whale.swim("card",0,1,0,true);
       scene.add(whale.root);
       renderer.render(scene,camera);
@@ -99,6 +103,7 @@ const skyShow = (() => {
       camera.position.z=12;
       dragon=buildDragon(T);
       crown=buildDragon(T,"crown");
+      if (formLevel("crown",starCount())===3) crown.root.setForm(3);
       disco=buildDisco(T);
       // 最高段階の追加分も形状・シェーダーを共有し、打鍵中は表示だけ切り替える。
       disco.balls.push(disco.balls[0].clone(),disco.balls[0].clone());
@@ -150,6 +155,7 @@ const skyShow = (() => {
   }
   function updateSize() {
     lanes=null;
+    if (team.includes("whale")) whale.root.setForm(ranks.whale,quality===0);
     document.body.classList.toggle("lightFX",quality===0 && !cinema.open);
     resize(window.innerWidth,window.innerHeight,Math.min(devicePixelRatio,levels[quality].ratio));
   }
@@ -346,7 +352,7 @@ const skyShow = (() => {
     if (now-windowStart<1250) return;
     const fps=1000*frames/(now-windowStart);
     perfLab.skyFrame(fps,renderer.info.render,levels[quality].name,canvas.width,canvas.height,
-      particles,(lead ? [lead] : team).map(effect=>prizeFor(effect).name).join("＋") || "背景");
+      particles,(lead ? [lead] : team).map(effect=>companionForm(prizeFor(effect),ranks[effect]).name).join("＋") || "背景");
     frames=0; windowStart=now;
     // 一時的な処理落ちでは切り替えず、回復にはさらに長い安定期間を設ける。
     if ($("#quality").value!=="auto" || reduced.matches || (solo && swimTime>=duration)) return;
@@ -392,6 +398,8 @@ const skyShow = (() => {
     updateSize();
     loop(windowStart);
   }
+  // 天冠と日輪は同じ飛行経路を使う。成長段階は飛龍の星の表から取得する。
+  const formLevel=(id,total)=>itemLevel(id==="crown" ? "dragon" : id,total);
   function start(level,subject=null,rank=null) {
     const demo=cinema.open;
     if (!demo && level<3 && !round?.partner) {
@@ -418,8 +426,9 @@ const skyShow = (() => {
       elapsed=reduced.matches?1.8:0;
       angle=kick=fireTime=0;
     }
-    for (const id of ["whale","manta"]) if (members.includes(id)) {
-      companion(id).root.setForm(subject===id && rank ? rank : itemLevel(id,total),quality===0);
+    for (const id of ["crown","whale","manta"]) if (members.includes(id)) {
+      ranks[id]=subject===id && rank ? rank : formLevel(id,total);
+      companion(id).root.setForm(ranks[id],quality===0);
     }
     team=members;
     solo=subject;
@@ -445,7 +454,9 @@ const skyShow = (() => {
       hideTeam();
       sparks.root.visible=effect==="fireworks";
       disco.balls.forEach((ball,i)=>{ball.visible=i===0 && effect==="disco";});
-      if (effect==="manta" || effect==="whale") companion(effect).root.setForm(itemLevel(effect,starCount()),quality===0);
+      if (effect==="manta" || effect==="whale" || effect==="crown") {
+        companion(effect).root.setForm(formLevel(effect,starCount()),quality===0);
+      }
       if (effect==="manta") poseManta("card",t);
       else if (effect==="whale") {
         whale.root.visible=true;
@@ -478,7 +489,7 @@ const skyShow = (() => {
     resume();
   };
   function watch(subject=null,rank=null) {
-    if (rank && rank>itemLevel(subject,starCount())) return false;
+    if (rank && rank>formLevel(subject,starCount())) return false;
     if (cinema.open || active || !earned(subject || "dragon") || !prepare() ||
         (subject==="whale" && !whale) || (subject==="manta" && !manta)) return false;
     stop();
@@ -524,6 +535,10 @@ const skyShow = (() => {
       if (!reduced.matches || cinema.open || !round) return;
       if (active && lead!==subject()) resume();
     },
-    watchAll:()=>watch(),watchManta:rank=>watch("manta",rank??itemLevel("manta",starCount())),watchDragon:()=>watch("dragon"),watchWhale:rank=>watch("whale",rank??itemLevel("whale",starCount())),watchCrown:()=>watch("crown")
+    watchAll:()=>watch(),
+    watchManta:rank=>watch("manta",rank??itemLevel("manta",starCount())),
+    watchDragon:()=>watch("dragon"),
+    watchWhale:rank=>watch("whale",rank??itemLevel("whale",starCount())),
+    watchCrown:rank=>watch("crown",rank===3 ? 3 : 2)
   };
 })();

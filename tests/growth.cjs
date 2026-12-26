@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const {checkInChrome} = require("./results.cjs");
 
 const limits = {
-  kiibo:[0,6,20], rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24], crown:[24], whale:[15,40], manta:[26,32],
+  kiibo:[0,6,20], rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24,60], crown:[24], whale:[15,40,75], manta:[26,32,90],
   confetti:[0,10,21,33,45,57], sticks:[0,13,27,39,51], fireworks:[12,36,48],
 };
 const ids = Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5).concat(
@@ -88,7 +88,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     [30,"manta","星環のマンタ","紙吹雪","星空の大花火"],
     [35,"fireworks","星空の大花火","","サイリウム"],
     [51,"disco","ミラーボール","","紙吹雪"],
-    [54,"confetti","紙吹雪","","全島★3"],
+    [54,"confetti","紙吹雪","","日輪の飛龍"],
   ];
   seeds.splice(0,seeds.length,...[0,...cases.map(c=>c[0])].map(player));
   const size = (width,height)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});

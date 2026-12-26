@@ -73,7 +73,7 @@ checkInChrome(async({run,send,load,seeds})=>{
   await setup(old,old);
   await run(ui=>{
     ui.map(57,"romaji-zenith");
-    if (!ui.text("#nextReward").includes("あと★"+(maxStars-57)) || !ui.text("#stageNo").includes("STAGE10")) throw Error("旧版からの目標");
+    if (!ui.text("#nextReward").includes("あと★"+(60-57)) || !ui.text("#stageNo").includes("STAGE10")) throw Error("旧版からの目標");
     Math.random=()=>0;
     ui.click("#start");ui.click("#modes button");
     zenith.masked(); ui.press(" "); zenith.revealed(); zenith.play(5);
@@ -87,7 +87,7 @@ checkInChrome(async({run,send,load,seeds})=>{
   });
   const first=await run(ui=>{
     zenith.play();
-    if (!ui.text("#prizeResult").includes("あと★"+(maxStars-58))) throw Error("残りの星");
+    if (!ui.text("#prizeResult").includes("あと★"+(60-58))) throw Error("残りの星");
     return zenith.result("★☆☆",true);
   });
   assert.deepEqual(first,pool);
@@ -110,9 +110,11 @@ checkInChrome(async({run,send,load,seeds})=>{
     zenith.play(72,true);
     if (!ui.text("#prizeResult").includes("合計★60") || ui.text("#prizeResult").includes("挑戦完了"))
       throw Error("★60の結果");
+    if (ui.text("#unlockName")!=="日輪の飛龍") throw Error("飛龍の進化");
+    ui.click("#unlockCutin");
     const words=zenith.result("★★★",false);
     ui.click("#return");ui.map(60,"romaji-zenith");
-    if (!ui.text("#nextReward").includes("あと★"+(maxStars-60))) throw Error("★60の地図");
+    if (!ui.text("#nextReward").includes("あと★"+(75-60))) throw Error("★60の地図");
     return words;
   });
   // 別の固定乱数で残りの2語も選ぶ。

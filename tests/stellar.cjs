@@ -4,7 +4,7 @@ const assert=require("node:assert/strict");
 const {checkInChrome}=require("./results.cjs");
 
 const levels={
-  dragon:[8,24], disco:[5,18,30,42,54], confetti:[0,10,21,33,45,57],
+  dragon:[8,24,60], disco:[5,18,30,42,54], confetti:[0,10,21,33,45,57],
   sticks:[0,13,27,39,51], fireworks:[12,36,48]
 };
 const ids=Array.from({length:10},(_,n)=>Math.floor(n/5)+"-"+n%5)
@@ -92,11 +92,11 @@ async function exercise(api) {
   await size(1194,834);
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"no-preference"}]});
   await audio(api);
-  for(const [effect,thresholds] of Object.entries({...levels,manta:[26,32],whale:[15,40]})) {
-    const actual=await run((ui,effect)=>Array.from({length:61},(_,stars)=>itemLevel(effect,stars)),effect);
+  for(const [effect,thresholds] of Object.entries({...levels,manta:[26,32,90],whale:[15,40,75]})) {
+    const actual=await run((ui,effect)=>Array.from({length:maxStars+1},(_,stars)=>itemLevel(effect,stars)),effect);
     assert.deepEqual(actual,actual.map((_,n)=>thresholds.filter(t=>t<=n).length),effect+"の上限");
   }
-  console.log("★0〜60で成長5種の上限とマンタの解放 OK");
+  console.log("★0〜上限で成長5種の上限とマンタの解放 OK");
   for(const [w,h] of [[1194,834],[834,1194],[390,844]]) {
     await size(w,h);
     await setup(54);
@@ -140,7 +140,7 @@ async function rewards({run,load,key,delay},setup) {
       ui.map(total);
       const next={0:"あと★2虹色キーボード",8:"あと★2紙吹雪Lv.2",23:"あと★1天冠の飛龍Lv.2",
         24:"あと★2蒼穹のマンタLv.1",31:"あと★1星環のマンタLv.2",32:"あと★1紙吹雪Lv.4",
-        57:"あと★"+(maxStars-57)+"全島★3",60:"あと★"+(maxStars-60)+"全島★3"};
+        57:"あと★3日輪の飛龍Lv.3",60:"あと★15極光のクジラLv.3"};
       if(!el("#nextReward").checkVisibility() || !ui.text("#nextReward").includes(next[total]))
         throw Error("地図の次の目標 "+ui.text("#nextReward"));
       if(ui.text("#prizes")!=="★"+total+"コレクション"+next[total]) throw Error("コレクション入口");

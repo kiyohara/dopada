@@ -1,4 +1,4 @@
-// 地図と仲間の音を合成する。再生と音量は練習曲と同じ出力で管理する。
+// 地図と仲間、数字の航路の音を合成する。再生と音量は練習曲と同じ出力で管理する。
 window.dopadaTide=(()=>{
   "use strict";
   const rate=24000, duration=32, tau=Math.PI*2;
@@ -22,7 +22,7 @@ window.dopadaTide=(()=>{
       if(++j===size) j=0;
     }
   }
-  function* reflections(out,taps,loop=false){
+  function* reflections(out,taps,loop=false,filter=.38){
     const dry=out.map(ch=>ch.slice()),size=dry[0].length;
     for(const [delay,gain] of taps){
       const d=Math.round(delay*rate);
@@ -31,15 +31,15 @@ window.dopadaTide=(()=>{
         for(let i=0;i<size;i++){
           const j=i+d;
           if(!loop && j>=size) break;
-          shade+=.38*(dry[1-c][i]-shade);
+          shade+=filter*(dry[1-c][i]-shade);
           out[c][j%size]+=gain*shade;
         }
       }
       yield;
     }
   }
-  function space(out,taps){
-    for(const _ of reflections(out,taps)){ /* 短い音はその場で仕上げる */ }
+  function space(out,taps,filter){
+    for(const _ of reflections(out,taps,false,filter)){ /* 短い音はその場で仕上げる */ }
   }
   function balance(out,target,limit){
     let power=0,peak=0;
@@ -203,7 +203,185 @@ window.dopadaTide=(()=>{
   const keyMakers={mechanical:mechanicalKey,pulse:pulseKey,blade:bladeKey,cat:catKey};
   const tones=Object.freeze(Object.keys(keyMakers));
 
+  // 数字の航路「琥珀の機関星」。160 BPM、16分音符単位で譜面を進める。
+  const step=60/160/4;
+  const {exp,min,tanh}=Math;
+  // 音程のある楽器。余韻の反射は打音の中心を避け、左右交互に返す。
+  function pitched(out,at,type,n,d,g,p){
+    const f=hz(n);
+    if(type==="bass"){
+      layer(out,at,d,p,t=>{
+        const x=t*f;
+        return g*min(1,t*240,(d-t)*25)*(.62*sin(x)+.4*tanh(1.5*sin(x*2)+.7*sin(x*3+.16*sin(5*x)))+.18*exp(-22*t)*sin(x*6));
+      });
+    } else if(type==="bell"){
+      layer(out,at,d,p,t=>g*exp(-5*t)*(sin(t*f+.19*exp(-11*t)*sin(2.01*f*t))+
+        .28*sin(2.006*f*t)+.21*exp(-9*t)*sin(3.98*f*t)));
+    } else {
+      const pad=type==="pad";
+      for(const a of [-1,1]) layer(out,at,d,.52*a+p,t=>{
+        const x=f*t*(1+.004*a)+.017*sin(4.7*t);
+        const env=pad?sin(.5*t/d)**1.5:min(1,t*75,(d-t)*18)*exp(-1.4*t);
+        return g*.55*env*(sin(x)+.43*sin(2*x)+.19*sin(3*x)+
+          (pad ? .14 : .35)*sin(x*.5)+.16*sin(4*x+.18*sin(x*2)));
+      });
+    }
+  }
+  function echo(out){
+    space(out,[[.079,.13],[step*3,.21],[step*6,.105],[step*9,.065]],.56);
+  }
+  function drum(out,kind,at,g){
+    const noise=random(712);
+    let z=0;
+    const air=()=>{const v=noise();z+=.64*(v-z);return v-z;};
+    if(kind==="kick"){
+      layer(out,at,.34,0,t=>{
+        const x=48*t+2.86*(1-exp(-46*t))+.74*(1-exp(-140*t));
+        return g*(exp(-10*t)*tanh(1.62*sin(x)+.42*sin(2*x)+.23*sin(3*x))+
+          .29*noise()*exp(-350*t));
+      });
+    } else if(kind==="snare"){
+      layer(out,at,.24,0,t=>g*(.76*exp(-21*t)*sin(174*t+.52*(1-exp(-84*t)))+
+        (.48*noise()+1.2*air())*exp(-14*t)));
+      for(const p of [-1,1]) layer(out,at+.019+.007*p,.13,p*.61,t=>g*.38*noise()*exp(-32*t));
+    } else if(kind==="hat"){
+      layer(out,at,.091,.38,t=>g*exp(-58*t)*(1.6*air()+.23*sin(t*6347)*sin(t*3310)));
+    } else {
+      layer(out,at,.5,-.31,t=>g*exp(-22*t)*(sin(814*t)+.62*sin(1206*t)+.6*air()));
+    }
+  }
+  // 同じ「上行五度 → 隣の音」の輪郭を、金属・着地・二声の祝奏に展開する。
+  const lengths={unlock:1.8,finish:3,crown:5.6};
+  function amberSignal(id){
+    const out=clip(lengths[id]);
+    function chime(at,n,g=.072,p=0){pitched(out,at,"bell",n,.94,g,p);}
+    function chord(at,notes,d,g){
+      notes.forEach((n,i)=>pitched(out,at,"pad",n,d,g,(i%2?1:-1)*.19));
+    }
+    if(id==="unlock"){
+      drum(out,"gear",0,.086);drum(out,"gear",.098,.071);
+      [69,76,78,85].forEach((n,i)=>chime(.15+i*.079,n,.081,.33*(i%2?1:-1)));
+      chord(.23,[45,57,64,73],1.1,.036);
+    }else if(id==="finish"){
+      // 最後のスイッチが戻りきった後、1拍空けて着地する。
+      drum(out,"kick",.375,.25);
+      pitched(out,.375,"bass",33,.54,.104,0);
+      chord(.37,[45,52,57,61,71],2.05,.041);
+      [69,76,78,73,81].forEach((n,i)=>chime(.375+[0,2,3,6,8][i]*step,n,.093,.22*(i%2?1:-1)));
+    }else{
+      [[38,50,57,61,66],[40,52,59,64,68],[45,52,59,61,69]].forEach((notes,i)=>{
+        const at=.12+i*1.125;
+        chord(at,notes,i===2?2.82:1.36,.041);
+        drum(out,"kick",at,i===2 ? .26 : .192);
+        pitched(out,at,"bass",[38,40,33][i],.61,.102,0);
+        notes.forEach((n,j)=>chime(at+j*step,n+12,.044,-.51));
+      });
+      [69,76,78,81,80,76,71,75,76,83,81].forEach((n,i)=>{
+        const t=.12+[0,3,4,8,12,16,18,20,21,22,24][i]*step;
+        pitched(out,t,"lead",n,i===10?1.62:.32,.078,-.16);
+        chime(t+.375,n+7,.052,.5);
+      });
+      chime(3.5,88,.063);chime(3.78125,93,.04);
+    }
+    echo(out);
+    for(const ch of out) for(let i=0;i<ch.length;i++) ch[i]*=min(1,(ch.length-i)/6000);
+    return out;
+  }
+  function instrument(type,n){
+    // 同時に始まる和音とオクターブは、余韻ごと1つのバッファにまとめる。
+    if(type==="chord"){
+      const out=clip(2.67);
+      for(const note of harmony[n].slice(1)) pitched(out,0,"pad",note,1.8,1,0);
+      echo(out);
+      return out;
+    }
+    if(type==="octave"){
+      const out=clip(1.23);
+      pitched(out,0,"lead",n,.36,.067,0);
+      pitched(out,0,"lead",n-12,.36,.049,0);
+      echo(out);
+      return out;
+    }
+    const d={bass:.159,lead:.36,pad:1.8,bell:.48}[type];
+    if(!d){
+      const out=clip({gear:.5,kick:.34,snare:.24,hat:.091}[type]);
+      drum(out,type,0,1);
+      return out;
+    }
+    const out=clip(d+(type==="bass"?0:.87));
+    pitched(out,0,type,n,d,1,type==="bell"?(n%2 ? .4 : -.4):0);
+    if(type!=="bass") echo(out);
+    return out;
+  }
+  // 4小節で一巡。16分音符の裏でベースを押し出し、強拍はキックに譲る。
+  const harmony=[
+    [30,49,57,61,68],[38,50,57,61,66],[33,52,57,61,71],[40,52,56,59,66]
+  ];
+  const melody=[
+    [69,,,76,78,,,,73,,76,,,,68,],
+    [69,,,,66,,73,,,76,,78,,,,],
+    [73,,,80,81,,,,76,,,73,,71,,],
+    [68,,,,71,,76,,,80,,83,80,,,76]
+  ];
+  function arrange(i,od,play){
+    const bar=(i>>4)%4,k=i%16,[root,...chord]=harmony[bar];
+    const n=melody[bar][k],peak=od===8;
+    if(k===0){
+      play("chord",bar,od<4 ? .033 : .023);
+      if(od<4) play("pad",root,.073);
+    }
+    if(n && (k<5 || od>=3)){
+      play("bell",n,od<4 ? .067 : .036);
+      if(peak) play("octave",n,1);
+      else if(od>=6) play("lead",n,.067);
+    }
+    if(od>=2 && (k===0 || k===10 || od>=4 && k===7 || od>=6 && k===14 || peak && k===3 && bar%2)){
+      play("kick",0,od<4 ? .178 : .28);
+    }
+    if(od>=2 && k%4===2) play("gear",0,k===6 ? .043 : .026);
+    if(od>=3 && (od<4?k===8:k===4||k===12)) play("snare",0,od<4 ? .095 : .163);
+    if(od>=4 && (k%2===0 || od>=6)){
+      play("hat",0,k%4===2 ? .092 : k%2 ? .036 : .048);
+      if(k%2===0 && k!==4 && k!==12){
+        play("bass",root+(k===6 || (k===14 && bar===3)?12:0),k===0||k===10 ? .073 : .138);
+      }
+    }
+    if(od>=5 && (k%4===1 || k%4===3 && od>=7)){
+      play("bell",chord[[1,3,0,2,3,1,2,0][k>>1]]+12,peak ? .045 : .032);
+    }
+    if(peak && bar===3 && k>=13) play("snare",0,.055+(k-13)*.024);
+  }
+
+  // 楽器音だけを共有し、譜面の位置と余韻は練習ごとに作り直す。
+  // 一拍の中で重なる声部をまとめ、同時再生枠を打鍵と仲間に残す。
+  const samples=new Map();
+  function amber(context){
+    const frames=Math.round(step*rate);
+    let voices=[],index=0;
+    function add(kind,n,gain){
+      const key=kind+"/"+n;
+      if(!samples.has(key)) samples.set(key,instrument(kind,n));
+      voices.push({pcm:samples.get(key),offset:0,gain});
+    }
+    return od=>{
+      arrange(index,od,add);
+      index=(index+1)%64;
+      const buffer=context.createBuffer(2,frames,rate);
+      for(let c=0;c<2;c++){
+        const out=buffer.getChannelData(c);
+        for(const {pcm,offset,gain} of voices){
+          const data=pcm[c],length=min(frames,data.length-offset);
+          for(let j=0;j<length;j++) out[j]+=gain*data[offset+j];
+        }
+      }
+      voices=voices.filter(v=>(v.offset+=frames)<v.pcm[0].length);
+      return buffer;
+    };
+  }
+
   const make={
+    amberFinish:()=>amberSignal("finish"),amberCrown:()=>amberSignal("crown"),amberUnlock:()=>amberSignal("unlock"),
+    amberGear:()=>instrument("gear",0),
     dragon:roar,whale:song,manta:flutter,
     hello:()=>robot([[0,73,78,.14,1],[.16,69,67,.16,-1],[.38,74,81,.25,1]]),
     cheer:()=>robot([[0,71,79,.16,1],[.21,74,76,.1,-1],[.34,81,83,.155,-1]]),
@@ -265,5 +443,5 @@ window.dopadaTide=(()=>{
     }
     pending=setTimeout(advance,0);
   }
-  return {get,map,cancel,tones};
+  return {get,map,cancel,tones,amber};
 })();

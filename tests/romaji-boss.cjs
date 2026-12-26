@@ -54,6 +54,7 @@ checkInChrome(async({send,load,seeds,read,run,delay,tap})=>{
       if(!document.querySelector("[data-battle=words]").disabled) throw Error("未解放のアリーナ");
       ui.click("#arena .close");
       ui.play("#start","romaji-zenith",3);
+      ui.growth(60);
       ui.click("#bossFromResult");
       if(ui.text("#bossTitle")!=="星詠みの幻影") throw Error("結果の入口");
     });

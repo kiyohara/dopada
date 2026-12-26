@@ -13,6 +13,7 @@
   let audio, output, timer, next, bar, step, level, ending;
   let enabled = false, playing = false, finished = false, unlocked = false;
   let finale, lastHit, lastMiss;
+  let amber = false, amberBlock, drive = 1, inFinale = false;
 
   // 多重奏の倍音は同じ正弦波テーブルを参照する。
   const table = Float32Array.from({length:16384}, (_,i) => Math.sin(tau*i/16384));
@@ -57,6 +58,7 @@
     tide?.cancel();
     clearInterval(timer);
     timer = null;
+    amberBlock = null;
     for (const v of live) cut(v);
     parts.length = 0;
     lastHit = lastMiss = -Infinity;
@@ -95,7 +97,7 @@
     for (const v of live) if (v.kind === kind) cut(v);
   }
   function mapMusic() {
-    if (!onMap || !enabled || document.hidden || !tide || !open()) return;
+    if (!onMap || inFinale || !enabled || document.hidden || !tide || !open()) return;
     for (const v of live) if (v.kind === "map") return;
     tide.map(audio,buffer => {
       if (onMap && enabled && !document.hidden) play(buffer,audio.currentTime,true,.9,"map");
@@ -496,6 +498,14 @@
       next = now+.008;
     }
     while (next < now+.14) {
+      if (amberBlock) {
+        const buffer = amberBlock(drive);
+        next = max(next,audio.currentTime);
+        play(buffer,next,true);
+        next += buffer.duration;
+        if (initial) return;
+        continue;
+      }
       if (step === 0) {
         if (ending) resolve();
         else arrange(bar);
@@ -539,13 +549,17 @@
         previous = v.node.buffer;
       }
     }
-    resetMix();
-    bar = sections[level-1];
-    step = 0;
     ending = finished;
-    if (promotion) {
-      sweep(0,.61,.091);
-      companion(t,promotion,true);
+    if (amber) {
+      amberBlock = tide.amber(audio);
+    } else {
+      resetMix();
+      bar = sections[level-1];
+      step = 0;
+      if (promotion) {
+        sweep(0,.61,.091);
+        companion(t,promotion,true);
+      }
     }
     if (timer == null) timer = setInterval(() => {
       try { schedule(); } catch { silence(); }
@@ -579,7 +593,8 @@
       const kind = preview ? "preview" : finished ? "finalKey" : "key";
       const keys = [...live].filter(v => v.kind === "key");
       if (kind === "key" && keys.length >= 3) cut(keys[0]);
-      play(tide.get(audio,data.tone),t,false,.76*gain*presence,kind);
+      const volume = amber && !preview ? .82*gain : .76*gain*presence;
+      play(tide.get(audio,data.tone),t,false,volume,kind);
     } else {
       if (data.tone != null && data.tone !== "classic" && !warnedTone) {
         warnedTone = true;
@@ -594,6 +609,10 @@
     const gain = t-lastHit < .095 ? .54 : 1;
     lastHit = t;
     keySound(t,data,gain);
+    if (amber) {
+      if (!finished && data.up) play(tide.get(audio,"amberGear"),t,false,.068*gain);
+      return;
+    }
     if (finished) {
       if (data.drive > 0 && data.drive === data.total)
         stamp(t+.032,90,.154,.25,.073);
@@ -612,16 +631,38 @@
   }
 
   function cue(type, data) {
-    if (type === "resume" && onMap && !data.active) return mapMusic();
-    if (type === "mapLeave") {
-      if (onMap) silence();
-      onMap = false;
+    // 終幕の表示と発音を分け、消音・非表示から戻っても勝手に鳴らし直さない。
+    if (type === "finale") {
+      if (inFinale || !["clear","perfect"].includes(data.kind)) return;
+      inFinale = true;
+      playing = false;
+      const name = data.kind === "perfect" ? "amberCrown" : "amberFinish";
+      if (name === "amberFinish" && [...live].some(v => v.kind === name)) return;
+      silence();
+      if (enabled && !document.hidden && tide?.amber && open()) {
+        const buffer = tide.get(audio,name);
+        play(buffer,audio.currentTime,false,1,name);
+      }
       return;
     }
+    if (type === "finaleClose") {
+      if (!inFinale) return;
+      inFinale = false;
+      silence();
+      return mapMusic();
+    }
+    if (type === "mapLeave") {
+      if (onMap || inFinale) silence();
+      onMap = inFinale = false;
+      return;
+    }
+    if (type === "start" || type === "stop") inFinale = false;
+    if (inFinale && !["enable","disable","pause"].includes(type)) return;
+    if (type === "resume" && onMap && !data.active) return mapMusic();
     if (type === "mapEnter") {
       if (!onMap) {
         silence();
-        playing = finished = unlocked = false;
+        amber = playing = finished = unlocked = false;
         finale = null;
         onMap = true;
       }
@@ -629,6 +670,8 @@
     }
     if (type === "disable") enabled = false;
     if (type === "stop" || type === "start") {
+      amber = type === "start" && data.music === "amber" && !!tide?.amber;
+      drive = 1;
       onMap = false;
       lastArrival = null;
       finished = unlocked = false;
@@ -640,9 +683,13 @@
     if (type === "resume" && !finished) playing = data.active !== false;
     if (type === "enable") {
       enabled = true;
+      if (inFinale) return;
       if (data.active != null) playing = data.active && !finished;
       if (onMap && !playing && tide) return mapMusic();
     }
+    if (playing && (type === "resume" || type === "enable") && data.music === "amber" && tide?.amber)
+      amber = true;
+    if (amber && Number.isInteger(data.od?.level)) drive = max(1,min(8,data.od.level));
     if (playing && onMap) {
       onMap = false;
       silence();
@@ -673,7 +720,7 @@
         break;
       case "hit":
         strike(t,data);
-        if (promotion && previous===level && timer != null) companion(t,promotion,false);
+        if (promotion && (amber || previous===level && timer != null)) companion(t,promotion,false);
         break;
       case "miss":
         if (t-lastMiss >= .12) stamp(t,52,.112,0,.087,true);
@@ -682,12 +729,14 @@
       case "finish":
         finale = t;
         strike(t,data);
-        begin(t);
+        if (amber) play(tide.get(audio,"amberFinish"),t,false,1,"amberFinish");
+        else begin(t);
         return;
       case "unlock":
         if (finished && finale != null && !unlocked) {
           unlocked = true;
-          [81,85,90].forEach((n,i) => stamp(max(t,finale+1.29)+.085*i,n,.114,.6-i*.6,.96));
+          if (data.upper && tide?.amber) play(tide.get(audio,"amberUnlock"),max(t,finale+1.29));
+          else [81,85,90].forEach((n,i) => stamp(max(t,finale+1.29)+.085*i,n,.114,.6-i*.6,.96));
         }
         break;
       case "travel":
@@ -695,7 +744,7 @@
         stamp(t+.094,data.opened ? 81 : 74,.11,.38,.39);
         break;
     }
-    if (playing && (timer == null || previous !== level)) begin(t,promotion);
+    if (playing && (timer == null || (!amber && previous !== level))) begin(t,promotion);
   }
 
   window.dopadaSound = (type, data = {}) => {

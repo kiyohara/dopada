@@ -29,7 +29,7 @@ v0.21.0 の `public/` は110ファイル。うち `assets/` は44点（SVG 41、
 | --- | --- | --- |
 | 空と島 | [ascent-art.css](../../public/css/ascent-art.css) の `ascent-sky.svg`、`ascent-orbit.svg`、`ascent-islands.svg`、`practice-islands.svg`、`twin-bridge.svg`、`romaji-*-island.svg`。続く [voyage-isles.css](../../public/css/voyage-isles.css) の `voyage-isles.svg`、[amber.css](../../public/css/amber.css) の `amber-world.svg` と `amber-31.svg`〜`amber-34.svg` | 1〜10島と21〜30島は各5列2段、11〜14島は2列2段、15〜20島と31〜34島は個別。各コマを `data-isle` と照合し、縮小時や未解放時も確認する。橋の絵は達成時にも使う。 |
 | 完成した語 | [romaji.js](../../public/js/romaji.js) の `art` が綴りを小文字にして `romaji-〈綴り〉.svg` を組み立てる | `illustrated` が対象。2文字の12語と3文字の先頭6語で計18枚。語順の変更時も、先読み・完成時・結果一覧で同じ絵になるか見る。 |
-| 仲間と解放 | [game.js](../../public/js/game.js) の `prizes` と `evolvedForm`。飛龍は `dragon.svg` → `dragon-crown.svg`、クジラは `whale.svg` → `whale-crown.svg`、マンタは `manta-azure.svg` → `manta.svg`。ほかに `unlock-rainbow.svg`、`unlock-disco.svg`、`unlock-fireworks.svg` | 解放時、コレクション、WebGL を使えないときの静止画で、進化段階と名前を合わせる。 |
+| 仲間と解放 | [game.js](../../public/js/game.js) の `prizes` 、`evolvedForm` と `finalForm`。飛龍は `dragon.svg` → `dragon-crown.svg` → `dragon-iii.svg`、クジラは `whale.svg` → `whale-crown.svg` → `whale-iii.svg`、マンタは `manta-azure.svg` → `manta.svg` → `manta-iii.svg`。ほかに `unlock-rainbow.svg`、`unlock-disco.svg`、`unlock-fireworks.svg` | 解放時、コレクション、WebGL を使えないときの静止画で、進化段階と名前を合わせる。 |
 | アリーナ | `eclipse.svg` を [index.html](../../public/index.html) と [boss.css](../../public/css/boss.css) で使用 | 入口、戦闘、結果と [幕ごとの演出](../../public/js/boss-art.js) を見比べる。 |
 | 所持数 | [wallet.css](../../public/css/wallet.css) の `star-medal.svg` と `dopa-coin.svg` | 狭い画面でも星とドパを区別できるか確認する。 |
 

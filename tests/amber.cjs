@@ -26,6 +26,11 @@ checkInChrome(async({seeds,send,run,read,load,key,delay})=>{
       check($$("#islands button").length===num,"未到達の島");
       const selector='[data-stage="amber-'+num+'"]';
       if(id()!=="amber-"+num) ui.click(selector);
+      const cues=[], sound=window.dopadaSound;
+      window.dopadaSound=(type,data)=>{
+        if(["start","hit","finish"].includes(type)) cues.push([type,data.music,data.od?.level]);
+        sound(type,data);
+      };
       ui.click("#start");
       ui.click("#modes button:nth-child(3)");
       check(round.sequence.join("").toLowerCase()===letters && !$(".key.active"),"出題・マスター");
@@ -39,6 +44,9 @@ checkInChrome(async({seeds,send,run,read,load,key,delay})=>{
         check(ui.text("#target .current")===k,"お題 "+k);
         press(k);
       }
+      check(cues[0][0]==="start" && cues.at(-1)[0]==="finish" &&
+        cues.every(([,music])=>music==="amber") &&
+        [...new Set(cues.map(c=>c[2]))].join()==="1,2,3,4,5,6,7,8","数字世界の曲と昇格");
       check(round.finished && round.log===null && starCount()===num*3,"成績");
       check(ui.text("#summary").includes("全34島")===(num===34),"全島達成");
       check(ui.text("#summary").includes("軌道計算室")===(num===32),"解放案内");

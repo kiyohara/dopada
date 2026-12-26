@@ -332,6 +332,44 @@ function buildWhale(T) {
     return {wings,sky,wake,sweep,trail,glow,phase};
   }
 
+  // 背骨の左右から帆を張る。星の列も同じ背骨に沿わせ、尾を振っても浮かせない。
+  function aurora() {
+    const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+    const mint=new T.Color(0x83ffdf),iris=new T.Color(0x8756ed),blue=new T.Color(0x166bbe);
+    const ice=new T.Color(0xf5ffff),rose=new T.Color(0xff98ef);
+    const mesh=part("whale-aurora",material,(loft,oval)=>{
+      for(const side of [-1,1]) {
+        // 先端へ向けて反り返る三枚の帆。両面の縦筋に極光の色を通す。
+        for(let i=0;i<3;i++) {
+          loft(14,10,t=>{
+            const flare=sin(t*PI);
+            const z=172-112*i-158*t*t-36*t;
+            const y=70-13*i+(211-34*i)*t;
+            const x=side*(14+11*i+(87+19*i)*t*t+18*flare);
+            const width=(44+25*flare)*(1-t**3);
+            return u=>{
+              const v=cos(2*PI*u),line=.5+.5*sin(11*t+v*2+i);
+              const col=blue.clone().lerp(iris,line).lerp(mint,.45+.4*v);
+              if(v>.98 || v<-.98 || t===1) col.copy(v>0?ice:rose);
+              return [x+side*9*sin(2*PI*u)*(1-t),y+v*16*flare,z+v*width,col];
+            };
+          },side>0);
+        }
+      }
+      // 脊の中央を走る星図。金色の星の間を小さな星で結ぶ。
+      for(let i=0;i<=24;i++) {
+        const t=i/24,z=282-648*t, y=109+247*sin(PI*t)-57*t;
+        const r=i%4===0 ? 12 : 4;
+        oval(0,y,z,r,r,r,0xffe597,4);
+        if(i%4===0) {
+          oval(0,y,z,3,24,3,0xfffced,4);
+          oval(0,y,z,3,3,19,0xfffced,4);
+        }
+      }
+    });
+    return {mesh,flex:spine(mesh)};
+  }
+  let sails;
   let stars=null, active=fins;
   // 静止配置では全子メッシュの頂点を計測するため、非表示の姿はツリーから外す。
   function include(mesh,on) {
@@ -341,7 +379,9 @@ function buildWhale(T) {
     else root.remove(mesh);
   }
   function setForm(rank,light=false) {
-    const evolved=rank===2;
+    const evolved=rank>=2;
+    if(rank===3 && !sails) sails=aurora();
+    if(sails) include(sails.mesh,rank===3);
     if(evolved && !stars) stars=upgrade();
     if(!stars) return;
     const next=evolved ? stars.wings : fins;
@@ -362,6 +402,7 @@ function buildWhale(T) {
   function setPose({bend=0,tail=0,fin=0,glow=0}={}) {
     back(bend,tail);
     pattern(bend,tail);
+    if(sails?.mesh.visible) sails.flex(bend,tail);
     if(stars?.sky.visible) {
       stars.glow.value=glow;
       stars.phase.value=Math.atan2(bend*2.5,bend-tail);

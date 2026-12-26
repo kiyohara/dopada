@@ -39,7 +39,7 @@ function lessonDrive(r) {
 }
 // ★で決まる演出の上限。練習中の正解数による強度とは別に扱う。
 const itemSteps = {
-  kiibo:[0,6,20], rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24], whale:[15,40], manta:[26,32],
+  kiibo:[0,6,20], rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24,60], whale:[15,40,75], manta:[26,32,90],
   confetti:[0,10,21,33,45,57], sticks:[0,13,27,39,51], fireworks:[12,36,48],
 };
 function itemLevel(effect,stars) {
@@ -55,7 +55,7 @@ function mirrorCount(limit,od) {
 function drivePartners(stars) {
   const team=[];
   const dragon=itemLevel("dragon",stars);
-  if (dragon) team.push(dragon===2 ? "crown" : "dragon");
+  if (dragon) team.push(dragon>=2 ? "crown" : "dragon");
   if (itemLevel("whale",stars)) team.push("whale");
   if (itemLevel("manta",stars)) team.push("manta");
   return team;

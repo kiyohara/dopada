@@ -67,7 +67,9 @@ function buildDragon(T,form="dragon") {
     geometry.setAttribute("color",new T.Float32BufferAttribute(rgb,3));
     geometry.setIndex(faces.concat(glow));
     let surface=material;
-    if (glow.length) {
+    if (!faces.length && glow.length) {
+      surface=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+    } else if (glow.length) {
       // 逆光になる翼の裏面でも光を残す。副翼も一度に描画する。
       geometry.addGroup(0,faces.length,0);
       geometry.addGroup(faces.length,glow.length,1);
@@ -284,6 +286,46 @@ function buildDragon(T,form="dragon") {
     const k=crown?21:19;
     tip.position.set(xs[k],ys[k],zs[k]);
   }
+  // 背から立ち上がる日輪と、左右へ扇状に開く金の翼冠。裏からも稜線を残す。
+  let solar;
+  function sun() {
+    return part("dragon-sun",body,({vertex,glow})=>{
+      const gold=0xffb42b,amber=0xd94c0e,white=0xfff5ac;
+      const ray=(a,r,z,color)=>vertex([sin(a)*r,.3+cos(a)*r,z-.4*r],color);
+      // 翼の付け根を結ぶ二重の弧。頭と顎の正面は開けておく。
+      for(const [r,w] of [[1.47,.09],[1.69,.026]]) {
+        let prev;
+        for(let j=0;j<=56;j++) {
+          const a=(j/28-1)*1.66;
+          const v=ray(a,r,-.38,gold);
+          ray(a,r+w,-.38,white);
+          if(j) glow.push(prev,prev+1,v,v,v+1,prev+1);
+          prev=v;
+        }
+      }
+      for(let i=-6;i<=6;i++) {
+        const a=i*.25, r=i===0 ? 2.87 : i%2 ? 2.26 : 2.65;
+        const base=ray(a,i%2 ? 1.07 : .28,-.35,amber);
+        const left=ray(a-.104,1.78,-.4,gold);
+        const tip=ray(a,r,-.54,white);
+        const right=ray(a+.104,1.78,-.4,amber);
+        const ridge=ray(a,1.85,-.12,white);
+        glow.push(base,left,ridge,ridge,left,tip,base,ridge,right,right,ridge,tip);
+        const jewel=ray(a,1.66,-.035,0xff5716);
+        ray(a-.037,1.81,-.035,0xff8234);
+        ray(a,2.03,-.035,pearl);
+        ray(a+.037,1.81,-.035,0xff5716);
+        glow.push(jewel,jewel+1,jewel+2,jewel,jewel+2,jewel+3);
+      }
+    });
+  }
+  root.setForm=rank=>{
+    if(!crown) return;
+    if(rank===3) {
+      solar??=sun();
+      if(!solar.parent) body.add(solar);
+    } else if(solar?.parent) body.remove(solar);
+  };
   function pose(time,roar=0,flat=false) {
     const phase=time*(crown?3.63:4.03)+(crown ? .66 : .3);
     const beat=phase-.29*cos(phase);
@@ -293,6 +335,7 @@ function buildDragon(T,form="dragon") {
     head.rotation.x=.083-.052*sin(beat-.62)-.12*roar;
     head.rotation.y=(-.14+.14*sin(time*1.52))*(1-roar);
     jaw.rotation.x=roar*(crown ? .94 : .55);
+    if(solar?.parent) solar.rotation.x=.12*sin(beat-.4)-.18*roar;
     wing.rotation.z=lift;
     other.rotation.z=-lift;
     flex(-.132+(flat ? .16 : .33)*sin(beat-1.08),(.077+(flat ? .12 : 0))*(1+cos(beat)));

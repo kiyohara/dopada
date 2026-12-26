@@ -101,6 +101,7 @@ function inspect(ui,reduced) {
   const separate=(a,b)=>a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top;
   for(const [id,stars,title,rank] of [
     ["dragon",8,"天空の飛龍"],["crown",24,"天冠の飛龍"],
+    ["crown",60,"日輪の飛龍"],["whale",75,"極光のクジラ"],["manta",90,"天球のマンタ"],
     ["whale",39,"天空のクジラ"],["whale",40,"星海のクジラ"],
     ["manta",26,"蒼穹のマンタ"],["manta",32,"星環のマンタ"],["whale",52,"天空のクジラ",1]
   ]) {

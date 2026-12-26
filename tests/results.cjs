@@ -15,6 +15,7 @@ const prizes = [
 ];
 // 既存の初解放を優先し、同じ完走で通過した強化も区別する。
 const upgrades=[
+  [60,"crown","日輪の飛龍",2],[75,"whale","極光のクジラ",5],[90,"manta","天球のマンタ",8],
   [26,"manta","蒼穹のマンタ",8],[40,"whale","星海のクジラ",5],
   [6,"kiibo","キーボ"],[20,"kiibo","キーボ"],
   [10,"confetti","紙吹雪"],[13,"sticks","サイリウム"],[18,"disco","ミラーボール"],
@@ -146,7 +147,8 @@ function harness(storage,prizes,mute) {
     check(text("#unlockName")===name && Number(text("#unlockLabel").match(/条件★(\d+)/)?.[1])===threshold &&
       (od ? text("#unlockLevel").includes("通常練習ODLv."+od) : text("#unlockLevel").includes("Lv.2")) && text("#unlockHint"),"解放内容 "+effect);
     if(effect==="crown") check(text("#unlockLevel").includes("アリーナODLv.2") && text("#unlockLabel").includes("進化"),"天冠への進化");
-    const file=threshold===26?"manta-azure":threshold===40?"whale-crown":({manta:"manta",whale:"whale",dragon:"dragon",crown:"dragon-crown"})[effect] || "unlock-"+effect;
+    const file=({60:"dragon-iii",75:"whale-iii",90:"manta-iii"})[threshold] ||
+      (threshold===26?"manta-azure":threshold===40?"whale-crown":({manta:"manta",whale:"whale",dragon:"dragon",crown:"dragon-crown"})[effect] || "unlock-"+effect);
     const inline=effect==="sticks" || effect==="confetti";
     const srcOK=inline ? art.currentSrc.startsWith("data:image/svg+xml,") :
       art.currentSrc===new URL("assets/"+file+".svg",location.href).href;

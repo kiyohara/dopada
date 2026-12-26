@@ -59,6 +59,7 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       const team=total>=24 ? ["whale.svg","dragon-crown.svg"] : total>=15 ? ["dragon.svg","whale.svg"] : ["dragon.svg"];
       if(total>=26) team.push(total>=32?"manta.svg":"manta-azure.svg");
       if(total>=40) team[0]="whale-crown.svg";
+      if(total>=60) team[1]="dragon-iii.svg";
       if(names.join()!==team.join()) throw Error("集合の代替 "+names);
     },total);
     async function back(selector) {
