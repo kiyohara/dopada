@@ -13,7 +13,14 @@ NODE_ONLY = {"flight", "hands", "replay-link", "score", "spelling", "tone-contra
 SMOKE = ("alternate", "arena", "ascent-motion")
 
 
+# 配信前は短時間版に加え、実際の保存・地図・購入・録画を通す。
+RELEASE = SMOKE + ("island-contract", "keyboard-flow", "resume-island",
+                   "profile-conflict", "result-goal", "dopa", "replay")
+
+
 def cases(suite):
+    if suite == "release":
+        return list(RELEASE)
     if suite == "smoke":
         return list(SMOKE)
     return sorted(p.stem for p in (ROOT / "tests").glob("*.cjs") if p.stem not in NODE_ONLY)
@@ -39,12 +46,12 @@ def run(name, chrome, env, timeout):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("suite", choices=["smoke", "all"])
+    parser.add_argument("suite", choices=["smoke", "release", "all"])
     parser.add_argument("--list", action="store_true", help="検査名のみ表示")
     parser.add_argument("--timeout", type=int, default=180, help="1件の上限秒数")
     args = parser.parse_args()
     names = cases(args.suite)
-    if args.timeout < 1 or not set(SMOKE).issubset(names):
+    if args.timeout < 1 or not set(SMOKE) <= set(names) or len(names) != len(set(names)):
         parser.error("制限時間または検査一覧を確認してください")
     if args.list:
         print(*names, sep="\n")

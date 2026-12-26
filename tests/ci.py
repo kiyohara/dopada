@@ -120,10 +120,22 @@ class Suites(unittest.TestCase):
         self.assertEqual(sorted(node.union(all_cases)),
                          sorted(p.stem for p in (ROOT / "tests").glob("*.cjs")))
         self.assertTrue(set(browser.SMOKE) < set(all_cases))
+        release = browser.cases("release")
+        self.assertEqual(len(set(release)), len(release))
+        self.assertTrue(set(browser.SMOKE) < set(release) < set(all_cases))
+        self.assertTrue({"island-contract", "profile-conflict", "replay", "dopa"} <= set(release))
         self.assertIn("whale", all_cases)
         workflow = (ROOT / ".github/workflows/pages.yml").read_text()
+        gate = workflow.index("run: python3 scripts/browser.py release")
+        self.assertLess(gate, workflow.index("uses: actions/upload-pages-artifact"))
         for name in node:
             self.assertIn(f"run: node tests/{name}.cjs", workflow)
+
+    def test_index(self):
+        index = (ROOT / "docs/qa/implementation.md").read_text().split("## 機能ごとの責務と検査")[1].split("###")[0]
+        listed = {name for line in index.splitlines() if line.startswith("| ") and "、" in line
+                  for name in line.split("|")[-2].strip().split("、")}
+        self.assertEqual(listed, {p.stem for p in (ROOT / "tests").glob("*.cjs")})
 
     def test_failure_survives_later_success(self):
         with patch.object(sys, "argv", ["browser.py", "smoke"]), \

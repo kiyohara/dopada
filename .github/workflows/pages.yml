@@ -39,6 +39,9 @@ jobs:
       - run: node tests/score.cjs
       - run: node tests/spelling.cjs
       - run: node tests/tone-contract.cjs
+      - name: Check key journeys in Chrome before packaging
+        if: github.ref_type == 'tag'
+        run: python3 scripts/browser.py release
       - name: Package public/
         if: github.ref_type == 'tag'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

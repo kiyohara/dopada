@@ -73,9 +73,12 @@ macOS または Linux で、手元の Chrome を使って[検査を順番に実�
 
 ```sh
 python3 scripts/browser.py smoke
+python3 scripts/browser.py release
 python3 scripts/browser.py all --list
 python3 scripts/browser.py all
 ```
+
+タグからの公開では、`release` が成功してから Pages 用のファイルを梱包する。短時間版に加えて30島と旧記録、キー操作、位置復元と競合、成績、購入、録画を検査する。Chrome が見つからない場合も失敗として扱う。タグを作る前に同じコミットで手元の `release` と全件版を確認する。個別の検査名は `python3 scripts/browser.py release --list` で確認できる。
 
 短時間版は別綴りでの入力と再開・アリーナ・地図の移動を検査する。全件版は `tests/*.cjs` から上の Node 専用6件を除いて自動列挙し、クジラのブラウザ検査も有効にする。実データを使わず、個別検査向けの地図URLや画像出力の環境変数は引き継がない。1件ずつ上限180秒（`--timeout 秒数` で調整）で実行し、失敗があれば最後に一覧を出して非ゼロで終了する。再現時は該当のファイルを単独で実行する。実機での確認と HTML の検査は別に行う。
 

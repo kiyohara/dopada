@@ -83,6 +83,14 @@ roundTrip("training",{...training,events:full});
 assert.equal(link.encode("training",{...training,events:[[0,1],...full]}),null);
 const zero={...training,events:Array.from({length:100},()=>[0,0])};
 const reference=roundTrip("training",zero);
+// 第1版では数字は誤打として記録できるが、正解の出題には含めない。
+const digit = replayCaps.indexOf("0");
+assert.equal(digit,28);
+roundTrip("training",{...zero,stars:90,events:[[0,digit],...zero.events]});
+const numeric={...zero,questions:"0"+zero.questions.slice(1)};
+assert.equal(link.encode("training",numeric),null);
+assert.ok(!game.readBattleReplay(numeric,90,"training"));
+assert.ok(!game.readBattleReplay({...zero,stars:91},90,"training"));
 for(const patch of [{v:2},{stars:-1},{stars:91},{stars:1.5},{mode:"unknown"},{questions:"X".repeat(100)},
   {typed:training.questions},{events:null},{events:full.slice(1,-1)},{events:[...zero.events,[0,-2]]}]) {
   assert.equal(link.encode("training",{...training,...patch}),null);
