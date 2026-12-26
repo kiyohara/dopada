@@ -1,6 +1,6 @@
 "use strict";
 
-// 天空のクジラ Lv.1。設計寸法は全長1000、頂点の格納時に全長1に換算。
+// 天空のクジラ。設計寸法は全長1000、頂点の格納時に全長1に換算。
 // 鼻先 +Z、背 +Y。泳ぐ軌道と画面上の大きさは呼び出し側で決める。
 function buildWhale(T) {
   const root = new T.Group();
@@ -11,7 +11,7 @@ function buildWhale(T) {
   const {sin,cos,PI} = Math;
   const smooth = (a,b,v) => T.MathUtils.smoothstep(v,a,b);
   const mix = (a,b,t) => new T.Color(a).lerp(new T.Color(b),t);
-  const ink = 0x0c193c, blue = 0x224e80, silver = 0xc3d9df;
+  const ink = 0x101c50, blue = 0x2554a2, silver = 0xd8f3ff;
 
   // 断面間を補間。端では同じ制御点を重ねる。
   function sample(rows,t) {
@@ -77,14 +77,16 @@ function buildWhale(T) {
         const groove=upper?0:folds*smooth(0,.18,a)*Math.pow(cos(a*6*PI),6);
         const cut=f===16?jaw:0;
         const y=upper?lip+(top-lip)*cos(angle):lip+(bottom-lip)*sin(angle);
-        const r=1-.016*groove-.026*cut;
+        // 下顎だけをわずかに前へ張り出させ、長い口と畝を分ける。
+        const ledge=upper?0:.043*jaw*smooth(0,.09,a)*(1-smooth(.1,.44,a));
+        const r=1+ledge-.022*groove-.032*cut;
         const shade=upper?mix(ink,blue,a*a):mix(blue,silver,smooth(.01,.48,a+.16*jaw));
         // 空の紫の環境光の下でも、喉の銀色を残す。
         const bounce=upper?0:smooth(.05,.82,a);
         shade.r*=1+1.5*bounce;
         shade.g*=1+2.5*bounce;
-        shade.lerp(new T.Color(0x456582),.49*groove).lerp(new T.Color(0x040b21),cut);
-        return [side*w*x*r,lip+(y-lip)*r,z,shade];
+        shade.lerp(new T.Color(0x34537a),.63*groove).lerp(new T.Color(0x040b21),cut);
+        return [side*w*x*r,lip+(y-lip)*(1-.016*groove),z+66*ledge*smooth(335,460,z)*smooth(0,32,w),shade];
       };
     });
     for (const s of [-1,1]) {
@@ -92,7 +94,7 @@ function buildWhale(T) {
       const mouth=new T.Color(0x060e23);
       loft(28,8,t=>{
         const [z,w,,,lip]=section(6.8*t), r=2.1*(1-smooth(.75,1,t));
-        return u=>[s*w*.992+r*sin(2*PI*u),lip+r*cos(2*PI*u),z,mouth];
+        return u=>[s*w+r*sin(2*PI*u),lip+r*cos(2*PI*u),z,mouth];
       });
       // 上顎のこぶ、まぶたと小さな琥珀色の虹彩。
       for (let i=0;i<8;i++) {
@@ -100,7 +102,7 @@ function buildWhale(T) {
         oval(s*w*.83,lip+(top-lip)*.54,z,4,3.7,5.3,0x375a7c);
       }
       oval(s*94,-10,265,6,8,15,0x132341,12);
-      oval(s*98,-10,266,3.6,4.7,7.3,0x96754a,12);
+      oval(s*98,-10,266,3.6,4.7,7.3,0xffc45c,12);
       oval(s*100,-10,267,2.6,4,5,0x050e22,12);
       oval(s*102,-8.6,268,1,1.1,1.5,0xfff5d5);
       oval(s*96,-4.5,264,3.4,2.4,13,0x315475);
@@ -112,34 +114,41 @@ function buildWhale(T) {
       return u=>[w*sin(2*PI*u),y,z+l*cos(2*PI*u),mix(ink,blue,t)];
     });
   }
-  // 尾びれと胸びれ。半身ごとに外へ向かって前縁・後縁・厚みを変える。
-  function blade(loft,s,fluke) {
-    // 横幅位置、高さ、前縁Z、後縁Z、半厚
-    const rows=fluke ? [
-      [0,6,-365,-446,12],[14,6,-366,-470,12],[54,4,-373,-462,11],
-      [109,7,-396,-460,9],[157,16,-432,-471,6],[194,30,-478,-490,2],[202,36,-500,-500,0]
-    ] : [
-      [77,-39,202,106,19],[111,-52,174,86,16],[151,-76,148,51,13],
-      [195,-104,112,10,11],[236,-126,59,-31,9],[268,-135,2,-71,6],
-      [292,-133,-53,-96,4],[304,-126,-111,-111,0]
-    ];
-    loft((rows.length-1)*6,16,t=>{
-      const [x,y,front,back,h]=sample(rows,t*(rows.length-1));
-      const ripple=sin(t*PI)*Math.pow(sin(t*PI*(fluke?14:9)),4);
-      return u=>{
-        const k=cos(2*PI*u), b=sin(2*PI*u);
-        const z=(front+back+k*(front-back))/2 + ripple*(fluke? -3*(1-k):5*(1+k));
-        const c=fluke?mix(ink,blue,t):mix(blue,silver,smooth(.12,.96,t));
-        c.lerp(new T.Color(0xe7f6fa),Math.max(.83*smooth(.74,1,k),.78*Math.max(0,-b)));
-        return [s*x,y+h*b+(fluke?-5:6)*k*sin(PI*t),z,c];
-      };
-    },s>0);
+  // 胸びれは、肩から外へ一度深く沈んで先端が反り上がる。結晶も同じ断面を使う。
+  function pectoral(loft,s,uv) {
+    for(let j=0;j<(uv?3:1);j++) {
+      loft(16,8,t=>{
+        const x=79+((uv?342:245)-45*j)*t;
+        const y=-36-67*t-47*sin(PI*t)+25*j*t+20*t**4;
+        const z=198-(259+53*j)*t-60*j+39*sin(PI*t);
+        const chord=(j?21:55)*(1-t)**.55*(1+.24*sin(2*t*PI));
+        return u=>{
+          const k=cos(2*PI*u), h=sin(2*PI*u);
+          if(uv) uv.push(t,k);
+          const tint=uv ? null : mix(blue,k>.98?0xffde8c:0xa5faff,k>.98||h<0 ? .89 : t);
+          return [s*x,y+.27*chord*h+11*k*sin(PI*t),z+chord*k,tint];
+        };
+      },s>0);
+    }
   }
   const trunk=part("whale-body",skin,(loft,oval)=>{
     hull(loft,oval);
-    for (const s of [-1,1]) blade(loft,s,true);
+    // 左右の尾葉は水平に開き、中央の切れ込みから後縁へ弧を描く。
+    for(const s of [-1,1]) {
+      loft(24,10,t=>{
+        const w=(26.5+37.3*sin(PI*t)**.65)*(1-t**3);
+        const z=-402.5-97.5*t**1.4-14.4*sin(2*PI*t);
+        return u=>{
+          const k=cos(2*PI*u), b=sin(2*PI*u);
+          const y=17*t*t+(7.3*k-9.5)*sin(PI*t)+.21*w*b;
+          const col=mix(b>0?blue:0xa5faff,0x337ae5,t);
+          if(Math.abs(k)>.98) col.set(k>0 ? 0xa5faff : 0xffc45c);
+          return [s*196*t,y,z+w*k,col];
+        };
+      },s>0);
+    }
   });
-  const fins=[-1,1].map(s=>part("whale-fin",skin,loft=>blade(loft,s,false)));
+  const fins=[-1,1].map(s=>part("whale-fin",skin,loft=>pectoral(loft,s)));
 
   // Lv.1 の白金の線。体表を基準にして、形態ごとの装飾を本体から分ける。
   const marks=part("whale-markings",pearl,(loft,oval)=>{
@@ -160,25 +169,49 @@ function buildWhale(T) {
     }
   });
 
-  // 尾へ向かって曲げ角を増やす。体表の線にも同じ変換を適用する。
-  function spine(mesh) {
+  // 頭部を固定し、肩から尾柄まで断面の接線を積分する。尾びれは上下動の
+  // 折り返しに先行して迎角を変える。各部の変換は一姿勢につき一度だけ求める。
+  const stations=[.16,.085,-.011,-.102,-.186,-.264,-.336,-.397];
+  const bones=stations.map(()=>new T.Matrix4());
+  const pivot=new T.Vector3(), step=new T.Vector3(), angles=new T.Euler();
+  function articulate(phase,turn,bend,tail) {
+    pivot.set(0,.01,stations[0]);
+    for(let i=0;i<bones.length;i++) {
+      const z=stations[i], d=(.5-z)*8.31, t=i/(bones.length-1);
+      const wave=phase-.64*d;
+      const pitch=phase==null ? t*bend+t**4*tail :
+        .44*(d/7.5)**2*sin(wave)*smooth(0,.35,t)+(t===1 ? .37*cos(wave) : 0);
+      const bone=bones[i].makeRotationFromEuler(angles.set(pitch,-.34*t*turn,-.15*t*turn,"YXZ"));
+      step.set(0,-.01,-z).applyMatrix4(bone).add(pivot);
+      bone.setPosition(step);
+      if(t<1) pivot.set(0,.01,stations[i+1]).applyMatrix4(bone);
+    }
+  }
+  // 断面間を線形補間。同じ関節を使う頂点をまとめて、フレーム内の配列生成を避ける。
+  function spine(mesh,anchors) {
     const {position,normal}=mesh.geometry.attributes;
     const p=position.array.slice(), n=normal.array.slice();
-    const joints=[];
-    for (let i=0;i<p.length;i+=3) {
-      const z=p[i+2];
-      if (z<.05) joints.push([i,smooth(-.05,.29,-z),smooth(.24,.37,-z)]);
+    const groups=new Map();
+    for(let i=0;i<p.length;i+=3) {
+      const z=anchors ? anchors[i/3] : p[i+2];
+      if(z>=stations[0]) continue;
+      let j=1;
+      while(j<stations.length-1 && z<stations[j]) j++;
+      const w=Math.min(1,(stations[j-1]-z)/(stations[j-1]-stations[j]));
+      if(!groups.has(z)) groups.set(z,{a:bones[j-1].elements,b:bones[j].elements,w,indices:[]});
+      groups.get(z).indices.push(i);
     }
-    mesh.geometry.boundingSphere=new T.Sphere(new T.Vector3(),.75);
-    return (bend,tail)=>{
-      for (const [i,b,t] of joints) {
-        const a=b*bend, c=cos(a), d=sin(a), e=cos(t*tail), f=sin(t*tail);
-        const y=p[i+1]-.01, z=p[i+2]+.37;
-        const v=y*e-z*f, w=y*f+z*e-.28;
-        position.array[i+1]=.01+v*c-w*d;
-        position.array[i+2]=-.09+v*d+w*c;
-        normal.array[i+1]=n[i+1]*(c*e-d*f)-n[i+2]*(c*f+d*e);
-        normal.array[i+2]=n[i+1]*(c*f+d*e)+n[i+2]*(c*e-d*f);
+    const rows=Array.from(groups.values()), m=new Float64Array(16);
+    mesh.geometry.boundingSphere=new T.Sphere(new T.Vector3(),.9);
+    return ()=>{
+      for(const {a,b,w,indices} of rows) {
+        for(let k=0;k<16;k++) m[k]=a[k]+(b[k]-a[k])*w;
+        for(const i of indices) {
+          for(let k=0;k<3;k++) {
+            position.array[i+k]=m[k]*p[i]+m[k+4]*p[i+1]+m[k+8]*p[i+2]+m[k+12];
+            normal.array[i+k]=m[k]*n[i]+m[k+4]*n[i+1]+m[k+8]*n[i+2];
+          }
+        }
       }
       position.needsUpdate=normal.needsUpdate=true;
     };
@@ -187,21 +220,7 @@ function buildWhale(T) {
   // 肩の原点と回転は従来の胸びれと共通。面の法線で反射、断面上の位置で縁の光を描く。
   function crystal(s,material) {
     const uv=[];
-    const mesh=part("whale-crystal",material,loft=>{
-      for(let j=0;j<3;j++) {
-        loft(14,8,t=>{
-          const x=77+(373-59*j)*t;
-          const y=-39-(128+21*j)*sin(1.9*t)+76*t**4-7*j*t;
-          const z=165-31*j-(366+68*j)*t**1.68;
-          const chord=(j?28:53)*(1-t**3)*(1+1.3*sin(t*PI));
-          return u=>{
-            const k=cos(2*PI*u), h=sin(2*PI*u);
-            uv.push(t,k);
-            return [s*x,y+13*h*(1-t)+12*k*sin(PI*t),z+chord*k];
-          };
-        },s>0);
-      }
-    });
+    const mesh=part("whale-crystal",material,loft=>pectoral(loft,s,uv));
     mesh.geometry.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
     return mesh;
   }
@@ -231,7 +250,8 @@ function buildWhale(T) {
           float prism=pow(.5+.5*cos(15.*u-3.*v-phase),6.);
           vec3 c=mix(vec3(.11,.21,.67),vec3(.02,.86,1.),.5+.5*v);
           c+=vec3(.41,.21,.58)*prism+vec3(.46,.68,.78)*rim*rim;
-          c+=vec3(.64,1.,1.)*(edge+cut+.22*glow);
+          c+=vec3(.64,1.,1.)*(cut+.22*glow);
+          c=mix(c,v>0.?vec3(1.,.81,.31):vec3(.61,1.,1.),edge);
           gl_FragColor=vec4(c,.59+.32*edge+.17*prism+.19*rim);
         }`
     });
@@ -258,14 +278,14 @@ function buildWhale(T) {
           float drift=sin(23.*t+5.*v+phase);
           float density=clamp(1.-abs(v+.18*drift),0.,1.)*sin(3.14159*t);
           vec3 haze=mix(vec3(.28,.14,1.),vec3(.06,.82,1.),.5+.5*drift);
-          gl_FragColor=vec4(haze+density*density*.28,density*(.62+.27*glow));
+          gl_FragColor=vec4(haze+density*density*.28,density*(.22+.18*glow));
         }`
     });
     const sky=part("whale-galaxy",dust,(loft,oval)=>{
       for(const s of [-1,1]) {
         function spot(t,offset,depth=1.8) {
-          const [z,w,top,,lip]=section(4+11.8*t);
-          const a=.84+.35*sin(10*t-.78)+offset;
+          const [z,w,top,,lip]=section(7.18+9*t);
+          const a=1.2-.19*sin(8.8*t)-.18*t+offset;
           return [s*(w+depth)*sin(a),lip+(top-lip+depth)*cos(a),z];
         }
         // 負の青成分を目印に、星粒と同じ描画で薄い星雲の帯を重ねる。
@@ -276,10 +296,19 @@ function buildWhale(T) {
         },s>0);
         for(let j=-1;j<=1;j++) {
           loft(20,4,t=>{
-            const [x,y,z]=spot(t,j*(.13+.16*sin(8*t)));
-            const r=(j?1.5:3.6)*sin(PI*t)**.5;
-            const color=mix(j?0x7846ef:0x129eff,0xb8ffff,.5+.5*sin(17*t+j));
+            const [x,y,z]=spot(t,-.2*(j+1)+.09*sin(8.8*t+j));
+            const r=(j?1.2:2.1)*sin(PI*t)**.5;
+            const color=mix(j===1?0xffbf43:0x19ffd9,0xb8ffff,.3+.3*sin(17*t+j));
             return u=>[x+r*sin(2*PI*u),y+r*cos(2*PI*u),z,color];
+          });
+        }
+        // 金と氷色の二筋を、背から尾の左右へ渡す。
+        for(let i=0;i<2;i++) {
+          const col=new T.Color(i?0xa5faff:0xffc45c);
+          loft(28,4,t=>{
+            const x=51+(73-28*i)*t+32*sin(PI*t);
+            const y=71*(1-t)+30*sin(PI*t+i*.7);
+            return u=>[s*x+2*cos(2*PI*u),y+2*sin(2*PI*u),-11-434*t,col];
           });
         }
         for(let i=0;i<52;i++) {
@@ -321,9 +350,9 @@ function buildWhale(T) {
     const wake=part("whale-stardust",stream,loft=>{
       for(const s of [-1,1]) for(let j=0;j<3;j++) {
         loft(18,4,t=>{
-          const x=188-43*j+68*t, y=26-j*10+46*t*t+10*sin(5*t+j);
+          const x=188-43*j+68*t, y=14-j*8+46*t*t+6*sin(5*t+j);
           uv.push(t,1,t,-1,t,1,t,-1);
-          return u=>[s*(x+11*cos(2*PI*u)),y+12*sin(2*PI*u),-475+21*j-t*(220-24*j)];
+          return u=>[s*(x+11*cos(2*PI*u)),y+12*sin(2*PI*u),-481+19*j-t*(153-18*j)];
         });
       }
     });
@@ -335,30 +364,32 @@ function buildWhale(T) {
   // 背骨の左右から帆を張る。星の列も同じ背骨に沿わせ、尾を振っても浮かせない。
   function aurora() {
     const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
-    const mint=new T.Color(0x83ffdf),iris=new T.Color(0x8756ed),blue=new T.Color(0x166bbe);
-    const ice=new T.Color(0xf5ffff),rose=new T.Color(0xff98ef);
+    const anchors=[],panels=[],rows=14,sides=10;
+    const colors=[0x4726db,0xc147fa,0xff81cf,0x55fbe3,0xc8ffff].map(c=>new T.Color(c));
     const mesh=part("whale-aurora",material,(loft,oval)=>{
       for(const side of [-1,1]) {
-        // 先端へ向けて反り返る三枚の帆。両面の縦筋に極光の色を通す。
         for(let i=0;i<3;i++) {
-          loft(14,10,t=>{
+          const foot=148-i*131;
+          panels.push({start:anchors.length,side,i});
+          loft(rows,sides,t=>{
             const flare=sin(t*PI);
-            const z=172-112*i-158*t*t-36*t;
-            const y=70-13*i+(211-34*i)*t;
-            const x=side*(14+11*i+(87+19*i)*t*t+18*flare);
-            const width=(44+25*flare)*(1-t**3);
+            const z=foot-(171-16*i)*t**1.75;
+            const y=86-19.5*i+(184-23*i)*t-25*(1-t)**4;
+            const x=side*(25+(97+25*i)*t**1.8+20*flare);
+            const width=(54+16*flare)*(1-t**3);
             return u=>{
-              const v=cos(2*PI*u),line=.5+.5*sin(11*t+v*2+i);
-              const col=blue.clone().lerp(iris,line).lerp(mint,.45+.4*v);
-              if(v>.98 || v<-.98 || t===1) col.copy(v>0?ice:rose);
-              return [x+side*9*sin(2*PI*u)*(1-t),y+v*16*flare,z+v*width,col];
+              anchors.push(foot/1000);
+              const v=cos(2*PI*u), k=Math.max(0,Math.min(4,4*t+.44*v)), j=Math.min(3,Math.floor(k));
+              const col=colors[j].clone().lerp(colors[j+1],k-j);
+              if(v>.98 || v<-.98) col.set(v>0 ? 0xffdf86 : 0x97ffff);
+              return [x+side*6*sin(2*PI*u)*(1-t),y+v*11*flare,z+v*width,col];
             };
           },side>0);
         }
       }
       // 脊の中央を走る星図。金色の星の間を小さな星で結ぶ。
       for(let i=0;i<=24;i++) {
-        const t=i/24,z=282-648*t, y=109+247*sin(PI*t)-57*t;
+        const t=i/24,z=282-648*t, y=109+214*sin(PI*t)-57*t;
         const r=i%4===0 ? 12 : 4;
         oval(0,y,z,r,r,r,0xffe597,4);
         if(i%4===0) {
@@ -367,7 +398,23 @@ function buildWhale(T) {
         }
       }
     });
-    return {mesh,flex:spine(mesh)};
+    const p=mesh.geometry.attributes.position.array;
+    while(anchors.length<p.length/3) anchors.push(p[3*anchors.length+2]);
+    const follow=spine(mesh,anchors);
+    function flex(phase) {
+      follow();
+      // 帆の根元は背骨に固定。高い先端ほど水流に遅れて傾く。
+      for(const {i,start,side} of panels) {
+        const sway=.12*sin(phase-1.3-.46*i)+.06*side;
+        const sweep=.12*sin(phase-.7*i);
+        for(let j=0;j<(rows+1)*sides;j++) {
+          const offset=3*(start+j), lever=.18*(Math.floor(j/sides)/rows)**2;
+          p[offset]+=lever*sway;
+          p[offset+2]+=lever*sweep;
+        }
+      }
+    }
+    return {mesh,flex};
   }
   let sails;
   let stars=null, active=fins;
@@ -399,23 +446,29 @@ function buildWhale(T) {
   }
   const back=spine(trunk), pattern=spine(marks);
   const dim=new T.Color(0xd9c79f), bright=new T.Color(0xfffbea);
-  function setPose({bend=0,tail=0,fin=0,glow=0}={}) {
-    back(bend,tail);
-    pattern(bend,tail);
-    if(sails?.mesh.visible) sails.flex(bend,tail);
+  function setPose({bend=0,tail=0,fin=0,glow=0,phase=null,turn=0}={}) {
+    articulate(phase,turn,bend,tail);
+    back();
+    pattern();
+    const clock=phase??Math.atan2(bend*2.5,bend-tail);
+    if(sails?.mesh.visible) sails.flex(clock);
     if(stars?.sky.visible) {
       stars.glow.value=glow;
-      stars.phase.value=Math.atan2(bend*2.5,bend-tail);
-      stars.sweep(bend,tail);
-      if(stars.wake.visible) stars.trail(bend,tail);
+      stars.phase.value=clock;
+      stars.sweep();
+      if(stars.wake.visible) stars.trail();
     }
     active.forEach((mesh,i)=>{
       const s=i?1:-1;
-      mesh.rotation.z=s*fin;
-      mesh.position.set(s*(.085*(1-cos(fin))-.04*sin(fin)),.04*(cos(fin)-1)-.085*sin(fin),0);
+      // 両翼の上下動は対称。旋回では胸びれの迎角に左右差をつける。
+      mesh.rotation.set(.19*s*turn,0,s*fin);
+      mesh.position.set(s*.085,-.04,.16).applyQuaternion(mesh.quaternion).negate();
+      mesh.position.x+=s*.085;
+      mesh.position.y-=.04;
+      mesh.position.z+=.16;
     });
     pearl.color.lerpColors(dim,bright,T.MathUtils.clamp(glow,0,1));
   }
   root.setForm=setForm;
-  return {root,setPose,setForm};
+  return {root,setPose,setForm,get framing(){return active===fins ? .91 : .74;}};
 }
