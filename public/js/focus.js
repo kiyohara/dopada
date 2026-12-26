@@ -2,6 +2,11 @@
 
 // Tab で操作を呼び出す。ゲームの打鍵・ヒントには触れない。
 function createPlayMenu() {
+  // 開くたびに本文の先頭へ。設定から本文に戻るときは読んでいた位置を保つ。
+  const guideBody = $("#guideBody");
+  guideBody.addEventListener("focus",event=>{
+    if (!guide.contains(event.relatedTarget)) guideBody.scrollTop = 0;
+  });
   const header = $("header");
   const controls = "header button,header select,#recallHint";
   const choices = {

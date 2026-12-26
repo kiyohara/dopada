@@ -148,7 +148,7 @@
         <div class="mapName"><h2 id="name"></h2><span id="best"></span><button id="nextBand" hidden></button></div>
         <p id="desc"></p>
       </div>
-      <button class="primary" id="start" aria-haspopup="dialog"></button>
+      <button class="primary" id="start" aria-keyshortcuts="Enter" aria-haspopup="dialog"></button>
     </section>
   </main>
   <button id="skipTrip" hidden>スキップ ≫</button>
@@ -328,24 +328,29 @@
   </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <div class="eyebrow">FIELD GUIDE</div>
-    <h2 id="guideTitle">飛龍と光の大空</h2>
-    <p>練習中のメニューは <b>Tab</b> キー、空いている場所のタップ、マウスの移動で開けます。打ち始めると閉じます。</p>
-    <label id="layoutHelp" hidden><input type="checkbox"> 文章を大きく表示</label>
-    <p id="romajiHelp" hidden>ローマ字は英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。</p>
-    <p>左の人さし指を <b>f</b>、右を <b>j</b> に置きます。2文字のお題は左から順に入力。</p>
-    <p><b>戻って打つ</b> ときは、同じ指で2文字目も入力。<b>戻すだけ</b> に変わったら、お題の1文字だけを打ち、指は元の位置へ。</p>
-    <p>小文字に Shift は不要。キーに × が出たら、同じお題をもう一度。</p>
-    <p>光る指が次のキーまで案内します。アリーナの「指ガイド模擬戦」ではヒントのタイミングを変更できます。</p>
-    <p>地図をスクロールすると中央の島を選択。横に並ぶ3島は好きな順に挑戦できます。選択中の島を押すと難易度の選択へ。★1つでクリア。</p>
-    <p>正解するとキーから光が飛びます。<b>もう1回</b> は同じキーを続けて入力。ミスでコンボが途切れても、進み具合とレベルは変わりません。</p>
-    <p>上のバーが満ちると練習終了。右下のオーバードライブ（OD）が上がるにつれて音と光が強まり、仲間が交代します。キーボは常に同行。</p>
-    <p>★8で飛龍、★15でクジラ、★26でマンタが合流。★24で飛龍、★32でマンタ、★40でクジラが進化。登場するタイミングは同じです。</p>
-    <p>飛龍は<b>OD Lv.2</b>で登場。2体ならクジラは通常練習でLv.6、アリーナでLv.14から。3体ならクジラとマンタが通常練習で<b>Lv.5・8 MAX</b>、アリーナで<b>Lv.10・19</b>に登場し、Lv.20でMAX！</p>
-    <div id="renderSettings">
-      <label>3D画質 <select id="quality">
-        <option value="auto">自動</option><option value="0">軽量</option><option value="1">標準</option><option value="2">高</option>
-      </select></label>
-      <label><input id="monitor" type="checkbox"> FPSを表示</label>
+    <h2 id="guideTitle">遊び方</h2>
+    <div id="guideBody" tabindex="0" autofocus role="region" aria-labelledby="guideTitle">
+      <p>地図で島を選び、<b>Enter</b> か「挑戦する」で難易度を選びます。矢印で金色の枠を動かし、<b>Enter</b> で決定します。</p>
+      <p>練習中のメニューは <b>Tab</b> キー、空いている場所のタップ、マウスの移動で開けます。打ち始めると閉じます。</p>
+      <label id="layoutHelp" hidden><input type="checkbox"> 文章を大きく表示</label>
+      <p id="romajiHelp" hidden>ローマ字は英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。</p>
+      <h3>キーと指</h3>
+      <p>左の人さし指を <b>f</b>、右を <b>j</b> に置きます。2文字のお題は左から順に入力。</p>
+      <p><b>戻って打つ</b> ときは、同じ指で2文字目も入力。<b>戻すだけ</b> に変わったら、お題の1文字だけを打ち、指は元の位置へ。</p>
+      <p>小文字に Shift は不要。キーに × が出たら、同じお題をもう一度。</p>
+      <p>光る指が次のキーまで案内します。アリーナの「指ガイド模擬戦」ではヒントのタイミングを変更できます。</p>
+      <h3>島と仲間</h3>
+      <p>地図をスクロールすると中央の島を選択。横に並ぶ3島は好きな順に挑戦できます。選択中の島を押しても難易度を選べます。★1つでクリア。</p>
+      <p>正解するとキーから光が飛びます。<b>もう1回</b> は同じキーを続けて入力。ミスでコンボが途切れても、進み具合とレベルは変わりません。</p>
+      <p>上のバーが満ちると練習終了。右下のオーバードライブ（OD）が上がるにつれて音と光が強まり、仲間が交代します。キーボは常に同行。</p>
+      <p>★8で飛龍、★15でクジラ、★26でマンタが合流。★24で飛龍、★32でマンタ、★40でクジラが進化。登場するタイミングは同じです。</p>
+      <p>飛龍は<b>OD Lv.2</b>で登場。2体ならクジラは通常練習でLv.6、アリーナでLv.14から。3体ならクジラとマンタが通常練習で<b>Lv.5・8 MAX</b>、アリーナで<b>Lv.10・19</b>に登場し、Lv.20でMAX！</p>
+      <div id="renderSettings">
+        <label>3D画質 <select id="quality">
+          <option value="auto">自動</option><option value="0">軽量</option><option value="1">標準</option><option value="2">高</option>
+        </select></label>
+        <label><input id="monitor" type="checkbox"> FPSを表示</label>
+      </div>
     </div>
     <form method="dialog">
       <button type="button" class="slate" id="openLab" aria-haspopup="dialog">

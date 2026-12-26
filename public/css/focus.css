@@ -102,3 +102,73 @@
   .keyNav {margin-top:6px}
   .keyNav span {display:inline-block}
 }
+
+/* 見出しと操作は固定し、キーボードでも本文だけを送れるようにする。 */
+#guide {
+  width:min(94vw,38em); max-width:96vw; max-height:94dvh;
+  font-size:clamp(15px,min(2.1vw,2.4dvh),20px);
+  padding:clamp(12px,2.4dvh,26px) clamp(14px,3vw,32px); border-radius:18px;
+}
+#guide[open] {display:flex; flex-direction:column}
+#guide .eyebrow {font-size:.74em}
+#guideTitle {font-size:1.55em; margin:.12em 0 .42em}
+#guideBody {
+  text-align:left; overflow:auto; overscroll-behavior:contain; border-radius:10px;
+  background:#071b33; padding:.8em 1em; color:#e3f1ff;
+}
+#guideBody:focus-visible {outline:2px solid var(--mint); outline-offset:2px}
+#guideBody h3 {font-size:1.07em; margin:1em 0 .35em; color:var(--sun)}
+#guideBody p {font-size:1em; line-height:1.65; margin:0 0 .65em}
+#guide #renderSettings {font-size:.95em; flex-wrap:wrap; gap:.75em; padding:.65em}
+#guide #renderSettings input {width:1.1em; height:1.1em; vertical-align:middle}
+#guide form {flex:none; margin-top:.8em; gap:1em}
+#guide form button {min-width:0; min-height:44px; height:auto; font-size:1em; padding:.55em 1em}
+#guide form svg {width:1.15em; height:1.15em}
+@media(max-height:420px) {
+  #guide .eyebrow {display:none}
+  #guideTitle {margin-top:0; font-size:1.22em}
+}
+
+/* おすすめは固定の札。Enter の対象だけに金枠と選択中の印を付ける。 */
+#modes .recommended b::after {
+  content:"おすすめ"; display:inline-block; vertical-align:middle; margin-left:.7em;
+  font-size:max(11px,.7em); padding:.1em .48em; border:1px solid; border-radius:1em;
+  color:var(--mint); white-space:nowrap;
+}
+#modes button svg {display:none}
+#difficulty :is(#modes button,#continue)::after {
+  content:"選択中"; visibility:hidden; white-space:nowrap;
+  font-size:max(12px,.88em); color:#111d36; background:var(--sun); padding:.25em .45em; border-radius:.4em;
+}
+#difficulty :is(#modes button,#continue):focus::after {visibility:visible}
+#difficulty :is(#modes button,#continue):focus {
+  background:linear-gradient(105deg,#393955,#172942); border-color:var(--sun);
+  outline:2px solid var(--sun); outline-offset:2px;
+}
+#difficulty #continue {height:auto; min-height:44px; padding:.55em .75em}
+@media (hover:hover) {
+  #modes button:hover:not(:focus) {background:#133250}
+}
+
+@media (max-width:480px) {
+  #modes button {position:relative}
+  #modes b {padding-right:52px}
+  #difficulty #modes button::after {position:absolute; top:7px; right:8px}
+  #difficulty #continue {max-width:100%; word-break:keep-all; overflow-wrap:anywhere; text-wrap:balance}
+  #difficulty p {text-wrap:balance}
+}
+@media (max-height:350px) {
+  #difficulty {padding-block:7px}
+  #difficultyTitle {margin-block:1px 7px}
+  #modes b {margin-bottom:0}
+  #difficulty p {margin-top:6px}
+}
+
+/* 地図のボタン名は挑戦・再挑戦・再開に応じてゲーム側で差し替わる。 */
+#start {gap:.65em; white-space:nowrap}
+#start svg {display:none}
+#start::after {
+  content:"Enter"; font:800 max(12px,.7em) Arial,sans-serif; letter-spacing:0;
+  color:#ffef9d; background:#14253e; border-radius:.35em; padding:.2em .42em;
+  box-shadow:0 .13em #886113; transform:skew(6deg);
+}
