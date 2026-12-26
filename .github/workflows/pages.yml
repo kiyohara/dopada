@@ -31,7 +31,13 @@ jobs:
       - run: python3 tests/preview.py
       - run: python3 tests/development.py
       - run: python3 tests/coordination.py
+      - run: python3 tests/qa.py
+      - run: python3 tests/ci.py
       - run: node tests/hands.cjs
+      - run: node tests/flight.cjs
+      - run: node tests/replay-link.cjs
+      - run: node tests/score.cjs
+      - run: node tests/spelling.cjs
       - name: Package public/
         if: github.ref_type == 'tag'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0

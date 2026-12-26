@@ -1,5 +1,6 @@
 """public/ の参照先と JavaScript を検査する。--verify で公開版の内容も照合する。"""
 import argparse
+import json
 from pathlib import Path
 import re
 import subprocess
@@ -22,24 +23,54 @@ def site_files(public=PUBLIC):
     return files
 
 
-def check(files):
-    if "index.html" not in files:
-        raise SystemExit("public/index.html がありません")
-    for name, path in files.items():
-        if path.suffix == ".js":
-            subprocess.run(["node", "--check", path], check=True)
-        if path.suffix not in {".html", ".css"}:
+def script_assets(path):
+    text = path.read_text(encoding="utf-8")
+    # JS の相対 URL は HTML を基準に解決する。連結で作る語の絵は実際の先読みを使う。
+    for match in re.finditer(r"""(["'`])((?:\./)?assets/[^"'`\r\n]*)\1""", text):
+        link = match[2]
+        if path.name == "romaji.js" and link == "assets/romaji-":
             continue
-        text = path.read_text(encoding="utf-8")
-        links = re.findall(r"""\b(?:src|href)\s*=\s*["']([^"']+)["']""", text)
-        links += re.findall(r"url\(([^)]+)\)", text)
+        yield link
+    if path.name == "romaji.js":
+        probe = Path(__file__).with_name("romaji-assets.cjs")
+        yield from json.loads(subprocess.check_output(["node", probe, path]))
+
+
+def references(files):
+    root = files["index.html"].parent
+    used = set()
+    for name, path in files.items():
+        if path.suffix in {".html", ".css"}:
+            text = path.read_text(encoding="utf-8")
+            links = re.findall(r"""\b(?:src|href)\s*=\s*["']([^"']+)["']""", text)
+            links += re.findall(r"url\(([^)]+)\)", text)
+            base = path.parent
+        elif name.startswith("js/") and path.suffix == ".js":
+            links = script_assets(path)
+            base = root
+        else:
+            continue
         for link in links:
             target = urlsplit(link.strip(" \"'"))
             if target.scheme or target.netloc or not target.path:
                 continue
-            resolved = (path.parent / unquote(target.path)).resolve()
-            if not resolved.is_relative_to(PUBLIC) or resolved.relative_to(PUBLIC).as_posix() not in files:
+            resolved = (base / unquote(target.path)).resolve()
+            if not resolved.is_relative_to(root) or resolved.relative_to(root).as_posix() not in files:
                 raise SystemExit(f"公開先にない参照 {name} → {link}")
+            used.add(resolved.relative_to(root).as_posix())
+    return used
+
+
+def check(files):
+    if "index.html" not in files:
+        raise SystemExit("public/index.html がありません")
+    for path in files.values():
+        if path.suffix == ".js":
+            subprocess.run(["node", "--check", path], check=True)
+    used = references(files)
+    for name in sorted(set(files) - used):
+        if name.startswith("assets/"):
+            print("未使用候補（要確認）", name)
     print(f"public/ の {len(files)} ファイルを確認しました")
 
 
