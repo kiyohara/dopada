@@ -1,4 +1,4 @@
-"""同じ Wi-Fi の iPad に、指定した worktree の public/ だけを配信する。"""
+"""同じ Wi-Fi の iPad に、本編の public/ または指定した単体試作を別々に配信する。"""
 import argparse
 from contextlib import ExitStack
 import errno
@@ -213,17 +213,117 @@ def serve(roots, address, local, open_menu):
             pass
 
 
+PROTOTYPES = {
+    "wave25": "お題と日本語の想起",
+    "wave26": "数字と運指",
+    "wave27": "新しい島と算数",
+    "wave28": "星の成長と上位形態",
+    "wave28-sound": "音の試聴",
+    "wave29": "完走と制覇",
+}
+
+
+def prototype_pages(specs, root=ROOT):
+    """指定したコミットの通常ファイルだけを起動時に読み、以後は Git を参照しない。"""
+    pages = {}
+    for spec in specs:
+        key, _, sha = spec.partition("=")
+        if key not in PROTOTYPES or key in pages or not re.fullmatch("[0-9a-f]{40}", sha):
+            sys.exit("試作は重複しない wave番号=完全なコミットSHA で指定してください。")
+        path = f"prototypes/{key}/index.html"
+        if git(root, "cat-file", "-t", sha) != "commit":
+            sys.exit(f"{key} のコミットを確認してください。")
+        entry = git(root, "ls-tree", sha, "--", path)
+        match = re.fullmatch(r"100(?:644|755) blob ([a-f0-9]{40})\t" + re.escape(path), entry)
+        if not match:
+            sys.exit(f"{key} の単体 HTML が見つかりません。")
+        data = subprocess.check_output(["git", "-C", root, "cat-file", "blob", match[1]])
+        if not data.strip():
+            sys.exit(f"{key} の単体 HTML が空です。")
+        pages[key] = data
+    return pages
+
+
+class Trial(BaseHTTPRequestHandler):
+    """本編と別ポートで、一覧と指定した HTML だけを返す。"""
+
+    def do_GET(self):
+        data = self.server.routes.get(self.path)
+        if data is None:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        # 試作間でも保存領域を共有しない。外部素材・通信・フォーム・埋め込みを許さない。
+        policy = ("default-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; "
+                  "media-src data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        if self.path != self.server.menu_path:
+            policy += "; sandbox allow-scripts; script-src 'unsafe-inline'"
+        self.send_header("Content-Security-Policy", policy)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *args):
+        pass
+
+
+def trial_menu(pages, qr):
+    links = "".join(f'<a href="{path}"><small>{key}</small>{PROTOTYPES[key]}　›</a>'
+                    for key, path in pages.items())
+    image = f'<img alt="試作一覧の QR コード" src="data:image/png;base64,{qr}">' if qr else ""
+    return f"""<!doctype html><html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DOPADA 試作一覧</title>
+<style>
+body{{background:#06162d;color:white;font:17px/1.6 system-ui;max-width:44rem;margin:5vh auto;padding:1rem}}
+a{{display:block;background:#102c4b;color:white;border:1px solid #386587;
+border-radius:12px;margin:12px 0;padding:16px;font-weight:600;text-decoration:none}}
+a:focus-visible{{outline:3px solid gold}} small{{display:inline-block;color:#74fbea;min-width:9em}}
+img{{display:block;width:180px;max-width:100%;margin:2em auto}}
+</style><h1>DOPADA　試作一覧</h1>
+<p>比較用の試作です。本編の記録は使いません。試した後はブラウザの「戻る」で一覧へ。</p>
+<nav>{links}</nav>{image}</html>""".encode()
+
+
+def serve_trials(address, pages, local, open_menu):
+    with ThreadingHTTPServer((address, 0), Trial) as server:
+        def route():
+            return "/" + secrets.token_urlsafe(18) + "/"
+
+        server.menu_path = route()
+        menu = f"http://{address}:{server.server_port}{server.menu_path}"
+        paths = {key: route() for key in pages}
+        codes = {} if local else qr_codes([menu])
+        server.routes = {path: pages[key] for key, path in paths.items()}
+        server.routes[server.menu_path] = trial_menu(paths, codes.get(menu))
+        print(f"試作一覧　{menu}", flush=True)
+        if open_menu:
+            subprocess.run(["open", menu], check=False)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--all", action="store_true", help="登録済みの全環境を一括起動")
     parser.add_argument("--list", action="store_true", help="Wi-Fi 配信中の環境と URL を表示")
     parser.add_argument("--open", action="store_true", help="Mac のブラウザで一覧を開く")
     parser.add_argument("--local", action="store_true", help="テスト用にループバックと空きポートを使用")
+    parser.add_argument("--prototype", action="append", metavar="wave番号=SHA",
+                        help="指定コミットの試作だけを別ポートから配信（複数指定可）")
     args = parser.parse_args()
-    roots = worktrees()
+    if args.prototype and (args.all or args.list):
+        parser.error("試作は本編の一括配信や一覧確認と併用できません。")
+    roots = {} if args.prototype else worktrees()
     if args.list:
         return list_running(roots)
-    if not args.all:
+    if not args.prototype and not args.all:
         roots = {role: path for role, path in roots.items() if path == ROOT}
         if not roots and args.local:
             roots = {"main": ROOT}
@@ -236,4 +336,6 @@ def main():
     if not address:
         sys.exit("Mac を Wi-Fi につないでからもう一度起動してください。")
     signal.signal(signal.SIGTERM, signal.default_int_handler)
+    if args.prototype:
+        return serve_trials(address, prototype_pages(args.prototype), args.local, args.open)
     serve(roots, address, args.local, args.open)
