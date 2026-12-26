@@ -135,7 +135,8 @@ function navigateAscent(direction) {
 // クリア済みの島からも、いま挑戦できる未クリアの島を案内する。
 function destinations() {
   if (!onRoute(selected)) return [];
-  return ascentBands(worlds).flat().filter(({i,w,key}) => onRoute(i,w) && !records[key]);
+  return ascentBands(worlds).flat().filter(({i,w,key}) => onRoute(i,w) && !records[key] &&
+    (key!=="romaji-phrase" || records["voyage-vowels"]));
 }
 
 function updateMapLink() {

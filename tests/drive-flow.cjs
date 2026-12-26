@@ -83,7 +83,7 @@ function install(ui,trio,pool) {
   async function gallery(words,first,best) {
     const dict=words[0].length===3?trio:pool;
     check(el("#finish.romajiResult:modal") && !el("#finish").matches(".allComplete") &&
-      (first?text("#routes")==="ことばの星路":!/全\d+島クリア/.test(text("#summary"))) && !el("#romajiReward").checkVisibility() &&
+      (first?text("#routes")==="青の入り江":!/全\d+島クリア/.test(text("#summary"))) && !el("#romajiReward").checkVisibility() &&
       !el("#recallHint").checkVisibility(),"初回達成とヒント終了");
     check(text("#driveSummary")==="ODLv.8MAX最高"+best+"COMBO","結果の最高コンボ");
     const images=Array.from(document.querySelectorAll("#romajiGallery img"));
@@ -219,7 +219,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
   await delay(400);
   await run(ui=>{
     ui.result("#routes button");
-    if(document.querySelector("#finish.allComplete") || ui.text("#routes")!=="ことばの星路" ||
+    if(document.querySelector("#finish.allComplete") || ui.text("#routes")!=="青の入り江" ||
       document.querySelectorAll("#romajiGallery img").length!==6) throw Error("解放後の達成");
     ui.click("#return");
     ui.map(25,"romaji-zenith");

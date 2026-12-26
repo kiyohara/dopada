@@ -46,7 +46,7 @@ function observe(ui,pool) {
   function result(stars,first) {
     check(el("#finish.romajiResult:modal") && el("#romajiReward").hidden && el("#routes button") &&
       ui.text("#earned")===stars && !el("#finish").classList.contains("allComplete") &&
-      (!first || ui.text("#routes")==="ことばの星路"),"達成と採点 "+ui.text("#summary"));
+      (!first || ui.text("#routes")==="青の入り江"),"達成と採点 "+ui.text("#summary"));
     const words=[...document.querySelectorAll("#romajiGallery figure")].map(f=>{
       const title=f.querySelector("figcaption").textContent;
       const spell={こ:"ko",ね:"ne",は:"ha",な:"na",み:"mi",か:"ka",ま:"ma",も:"mo",せ:"se"};

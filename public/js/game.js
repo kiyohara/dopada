@@ -146,7 +146,7 @@ function makePlayer(name, data, old) {
   }
   const firstVisit = bridgeReady(records) && orbit.some(s => !records[s.id]);
   const lastIsland = typeof data?.lastIsland === "string" ? data.lastIsland : undefined;
-  return { name, records, lastIsland, dopa:data?.dopa ? dopa.wallet(data.dopa) : undefined, newRoute:data?.newRoute===true || undefined, bossBest:bossRecords(data?.bossBest),
+  return { name, records, lastIsland, dopa:data?.dopa ? dopa.wallet(data.dopa) : undefined, vowelFirst:data?.vowelFirst===true || undefined, newRoute:data?.newRoute===true || undefined, bossBest:bossRecords(data?.bossBest),
     ...battleReplays(data,starCount(records)), world:firstVisit ? 2 : region, style:"D" };
 }
 let lastSave = readRaw(saveKey);
@@ -340,7 +340,9 @@ function onRoute(i,w = world,scores = records) {
   const s = worlds[w].stages[i];
   if (s.id === bridgeId) return bridgeReady(scores);
   if (s.romaji==="phrase") return bridgeReady(scores) && orbit.every(p=>scores[p.id]) &&
-    chapters.slice(0,chapters.indexOf(s)).every(p=>scores[p.id]);
+    (chapters.slice(0,chapters.indexOf(s)).every(p=>scores[p.id]) ||
+      // 旧順で星環の頂を終えた人は、すでに開いた星路にも戻れる。
+      (s.id==="romaji-phrase" && profiles.some(p=>p.records===scores && !p.vowelFirst)));
   if (s.romaji) {
     return bridgeReady(scores) && orbit.slice(0,i).every(previous => scores[previous.id]);
   }
@@ -1183,6 +1185,7 @@ function complete() {
   // 旧版ですでに10島を終えた人だけが旧戦を持つ。新規到達は島と同時に保存する。
   const hadTen=clearedThrough(10), hadKeys=bossReady();
   if (!Object.keys(records).length) profiles[current].lastIsland = key;
+  if (key==="romaji-zenith" && round.advance) profiles[current].vowelFirst=true;
   records[key] = Math.max(score,previous);
   if (!hadTen && clearedThrough(10)) profiles[current].newRoute=true;
   // 獲得額とクリア記録は一度の書き込みで確定する。

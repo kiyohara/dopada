@@ -83,7 +83,7 @@ checkInChrome(async({send,run,load,tap,seeds})=>{
     Object.assign(seeds[0],{records:{},world:0});
     await load(true);
     await run(checkSky,1,reduced);
-    Object.assign(seeds[0],{records:Object.fromEntries(ids.map(id=>[id,3])),world:2});
+    Object.assign(seeds[0],{records:Object.fromEntries(ids.map(id=>[id,3])),world:2,vowelFirst:true});
     await load(true);
     await run(async ui=>{
       const button=document.querySelector('[data-stage="romaji-zenith"]');
@@ -97,6 +97,18 @@ checkInChrome(async({send,run,load,tap,seeds})=>{
       }
     });
     await run(checkSky,21,reduced);
+    // 旧順ですでに短文が開いた記録では母音の島と短文の島を両方保持。
+    if(width===1194) {
+      delete seeds[0].vowelFirst;
+      await load(true);
+      await run(checkSky,22,reduced);
+      await run(ui=>{
+        if(!document.querySelector('[data-stage="romaji-phrase"]') ||
+           !document.querySelector('[data-stage="voyage-vowels"]')) throw Error("旧順の解放");
+        const island=document.querySelector('[data-stage="romaji-zenith"]');
+        if(island.getAttribute("aria-pressed")!=="true") island.click();
+      });
+    }
     await run(()=>{centerAscent("romaji-zenith");});
     await tap('[data-stage="romaji-zenith"]');
     await run(checkManta);

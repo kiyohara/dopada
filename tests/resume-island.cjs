@@ -9,7 +9,7 @@ checkInChrome(async({run,load,seeds,key,delay})=>{
   const other={name:"Test1",records:{"0-0":1}};
   seeds.splice(0,seeds.length,first,other);
   await load(true);
-  await run(ui=>{ui.map(60,"romaji-phrase");ui.click('[data-stage="0-0"]');});
+  await run(ui=>{ui.map(60,"voyage-vowels");ui.click('[data-stage="0-0"]');});
   await load();
   await run(ui=>{ui.map(60,"0-0");ui.player(1);ui.map(1,"0-1");});
   await key("ArrowRight");

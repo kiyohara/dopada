@@ -456,7 +456,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       const last=i===ids.length-1;
       if(i>=10) {
         assert.deepEqual(await run(ui=>[ui.text("#location"),ui.text("#resultTitle"),ui.text("#routes")]),
-          [names[i],names[i],last?"ことばの星路":names[i+1]],"練習・結果・行き先の島名 "+ids[i]);
+          [names[i],names[i],last?"青の入り江":names[i+1]],"練習・結果・行き先の島名 "+ids[i]);
       }
       assert.deepEqual(await run(ui=>[!!document.querySelector("#finish.twinComplete"),
         !!document.querySelector("#finish.allComplete"),ui.text("#summary").includes("全20島クリア"),

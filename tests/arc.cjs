@@ -3,7 +3,7 @@ const {checkInChrome}=require("./results.cjs");
 const {records}=require("./drive-flow.cjs");
 
 checkInChrome(async({seeds,load,run,send,tap,delay,key})=>{
-  seeds.splice(0,seeds.length,{name:"Test0",records:records(20)},{name:"Test1",records:{}});
+  seeds.splice(0,seeds.length,{name:"Test0",records:records(20),vowelFirst:true},{name:"Test1",records:{}});
   await load(true);
   for(let i=21;i<=30;i++) {
     await run((ui,n)=>{

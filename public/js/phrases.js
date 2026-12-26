@@ -3,7 +3,7 @@
 // 空白は文節の区切り。出題キーには含めない。既存の2打かなだけを使う島の定義。
 const phrases = (() => {
   const bridge = {
-    id:"romaji-phrase", number:21, name:"ことばの星路",
+    id:"romaji-phrase", number:22, name:"ことばの星路",
     practice:"短い文", example:"こねこも なかま",
     tip:"下線のかなを左から順に入力。文節ごとに進みます。空白や Enter は不要です。",
     readings:["ここは みせ","はこは ここ","なかみは こねこ",

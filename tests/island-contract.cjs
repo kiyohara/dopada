@@ -8,7 +8,7 @@ const ids=[
   "0-0","0-1","0-2","0-3","0-4","1-0","1-1","1-2","1-3","1-4",
   "extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
   "romaji-kana","romaji-word","romaji-trio","romaji-recall","romaji-zenith",
-  "romaji-phrase","voyage-vowels","voyage-words","voyage-particles","voyage-sail",
+  "voyage-vowels","romaji-phrase","voyage-words","voyage-particles","voyage-sail",
   "voyage-signal","voyage-echo","story-spray","story-chart","story-bells"
 ];
 const guide=fs.readFileSync(path.join(__dirname,"../docs/game/progression.md"),"utf8");

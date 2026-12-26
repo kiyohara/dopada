@@ -84,7 +84,7 @@ checkInChrome(async ({send,load,seeds,run,key,delay,tap})=>{
     flow.recall(3);
     flow.play(list,3,7,72,11);
     await flow.gallery(list,true,61);
-    if(ui.text("#routes")!=="ことばの星路" || ui.text("#earned")!=="★★★" || ui.text("#prizeResult").includes("挑戦完了"))
+    if(ui.text("#routes")!=="青の入り江" || ui.text("#earned")!=="★★★" || ui.text("#prizeResult").includes("挑戦完了"))
       throw Error("最終島の★60達成");
     ui.click("#return");
     ui.map(60,"romaji-zenith");
@@ -106,8 +106,8 @@ checkInChrome(async ({send,load,seeds,run,key,delay,tap})=>{
   await load();
   await run(ui=>{
     ui.map(60,"romaji-zenith");
-    ui.click('[data-stage="romaji-phrase"]');
-    ui.map(60,"romaji-phrase");
+    ui.click('[data-stage="voyage-vowels"]');
+    ui.map(60,"voyage-vowels");
   });
   assert.deepEqual(await saved(),[records(20),gap,{},{...records(19),"romaji-zenith":1}]);
   console.log("旧19島と飛び地・6語・個人別の問題順と中断・初回達成と★60・再読込 OK");

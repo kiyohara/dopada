@@ -11,7 +11,7 @@ vm.runInNewContext(src+"\nconst romaji=createRomaji(); this.api=romaji;",game);
 const {lessons,recall,wordBattle}=game.api;
 const spell={か:"KA",こ:"KO",く:"KU",な:"NA",ね:"NE",ま:"MA",み:"MI",も:"MO",は:"HA",ぎ:"GI",ご:"GO",せ:"SE"};
 const player={};
-for(let number=16;number<=21;number++) {
+for(const number of [16,17,18,19,20,22]) {
   const s=lessons[number];
   const r=s.pool ? recall(player,s) : s;
   const units=r.readings.flatMap(text=>text.split(" "));
@@ -54,7 +54,7 @@ const tape=Array.from(old.join("").repeat(2),k=>spell[k]).join("");
 assert.equal(wordBattle(tape).steps.join(""),tape);
 assert.equal(wordBattle(tape).romaji,21);
 assert.equal(wordBattle("X"+tape.slice(1)),null);
-assert.notEqual(lessons[21].romaji,21);
+assert.notEqual(lessons[22].romaji,21);
 assert.deepEqual(game.lessonDrive({boss:true,romaji:21,sequence:tape}),game.bossDrive(216));
 
 async function exercise(ui,number) {
@@ -62,7 +62,7 @@ async function exercise(ui,number) {
   const lesson=romaji.lessons[number];
   // 地図と共通入力の結合前だけ、ページ内の仮の入口で同じ出題・昇格APIを使う。
   const isolated=!worlds.some(w=>w.stages.includes(lesson));
-  const standalone=!worlds.some(w=>w.stages.includes(romaji.lessons[21]));
+  const standalone=!worlds.some(w=>w.stages.includes(romaji.lessons[22]));
   if(isolated) orbit.push(lesson);
   world=worlds.findIndex(w=>w.stages.includes(lesson));
   selected=worlds[world].stages.indexOf(lesson);
@@ -92,7 +92,7 @@ async function exercise(ui,number) {
     const box=reading.getBoundingClientRect();
     check(positions().every((v,k)=>Math.abs(v-fixed[k])<.25),"定位置 "+positions()+" / "+fixed);
     check((document.body.matches(".reading") ? box.bottom<=document.querySelector("#target").getBoundingClientRect().top : box.right<=document.querySelector("#target").getBoundingClientRect().left) && box.left>=0,"読みとキーの重なり");
-    if(number===21) {
+    if(number===22) {
       const nodes=Array.from(reading.querySelectorAll("span"));
       const active=reading.querySelector(".active");
       check(active?.contains(reading.querySelector(".current")) && nodes.length===units[index].length,"文節");
@@ -118,7 +118,7 @@ async function exercise(ui,number) {
     check(r.count===i+1 && r.combo===combo+1,"打鍵とコンボ");
     check(r.od===previous || ends.includes(r.count),"途中昇格");
     if (r.arrival) arrivals.push([r.od.level,r.arrival]);
-    if(number===21 && r.count%2===0 && r.count<r.sequence.length && ends.indexOf(r.count)%2===1) {
+    if(number===22 && r.count%2===0 && r.count<r.sequence.length && ends.indexOf(r.count)%2===1) {
       index++;
       letters=null;
     }
@@ -145,10 +145,10 @@ checkInChrome(async({send,load,run,seeds})=>{
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
   for(const [width,height] of [[1194,834],[834,1194],[390,844],[568,320]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
-    for(const n of width===1194?[16,17,18,19,20,21]:[21]) {
+    for(const n of width===1194?[16,17,18,19,20,22]:[22]) {
       await load(true);
       await run(async()=>{
-        if(romaji.lessons[21]) return;
+        if(romaji.lessons[22]) return;
         const script=document.createElement("script");
         script.src="js/phrases.js";
         await new Promise((resolve,reject)=>{
