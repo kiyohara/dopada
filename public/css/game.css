@@ -701,8 +701,7 @@ body[data-lv="5"] #energy rect {filter:none}
 #renderSettings input {width:1.6rem;height:1.6rem;vertical-align:middle;accent-color:var(--mint)}
 #cinema {
   position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
-  background:radial-gradient(ellipse at 65% 31%,#54329870,transparent 63%),
-    linear-gradient(180deg,#070c23e8,#100d3d99 72%,#06112cdd),url(../assets/ruins.png) center / cover;
+  background:#060f24 url(../assets/cinema-orbit.svg) center / cover;
   border:none;border-radius:0;padding:0;overflow:hidden
 }
 .cinemaBar {position:absolute;top:2rem;left:3rem;right:3rem;z-index:2}

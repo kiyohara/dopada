@@ -19,21 +19,34 @@ async function exercise(gl,reduce,light) {
   let calls=0,triangles=0;
   const point=new THREE.Vector3();
   const boxes=new Map();
-  THREE.Mesh.prototype.onAfterRender=function(renderer,scene,camera,geometry) {
-    if (renderer.domElement!==$("#show3d")) return;
-    let root=this;
-    while (root.parent && root.parent!==scene) root=root.parent;
-    const id=sky.identify(root) || (sky.balls.includes(root) && root.children[0]===this ? root : null);
-    if (!id) return;
+  const instance=new THREE.Matrix4();
+  function measure(id,geometry,matrix,camera) {
     const b=boxes.get(id) || {left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity};
     const pos=geometry.attributes.position;
     for (let i=0;i<pos.count;i++) {
-      point.fromBufferAttribute(pos,i).applyMatrix4(this.matrixWorld).project(camera);
+      point.fromBufferAttribute(pos,i).applyMatrix4(matrix).project(camera);
       const x=(.5+.5*point.x)*innerWidth,y=(.5-.5*point.y)*innerHeight;
       b.left=Math.min(b.left,x); b.right=Math.max(b.right,x);
       b.top=Math.min(b.top,y); b.bottom=Math.max(b.bottom,y);
     }
     boxes.set(id,b);
+  }
+  THREE.Mesh.prototype.onAfterRender=function(renderer,scene,camera,geometry) {
+    if (renderer.domElement!==$("#show3d")) return;
+    let root=this;
+    while (root.parent && root.parent!==scene) root=root.parent;
+    const id=sky.identify(root);
+    if (id) return measure(id,geometry,this.matrixWorld,camera);
+    if (this.name!=="mirrorTiles") return;
+    // 描画された各球の頂点を、GPUに渡した行列で個別に画面へ投影する。
+    const balls=sky.balls;
+    check(this.isInstancedMesh && this.count===balls.length,"一括描画した鏡球の数");
+    for (let i=0;i<this.count;i++) {
+      this.getMatrixAt(i,instance);
+      instance.premultiply(this.matrixWorld);
+      check(point.setFromMatrixPosition(instance).distanceTo(balls[i].position)<.0001,"鏡球の配置");
+      measure(balls[i],geometry,instance,camera);
+    }
   };
   const apart=(a,b)=>a.right<=b.left || a.left>=b.right || a.top>=b.bottom || a.bottom<=b.top;
   const settled=new Map();
