@@ -39,6 +39,23 @@ checkInChrome(async({run,seeds,load,send})=>{
   seeds.splice(0,seeds.length,{name:"Test0",records,lastIsland:ids[29]});
   await load(true);
   await run(ui=>ui.map(90,"story-bells"));
+  const bands=await run(()=>{
+    const strips=[...document.querySelectorAll("#altitudeRail .atlasStrip")];
+    const marks=[...document.querySelectorAll("#altitudeRail .altitudeMark")];
+    const rects=strips.map(s=>s.getBoundingClientRect());
+    return {
+      zones:strips.map(s=>s.dataset.zone),
+      edges:rects.slice(1).map((r,i)=>Math.abs(r.top-rects[i].bottom)),
+      marks:marks.map(m=>{
+        const r=m.getBoundingClientRect(), y=r.top+r.height/2;
+        return rects.findIndex(b=>b.top<=y && y<=b.bottom);
+      })
+    };
+  });
+  assert.deepEqual(bands.zones,["4","3","2","1","0"]);
+  assert.ok(bands.edges.every(gap=>gap<1),"縮尺地図の地域の隙間・重複");
+  assert.deepEqual(bands.marks,[5,5,10,3,3].flatMap((count,zone)=>Array(count).fill(zone)),
+    "縮尺地図の各段が所属する地域");
   const actual=await run(()=>Array.from(document.querySelectorAll("#islands > button.island"),
     b=>[b.dataset.stage,b.querySelector("[data-isle]")?.dataset.isle]));
   assert.deepEqual(actual,ids.map(id=>[id,id]));

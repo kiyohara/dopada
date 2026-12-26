@@ -46,7 +46,7 @@
 | 地図・分岐 | `map.js` の島配置と中央選択、`ascent.js` の高度計と移動、`horizon.js` の遠景。解放前の露出、タッチ中の選択、回転、到着とスキップを区別 | ascent、ascent-motion、horizon、map-scroll、meteors、routes、resume-island、guide-ui、keyboard-flow、island-contract、world-vista |
 | 英字・指と入力 | `game.js` の `questions`、`keyboard.js` のキー表示と誤打、`focus.js` のプレイ中メニュー。往復から単打への移行、同字連続、Shift両側を確認 | curriculum、twin-bridge、stages、return-motion、key-feedback、press、focus、hands、hand-layout、hand-rotation、input-cost |
 | 日本語 | `romaji.js` が出題・想起・語の絵、`voyage.js` と `story.js` が文章、`phrases.js` が表示、`spelling.js` が綴りを扱う。単語戦内部の数値21と第21島のIDは別 | romaji、romaji-motion、recall、zenith、chart、arc、voyage、story、phrases、reading-layout、spelling、alternate |
-| 成績・解放 | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回の★、過去最高、純増、複数解放、再挑戦を分ける | results、result-motion、result-goal、celebrate、stellar、progress |
+| 成績・解放 | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回の★、過去最高、純増、複数解放、再挑戦を分ける | results、result-motion、result-goal、celebrate、stellar、progress、intent |
 | ODと仲間 | `drive.js` の昇格境界と編成、`arrival.js` の登場名、`kiibo.js` と `kiibo-art.js` の相棒。録画では記録時の★を使う | drive、drive-flow、combo、od-sync、growth、arrival、kiibo、kiibo-art |
 | 描画 | `sky3d.js`、`encounter.js`、`lights.js`、`dragon.js`、`manta.js`、`whale.js`、`whale-motion.js` のモデルと動き。`effects.js` の平面描画。練習・鑑賞・録画、画質変更、描画復帰を別に確認 | dragon、dragon-motion、whale、manta、flight、swoop、skyline、encounter、mirror-wave、fireworks、collection |
 | 音と光 | `game.js` の `emitCue` から `sound.js`・`star-tide.js`、`resonance.js`・`festival.js` へ。ミュート、休止、再開、最終打、視差低減を切り分ける | sound、sound-play、tone-contract、star-tide、resonance、festival、afterglow |

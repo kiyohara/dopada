@@ -96,8 +96,10 @@ checkInChrome(async({run,load,send,delay,key,tap,seeds})=>{
     if(document.querySelector("#finish").getAnimations({subtree:true}).some(a=>/^result/.test(a.animationName)))
       throw Error("カットイン中に先行再生");
   });
+  await delay(450);
   await key("Enter");
   await run(inspect,2,false);
+  await delay(450);
   await key("Escape");
   await size(834,1194);
   await run(ui=>{
@@ -115,6 +117,7 @@ checkInChrome(async({run,load,send,delay,key,tap,seeds})=>{
     await size(...dims);
     await run(inspect,3,false);
   }
+  await delay(450);
   await key("Escape");
   await reduce(true);
   await size(390,844);
@@ -126,6 +129,7 @@ checkInChrome(async({run,load,send,delay,key,tap,seeds})=>{
       ui.text("#rank").includes("更新")) throw Error("過去の記録と混同");
   });
   await run(inspect,1,true);
+  await delay(450);
   await key("Escape");
   await delay(70);
   assert.ok(await run(()=>!document.querySelector("#finish[open],.celebrateOrbit,.celebrateAccuracy")),"閉じた後の残留");

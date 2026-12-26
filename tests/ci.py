@@ -128,6 +128,10 @@ class Suites(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/pages.yml").read_text()
         gate = workflow.index("run: python3 scripts/browser.py release")
         self.assertLess(gate, workflow.index("uses: actions/upload-pages-artifact"))
+        step = workflow[workflow.rindex("      - ", 0, gate):workflow.index("\n      - ", gate)]
+        self.assertIn("if: github.ref_type == 'tag'\n", step)
+        self.assertNotIn("continue-on-error", step)
+        self.assertTrue(step.rstrip().endswith("run: python3 scripts/browser.py release"))
         for name in node:
             self.assertIn(f"run: node tests/{name}.cjs", workflow)
 

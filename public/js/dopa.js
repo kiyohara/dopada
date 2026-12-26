@@ -48,6 +48,40 @@ const dopa = (() => {
     toggleSound();
     document.getElementById("shopStatus").textContent=switcher.textContent;
   };
+  dialog.onkeydown=event=>{
+    if(event.repeat && ["Enter"," ","Escape"].includes(event.key)) event.preventDefault();
+  };
+  function confirmPurchase(event,name,cost,remaining,apply) {
+    const prompt=document.createElement("dialog");
+    prompt.id="purchase";
+    prompt.setAttribute("aria-labelledby","purchaseTitle");
+    prompt.setAttribute("aria-describedby","purchasePrice");
+    prompt.style.cssText="width:min(92vw,26em);font-size:clamp(16px,2.4vmin,22px);padding:1.4em";
+    prompt.innerHTML='<h2 id="purchaseTitle">購入して装備しますか？</h2><p id="purchasePrice"></p>'+
+      '<div class="options"><button class="slate" autofocus>キャンセル</button><button class="primary" id="purchaseConfirm">購入する</button></div>';
+    const cancel=prompt.querySelector(".slate"), buy=prompt.querySelector("#purchaseConfirm");
+    prompt.querySelector("p").textContent=name+"　"+cost.toLocaleString("ja-JP")+" ドパ　／　購入後の残高 "+remaining.toLocaleString("ja-JP")+" ドパ";
+    for (const button of [cancel,buy]) button.style.cssText="min-height:48px;padding:.6em;font-size:.95em;flex:1";
+    const close=()=>{prompt.close();prompt.remove();};
+    cancel.onclick=close;
+    prompt.oncancel=event=>{event.preventDefault();close();};
+    prompt.onkeydown=event=>{
+      if (event.repeat && ["Enter"," ","Escape"].includes(event.key)) event.preventDefault();
+      if (["ArrowLeft","ArrowRight"].includes(event.key)) {
+        event.preventDefault();
+        (event.key==="ArrowLeft" ? cancel : buy).focus();
+      }
+    };
+    buy.onclick=()=>{
+      if (!prompt.open) return;
+      close();
+      apply();
+    };
+    document.body.append(prompt);
+    if (event) guardRepeat(event,buy);
+    prompt.showModal();
+    cancel.focus();
+  }
   function sync() {
     const w=wallet(profiles[current].dopa);
     document.body.dataset.keyboard=w.keyboard;
@@ -110,12 +144,18 @@ const dopa = (() => {
         card.append(b,trial);
         dialog.querySelector(group==="set" ? ".sets" : group==="partner" ? ".partnerSkins" : ".keyboard").append(card);
       }
-      b.onclick=()=>{
+      function equip(confirmed,event) {
         if (!dialog.open || b.disabled || b.getAttribute("aria-pressed")==="true") return;
         window.CosmicArt?.clear();
         const player=profiles[current], next=wallet(player.dopa);
         const cost=next.owned.includes(id) ? 0 : price;
         if (cost>next.balance) return;
+        if (cost && !confirmed) {
+          b.focus();
+          return confirmPurchase(event,name,cost,next.balance-cost,()=>{
+            if (player===profiles[current]) equip(true);
+          });
+        }
         if (cost) next.owned.push(id);
         next.balance-=cost;
         if (group==="tone" && id===defaultTone) delete next.tone;
@@ -134,7 +174,8 @@ const dopa = (() => {
         sync();
         if (cost) window.CosmicArt?.acquired({group,id,name,level:itemLevel("kiibo",starCount()),saved:true});
         status.textContent=name+"を装備"+(cost ? "　−"+cost+" ドパ" : "");
-      };
+      }
+      b.onclick=event=>equip(false,event);
     }
   }
   document.getElementById("wallet").onclick=event=>{

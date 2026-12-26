@@ -115,7 +115,7 @@ async function rewards({run,load,key,delay},setup) {
     ui.map(11,"0-4");
     ui.play("#start","0-4",3,32);
   });
-  await delay(350);
+  await delay(450);
   await run(ui=>{
     ui.cutin();
     if(!document.querySelector("#unlockMore").checkVisibility() ||

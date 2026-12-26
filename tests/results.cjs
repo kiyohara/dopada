@@ -260,7 +260,7 @@ async function tap(selector) {
 }
 async function reveal(method,focus="#again") {
   await read('document.querySelector("#unlockArt").decode()');
-  await delay(method==="tap"?1100:320);
+  await delay(method==="tap"?1100:450);
   await run(ui=>{ ui.press("f"); ui.cutin(); });
   if(method==="tap") {
     await tap("#unlockCutin");
@@ -278,6 +278,7 @@ async function journey() {
     for(const name of ["風の森","紅蓮の塔","氷晶の峰"])
       if(!ui.text("#summary").includes(name) || !ui.text("#routes").includes(name)) throw Error("新規の島 "+name);
   });
+  await delay(450);
   await key("Enter");
   await run(ui=>{
     ui.click("#skipTrip"); ui.play(null,"0-1",1);
@@ -300,6 +301,7 @@ async function journey() {
   });
   await reveal("Escape","#routes button");
   assert.match(await run(ui=>ui.text("#summary")),/浮遊遺跡/);
+  await delay(450);
   await key("Enter");
   await run(ui=>{
     ui.click("#skipTrip");
@@ -362,6 +364,7 @@ async function thresholds() {
     ui.player(1); ui.map(2); ui.play("#start","0-1",3); ui.result();
     if(!ui.text("#summary").includes("自己ベスト")) throw Error("記録更新");
   });
+  await delay(450);
   await key("Enter");
   await run(ui=>{ui.click("#difficulty .close");ui.map(4);});
   await send("Emulation.setDeviceMetricsOverride",{width:540,height:900,deviceScaleFactor:1,mobile:true});
@@ -404,6 +407,7 @@ async function shortScreen() {
     const b=document.querySelector("#routes button"), r=b.getBoundingClientRect();
     return document.activeElement===b && r.top>=d.top && r.bottom<=d.bottom && d.bottom<=innerHeight;
   })()`),"小さい画面のEnterの対象");
+  await delay(450);
   await key("Enter");
   await run(ui=>{ui.click("#skipTrip");ui.click("#difficulty .close");ui.map(1,"0-1")});
 }

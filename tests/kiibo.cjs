@@ -35,6 +35,7 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
     ui.play("#start","0-2",1);
     ui.cutin();
   });
+  await delay(450);
   await key("Enter",true);
   await run(ui=>{
     ui.result("#routes button");

@@ -19,9 +19,10 @@ function exercise(reduce) {
   function check(ok,message) {
     if (!ok) throw Error(step+" "+message);
   }
-  function key(value,repeat=false) {
+  function key(value,repeat=false,timeStamp) {
     const code = value.length>1 ? value : value===";" ? "Semicolon" : "Key"+value.toUpperCase();
     const event = new KeyboardEvent("keydown",{key:value,code,repeat,bubbles:true,cancelable:true});
+    if (timeStamp!=null) Object.defineProperty(event,"timeStamp",{value:timeStamp});
     document.activeElement.dispatchEvent(event);
     return event.defaultPrevented;
   }
@@ -96,7 +97,9 @@ function exercise(reduce) {
         check(!cut.hidden && effects(dialog).every(a=>pending.includes(a)),"連打で解放を再始動");
         if (pair) {
           const button = reduce ? "Escape" : "Enter";
-          check(key(button) && key(button,true),"長押しが次の操作に伝播");
+          const ready=round.resultReady;
+          check(Number.isFinite(ready) && key(button,false,ready-1) && !cut.hidden,"猶予中の決定");
+          check(key(button,false,ready) && key(button,true,ready+1),"長押しが次の操作に伝播");
         } else {
           const tap = node => node.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,detail:1}));
           tap(el("#unlockArt"));

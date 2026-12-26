@@ -408,6 +408,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await delay(400);
     await route(3,"0-3"); // 先頭の候補以外を選び、スキップせずに到着
     await run(ui=>ui.play(null,"0-3",1));
+    await delay(450);
     await key("Enter"); // ★2 カットイン
     await delay(400);
     await key("Escape");
@@ -429,6 +430,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await delay(400);
     await route(1,"0-4"," ");
     await run(ui=>ui.play(null,"0-4",1,32));
+    await delay(450);
     await key("Enter"); // ★5 カットイン
     await delay(450);
     await route(1,"1-0","Escape");
@@ -439,7 +441,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
   }
   async function dismissUnlock() {
     await waitFor('document.querySelector("#unlockArt").naturalWidth>0 || !!document.querySelector("#kiiboUnlock:not([hidden]) > span")',"カットインの画像");
-    await delay(350);
+    await delay(450);
     await run(ui=>ui.cutin());
     await key("Enter");
   }

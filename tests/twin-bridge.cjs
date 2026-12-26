@@ -100,6 +100,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
       if(document.querySelector("#finish.cutin[open] #unlockCutin")?.dataset.effect!==effect)
         throw Error("最終打直後の解放 "+effect);
     },effect);
+    await delay(450); // 結果直後の決定保護を過ぎてから解放を確認
     await key("Enter");
     await delay(450);
     await run(ui=>{

@@ -7,6 +7,7 @@ const source = name => fs.readFileSync(require.resolve("../public/js/"+name+".js
 // 実際に作られる商品と試聴ボタンをすべて集める。無効な行も検査対象。
 function shop(withTide) {
   const elements = [], ids = new Map(), starts = [], warnings = [];
+  let purchase;
   function element() {
     const el = {
       dataset:{}, lastChild:{}, attributes:{},
@@ -14,7 +15,12 @@ function shop(withTide) {
       getAttribute(key) { return this.attributes[key]; },
       replaceChildren(child) { this.lastChild = child; },
       append() {},
-      querySelector:element,
+      style:{}, focus(){}, remove(){}, close(){this.open=false;}, showModal(){this.open=true;},
+      querySelector(selector) {
+        const child=element();
+        if(selector==="#purchaseConfirm") purchase=child;
+        return child;
+      },
       querySelectorAll(selector) {
         assert.equal(selector,"[data-item]");
         return elements.filter(e => "item" in e.dataset);
@@ -59,10 +65,10 @@ function shop(withTide) {
   cue("enable");
   const items = elements.filter(e=>e.dataset.group==="tone");
   const previews = elements.filter(e=>"preview" in e.dataset);
-  return {window,dopa,player,cue,items,previews,starts,warnings};
+  return {window,dopa,player,cue,items,previews,starts,warnings,buy:()=>purchase.onclick()};
 }
 
-const {window:win,dopa,player,cue,items,previews,starts,warnings} = shop(true);
+const {window:win,dopa,player,cue,items,previews,starts,warnings,buy} = shop(true);
 const ids = items.map(b=>b.dataset.item);
 const expected = ["classic",...win.dopadaTide.tones].sort();
 assert.equal(new Set(expected).size,expected.length,"打鍵音の重複");
@@ -95,6 +101,8 @@ for (const item of items) {
 
   const balance = player.dopa.balance;
   item.onclick();
+  assert.equal(player.dopa.balance,balance);
+  if(Number(item.dataset.cost)) buy();
   assert.equal(player.dopa.balance,balance-Number(item.dataset.cost),id);
   assert.equal(dopa.tone(),id);
   cue("start");

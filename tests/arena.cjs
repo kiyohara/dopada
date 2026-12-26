@@ -12,6 +12,7 @@ checkInChrome(async({send,seeds,load,run,read,key,tap})=>{
     await tap("#lab");
     await run(ui=>{
       ui.focus("[data-battle=training]");
+      if(document.querySelector("#arenaList [data-battle=eclipse1]")) throw Error("旧戦の混在");
       const scores=key=>ui.text('[data-battle="'+key+'"] .arenaScores');
       if(scores("training")!=="自己ベスト7,654点" ||
         scores("keys")!=="ノーマル10,000点ハード0点マスター未挑戦" ||
@@ -32,6 +33,19 @@ checkInChrome(async({send,seeds,load,run,read,key,tap})=>{
     await key("Enter",true);
     assert.ok(await read('document.querySelector("#bossMenu").open'));
     await key("Escape",true);
+    await key("Escape");
+    await run(ui=>ui.map(60));
+    await tap("#lab");
+    await tap("[data-battle=eclipse1]");
+    await run(ui=>{
+      const selector='#bossModes [data-mode=delay] small', cell=document.querySelector(selector);
+      const box=cell.getBoundingClientRect();
+      if(!cell.checkVisibility() || box.top<0 || box.bottom>innerHeight ||
+         !cell.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)) ||
+         ui.text(selector)!=="最高2,345点") throw Error("旧戦のハードの最高点 "+innerWidth);
+    });
+    await key("Escape");
+    await run(ui=>ui.focus("[data-battle=eclipse1]"));
     await key("Escape");
     await run(ui=>ui.map(60));
   }

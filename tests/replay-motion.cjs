@@ -59,7 +59,7 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
     assert.equal(hits[i].progress,count);
     assert.equal(hits[i].charge,level===20 ? 8 : count-steps[level-1]);
     assert.ok(glass,"マスターのガラスの手 "+count);
-    if(count===200) continue;
+
     assert.equal(partner,level<2 ? "" : level<10 ? "crown" : level<19 ? "whale" : "manta","登場 "+count);
     if(partner) assert.ok(sky,"3Dの仲間 "+count);
   }

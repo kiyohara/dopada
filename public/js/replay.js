@@ -175,9 +175,13 @@ function createBattleReplay() {
       for (const button of box.querySelectorAll("button")) button.hidden=true;
     }
   }
+  function currentRecording() {
+    const raw=readRaw(saveKey);
+    return sameSave(raw,lastSave) || !!movedLocation(raw);
+  }
   function refresh(dialog,notice="") {
     const box=dialog.querySelector(".replayActions");
-    const stale=saveConflict || !sameSave(readRaw(saveKey),lastSave);
+    const stale=saveConflict || !currentRecording();
     const data=!stale && profiles[current][slot()];
     if (stale) notice=conflictNotice;
     box.querySelector(".shareReplay").hidden=box.querySelector(".watchReplay").hidden=box.querySelector(".eraseReplay").hidden=!data;
@@ -186,7 +190,7 @@ function createBattleReplay() {
       dialog===menu ? "完走すると、この端末に直近1戦のリプレイを保存します。" : "リプレイはありません。");
   }
   function fresh(dialog) {
-    if (!saveConflict && sameSave(readRaw(saveKey),lastSave)) return true;
+    if (!saveConflict && currentRecording()) return true;
     refresh(dialog,conflictNotice);
     return false;
   }
@@ -350,7 +354,7 @@ function createBattleReplay() {
   window.addEventListener("pagehide",stop);
   window.addEventListener("storage",event=>{
     if (receivingReplay || (event.key && event.key!==saveKey)) return;
-    if (sameSave(readRaw(saveKey),lastSave)) return;
+    if (currentRecording()) return;
     share.close();
     stop();
     for (const dialog of [menu,result]) if (dialog.open) refresh(dialog);

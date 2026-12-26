@@ -192,6 +192,107 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
     seeds[0]=initial;
     console.log("空の初回記録・移動後の明示開始と連続装備 OK");
 
+    // 切替だけが保存できなかった間に、別タブで元の人が移動する。
+    for(const reset of [true,false]) {
+      await openTabs();
+      await run((ui,reset)=>{
+        const set=Storage.prototype.setItem;
+        try {
+          Storage.prototype.setItem=()=>{throw Error("quota");};
+          ui.click("#player");ui.click("#profiles button:nth-child(2)");
+        } finally { Storage.prototype.setItem=set; }
+        if(current!==1 || ui.data().current!==0) throw Error("切替保存の失敗を再現できない");
+        peer.document.querySelector('[data-stage="0-2"]').click();
+        const first=ui.data().profiles[0];
+        if(first.lastIsland!=="0-2") throw Error("別タブの移動");
+        if(reset) {
+          ui.click("#player");ui.click("#resetPlayer");ui.click("#resetConfirm");
+        } else {
+          ui.click('[data-stage="0-3"]');
+          ui.click("#wallet");ui.click("[data-item=classic]");ui.click("#customize .close");
+        }
+        const saved=ui.data();
+        if(saved.current!==1 || saveConflict ||
+          (reset ? Object.keys(saved.profiles[1].records).length : saved.profiles[1].lastIsland!=="0-3"))
+          throw Error("切替後の再保存");
+        if(saved.profiles[0].lastIsland!=="0-2" || profiles[0].lastIsland!=="0-2")
+          throw Error("切替失敗後に別人の位置を巻き戻した "+reset);
+      },reset);
+    }
+    for(const create of [false,true]) {
+      await openTabs();
+      await run((ui,create)=>{
+        peer.document.querySelector('[data-stage="0-2"]').click();
+        if (create) {
+          ui.click("#player");document.querySelector("#newName").value="Test2";ui.click("#addPlayer button");
+        } else ui.player(1);
+        if(ui.data().current!==(create?2:1) || ui.data().profiles[0].lastIsland!=="0-2" || saveConflict)
+          throw Error("移動後の切替と追加");
+      },create);
+    }
+    await openTabs();
+    await run(ui=>{
+      const set=Storage.prototype.setItem;
+      try {
+        Storage.prototype.setItem=()=>{throw Error("quota");};
+        ui.click('[data-stage="0-2"]');
+      } finally { Storage.prototype.setItem=set; }
+      if(ui.data().profiles[0].lastIsland==="0-2") throw Error("失敗の再現");
+      ui.click('[data-stage="0-2"]');
+      if(ui.data().profiles[0].lastIsland!=="0-2") throw Error("同じ島の保存再試行");
+    });
+    await openTabs();
+    await run(ui=>{
+      ui.click("#lab");ui.click("[data-battle=training]");ui.click("#bossModes button");
+      for(let i=0;i<100;i++) ui.press(ui.nextKey());
+    });
+    await read("peer.close()");
+    await load();
+    seeds[0]=await run(ui=>ui.data().profiles[0]);
+    await openTabs();
+    await run(ui=>{
+      ui.click("#lab");ui.click("[data-battle=training]");
+      peer.document.querySelector('[data-stage="0-2"]').click();
+    });
+    await delay(100);
+    await run(ui=>{
+      ui.click("#bossMenu .watchReplay");
+      if(!round?.playback) throw Error("島選択後の録画再生");
+      peer.document.querySelector('[data-stage="0-3"]').click();
+    });
+    await delay(100);
+    await run(ui=>{
+      if(!round?.playback) throw Error("島選択で録画停止");
+      ui.click("#stopReplay");ui.click("#bossModes button");
+      ui.press(ui.nextKey()==="f" ? "j" : "f");
+      for(let i=0;i<100;i++) ui.press(ui.nextKey());
+      if(saveConflict || ui.data().profiles[0].lastIsland!=="0-3" ||
+        document.querySelector("#bossResult .watchReplay").hidden) throw Error("録画保存");
+    });
+    const updated=await run(ui=>ui.data().profiles[0].trainingReplay);
+    assert.equal(updated.events.length,101);
+    assert.ok(updated.events[0][1]>0,"新しい録画の誤打が保存されていない");
+    await read("peer.close()");
+    await load();
+    await run(ui=>{ui.click("#lab");ui.click("[data-battle=training]");ui.click("#bossMenu .watchReplay");});
+    await wait("round?.playback && round.finished");
+    assert.equal(await read("round.mistakes"),1);
+    await openTabs();
+    const erased=await run(ui=>{
+      ui.click("#lab");ui.click("[data-battle=training]");ui.click("#bossMenu .watchReplay");
+      if(!round?.playback) throw Error("録画の削除前の再生");
+      for (const s of ["#lab","[data-battle=training]","#bossMenu .eraseReplay","#eraseConfirm"])
+        peer.document.querySelector(s).click();
+      const saved=ui.data();
+      if(saved.profiles[0].trainingReplay) throw Error("別タブでの削除");
+      return saved;
+    });
+    await wait('!round?.playback && $("#bossMenu").open && $("#bossMenu .watchReplay").hidden');
+    assert.equal(await read('$("#bossMenu .replayActions small").textContent===conflictNotice'),true);
+    assert.deepEqual(await run(ui=>ui.data()),erased);
+    seeds[0]=initial;
+    console.log("移動後の切替・追加・録画再生と保存・同じ島への保存再試行 OK");
+
     // 古いタブの練習中にリセットし、初めから取り直した★1を古いタブの完走から守る。
     const targetId=await openTabs();
     await run(ui=>{

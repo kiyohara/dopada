@@ -25,11 +25,11 @@ checkInChrome(async({seeds,send,run,load,key})=>{
     const set=Storage.prototype.setItem;
     try {
       Storage.prototype.setItem=()=>{throw Error("quota");};
-      ui.click('[data-item="aurora"]');
+      ui.click('[data-item="aurora"]');ui.focus("#purchase .slate");ui.click("#purchaseConfirm");
       if(document.querySelector(".itemReveal")) throw Error("未保存の取得表示");
       if(profiles[0].dopa.balance!==70 || document.body.dataset.keyboard!=="default") throw Error("保存失敗");
     } finally { Storage.prototype.setItem=set; }
-    ui.click('[data-item="aurora"]');
+    ui.click('[data-item="aurora"]');ui.focus("#purchase .slate");ui.click("#purchaseConfirm");
     if(!document.querySelector('.itemReveal.acquired[data-skin="aurora"]')) throw Error("購入の通知");
     for(const id of ["default","aurora"]) ui.click('#customize .keyboard [data-item="'+id+'"]');
     if(document.querySelector(".itemReveal.acquired")) throw Error("再装備の通知");
@@ -45,7 +45,7 @@ checkInChrome(async({seeds,send,run,load,key})=>{
       if(!document.querySelector("#unlockCutin").hidden) ui.click("#unlockCutin");
       ui.click("#return");
     }
-    ui.click("#wallet");ui.click('[data-item="sun"]');
+    ui.click("#wallet");ui.click('[data-item="sun"]');ui.click("#purchaseConfirm");
   });
   await load();
   await run(ui=>{
@@ -75,11 +75,12 @@ checkInChrome(async({seeds,send,run,load,key})=>{
     const set=Storage.prototype.setItem;
     try {
       Storage.prototype.setItem=()=>{throw Error("quota");};
-      ui.click("[data-item=blade]");
+      ui.click("[data-item=blade]");ui.click("#purchaseConfirm");
       check(dopa.tone()==="mechanical" && profiles[0].dopa.balance===270,"購入保存失敗");
     } finally {Storage.prototype.setItem=set;}
     for(const [id,left] of [["classic",270],["pulse",210],["blade",90],["cat",0],["mechanical",0],["pulse",0]]) {
       ui.click("[data-item="+id+"]");
+      if(document.querySelector("#purchase[open]")) ui.click("#purchaseConfirm");
       check(dopa.tone()===id && ui.data().profiles[0].dopa.balance===left,"音色と残高 "+id);
     }
   });
@@ -102,7 +103,7 @@ checkInChrome(async({seeds,send,run,load,key})=>{
     const before=JSON.stringify(ui.data());
     ui.click("[data-try=quasar]");
     if(!document.querySelector(".itemReveal .kiiboArt") || JSON.stringify(ui.data())!==before) throw Error("セット試用");
-    for(const id of ["frost","plasma","nebula","ember","prism","orbit","quasar"]) ui.click("[data-item="+id+"]");
+    for(const id of ["frost","plasma","nebula","ember","prism","orbit","quasar"]) {ui.click("[data-item="+id+"]");ui.click("#purchaseConfirm");}
     const wallet=ui.data().profiles[0].dopa;
     if(wallet.balance!==0 || wallet.owned.length!==8 || wallet.keyboard!=="quasar" || wallet.partner!=="quasar")
       throw Error("価格とセットの同時購入");

@@ -42,7 +42,19 @@ function openArena(focus="training") {
     };
     return button;
   });
-  $("#arenaList").replaceChildren(...entries);
+  // 旧戦は過去の記録を探す人向けに一覧と分ける。
+  arena.querySelector("[data-battle=eclipse1]")?.remove();
+  const archive=entries.find(b=>b.dataset.battle==="eclipse1");
+  if (archive) {
+    const scores=archive.querySelector(".arenaScores");
+    scores.hidden=true;
+    archive.className="slate";
+    archive.replaceChildren("旧戦の記録",scores);
+    archive.setAttribute("aria-haspopup","dialog");
+    archive.style.cssText="font:inherit;padding:.45em .9em;margin-left:.6em";
+    arena.querySelector("p").append(archive);
+  }
+  $("#arenaList").replaceChildren(...entries.filter(b=>b!==archive));
   arena.showModal();
   (entries.find(b=>b.dataset.battle===focus) || entries[0]).focus();
 }

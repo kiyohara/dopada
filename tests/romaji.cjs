@@ -184,6 +184,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await tap("#again");
   await tap("#modes button:first-child");
   await run(()=>lesson.play(17,1));
+  await delay(450);
   await key("Escape");
   const both={...old,"romaji-kana":1,"romaji-word":1};
   assert.deepEqual(await saved(),[both]);
@@ -285,6 +286,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     lesson.play(16,2,2,24,0,false,48);
     if(!ui.text("#record").includes("22/24")) throw Error("2秒と誤打後の採点");
   });
+  await delay(450);
   await key("Escape");
   await start(17,2);
   const shift={key:"Shift",code:"ShiftLeft",location:1};
@@ -318,9 +320,11 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     lesson.play(16,3,1);
     if(!ui.text("#record").includes("平均0.15秒")) throw Error("中断を除く計時 "+ui.text("#record"));
   });
+  await delay(450);
   await key("Escape");
   await start(17,3);
   await run(()=>lesson.play(17,3,0,48,0,false,51));
+  await delay(450);
   await key("Escape");
   await run(ui=>{
     ui.map(51,"romaji-word");
@@ -353,6 +357,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
       if(!ui.text("#record").includes(detail) || ui.text("#earned")!==earned)
         throw Error("基準未達の成績 "+ui.text("#record")+" "+ui.text("#earned"));
     },misses,detail,earned);
+    await delay(450);
     await key("Escape");
   }
   assert.deepEqual(await saved(),[{...old,"romaji-kana":1,"romaji-word":2}]);

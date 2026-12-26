@@ -177,15 +177,18 @@ function sameSave(raw,previous) {
 // 他の人・記録・所持品等は生データで比較し、正規化で差を落とさない。
 function movedLocation(raw) {
   const before = parseSave(lastSave), after = parseSave(raw);
-  const previous = before?.profiles?.[current], player = after?.profiles?.[current];
-  if (!previous || after?.current !== current || typeof player?.lastIsland !== "string") return;
+  // 切替・追加では current はすでに新しい人。比較するのは保存時の人。
+  const index = before?.current;
+  if (!Number.isInteger(index) || after?.current !== index) return;
+  const previous = before.profiles?.[index], player = after.profiles?.[index];
+  if (!previous || typeof player?.lastIsland !== "string") return;
   const stage = ascentBands(worlds).flat().find(s => s.key === player.lastIsland);
-  if (!stage || !unlocked(stage.i,stage.w)) return;
+  if (!stage || !unlocked(stage.i,stage.w,profiles[index]?.records || {})) return;
   if (player.world !== previous.world && player.world !== stage.w) return;
   const location = {lastIsland:player.lastIsland,world:player.world};
   player.lastIsland = previous.lastIsland;
   player.world = previous.world;
-  if (sameSave(JSON.stringify(after),lastSave)) return location;
+  if (sameSave(JSON.stringify(after),lastSave)) return {index,location};
 }
 function writeProfiles(next, action = "save") {
   if (receivingReplay) return false;
@@ -208,12 +211,13 @@ function writeProfiles(next, action = "save") {
     }
     return false;
   }
-  // 自分が新たに選んだ場合と初期化以外は、別画面で選んだ位置を引き継ぐ。
-  const inherit = moved && action === "save";
+  // 切替の保存失敗後は保存上の人と操作中の人が異なる。明示選択や初期化で
+  // 位置を上書きしてよいのは、実際に操作している人に限る。
+  const inherit = moved && (action === "save" || moved.index !== current);
   let output = next;
   if (inherit) {
     output = next.slice();
-    output[current] = {...next[current],...moved};
+    output[moved.index] = {...next[moved.index],...moved.location};
   } else if (action === "select") {
     // 選択だけで、読込時に計算し直した他の人の世界番号などを書き出さない。
     const stored = parseSave(raw)?.profiles;
@@ -226,8 +230,8 @@ function writeProfiles(next, action = "save") {
   const json = JSON.stringify({profiles:output,current});
   localStorage.setItem(saveKey,json);
   if (inherit) {
-    Object.assign(profiles[current],moved);
-    Object.assign(next[current],moved);
+    Object.assign(profiles[moved.index],moved.location);
+    Object.assign(next[moved.index],moved.location);
   }
   lastSave = json;
   return true;
@@ -332,24 +336,24 @@ const stage = () => worlds[world].stages[selected];
 const marks = i => worlds[world].colors[i];
 const branches = [1,2,3];
 // 本線の解放と、以前にクリアした島への再挑戦は分けて判定する。
-function onRoute(i,w = world) {
+function onRoute(i,w = world,scores = records) {
   const s = worlds[w].stages[i];
-  if (s.id === bridgeId) return bridgeReady(records);
-  if (s.romaji==="phrase") return bridgeReady(records) && orbit.every(p=>records[p.id]) &&
-    chapters.slice(0,chapters.indexOf(s)).every(p=>records[p.id]);
+  if (s.id === bridgeId) return bridgeReady(scores);
+  if (s.romaji==="phrase") return bridgeReady(scores) && orbit.every(p=>scores[p.id]) &&
+    chapters.slice(0,chapters.indexOf(s)).every(p=>scores[p.id]);
   if (s.romaji) {
-    return bridgeReady(records) && orbit.slice(0,i).every(previous => records[previous.id]);
+    return bridgeReady(scores) && orbit.slice(0,i).every(previous => scores[previous.id]);
   }
   const previous = worlds[w-1];
-  if (previous && !records[id(previous.stages.length-1,w-1)]) return false;
+  if (previous && !scores[id(previous.stages.length-1,w-1)]) return false;
   const {linear,stages} = worlds[w];
-  if (linear) return stages.slice(0,i).every(s => records[s.id]);
+  if (linear) return stages.slice(0,i).every(s => scores[s.id]);
   if (!i) return true;
-  return !!records[id(0,w)] && (i !== stages.length-1 || branches.every(n => records[id(n,w)]));
+  return !!scores[id(0,w)] && (i !== stages.length-1 || branches.every(n => scores[id(n,w)]));
 }
-function unlocked(i,w = world) {
+function unlocked(i,w = world,scores = records) {
   const key = id(i,w);
-  return onRoute(i,w) || !!(worlds[w].linear && bridgeKeys.includes(key) && records[key]);
+  return onRoute(i,w,scores) || !!(worlds[w].linear && bridgeKeys.includes(key) && scores[key]);
 }
 function nextStage() {
   const stages = worlds[world].stages;
@@ -375,7 +379,8 @@ function rememberIsland(i = selected) {
   const player = profiles[current], key = id(i);
   // 初回はどの画面でも同じ島。位置だけの初期データは作らず成績と同時に記録する。
   if (!Object.keys(records).length) return;
-  if (player.lastIsland === key && sameSave(readRaw(saveKey),lastSave)) return;
+  if (player.lastIsland === key && parseSave(lastSave)?.profiles?.[current]?.lastIsland === key &&
+      sameSave(readRaw(saveKey),lastSave)) return;
   player.lastIsland = key;
   save("select");
 }
@@ -770,7 +775,7 @@ function emitCue(type,details = {}) {
     ...details,
   };
   if (round?.boss && ["start","hit","miss","pause","resume","finish","stop"].includes(type)) {
-    try { window.bossArt?.(type,data); }
+    try { window.bossArt?.(round.playback && type==="finish" ? "hit" : type,data); }
     catch { /* 背景が描けなくてもプレイを続ける */ }
   }
   for (const name of ["dopadaSound","dopadaLight","dopadaArrival","dopadaKeyArt"]) {
@@ -1154,6 +1159,11 @@ finish.onclose = () => {
 function complete() {
   if (round.finished) return;
   round.finished = true;
+  // 録画は完了表示が消えるまで最終フレームと仲間を残す。片付けは replay.stop に集約。
+  if (round.playback) {
+    renderMotion("A");
+    return emitCue("finish");
+  }
   feedback.reset();
   document.body.classList.remove("dragon","whale","crown","manta");
   $("#flight").classList.remove("hit");
@@ -1161,7 +1171,6 @@ function complete() {
   if (round.boss) {
     renderMotion("A");
     setSky(0,false);
-    if (round.playback) return emitCue("finish");
     return battle.complete();
   }
   const { sequence,unaided,mistakes,time,hint:mode } = round;
@@ -1335,7 +1344,10 @@ function answer(letter,event,acceptedAt) {
   jump(target);
   if (round.count === round.sequence.length) {
     $("#repeatCue").hidden = $("#recallHint").hidden = true;
-    return complete();
+    complete();
+    // 結果の描画や保存に時間がかかっても、表示後から猶予を取る。
+    round.resultReady = new Event("ready").timeStamp + 400;
+    return;
   }
   // ボス戦では打鍵に伴う表示更新の時間も含めて連続で計る。
   resumeClock(null,round.boss ? acceptedAt : performance.now());
@@ -1358,7 +1370,22 @@ window.addEventListener("keydown", event => {
     if (event.repeat && ["Enter"," ","Escape"].includes(event.key)) event.preventDefault();
     return;
   }
-  if (playMenu.navigate(event)) return;
+  // 終端の打鍵に続いた決定キーを次の画面へ渡さない。選び直した後はすぐ決定可。
+  const resultOpen = finish.open || $("#bossResult").open;
+  if (resultOpen && round?.finished && event.timeStamp < round.resultReady &&
+      ["Enter","Escape"," "].includes(event.key)) {
+    event.preventDefault();
+    return;
+  }
+  if (playMenu.navigate(event)) {
+    if (!event.repeat && resultOpen && event.key.startsWith("Arrow")) round.resultReady=0;
+    if (!event.repeat && event.key==="Tab" && round && !round.finished) round.menuReady=event.timeStamp+350;
+    return;
+  }
+  if (event.key===" " && event.target.closest?.("header") && event.timeStamp < round?.menuReady) {
+    event.preventDefault();
+    return;
+  }
   // キーの長押しで、次の画面の操作まで決定しない。
   if (event.repeat && players.open && ["Enter"," ","Escape"].includes(event.key)) {
     event.preventDefault();
