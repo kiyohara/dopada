@@ -131,6 +131,31 @@ async function exercise(ui,light,still,exportImage) {
     showMap(0);
     check(!sky.pending && !sky.cast,"地図へ復帰");
   }
+  // 録画時と現在の進化状態が逆の場合も、代替絵は録画時の形態を使う。
+  for(const [player,stars] of [[1,59],[0,90]]) {
+    switchPlayer(player);
+    showMap(0);
+    check(starCount()!==stars,"録画と現在の区別");
+    const questions=bossQuestions(battle.key);
+    startStage(false,"always",false,true,{stars,questions,events:questions.map((_,k)=>[100*(k+1),0])});
+    check(round.playback && round.stars===stars,"録画の開始");
+    for(const [id] of forms)
+      check($("#"+id+"Sky").style.backgroundImage.includes("-iii.svg")===(stars===90),id+" 録画の代替絵");
+    for(const [i,n] of [8,72,136].entries()) {
+      for(let k=round.count;k<n;k++) {
+        round.playback.index=k+1;
+        answer(round.sequence[k],null,round.since+100);
+        check(round.count===k+1,"再生の反映");
+      }
+      // 再生の経過時刻を進め、退場中の個体と次の主役を区別する。
+      round.time+=1000;
+      sky.tick(100);
+      sky.enter();
+      check(sky.target===forms[i][0],"録画の交代 "+n+" "+sky.target+" "+round.partner+" "+battle.key);
+      verify(forms[i][0],stars===90);
+    }
+    showMap(0);
+  }
   return {stats,image:exportImage?sheet.toDataURL():null};
 }
 

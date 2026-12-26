@@ -482,7 +482,41 @@ function drawCollection(total) {
   }
 }
 
+// 終幕は保存済みの島の成績から判定。追加の解放フラグは持たない。
+function journeyComplete() {
+  return worlds.every(w=>w.stages.every(s=>records[s.id]));
+}
+function watchEnding(kind,fromResult=false) {
+  if (!journeyComplete() || $("#finale[open]")) return;
+  const stars=starCount();
+  if (kind==="perfect" && stars!==maxStars) return;
+  if (!fromResult && !$("#showPicker").open) return;
+  const trigger=document.activeElement;
+  let started=false;
+  window.playFinale?.(kind,{
+    stars,level:itemLevel("kiibo",stars),
+    onStart:()=>{
+      soundOnly("finale",{kind,restart:started});
+      started=true;
+    },
+    onSkip:()=>soundOnly("finaleSkip"),
+    onClose:()=>{
+      soundOnly("finaleClose");
+      if (fromResult && finish.open) {
+        ignoreTapUntil=performance.now()+350;
+        round.resultReady=new Event("ready").timeStamp+350;
+        focusResult();
+      } else if ($("#showPicker").open) trigger?.focus({preventScroll:true});
+    },
+  });
+}
+$("#watchClear").onclick=()=>watchEnding("clear");
+$("#watchPerfect").onclick=()=>watchEnding("perfect");
 function drawShows(total) {
+  const clear=journeyComplete();
+  $("#endingChoices").hidden=!clear;
+  $("#watchPerfect").hidden=total!==maxStars;
+  $("#pickerTitle").textContent=$("#theater").textContent=clear ? "3Dショーと終幕" : "3Dショー";
   const picker=$("#showPicker"), choices=$("#showChoices");
   choices.replaceChildren();
   $("#crewImages").replaceChildren();
@@ -1185,10 +1219,17 @@ function focusResult() {
   // 低い画面で Enter の対象が隠れた場合だけ、必要な分だけスクロールする。
   if (cutin.hidden) button.scrollIntoView({block:"nearest",inline:"nearest"});
 }
+function showEnding() {
+  if (!round?.ending || !finish.open || !cutin.hidden) return;
+  const kind=round.ending;
+  delete round.ending;
+  watchEnding(kind,true);
+}
 function revealResult() {
   if (!finish.open || cutin.hidden) return;
   setUnlock(null);
   focusResult();
+  showEnding();
 }
 // 背景も含め、解放画面のどこをタップしても結果へ。連続タップだけを短時間遮る。
 finish.addEventListener("click", event => {
@@ -1293,7 +1334,10 @@ function complete() {
     if (left) changes.push(worlds[world].stages.at(-1).name+"まで あと"+left+"島");
   }
   const twinComplete = round.advance && key === bridgeId && bridgeReady(records);
-  const allComplete = round.advance && s === worlds.at(-1).stages.at(-1) && worlds.every((w,n)=>w.stages.every((_,i)=>records[id(i,n)]));
+  const allComplete = round.advance && journeyComplete();
+  // 最後の島で★もそろったときは、上位の終幕だけを自動再生する。
+  if (before<maxStars && total===maxStars) round.ending="perfect";
+  else if (allComplete) round.ending="clear";
   finish.classList.toggle("twinComplete",twinComplete);
   finish.classList.toggle("allComplete",allComplete);
   if (twinComplete) {
@@ -1339,6 +1383,7 @@ function complete() {
   focusResult();
   emitCue("finish");
   if (prize) emitCue("unlock",{upper:passed.some(p=>p.watch && p.rank===3)});
+  showEnding();
 }
 function answer(letter,event,acceptedAt) {
   // ヘルプを閉じた直後は close 通知よりキー入力が先に届くことがある。
@@ -1409,6 +1454,7 @@ function answer(letter,event,acceptedAt) {
 }
 
 window.addEventListener("keydown", event => {
+  if ($("#finale[open]")) return;
   if (round?.playback) {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     event.preventDefault();

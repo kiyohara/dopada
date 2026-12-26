@@ -151,7 +151,9 @@ function updateMapLink() {
   }
   const same = !worlds[world].linear && world === next.w && branches.includes(selected) && branches.includes(next.i);
   const label = choices.length === 3 ? "3島へ" : worlds[next.w].stages[next.i].name;
-  link.textContent = (same ? "次へ　" : "↑　")+label;
+  // 旧順で先にクリアした島から、下の未達の島へ案内する場合もある。
+  const below = next.w < world || (next.w === world && next.i < selected);
+  link.textContent = (same ? "次へ　" : below ? "↓　" : "↑　")+label;
   link.onclick = () => {
     choose(next.i,next.w);
     $('.island[aria-pressed="true"]').focus({preventScroll:true});

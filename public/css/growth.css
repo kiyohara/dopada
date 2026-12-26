@@ -141,6 +141,8 @@ body:not(.playing) header #prizes:hover {box-shadow:inset 0 0 0 2px var(--sun)}
 #showPicker { width:min(94vw,43em); padding:1.4em }
 #showPicker p { font-size:1em; margin:.5em auto 1em }
 #showPicker small { display:block; color:#c5daef; margin-top:1em; font-size:.88em }
+#endingChoices:not([hidden]) { display:flex; flex-wrap:wrap; gap:.5em; margin-top:.8em }
+#endingChoices button { flex:auto; min-width:0; min-height:44px; font-size:1em; color:#ffdf86; border-color:#ffce77 }
 #showChoices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7em }
 #showChoices button {
   background:radial-gradient(ellipse at 50% 20%,#214975,#0a1836); border:1px solid #77b4d9;

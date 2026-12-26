@@ -633,16 +633,21 @@
   function cue(type, data) {
     // 終幕の表示と発音を分け、消音・非表示から戻っても勝手に鳴らし直さない。
     if (type === "finale") {
-      if (inFinale || !["clear","perfect"].includes(data.kind)) return;
+      if ((inFinale && !data.restart) || !["clear","perfect"].includes(data.kind)) return;
       inFinale = true;
       playing = false;
       const name = data.kind === "perfect" ? "amberCrown" : "amberFinish";
-      if (name === "amberFinish" && [...live].some(v => v.kind === name)) return;
+      if (!data.restart && name === "amberFinish" && [...live].some(v => v.kind === name)) return;
       silence();
       if (enabled && !document.hidden && tide?.amber && open()) {
         const buffer = tide.get(audio,name);
         play(buffer,audio.currentTime,false,1,name);
       }
+      return;
+    }
+    // スキップ後も終景は開いているため、地図曲への復帰は閉じるまで保留する。
+    if (type === "finaleSkip") {
+      if (inFinale) silence();
       return;
     }
     if (type === "finaleClose") {

@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict");
 const {checkInChrome}=require("./results.cjs");
 
-checkInChrome(async({seeds,send,run,read,load,key,delay})=>{
+checkInChrome(async({seeds,send,run,read,load,key,delay,tap})=>{
   const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
   const player=n=>({name:"Test"+n,records:Object.fromEntries(ids.slice(0,n).map(k=>[k,3]))});
   const other={...player(29),name:"Test1"};
@@ -17,6 +17,7 @@ checkInChrome(async({seeds,send,run,read,load,key,delay})=>{
     $("#arena").close();
   });
   const tasks=["566547744567765454676754","129038831209093212893081","1234567890098765432124681357","a1j7f4k8star5nova6m2n3sky90"];
+  let midway;
   for(const [index,letters] of tasks.entries()) {
     await run((ui,index,letters)=>{
       const num=31+index;
@@ -51,15 +52,57 @@ checkInChrome(async({seeds,send,run,read,load,key,delay})=>{
       check(ui.text("#summary").includes("全34島")===(num===34),"全島達成");
       check(ui.text("#summary").includes("軌道計算室")===(num===32),"解放案内");
       check(!!$("#routes button")===(num!==34),"次の島");
+      if (num===34) {
+        check($("#finale[open]")?.dataset.kind==="perfect","完全達成の終幕");
+        return;
+      }
       ui.click("#return");
       ui.click("#lab");
       check(!!$("#calcGate")===(num>=32),"計算の入口");
       $("#arena").close();
     },index,letters);
+    if (index===1) midway=await run(ui=>ui.data().profiles);
+    if (index===3) {
+      await delay(450);
+      await key("Escape");
+      await delay(450);
+      if(await read('!!$("#finale[open]")')) await key("Escape");
+      await delay(450);
+      await run(ui=>{
+        ui.click("#return");ui.click("#lab");
+        if(!$("#calcGate")) throw Error("全島達成後の計算室");
+        $("#arena").close();
+      });
+    }
     await load();
     assert.equal(await read("id()"),"amber-"+(31+index));
   }
   console.log("30島から34島・★102・中断再開・任意解放 OK");
+  const complete=await run(ui=>ui.data().profiles);
+  // 第32島の直後にも完走し、報酬で第33島の記録や第34島の入口が増えないことを確認。
+  seeds.splice(0,seeds.length,...midway);
+  await load(true);
+  await run(ui=>{
+    ui.click("#lab");
+    ui.click("#calcGate");
+  });
+  const initial=await run(ui=>ui.data());
+  const answers=["9","2","12","15","8","16","10","0","21","14","30","11"];
+  for(const answer of answers) {
+    await run((ui,answer)=>{
+      for(const digit of answer) ui.click("#calcKeys button:nth-child("+(Number(digit)||10)+")");
+      if(!$("#calculation").matches(".correct")) throw Error("計算の正解 "+answer);
+    },answer);
+    await delay(680);
+  }
+  const earned=await run(ui=>ui.data());
+  assert.ok(earned.profiles[0].dopa.balance>(initial.profiles[0].dopa?.balance||0));
+  initial.profiles[0].dopa.balance=earned.profiles[0].dopa.balance;
+  assert.deepEqual(earned,initial);
+  await load();
+  assert.equal(await read('starCount()===96 && !records["amber-33"] && !$("[data-stage=amber-34]")'),true);
+  seeds.splice(0,seeds.length,...complete);
+  await load(true);
   const before=await run(ui=>ui.data());
   for(const [width,height] of [[834,1194],[320,568],[390,844],[568,320],[1194,834]]) {
     await size(width,height);
@@ -71,12 +114,20 @@ checkInChrome(async({seeds,send,run,read,load,key,delay})=>{
       if($("#atlas").scrollHeight>$("#atlas").clientHeight+1) throw Error("世界地図の高さ "+innerWidth);
       ui.click('[data-region="5"]');
       ui.click("#lab");
-      ui.click("#calcGate");
+    });
+    await delay(320);
+    await read('$("#calcGate").scrollIntoView({block:"center",behavior:"instant"})');
+    await tap("#calcGate");
+    await delay(320);
+    await run(ui=>{
       const el=$("#calculation");
       if(!el.open || el.scrollWidth>el.clientWidth+1 || el.scrollHeight>el.clientHeight+1 ||
         !$("#calcPilot").firstElementChild) throw Error("計算の表示 "+el.scrollWidth+"×"+el.scrollHeight);
-      ui.click("#calcKeys button:nth-child(9)");
-      if(!ui.text("#calcFormula").endsWith("9") || !el.matches(".correct")) throw Error("タッチ正解");
+    });
+    await tap("#calcKeys button:nth-child(9)");
+    await delay(80);
+    await run(ui=>{
+      if(!ui.text("#calcFormula").endsWith("9") || !$("#calculation").matches(".correct")) throw Error("タッチ正解");
     });
     if (process.env.AMBER_SHOTS) {
       const {data}=await send("Page.captureScreenshot",{format:"png"});
@@ -98,7 +149,6 @@ checkInChrome(async({seeds,send,run,read,load,key,delay})=>{
     window.calcDigit("8");
     if(!$("#calculation").matches(".wrong")) throw Error("誤答");
   });
-  const answers=["9","2","12","15","8","16","10","0","21","14","30","11"];
   for(const [index,answer] of answers.entries()) {
     await run((ui,answer,index)=>{
       if(index===2) {

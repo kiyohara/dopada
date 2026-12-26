@@ -124,6 +124,9 @@ async function exercise(source) {
   cue("finale",perfect);cue("finale",perfect);
   await wait(450);
   check(!loops() && count("amberCrown")===1 && sample()>.001,"完全達成と重複防止");
+  cue("finaleSkip");await quiet("終景では地図曲も停止");
+  cue("finale",{...perfect,restart:true});await wait(450);
+  check(count("amberCrown")===2 && sample()>.001 && !loops(),"地図曲を挟まず再鑑賞");
   hide(true);await quiet("非表示");
   hide(false);await wait(100);
   check(!live.size,"終幕中の地図曲");

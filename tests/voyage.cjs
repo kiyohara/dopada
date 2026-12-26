@@ -189,6 +189,10 @@ if(require.main===module) {
       if(!ids().includes("voyage-vowels") || ids().includes("voyage-words"))
         throw Error("第21島の解放範囲");
       if(stage().id!=="voyage-vowels") throw Error("旧順の星路からの行き先");
+      ui.click('[data-stage="romaji-phrase"]');
+      if($("#nextBand").hidden || ui.text("#nextBand")!=="↓青の入り江") throw Error("旧順の星路から下の島への案内");
+      ui.click("#nextBand");
+      if(stage().id!=="voyage-vowels") throw Error("旧順からの移動");
       startStage(false,"none");
       for(const key of keys) ui.press(key);
       if(!round.finished || !ui.data().profiles[0].records["voyage-vowels"])
