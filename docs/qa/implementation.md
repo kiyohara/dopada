@@ -1,6 +1,6 @@
 # 実装から挙動を確かめる
 
-基準版は DOPADA v0.21.0。開発版の検証では対象コミットを併記する。[資料台帳](coverage.md) の再編前の履歴や[画面例](../game/visuals.md)は v0.20.0 当時のもの。初見のUI評価は、仕様やマニュアルを読んでいない独立したセッションで先に行う。このページは観察後に、操作を再現して原因を調べるための索引である。
+基準版は DOPADA v0.22.0。開発版の検証では対象コミットを併記する。[資料台帳](coverage.md) の再編前の履歴や[画面例](../game/visuals.md)は v0.20.0 当時のもの。初見のUI評価は、仕様やマニュアルを読んでいない独立したセッションで先に行う。このページは観察後に、操作を再現して原因を調べるための索引である。
 
 [ルート](../../README.md) · [操作](../game/manual.md) · [進行表](../game/progression.md) · [計測](performance.md) · [資料台帳](coverage.md)
 
@@ -49,8 +49,8 @@
 | 成績・解放 | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回の★、過去最高、純増、複数解放、再挑戦を分ける | results、result-motion、result-goal、celebrate、stellar、progress、intent |
 | 終幕 | `game.js` で完走と全島★3を判定し、`finale.js` で描画。初回・同時達成・再鑑賞・音の停止と復帰を確認 | finale、ending-flow |
 | ODと仲間 | `drive.js` の昇格境界と編成、`arrival.js` の登場名、`kiibo.js` と `kiibo-art.js` の相棒。録画では記録時の★を使う | drive、drive-flow、combo、od-sync、growth、evolution、arrival、kiibo、kiibo-art |
-| 描画 | `sky3d.js`、`encounter.js`、`lights.js`、`dragon.js`、`manta.js`、`whale.js`、`whale-motion.js` のモデルと動き。`effects.js` の平面描画。練習・鑑賞・録画、画質変更、描画復帰を別に確認 | dragon、dragon-motion、whale、manta、flight、swoop、skyline、encounter、mirror-wave、fireworks、collection、companion-forms |
-| 音と光 | `game.js` の `emitCue` から `sound.js`・`star-tide.js`、`resonance.js`・`festival.js` へ。ミュート、休止、再開、最終打、視差低減を切り分ける | sound、sound-play、tone-contract、star-tide、amber-sound、resonance、festival、afterglow |
+| 描画 | `sky3d.js`、`encounter.js`、`lights.js`、`dragon.js`、`manta.js`、`whale.js`、`whale-motion.js` のモデルと動き。`effects.js` の平面描画。練習・鑑賞・録画、画質変更、描画復帰を別に確認 | dragon、dragon-motion、whale、manta、swimming、flight、swoop、skyline、encounter、mirror-wave、fireworks、collection、companion-forms |
+| 音と光 | `game.js` の `emitCue` から `sound.js`・`star-tide.js`、`resonance.js`・`festival.js` へ。ミュート、休止、再開、最終打、視差低減を切り分ける | sound、sound-play、tone-contract、star-tide、amber-sound、world-sound、resonance、festival、afterglow |
 | 装備・購入 | `dopa.js` の残高・権利・装備、`key-art.js`・`cosmic-art.js` の見た目。無料試用、購入、再選択、閉じたときのフォーカスを確認 | dopa、wallet、key-art、cosmic-art |
 | 記録・初期化 | `game.js` の `makePlayer`・`writeProfiles`。別の人の記録、別タブの進捗と選択位置、保存失敗時の再試行を確認 | profile-conflict、reset |
 | アリーナ | `arena.js` の一覧、`boss.js` の出題・得点・戦いごとの記録、`boss-art.js` の演出。島の★は変えない | arena、amber、training、keys、battle、battle-motion、boss、boss-art、boss-flight、romaji-boss、score |

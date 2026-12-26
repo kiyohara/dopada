@@ -833,6 +833,7 @@ function emitCue(type,details = {}) {
   const data = {
     level:round?.lv || 1, od:round?.od, count, total:round?.sequence.length ?? 0,
     drive:count, beat:count, boss:!!round?.boss,
+    ...(round?.musicWorld != null ? {world:round.musicWorld} : {}),
     ...(round?.groups ? {music:"amber"} : {}),
     arrival:type==="hit" && details.up ? round.arrival : "",
     combo:round?.combo ?? 0, bestCombo:round?.bestCombo ?? 0,
@@ -942,6 +943,8 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   $("#mode").hidden = trial;
   $("#mode").textContent = modes[mode].title;
   round = previous || {
+    // 中断から再開するときも練習開始時の世界の曲を使う。
+    musicWorld:boss || trial ? null : world,
     boss, groups:s.groups, readings:s.readings, combo:0, bestCombo:0, ratedCombo:0, ratedBest:0,
     spell:s.romaji ? spelling.create(s.readings,s.steps,{legacy:!!recording && recording.typed==null}) : null,
     trial, romaji:s.romaji || 0, recall:!!s.recall || !!s.pool || s.romaji===21, stars:recording?.stars ?? starCount(),

@@ -13,7 +13,14 @@
   let audio, output, timer, next, bar, step, level, ending;
   let enabled = false, playing = false, finished = false, unlocked = false;
   let finale, lastHit, lastMiss;
-  let amber = false, amberBlock, drive = 1, inFinale = false;
+  let amber = false, world = 2, drive = 1, inFinale = false;
+  let nextBlock, finalBlocks;
+  // 世界番号は地図と同じ0始まり。アリーナと指定なしは星の航路。
+  function select(data) {
+    world = data.boss ? 2 : data.music === "amber" ? 5 :
+      [0,1,2,3,4,5].includes(data.world) ? data.world : 2;
+    amber = world === 5 && !!tide?.amber;
+  }
 
   // 多重奏の倍音は同じ正弦波テーブルを参照する。
   const table = Float32Array.from({length:16384}, (_,i) => Math.sin(tau*i/16384));
@@ -58,7 +65,7 @@
     tide?.cancel();
     clearInterval(timer);
     timer = null;
-    amberBlock = null;
+    nextBlock = null;
     for (const v of live) cut(v);
     parts.length = 0;
     lastHit = lastMiss = -Infinity;
@@ -82,7 +89,7 @@
       } else if (kind === "finalKey") {
         // 長めの打鍵音も、祝奏の直前の静寂には残さない。
         gain.gain.setValueAtTime(volume,at+.105);
-        gain.gain.linearRampToValueAtTime(0,at+.145);
+        gain.gain.linearRampToValueAtTime(0,at+.211);
       }
       node.connect(gain).connect(output);
     }
@@ -172,7 +179,7 @@
   }
 
   function tone(t,n,d,g,p,style, wet = .22, offset = 0) {
-    voice(music,t,d,g,p,wet,timbre(n,d,style,offset));
+    voice(music,t,d,g,p,wet,timbre(world===4 ? n+2 : n,d,style,offset));
   }
 
   function haze(t,notes,d,g, kind = "halo") {
@@ -182,13 +189,14 @@
   }
 
   function line(t,n,d,g) {
-    tone(t,n,d,g,0,"jet",.32,-.016);
+    if (world === 4) tone(t,n+12,d*.88,g*.84,0,"bell",.42,-.016);
+    else tone(t,n,d,g,0,"jet",.32,-.016);
     for (const s of [-1,1]) tone(t+.008,n+s*.112,d+.031,.3*g,s*.71,"jet",.2);
     tone(t+.375,n,d*.88,.24*g,.62,"pluck",.3);
   }
 
   function low(t,n,d,g, dirty = 0, glide = 0) {
-    const f = hz(n)*tau;
+    const f = hz(world===4 ? n+2 : n)*tau;
     voice(bass,t,d,g,0,.013,x => {
       const y = f*x+glide*f*.062*(1-exp(-x/.062)), h = .42+.29*exp(-x*14);
       const env = min(1,x/.009,(d-x)/min(.1,.4*d))*(.8+.2*exp(-x*7));
@@ -211,22 +219,26 @@
   // 低い胴鳴り、倍音、ビーターを専用の中央バスにまとめる。
   // 裏拍のキックは短く軽く、次の主拍までに低域を開ける。
   function kick(t, g = 1, deep = false, quick = false) {
-    const d = deep ? .62 : quick ? .182 : .37, base = deep ? 46 : quick ? 61 : 52;
+    const nebula = world === 4;
+    const d = deep ? .62 : quick ? .182 : .37;
+    const base = nebula ? (deep ? 43 : quick ? 66 : 47) : (deep ? 46 : quick ? 61 : 52);
+    const decay = nebula ? (quick ? 19 : deep ? 6.9 : 8.2) : (quick ? 16.8 : deep ? 7.7 : 9.1);
     const weight = g*(quick ? 1.06 : 1.21);
     let tap = 0, body = 0;
     voice(impact,t,d,weight,0,0,x => {
       const fundamental = tau*(base*x+1.22*(1-exp(-x*115))+.87*(1-exp(-x*23)));
       const head = tau*(211*x+.73*(1-exp(-120*x)));
-      const env = exp(-(quick ? 16.8 : deep ? 7.7 : 9.1)*x);
+      const env = exp(-decay*x);
       const core = .82*sin(fundamental)+.365*sin(2*fundamental)+.25*sin(3*fundamental)+.17*sin(4*fundamental);
       const knock = exp(-x*48)*(.57*sin(head)+.21*sin(2.02*head));
       const n = noise();
       tap += .42*(n-tap);
       body += .08*(n-body);
       const snap = exp(-240*x)*(.62*(tap-body)+.24*sin(tau*(1380*x+1.9*(1-exp(-220*x)))));
-      return env*(tanh(core*1.42)+.23*sin(fundamental))+.9*knock+.95*snap;
+      return env*(tanh(core*1.42)+.23*sin(fundamental))+
+        (nebula ? 1.04*knock+.72*snap+.23*env*sin(2*fundamental+.21) : .9*knock+.95*snap);
     });
-    const release = quick ? .048 : .082;
+    const release = nebula ? (quick ? .041 : .101) : (quick ? .048 : .082);
     voice(pump,t,.32,1,0,0,x => min(1,x*480)*exp(-x/release)*min(1,g*1.26));
   }
 
@@ -280,7 +292,7 @@
   }
 
   function tom(t,n,g, p = 0) {
-    const f = hz(n);
+    const f = hz(world===4 ? n+2 : n);
     voice(drum,t,.64,g,p,.35,x => {
       const y = tau*(f*x+.48*(1-exp(-x*65)));
       return exp(-7.6*x)*(sin(y)+.39*sin(y*1.512)+.28*sin(y*2.052)+.2*noise()*exp(-110*x));
@@ -319,11 +331,10 @@
     // 通常音と代替音で、録画を含めて映像と同じ編成を使う。
     if (!arrival || !Number.isFinite(stars) || !drivePartners(stars).includes(arrival)) return;
     if (tide) {
-      const name = arrival === "crown" ? "dragon" : arrival;
-      if (name === lastArrival) return;
-      lastArrival = name;
+      if (arrival === lastArrival) return;
+      lastArrival = arrival;
       stopKind("partner");
-      play(tide.get(audio,name),t,false,.74,"partner");
+      play(tide.get(audio,arrival),t,false,.74,"partner");
       return;
     }
     // 追加音源が読み込めないときだけ、従来の登場音を使う。
@@ -381,6 +392,10 @@
     const run = b >= 4, peak = b >= 10, breaks = [6,9,13].includes(b);
     haze(0,notes,2.25,b<2 ? .025 : peak ? .032 : .026);
     if (b<2) {
+      if (world === 4) {
+        tone(.17,notes[1],1.47,.11,-.34,"bow",.41);
+        tone(.92,notes[3]+12,.81,.072,.43,"pluck",.25);
+      }
       low(.11,root,1.57,.14,0,.07);
       for (const [j,m] of [[0,1],[3,3],[6,2],[9,0],[11,2]]) {
         const n = notes[m]+12;
@@ -414,6 +429,18 @@
       }
     }
     if (b >= 7) rush(b);
+    if (world === 4 && run) {
+      for (const [j,m] of [[1,0],[4,2],[7,1],[10,3],[13,1]]) {
+        if (breaks && j>11) break;
+        tone(.125*j+.031,notes[m]+12,.164,peak ? .093 : .063,j%2 ? -.37 : .44,"bell",.28);
+      }
+      for (const j of (peak ? [3,7,11,13,19,23,27,29,31] : [7,15,23,31])) {
+        if (!breaks || j<24) ticks(j*.0625,.082,j%4===3 ? .34 : -.32);
+      }
+      if (peak) for (const [j,n,d] of melody[b]) {
+        tone(j*.125+.19,n-12,d+.12,.093,.23,"bow",.27);
+      }
+    }
     if (breaks) {
       for (let i = 0;i<4;i++) tom(1.5+i*.116,50-3*i,.105+i*.024,.39-i*.26);
       sweep(.83,1.17,.194,true,-.24);
@@ -428,6 +455,10 @@
 
   function resolve() {
     kick(.255,1,true);
+    if (world === 4) for (const [i,n] of [50,57,64,69,73,81].entries()) {
+      tone(.26+i*.086,n,1.46,.129,i%2 ? .43 : -.43,"bow",.42);
+      tone(1.27+i*.14,n+12,.72,.083,i%2 ? -.48 : .48,"bell",.31);
+    }
     low(.255,38,1.84,.235,.23,.19);
     haze(.27,[54,57,61,64],2.74,.048,"bow");
     sweep(.26,1.28,.2);
@@ -498,11 +529,16 @@
       next = now+.008;
     }
     while (next < now+.14) {
-      if (amberBlock) {
-        const buffer = amberBlock(drive);
+      if (nextBlock) {
+        const buffer = nextBlock(drive);
         next = max(next,audio.currentTime);
         play(buffer,next,true);
         next += buffer.duration;
+        if (ending && --finalBlocks === 0) {
+          clearInterval(timer);
+          timer = nextBlock = null;
+          return;
+        }
         if (initial) return;
         continue;
       }
@@ -551,10 +587,14 @@
     }
     ending = finished;
     if (amber) {
-      amberBlock = tide.amber(audio);
+      nextBlock = tide.amber(audio);
+    } else if (tide?.route && (world === 0 || world === 1 || (world === 3 && !ending))) {
+      nextBlock = tide.route(audio,world,ending);
+      finalBlocks = 48;
     } else {
       resetMix();
-      bar = sections[level-1];
+      // 星雲の彼方は各段の第2小節から入り、一周後は頭の小節も鳴らす。
+      bar = sections[level-1]+Number(world===4);
       step = 0;
       if (promotion) {
         sweep(0,.61,.091);
@@ -568,8 +608,9 @@
   }
 
   // 打鍵の短い波形だけを音程ごとに再利用する。キャッシュのキーは譜面内の定数に限定。
-  function stamp(t,n,g,p=0,d=.23,pluck=false,kind="") {
-    const key = [n,p,d,pluck].join("/");
+  function stamp(t,n,g,p=0,d=.23,pluck=false,kind="",color={}) {
+    const {stem="detail",frequency,up,final,rapid} = color;
+    const key = [n,p,d,pluck,stem,frequency,up,final,rapid].join("/");
     let buffer = bells.get(key);
     if (!buffer) {
       const size = Math.round(rate*d);
@@ -581,11 +622,14 @@
         l[i] = sqrt(1-p)*v;
         r[i] = sqrt(1+p)*v;
       }
+      if (tide?.color)
+        buffer = tide.color(audio,buffer,stem,{note:n,frequency,up},final,rapid);
       bells.set(key,buffer);
     }
     play(buffer,t,false,g,kind);
   }
   function keySound(t,data,gain,preview=false) {
+    const final = !preview && finished, rapid = !preview && !final && gain < 1;
     const pitch = [81,79,86,81,76,79,81,86][((data.count || 1)-1)%8];
     // 区間内の昇格では拍を戻さず、打鍵の高音を少しずつ前に出す。
     const presence = .8+.2*(data.od?.intensity ?? 1);
@@ -594,15 +638,17 @@
       const keys = [...live].filter(v => v.kind === "key");
       if (kind === "key" && keys.length >= 3) cut(keys[0]);
       const volume = amber && !preview ? .82*gain : .76*gain*presence;
-      play(tide.get(audio,data.tone),t,false,volume,kind);
+      const variant = final ? "final" : rapid ? "rapid" : "";
+      play(tide.get(audio,data.tone,variant),t,false,volume,kind);
     } else {
       if (data.tone != null && data.tone !== "classic" && !warnedTone) {
         warnedTone = true;
         console.warn("指定の打鍵音を読み込めないため、クラシックで再生します。");
       }
       const kind = preview ? "preview" : "";
-      stamp(t,pitch,.262*gain*presence,0,.148,false,kind);
-      stamp(t,62,.125*gain,0,.115,true,kind);
+      const color = {stem:"key",final,rapid};
+      stamp(t,pitch,.262*gain*presence,0,.148,false,kind,color);
+      stamp(t,62,.125*gain,0,.115,true,kind,color);
     }
   }
   function strike(t,data) {
@@ -615,19 +661,22 @@
     }
     if (finished) {
       if (data.drive > 0 && data.drive === data.total)
-        stamp(t+.032,90,.154,.25,.073);
+        stamp(t+.032,90,.154,.25,.073,false,"",{frequency:1175,final:true});
       return;
     }
     const combo = data.combo || 0;
-    if (combo && combo%5 === 0) stamp(t+.024,69+min(5,combo/5)*3,.122*gain,-.22,.28);
-    else if (combo >= 3 && gain === 1) stamp(t,combo < 10 ? 50 : 57,.042,0,.115,true);
+    const frequency = data.word ? 784 : data.kana ? 1175 : combo ? 587 : 880;
+    const color = {frequency,up:!!data.up};
+    const high = {...color,frequency:frequency*1.5};
+    if (combo && combo%5 === 0) stamp(t+.024,69+min(5,combo/5)*3,.122*gain,-.22,.28,false,"",color);
+    else if (combo >= 3 && gain === 1) stamp(t,combo < 10 ? 50 : 57,.042,0,.115,true,"",color);
     if (data.kana || data.word) {
       const notes = !data.word ? [86] : data.romaji === 18 ? [69,81,86] :
         data.romaji >= 19 ? [86,81,74] : [86,81,88];
       notes.forEach((n,i) => stamp(t+[.052,.106,.187][i],n,[.117,.126,.096][i]*gain,
-        [.28,-.4,.44][i],[.209,.425,.46][i]));
+        [.28,-.4,.44][i],[.209,.425,.46][i],false,"",i ? high : color));
     }
-    if (data.up) [62,69,76,81].forEach((n,i) => stamp(t+i*.066,n,.106,-.51+i*.34,.46));
+    if (data.up) [62,69,76,81].forEach((n,i) => stamp(t+i*.066,n,.106,-.51+i*.34,.46,false,"",i>1 ? high : color));
   }
 
   function cue(type, data) {
@@ -675,7 +724,7 @@
     }
     if (type === "disable") enabled = false;
     if (type === "stop" || type === "start") {
-      amber = type === "start" && data.music === "amber" && !!tide?.amber;
+      select(type === "start" ? data : {});
       drive = 1;
       onMap = false;
       lastArrival = null;
@@ -692,9 +741,9 @@
       if (data.active != null) playing = data.active && !finished;
       if (onMap && !playing && tide) return mapMusic();
     }
-    if (playing && (type === "resume" || type === "enable") && data.music === "amber" && tide?.amber)
-      amber = true;
-    if (amber && Number.isInteger(data.od?.level)) drive = max(1,min(8,data.od.level));
+    if (playing && (type === "resume" || type === "enable") &&
+        (data.world != null || data.boss || data.music === "amber")) select(data);
+    if (Number.isInteger(data.od?.level)) drive = max(1,min(8,data.od.level));
     if (playing && onMap) {
       onMap = false;
       silence();
@@ -725,10 +774,10 @@
         break;
       case "hit":
         strike(t,data);
-        if (promotion && (amber || previous===level && timer != null)) companion(t,promotion,false);
+        if (promotion && (nextBlock || previous===level && timer != null)) companion(t,promotion,false);
         break;
       case "miss":
-        if (t-lastMiss >= .12) stamp(t,52,.112,0,.087,true);
+        if (t-lastMiss >= .12) stamp(t,52,.112,0,.087,true,"",{stem:"miss"});
         lastMiss = t;
         break;
       case "finish":
@@ -741,15 +790,17 @@
         if (finished && finale != null && !unlocked) {
           unlocked = true;
           if (data.upper && tide?.amber) play(tide.get(audio,"amberUnlock"),max(t,finale+1.29));
-          else [81,85,90].forEach((n,i) => stamp(max(t,finale+1.29)+.085*i,n,.114,.6-i*.6,.96));
+          else [81,85,90].forEach((n,i) => stamp(max(t,finale+1.29)+.085*i,n,.114,.6-i*.6,.96,false,"",
+            {stem:"unlock",frequency:1977}));
         }
         break;
       case "travel":
-        stamp(t,64,.11,-.38,.31);
-        stamp(t+.094,data.opened ? 81 : 74,.11,.38,.39);
+        const frequency = data.opened ? 987 : 659;
+        stamp(t,64,.11,-.38,.31,false,"",{frequency});
+        stamp(t+.094,data.opened ? 81 : 74,.11,.38,.39,false,"",{frequency:frequency*1.5});
         break;
     }
-    if (playing && (timer == null || (!amber && previous !== level))) begin(t,promotion);
+    if (playing && (timer == null || (!nextBlock && previous !== level))) begin(t,promotion);
   }
 
   window.dopadaSound = (type, data = {}) => {

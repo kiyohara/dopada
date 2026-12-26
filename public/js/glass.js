@@ -228,20 +228,31 @@ function createHandRenderer(canvas) {
   return {gl,gl2,gpu:!!gpu,begin,draw,enableBatch,drawBatch};
 }
 
-function createGlass(canvas) {
-  const renderer=createHandRenderer(canvas);
+const smoothHand = x => .5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x)));
+
+const fingerLag = gap => .022+.011*gap;
+// 伸び切ってから引き始めるまでは、最も遠い指と最も近い指が共に静止する。
+function followPhase(phase) {
+  if (phase<=0 || phase>=.94+fingerLag(3)) return 0;
+  return phase>=.29+fingerLag(3) && phase<=.66+fingerLag(1) ? .48 : phase;
+}
+
+function createGlass(canvas,renderer=createHandRenderer(canvas)) {
   if (!renderer) return null;
   perfLab.gameGPU(renderer.gpu);
-  let lastAnchors,lastReach,lastPress,lastEngine,lastFrom,lastTo;
+  let lastAnchors,lastReach,lastPress,lastEngine,lastFrom,lastTo,lastFollow;
   function pose(anchors,from,to,phase,time,lv,width,height,single) {
-    const smooth = x => .5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x)));
-    const reach = smooth(phase/.29)-smooth((phase-.66)/.28);
+    const reach = smoothHand(phase/.29)-smoothHand((phase-.66)/.28);
     const lift = Math.sin(Math.PI*reach);
-    const press = smooth((phase-.30)/.12)-smooth((phase-.56)/.1);
+    const press = smoothHand((phase-.30)/.12)-smoothHand((phase-.56)/.1);
+    // 掌が止まった後も、遠い指の遅れが終わるまで描き直す。
+    const follow = from===to ? 0 : followPhase(phase);
     const upload=anchors!==lastAnchors || from!==lastFrom || to!==lastTo ||
-      reach!==lastReach || press!==lastPress || lastEngine!==perfLab.engine;
+      reach!==lastReach || press!==lastPress || follow!==lastFollow || lastEngine!==perfLab.engine;
     if (upload) {
       lastEngine=perfLab.build(anchors,from,to,reach,lift,press);
+      if (follow) lastEngine.follow(anchors,from,to,reach,follow);
+      lastFollow=follow;
       lastAnchors=anchors;
       lastFrom=from;
       lastTo=to;
@@ -271,8 +282,13 @@ function fingerTravelY(dy,from,to) {
 // 同じ入力で両手を一度に作り、位置・法線・材質と三角形の頂点番号を返す。
 function createJsHands(sides=24,gpu=false) {
   const points = new Float32Array(268*(gpu ? 8 : sides*7)), faces = new Uint16Array(240*6*sides);
+  return handWriter(sides,gpu,points,faces);
+}
+
+// JS と Wasm の同じ断面配置を使い、描画直前に動かす指だけを書き換える。
+function handWriter(sides,gpu,points,faces) {
   let vertex, index, lastFinger, rebuild;
-  const circle = handCircle(sides);
+  const circle = gpu ? null : handCircle(sides);
   function tube(rings, material) {
     const start = vertex;
     for (let i=0;i<rings.length;i++) {
@@ -351,7 +367,34 @@ function createJsHands(sides=24,gpu=false) {
       tube([knuckle(.13,1.05),knuckle(.17,1.05)],4);
     }
   }
-  function hand(anchors,mirror,from,delta,reach,lift,press) {
+  function fingers(anchors,names,active,delta,reach,lift,press,section,phase=0) {
+    const distance=phase ? Math.min(1,Math.hypot(...delta)/2) : 0;
+    for (let i=0;i<4;i++) {
+      const [x,y] = anchors[names[i]];
+      const lit = active === i;
+      if (phase && lit) {
+        // 強調指の22断面と指輪2本は元の形状・押し込みのまま。
+        vertex+=26*sides;
+        continue;
+      }
+      const tip = [x+(lit ? delta[0]*reach : 0),
+        y+fingerRestY[i]+(lit ? 1.16*delta[1]*reach : 0),
+        lit ? .39+.42*lift-.26*press : .32];
+      if (phase) {
+        const gap=Math.abs(i-active);
+        const t=phase-fingerLag(gap);
+        const travel=smoothHand(t/.29)-smoothHand((t-.66)/.28);
+        const rise=smoothHand((t+.015)/.21)-smoothHand((t-.71)/.23);
+        const coupling=(1-.18*(gap-1))*distance;
+        tip[0]+=delta[0]*.135*travel*coupling;
+        tip[1]+=delta[1]*(active===0 ? .205 : .15)*travel*coupling;
+        tip[2]+=.39*rise*coupling;
+      }
+      const root = section([.315,1.1,1.89,2.72][i],[2.02,1.84,1.73,1.88][i],[1.01,1.08,1.13,1.09][i]);
+      digit(tip,root,[.271,.313,.336,.327][i],[2.20,2.38,2.42,2.39][i],lit);
+    }
+  }
+  function hand(anchors,mirror,from,delta,reach,lift,press,phase=0) {
     const sign = mirror ? -1 : 1;
     const names = mirror ? ";LKJ" : "ASDF";
     const active = names.indexOf(from);
@@ -359,6 +402,13 @@ function createJsHands(sides=24,gpu=false) {
     const x0 = anchors[names[0]][0]+shift;
     const y0 = anchors[names[0]][1] + (active < 0 ? 0 : delta[1]*reach*(active === 0 ? .48 : .29));
     const section = (x,y,z,w,h) => [x0+sign*x,y0+y,z,w,h];
+    if (phase) {
+      // 反対の手は132断面。対象の掌12断面と親指9断面も保持する。
+      vertex=((mirror ? 132 : 0)+21)*sides;
+      rebuild=false;
+      fingers(anchors,names,active,delta,reach,lift,press,section,phase);
+      return;
+    }
     tube([
       section(1.68,1.39,1.02,.09,.12), section(1.66,1.59,1.03,1.18,.33),
       section(1.59,1.9,1.04,1.49,.46),section(1.58,2.24,1.01,1.61,.54),
@@ -372,15 +422,7 @@ function createJsHands(sides=24,gpu=false) {
       section(3.82,2.01,.35,.3,.265),section(3.58,2.18,.44,.31,.29),
       section(3.36,2.39,.48,.34,.32),section(3.1,2.55,.57,.43,.4),
       section(2.72,2.84,.63,.57,.5),section(2.21,3.09,.73,.59,.49),section(1.7,3.33,.76,.28,.25)],0);
-    for (let i=0;i<4;i++) {
-      const [x,y] = anchors[names[i]];
-      const lit = active === i;
-      const tip = [x+(lit ? delta[0]*reach : 0),
-        y+fingerRestY[i]+(lit ? 1.16*delta[1]*reach : 0),
-        lit ? .39+.42*lift-.26*press : .32];
-      const root = section([.315,1.1,1.89,2.72][i],[2.02,1.84,1.73,1.88][i],[1.01,1.08,1.13,1.09][i]);
-      digit(tip,root,[.271,.313,.336,.327][i],[2.20,2.38,2.42,2.39][i],lit);
-    }
+    fingers(anchors,names,active,delta,reach,lift,press,section);
     // 手の甲の光脈と、現在の手を示す腕輪。
     for (const side of [-1,1]) {
       tube([section(1.39,3.88,1.32,.016,.018),section(1.47+side*.48,3.39,1.39,.026,.02),
@@ -406,7 +448,12 @@ function createJsHands(sides=24,gpu=false) {
     if (vertex!==268*sides || (rebuild && index!==faces.length)) throw Error("Unexpected hand mesh size");
     lastFinger=from;
   }
-  return {points,faces,build,sides,gpu};
+  function follow(anchors,from,to,reach,phase) {
+    if (from===to || !phase) return;
+    const delta = [anchors[to][0]-anchors[from][0],fingerTravelY(anchors[to][1]-anchors[from][1],from,to)];
+    hand(anchors,"JKL;".includes(from),from,delta,reach,0,0,phase);
+  }
+  return {points,faces,build,follow,sides,gpu};
 }
 
 let glassModule;
@@ -429,5 +476,5 @@ async function createWasmHands(sides=24,gpu=false) {
     wasm.build(names.indexOf(from),anchors[to][0]-anchors[from][0],
       fingerTravelY(anchors[to][1]-anchors[from][1],from,to),reach,lift,press);
   }
-  return {points,faces,build,sides,gpu};
+  return {points,faces,build,follow:handWriter(sides,gpu,points,faces).follow,sides,gpu};
 }

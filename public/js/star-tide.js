@@ -12,6 +12,8 @@ window.dopadaTide=(()=>{
   }
   // 音の末尾は先頭へ巡回させる。小節境界をまたぐ弦と反射を途切れさせない。
   function layer(out,start,seconds,pan,fn){
+    // 練習時は打鍵で編成が変わるため、声部を次の短い区間に積む。
+    if(typeof out==="function") return out(start,seconds,pan,fn);
     const [l,r]=out, size=l.length;
     let j=Math.round(start*rate)%size;
     const left=Math.sqrt(1-pan),right=Math.sqrt(1+pan);
@@ -234,11 +236,13 @@ window.dopadaTide=(()=>{
     const noise=random(712);
     let z=0;
     const air=()=>{const v=noise();z+=.64*(v-z);return v-z;};
-    if(kind==="kick"){
+    if(kind==="kick" || kind==="landing"){
+      const landing=kind==="landing";
       layer(out,at,.34,0,t=>{
-        const x=48*t+2.86*(1-exp(-46*t))+.74*(1-exp(-140*t));
-        return g*(exp(-10*t)*tanh(1.62*sin(x)+.42*sin(2*x)+.23*sin(3*x))+
-          .29*noise()*exp(-350*t));
+        const x=(landing ? 44 : 48)*t+(landing ? 3.13 : 2.86)*(1-exp(-46*t))+.74*(1-exp(-140*t));
+        const body=landing ? exp(-8.8*t)*tanh(1.64*sin(x)+.61*sin(2*x)+.32*sin(3*x)) :
+          exp(-10*t)*tanh(1.62*sin(x)+.42*sin(2*x)+.23*sin(3*x));
+        return g*(body+.29*noise()*exp(-350*t));
       });
     } else if(kind==="snare"){
       layer(out,at,.24,0,t=>g*(.76*exp(-21*t)*sin(174*t+.52*(1-exp(-84*t)))+
@@ -264,7 +268,7 @@ window.dopadaTide=(()=>{
       chord(.23,[45,57,64,73],1.1,.036);
     }else if(id==="finish"){
       // 最後のスイッチが戻りきった後、1拍空けて着地する。
-      drum(out,"kick",.375,.25);
+      drum(out,"landing",.375,.25);
       pitched(out,.375,"bass",33,.54,.104,0);
       chord(.37,[45,52,57,61,71],2.05,.041);
       [69,76,78,73,81].forEach((n,i)=>chime(.375+[0,2,3,6,8][i]*step,n,.093,.22*(i%2?1:-1)));
@@ -272,7 +276,7 @@ window.dopadaTide=(()=>{
       [[38,50,57,61,66],[40,52,59,64,68],[45,52,59,61,69]].forEach((notes,i)=>{
         const at=.12+i*1.125;
         chord(at,notes,i===2?2.82:1.36,.041);
-        drum(out,"kick",at,i===2 ? .26 : .192);
+        drum(out,"landing",at,i===2 ? .26 : .192);
         pitched(out,at,"bass",[38,40,33][i],.61,.102,0);
         notes.forEach((n,j)=>chime(at+j*step,n+12,.044,-.51));
       });
@@ -379,10 +383,271 @@ window.dopadaTide=(()=>{
     };
   }
 
+  // 「雲をほどく翼」は三つずつ束ねた弦と笛、「影の振り子」は低音と石の裏拍。
+  const skyChords=[
+    [38,54,57,61,64],[31,50,57,59,66],[35,54,57,62,66],[33,52,57,61,66]
+  ];
+  const wings=[
+    [[0,78,3],[3,81,2],[5,83,1],[6,88,3],[10,86,2]],
+    [[0,83,5],[6,81,2],[8,78,2],[10,74,2]],
+    [[0,78,3],[3,81,2],[5,83,1],[6,85,2],[8,86,3]],
+    [[0,81,5],[6,76,3],[9,73,2]]
+  ];
+  const ruinChords=[
+    [28,47,54,55,62],[36,48,52,59,62],[33,48,52,59,64],[35,51,57,60,66]
+  ];
+  const stone=[
+    [[0,67],[3,71],[10,74],[13,78]],
+    [[3,76],[8,71],[14,67]],
+    [[0,64],[3,67],[7,71],[10,72],[13,76]],
+    [[0,75],[6,71],[10,66],[15,63]]
+  ];
+  function pairScore(ruins,unit,add){
+    const noise=random(1381);
+    function pad(at,n,d,g){
+      const f=hz(n);
+      for(const s of [-1,1]) add(at,d,.63*s,t=>{
+        const x=t*f*(1+s*.003)+.013*sin(t*4.3);
+        return g*sin(.5*t/d)**1.5*(sin(x)+.33*sin(x*2)+.15*sin(x*3+.1*sin(t*.7)));
+      });
+    }
+    function pluck(at,n,g,p){
+      const f=hz(n);
+      add(at,ruins?1.12:.62,p,t=>{
+        const x=t*f;
+        return ruins ? g*exp(-5*t)*(sin(x+.22*exp(-7*t)*sin(1.47*x))+.47*sin(x*.5)+
+          .43*exp(-14*t)*sin(3.73*x)+.26*exp(-51*t)*noise()) :
+          g*exp(-9*t)*(sin(x)+.38*sin(2.004*x)+.27*exp(-17*t)*sin(3*x)+.12*exp(-19*t)*sin(5*x));
+      });
+    }
+    function lead(at,n,d,g){
+      const f=hz(n);
+      add(at,d,.1,t=>{
+        const x=t*f+.036*sin(t*5.2)-.27*(1-exp(-47*t));
+        const v=ruins?tanh(1.6*sin(x)+.47*sin(2*x+.17*sin(4*t)))+.28*sin(.5*x) :
+          sin(x)+.24*sin(2*x)+.13*sin(3*x)+.06*noise();
+        return g*min(1,t*26,(d-t)*12)*v;
+      });
+    }
+    function bass(at,n,d,g){
+      const f=hz(n);
+      add(at,d,0,t=>{
+        const x=f*t;
+        return g*min(1,110*t,18*(d-t))*(.7*sin(x)+.31*tanh(1.5*sin(2*x)+
+          (ruins ? .87 : .35)*sin(3*x))+.25*exp(-11*t)*sin(3*x));
+      });
+    }
+    function kick(at,g){
+      add(at,.39,0,t=>{
+        const x=(ruins?43:61)*t+2.13*(1-exp(-61*t))+.43*(1-exp(-187*t));
+        return g*exp(-(ruins?8:14)*t)*(tanh(1.53*sin(x)+.44*sin(2*x))+.36*exp(-242*t)*noise());
+      });
+    }
+    function rim(at,g){
+      add(at,.27,-.19,t=>g*(.74*exp(-21*t)*sin((ruins?152:237)*t+.62*(1-exp(-93*t)))+
+        .8*exp(-18*t)*noise()));
+    }
+    function air(at,g,p){
+      let z=0;
+      add(at,.136,p,t=>{
+        const v=noise();
+        z+=.65*(v-z);
+        return g*(v-z)*exp(-35*t);
+      });
+    }
+    return (m,k,level,ending)=>{
+      if(ending){
+        const home=ruins?[40,47,55,66,71]:[38,45,54,61,69];
+        home.forEach((n,i)=>{
+          pad(.215,n,1.87,.036);
+          pluck(.255+i*.065,n+12,.094,(i-2)*.28);
+        });
+        kick(.255,.25);
+        return;
+      }
+      const [root,...chord]=(ruins?ruinChords:skyChords)[m];
+      if(!k){
+        for(const n of chord) pad(0,n,ruins?2.57:1.69,.018);
+        if(level<3) pad(0,root,ruins?2.51:1.62,.045);
+      }
+      if(ruins){
+        for(const [j,n] of stone[m]) if(j===k){
+          pluck(0,n,.085,k%2 ? .34 : -.37);
+          if(level>=5) lead(0,n-12,unit*2.6,.068);
+          if(level>=7) pluck(unit*2,n+12,.032,.59);
+        }
+        if(level>=2 && (k===0||k===10||k===6&&level>=4||k===15&&level===8)) kick(0,.285);
+        if(level>=3 && (k===0||k===6||k===10||k===12||k===3&&level>=6||k===15&&level===8))
+          bass(0,root+(k===12?12:0),k===0 ? .51 : .234,k===10 ? .113 : .154);
+        if(level>=6 && k%3===0) pluck(0,chord[k%4],.06,-.55);
+        if(level>=3 && k===8) rim(0,.17);
+        if(level>=7 && k===13) rim(0,.079);
+        if(level>=4 && (k%2===0||level===8)) air(0,k%4===2 ? .13 : .061,k%2 ? .54 : -.24);
+      }else{
+        for(const [j,n,len] of wings[m]) if(j===k){
+          if(level>=3) lead(0,n,len*unit+.073,.074);
+          if(level>=6) lead(0,n-12,len*unit+.049,.044);
+          if(level<3 || level>=7) pluck(0,n,.059,.31);
+        }
+        if(k%2===0 || level>=5) pluck(0,chord[[0,1,2,3,2,1][k%6]]+(k>=6?12:0),k%3 ? .044 : .066,k%2 ? .55 : -.43);
+        if(level>=2 && (k===0||k===6||level>=7&&k===10)) kick(0,.218);
+        if(level>=3 && k%3===0) bass(0,root+(k===9?12:0),unit*2.74,.118);
+        if(level>=4 && k%6===3) rim(0,.123);
+        if(level>=5 && (k%2||level===8)) air(0,k%3===2 ? .136 : .07,.42);
+        if(level===8 && k%3===2) pluck(0,chord[(k+2)%4]+24,.025,-.29);
+      }
+    };
+  }
+
+  // 「星潮を渡る」練習編。地図と同じ12小節に、ODに応じて足取りを加える。
+  function garden(add,m,k,l){
+    if(!k) bar((at,...args)=>add(at-m*4*beat,...args),m);
+    const [root,...chord]=chart[m];
+    if(l>=2 && k%4===0) drum(add,"kick",0,.43);
+    if(l>=3 && k%4===2) pitched(add,0,"bass",root,.19,.22,0);
+    if(l>=4 && k%8===4) drum(add,"snare",0,.215);
+    if(l>=5 && (k%2===0 || l===8)) drum(add,"hat",0,k%4===2 ? .163 : .079);
+    if(l>=6 && k%4===3) pitched(add,0,"bell",chord[k>>2]+12,.36,.082,k<8?-.45:.45);
+  }
+  const mapEcho=[[.041,.108],[.137,.135],[beat*.75,.23],[beat*1.5,.127],[beat*2.25,.077],[beat*3.75,.051]];
+
+  // 32分音符ごとに合成。打鍵で拍子は戻さず、余韻と左右の反射だけを持ち越す。
+  function route(context,world,ending=false){
+    const sea=world===3, ruins=world===1;
+    const unit=60/(sea?90:ruins?112:144)/4, steps=world===0?12:16;
+    const pattern=sea ? mapEcho : [[.6,.12],[3,.17],[6,.098],[9,.052]].map(([k,g])=>[unit*k,g]);
+    const taps=pattern.map(([d,g])=>[Math.round(d*rate),g]);
+    const size=taps[taps.length-1][0]+1;
+    const delay=[new Float32Array(size),new Float32Array(size)],filter=[0,0];
+    const voices=[];
+    let cursor=0,index=0;
+    function add(at,d,pan,fn){
+      voices.push({j:-Math.round(at*rate),length:Math.round(d*rate),fn,
+        left:Math.sqrt(1-pan),right:Math.sqrt(1+pan)});
+    }
+    const pair=sea ? null : pairScore(ruins,unit,add);
+    return level=>{
+      const m=Math.floor(index/(2*steps))%(sea?chart.length:4),k=(index>>1)%steps;
+      if(!(index%2) && (!ending || !index)){
+        if(sea) garden(add,m,k,level);
+        else pair(m,k,level,ending);
+      }
+      const frames=Math.round((index+1)*unit*rate/2)-Math.round(index*unit*rate/2);
+      index++;
+      const buffer=context.createBuffer(2,frames,rate);
+      const out=[buffer.getChannelData(0),buffer.getChannelData(1)];
+      let keep=0;
+      for(const v of voices){
+        const {fn,length,left,right,j}=v, end=min(frames,length-j);
+        for(let i=Math.max(0,-j);i<end;i++){
+          const x=fn((i+j)/rate)*min(1,(i+j)/24,(length-i-j)/120);
+          out[0][i]+=left*x;out[1][i]+=right*x;
+        }
+        v.j+=frames;
+        if(v.j<length) voices[keep++]=v;
+      }
+      voices.length=keep;
+      for(let i=0;i<frames;i++){
+        for(let c=0;c<2;c++){
+          const history=delay[c],dry=out[c][i];
+          filter[c]+=(sea ? .38 : .31)*(dry-filter[c]);
+          history[cursor]=filter[c];
+          let x=dry;
+          for(let j=0;j<taps.length;j++){
+            const offset=cursor-taps[j][0];
+            x+=taps[j][1]*delay[1-c][offset<0?offset+size:offset];
+          }
+          const y=sea ? .196*x : .57*tanh(x*(ruins ? .935 : .875)/.57);
+          out[c][i]=ending ? y*min(1,(48-index+(frames-i)/frames)/5) : y;
+        }
+        if(++cursor===size) cursor=0;
+      }
+      return buffer;
+    };
+  }
+
+  // 音源の先頭は打鍵位置に固定。持続音の基音は中央、反射と上の倍音にだけ左右差を付ける。
+  function color(context,buffer,stem,data={},final=false,rapid=false){
+    const {max}=Math, sin=x=>Math.sin(tau*x);
+    const length=buffer.getChannelData(0).length;
+    const isKey=stem==="key",long=["partner","kiibo","clear","perfect"].includes(stem);
+    const tail=isKey?(final ? .12 : 0):long?0:.07;
+    const out=context.createBuffer(2,length+Math.round(rate*tail),rate);
+    const pitch={hello:1175,cheer:1480,win:1760}[data.voice];
+    const reply={hello:.58,cheer:.43,win:.83}[data.voice];
+    const f=data.frequency || 880;
+    const crown=stem==="perfect",upgrade=stem==="unlock";
+    const accents=crown ? [.12,1.245,2.37] : upgrade ? [.15] : [.375];
+    const roots=crown ? [38,40,45].map(hz) : [hz(upgrade?57:45)];
+    for(let c=0;c<2;c++){
+      const src=buffer.getChannelData(c),ch=out.getChannelData(c),s=c?1:-1;
+      const randomVoice=random(9811);
+      let low=0,t,i;
+      const env=(d,decay)=>t<d ? min(1,t*110,(d-t)*40)*exp(-decay*t):0;
+      const ping=(f,decay)=>sin(f*t+.07*sin(2.003*f*t)*exp(-19*t))*exp(-decay*t);
+      const tap=ms=>src[i-rate/1000*ms]||0;
+      for(i=0;i<ch.length;i++){
+        t=i/rate;
+        const dry=src[i]||0;
+        low+=.14*(dry-low);
+        let v=dry;
+        if(isKey){
+          v*=.87*exp(-3*t);
+          switch(data.tone){
+            case "mechanical":
+              v+=.101*ping(318,65)+.067*ping(1570,136)+.17*tap(7);
+              if(t>.046) v+=.043*sin(685*(t-.046))*exp(-110*(t-.046));
+              break;
+            case "pulse":v+=.055*ping(555,24)+.053*ping(1482,40)-.18*tap(15);break;
+            case "blade":v+=.086*sin(162*t+22*(1-exp(-38*t)))*env(.19,21)+.33*tap(17+s*3);break;
+            case "cat":v+=.046*sin(493*t+12*sin(2.3*t))*env(.192,10)+.35*tap(8+s);break;
+            default:v+=.14*ping(buffer.duration<.13?220:hz(data.note)*1.5,26)+.19*tap(12+s);
+          }
+          if(final) v+=.065*ping(1174.66,12)+.042*ping(1760,11)+.049*ping(587.33,10);
+          // 高速打鍵は初動を保ち、次の打鍵が来る前に尾を細くする。
+          if(rapid) v*=exp(-15*max(0,t-.029));
+        }else if(stem==="partner"){
+          if(data.arrival==="whale"){
+            const x=61*t+24*(1-sin(.25+t*.23));
+            v=.78*dry+.084*env(4.2,.25)*sin(t/8.4)*(sin(x)+.57*sin(2*x)+.46*sin(3*x))+.21*tap(155+23*s);
+          }else if(data.arrival==="manta"){
+            const x=211*t+39*t*t+1.3*sin(1.9*t);
+            v=.73*dry+.063*env(2.7,.71)*(.55+.45*sin(t*5.1+s*.09))*
+              (sin(x)+.55*sin(1.505*x)+.4*sin(.5*x))+.32*tap(102+31*s);
+          }else{
+            const crown=data.arrival==="crown", x=(crown?42:57)*t+5*sin(t*.4)+.05*sin(19*t);
+            v=.77*dry+.09*env(crown?2.75:1.97,1.02)*min(1,t*8)*
+              tanh(1.6*sin(x)+sin(2.017*x)+.61*sin(4*x)+.5*randomVoice())+.25*tap(47+s*11);
+          }
+        }else if(stem==="kiibo"){
+          v=.81*dry+.32*tap(12+s*2)+.25*low+.022*ping(pitch,26);
+          const u=t-reply;
+          if(u>0) v+=.034*sin(pitch*u+.079*sin(11*u))*exp(-18*u);
+        }else if(stem==="clear" || crown || (upgrade && buffer.duration>1)){
+          v=.87*dry+.13*low+.21*tap(86+17*s);
+          for(let j=0;j<accents.length;j++){
+            const u=t-accents[j];
+            if(u<0 || u>1.7)continue;
+            const f=roots[j];
+            v+=.058*exp(-2.3*u)*(sin(f*u)+.53*sin(2*f*u)+.39*sin(3*f*u));
+            const w=u-.1875;
+            if(w>0) v+=.041*sin(f*6*w+.11*sin(f*12*w))*exp(-5*w);
+          }
+        }else if(stem==="miss"){
+          v=.58*dry+.24*sin(149*t+1.8*(1-exp(-70*t)))*exp(-47*t)+.39*low;
+        }else{
+          v=.79*dry+.29*tap(17+4*s)+.18*ping(f,19)+.12*low;
+          if(data.up || upgrade || final) v+=.17*tap(43-5*s);
+        }
+        ch[i]=v*min(1,i/14,(ch.length-i)/160);
+      }
+    }
+    return out;
+  }
   const make={
     amberFinish:()=>amberSignal("finish"),amberCrown:()=>amberSignal("crown"),amberUnlock:()=>amberSignal("unlock"),
     amberGear:()=>instrument("gear",0),
-    dragon:roar,whale:song,manta:flutter,
+    dragon:roar,crown:roar,whale:song,manta:flutter,
     hello:()=>robot([[0,73,78,.14,1],[.16,69,67,.16,-1],[.38,74,81,.25,1]]),
     cheer:()=>robot([[0,71,79,.16,1],[.21,74,76,.1,-1],[.34,81,83,.155,-1]]),
     win:()=>robot([[0,74,76,.12,1],[.14,78,79,.12,1],[.28,81,82,.118,1],[.46,86,83,.5,-1]]),
@@ -393,13 +658,29 @@ window.dopadaTide=(()=>{
     pcm.forEach((ch,i)=>buffer.getChannelData(i).set(ch));
     cache.set(name,buffer);
   }
-  function get(context,name){
-    if(!cache.has(name)){
-      if(Object.hasOwn(make,name)) store(context,name,make[name]());
-      else if(tones.includes(name)){
+  const roles={
+    amberFinish:"clear",amberCrown:"perfect",amberUnlock:"unlock",amberGear:"detail",
+    dragon:"partner",crown:"partner",whale:"partner",manta:"partner",
+    hello:"kiibo",cheer:"kiibo",win:"kiibo"
+  };
+  // キーだけは通常・連打・最終打の共通素材を残す。長い声は加工後の波形だけを保持。
+  const keyClips=new Map();
+  function get(context,name,variant=""){
+    if(tones.includes(name)){
+      if(!cache.has(name)){
         const noise=random(782);
         for(const id of tones) store(context,id,keyMakers[id](noise));
       }
+      const final=variant==="final",rapid=variant==="rapid";
+      const id=final ? name+"/final" : rapid ? name+"/rapid" : name;
+      if(!keyClips.has(id))
+        keyClips.set(id,color(context,cache.get(name),"key",{tone:name},final,rapid));
+      return keyClips.get(id);
+    }
+    if(!cache.has(name) && Object.hasOwn(make,name)){
+      store(context,name,make[name]());
+      const info={voice:name,arrival:name,up:name==="amberGear"};
+      cache.set(name,color(context,cache.get(name),roles[name],info));
     }
     return cache.get(name);
   }
@@ -408,7 +689,7 @@ window.dopadaTide=(()=>{
   function* score(context){
     const out=clip(duration);
     // 到着した打鍵で長い声を合成せずに済むよう、地図の準備中に一つずつ作る。
-    for(const name of ["mechanical","dragon","whale","manta"]){
+    for(const name of [...tones,"dragon","crown","whale","manta"]){
       get(context,name);
       yield;
     }
@@ -416,7 +697,7 @@ window.dopadaTide=(()=>{
       bar(out,i);
       yield;
     }
-    yield* reflections(out,[[.041,.108],[.137,.135],[beat*.75,.23],[beat*1.5,.127],[beat*2.25,.077],[beat*3.75,.051]],true);
+    yield* reflections(out,mapEcho,true);
     return balance(out,.069,.277);
   }
   let pending=null, music;
@@ -443,5 +724,5 @@ window.dopadaTide=(()=>{
     }
     pending=setTimeout(advance,0);
   }
-  return {get,map,cancel,tones,amber};
+  return {get,map,cancel,tones,amber,route,color};
 })();

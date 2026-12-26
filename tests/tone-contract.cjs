@@ -111,7 +111,19 @@ for (const item of items) {
     // クラシックの音程を試聴と同じ位置にそろえる。最終打の後に祝奏が始まる。
     cue(type,{tone:dopa.tone(),count:1});
     assert.equal(starts.length,sample.length+Number(type==="finish"),type+" "+id);
-    sample.forEach((buffer,i)=>assert.equal(starts[i],buffer,type+" "+id));
+    sample.forEach((buffer,i)=>{
+      if(type==="hit") return assert.equal(starts[i],buffer,"試聴と通常打 "+id);
+      const final=starts[i];
+      if(id!=="classic") assert.equal(final,win.dopadaTide.get(new win.AudioContext(),id,"final"));
+      for(const c of [0,1]){
+        const dry=buffer.getChannelData(c),ch=final.getChannelData(c);
+        assert.equal(ch.length,dry.length+2880,"最終打だけ余韻 "+id);
+        assert.ok(ch.every(Number.isFinite) && ch.subarray(dry.length).some(v=>Math.abs(v)>.0001));
+        // 余韻を足しても選択した音のアタックが残る。
+        const dot=(a,b)=>a.subarray(0,720).reduce((sum,v,j)=>sum+v*b[j],0);
+        assert.ok(dot(dry,ch)>.35*Math.sqrt(dot(dry,dry)*dot(ch,ch)),"最終打の音色 "+id);
+      }
+    });
   }
   cue("stop");
 }
@@ -128,6 +140,8 @@ function checkFallback(play,buffers,id) {
     play("hit",{tone,count:1});
     return buffers.slice();
   }
+  // 固定時計で2打目以降はすべて連打用。代替音も同じ条件で比較する。
+  hit("classic");
   const classic=hit("classic");
   assert.deepEqual(classic.map(b=>b.duration),[.148,.115]);
   for (let i=0;i<2;i++) {

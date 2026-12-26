@@ -73,7 +73,7 @@
 | 手・相棒・語の絵 | `js/glass.js` と [手の生成手順](../../hands/README.md)、キーボの SVG を組み立てる [kiibo-art.js](../../public/js/kiibo-art.js) を参照。`assets/romaji-*.svg` は [語と画像の対応](../../public/js/romaji.js) を確認し、末尾が `-island.svg` の島絵と区別する。 |
 | 仲間・アリーナ | `js/dragon.js`、`whale.js`、`manta.js` が立体モデル。解放絵・静止画は `game.js` の `prizes` と `evolvedForm` から追う。マンタは初期が `manta-azure.svg`、進化後が `manta.svg`。巨影は `assets/eclipse.svg` と `js/boss-art.js` を照合する。 |
 | 描画ライブラリ | 同梱の Three.js r180 は MIT ライセンス。[同梱手順](../../vendor/README.md) に従い、生成物冒頭の許諾文を維持する。 |
-| 旧背景の PNG | `assets/ruins.png` は現在も3Dショーの背景に使う。`assets/islands.png` も配信範囲に含まれる。[旧背景の来歴と確認事項](assets.md#旧背景の-png) を参照。 |
+| 3Dショー | [game.css](../../public/css/game.css) の `#cinema` に `assets/cinema-orbit.svg` を表示する。[旧背景の PNG](assets.md#旧背景の-png) 2点は配信対象から外した。 |
 
 ### 図版を差し替えるとき
 

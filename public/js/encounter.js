@@ -59,13 +59,13 @@ function fitStill(root,lane,aspect) {
     (b*d-low)*(1-lift)+(t*d-high)*lift,12-d);
 }
 
-// 一枚の曲面と火の粉が同じ噴出口・流路を使う。噴出口の向きと奥行きは
+// 炎の芯・渦・火の粉が同じ噴出口と流路を使う。噴出口の向きと奥行きは
 // 姿勢に追従し、先端ほどカメラ側へ曲げる。打鍵ごとの粒子生成はしない。
 function buildBreath(T) {
   const uniforms={clock:{value:0},power:{value:0},kind:{value:0},density:{value:1},
-    reach:{value:1},ceiling:{value:0}};
+    reach:{value:1},ceiling:{value:0},lite:{value:0}};
   const flow=`
-    uniform float clock,power,kind,density,reach,ceiling;
+    uniform float clock,power,kind,density,reach,ceiling,lite;
     vec4 jet(float u,float v,float depth){
       vec3 origin=modelViewMatrix[3].xyz;
       vec3 axis=normalize(modelViewMatrix[2].xyz);
@@ -74,11 +74,13 @@ function buildBreath(T) {
       if(kind==1.){
         p=vec3(v*(.009+.4*u*u),u*(.255-.215*u)-.062*u*u*abs(v),.08*u);
       }else{
-        vec2 dir=normalize(vec2(axis.x+.28,axis.y*.14-.062));
+        // 正面から見るときも顎から連続した噴流になるよう、わずかに下へ向ける。
+        vec2 dir=normalize(vec2(axis.x+(ceiling<1. ? -.17 : .25),axis.y*.13-.156));
         vec2 normal=vec2(-dir.y,dir.x);
-        float swell=.012+u*(.39-.22*u);
-        float wave=.015*u*sin(15.*u-9.*clock);
-        p=vec3(dir*.68*u+normal*(v*swell+wave+.038*u*u),.14*u);
+        float turn=10.*u-6.*clock+1.9*depth;
+        float swell=.014+u*(.294+.072*u);
+        float wave=u*(.026*sin(turn)+.056*depth)+.069*u*u;
+        p=vec3(dir*(.61+.028*depth)*u+normal*(v*swell+wave),u*(.23+.072*cos(turn)));
       }
       p.z+=depth*.07*u;
       vec4 clip=projectionMatrix*vec4(origin+p*size,1.);
@@ -91,63 +93,106 @@ function buildBreath(T) {
   const mesh=new T.Points(geometry,new T.ShaderMaterial({...options,
     vertexShader:flow+`
       varying vec4 c;
+      varying vec2 tangent;
       void main(){
         float i=float(gl_VertexID),a=i*2.39996,k=fract(i*.75488);
         float u=fract(i*.61803+clock*(kind==1. ? .75 : 1.32));
-        gl_Position=jet(u,sin(a)*(.4+k),cos(a));
-        c.rgb=kind==1.?vec3(.4,.93,1.):kind==2.?vec3(.3,.65,1.):vec3(1.,.42,.04);
+        float v=sin(a)*(.4+k);
+        gl_Position=jet(u,v,cos(a));
+        tangent=vec2(1.,0.);
+        if(kind!=1.) {
+          vec4 q=jet(u+.012,v,cos(a));
+          vec2 d=q.xy*gl_Position.w-gl_Position.xy*q.w;
+          tangent=length(d)>.0001 ? normalize(vec2(d.x,-d.y)) : vec2(1.,0.);
+        }
+        c.rgb=kind==1.?vec3(.4,.93,1.):mix(vec3(1.,.24,.025),vec3(1.,.96,.56),k);
         c.a=power*(1.-u*u);
-        gl_PointSize=clamp(density*(5.+9.*k)*power*(1.-.52*u),1.,32.);
+        float size=kind==1.?(5.+9.*k)*(1.-.52*u):(7.+16.*k)*(.41+u);
+        gl_PointSize=clamp(density*size*power,1.,32.);
       }`,
     fragmentShader:`
       varying vec4 c;
+      varying vec2 tangent;
+      uniform float kind;
       void main(){
-        float r=length(gl_PointCoord-.5)*2.;
+        vec2 q=2.*gl_PointCoord-1.;
+        float r=kind==1.?length(q):length(vec2(dot(q,tangent),5.*dot(q,vec2(-tangent.y,tangent.x))));
         gl_FragColor=vec4(c.rgb,c.a*max(0.,1.-r));
       }`
   }));
   mesh.frustumCulled=false;
   mesh.matrixAutoUpdate=false;
   const strip=new T.BufferGeometry(),vertices=[],indices=[];
-  for(let i=0;i<=24;i++) {
-    vertices.push(i/24,-1,0,i/24,0,0,i/24,1,0);
-    if(i===24) break;
-    for(let k=0;k<2;k++) {
-      const a=i*3+k;
-      indices.push(a,a+3,a+1,a+1,a+3,a+4);
+  // 先頭だけでも水柱または炎の芯が完成する。側面は同じ描画にまとめる。
+  for(const layer of [0,-1,1]) {
+    for(let i=0;i<=24;i++) {
+      const base=vertices.length/3;
+      for(let k=-2;k<=2;k++) vertices.push(i/24,k/2,layer);
+      if(i===24) break;
+      for(let k=0;k<4;k++) {
+        const a=base+k;
+        indices.push(a,a+5,a+1,a+1,a+5,a+6);
+      }
     }
   }
+  const layerSize=indices.length/3;
   strip.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
   strip.setIndex(indices);
   const plume=new T.Mesh(strip,new T.ShaderMaterial({...options,side:T.DoubleSide,
     vertexShader:flow+`
-      varying vec2 stream;
+      varying vec3 stream;
       void main(){
-        stream=position.xy;
-        gl_Position=jet(stream.x,stream.y,0.);
+        stream=position;
+        gl_Position=jet(stream.x,stream.y,stream.z);
       }`,
     fragmentShader:`
-      uniform float clock,kind,power;
-      varying vec2 stream;
+      uniform float clock,kind,power,lite;
+      varying vec3 stream;
+      float hash(vec2 p) {
+        vec3 q=fract(p.xyx*vec3(.1031,.11369,.13787));
+        q+=dot(q,q.yzx+19.19);
+        return fract((q.x+q.y)*q.z);
+      }
+      float field(vec2 p) {
+        vec2 a=floor(p),f=fract(p);
+        f=f*f*(3.-2.*f);
+        return mix(mix(hash(a),hash(a+vec2(1,0)),f.x),
+                   mix(hash(a+vec2(0,1)),hash(a+1.),f.x),f.y);
+      }
       void main(){
-        float u=stream.x, v=stream.y, t=clock;
-        float a=sin(9.*u-8.*t+sin(6.*v+3.*t));
-        float b=sin(23.*u-16.*t+12.*v+2.*a);
-        float flicker=sin(38.*v+8.*b+19.*u-18.*t);
-        float d=abs(v+.14*a+.08*b+.054*flicker);
-        float tongue=.63+.17*a+.13*b+.07*sin(26.*v+8.*u-9.*t);
-        vec3 edge=kind==2.?vec3(.12,.17,1.):vec3(1.,.13,.008);
-        vec3 hot=kind==2.?vec3(.04,.64,1.):vec3(1.,.48,.03);
-        if(kind==1.){
-          d=abs(abs(v)-.48*u+.1*b);
-          tongue=.88+.08*a+.04*b;
-          edge=vec3(.05,.47,1.);
-          hot=vec3(.13,1.,.94);
-        }
-        float heat=1.-smoothstep(tongue-.28,tongue+.07,d+.53*u);
-        float core=1.-smoothstep(.04,.43,d+.56*u+.07*b);
+        float u=stream.x,v=stream.y,t=clock;
         float fade=(1.-smoothstep(.66,1.,u))*(1.-smoothstep(.6,1.,abs(v)));
-        gl_FragColor=vec4(.18*edge+heat*mix(edge,hot,heat)+vec3(core),power*fade);
+        if(kind==1.){
+          float a=sin(9.*u-8.*t+sin(6.*v+3.*t));
+          float b=sin(23.*u-16.*t+12.*v+2.*a);
+          float d=abs(abs(v)-.48*u+.1*b);
+          float tongue=.88+.08*a+.04*b;
+          float heat=1.-smoothstep(tongue-.28,tongue+.07,d+.53*u);
+          float core=1.-smoothstep(.04,.43,d+.56*u+.07*b);
+          vec3 edge=vec3(.05,.47,1.),hot=vec3(.13,1.,.94);
+          gl_FragColor=vec4(.18*edge+heat*mix(edge,hot,heat)+vec3(core),power*fade);
+          return;
+        }
+        // 熱流に沿って流す二段の渦。奥の赤い薄膜と手前の明るい筋をずらす。
+        float layer=stream.z;
+        vec2 p=vec2(6.*u-5.*t,3.*v+3.7*layer);
+        float roll=sin(1.8*p.x+.91*p.y);
+        p.y+=.67*roll;
+        float n=field(p);
+        if(lite<.5) {
+          vec2 q=vec2(p.x*1.63-p.y,p.x+p.y*1.63)+n*2.5;
+          n=.55*n+.3*field(q)+.15*field(q*2.31);
+        }
+        float d=abs(v+.12*roll)+.47*u-(n-.5)*(.52+u);
+        float heat=1.-smoothstep(.25,.86,d);
+        float core=1.-smoothstep(.09,.51,d);
+        vec3 edge=vec3(1.,.095,.004);
+        vec3 hot=mix(vec3(1.,.31,.018),vec3(1.,.93,.61),core);
+        vec3 tint=mix(edge,hot,heat);
+        if(kind==2.) tint=mix(vec3(.15,.35,1.),tint,smoothstep(.04,.6,heat));
+        float rim=abs(layer);
+        float opacity=(.13+.87*heat)*(1.-.61*rim);
+        gl_FragColor=vec4(tint+vec3(.34*core),power*fade*opacity);
       }`
   }));
   plume.material.forceSinglePass=true;
@@ -162,12 +207,14 @@ function buildBreath(T) {
     if (water) mesh.matrix.multiply(spout);
     mesh.matrixWorldNeedsUpdate=true;
     geometry.setDrawRange(0,light ? 72 : 192);
+    strip.setDrawRange(0,layerSize*(water || light ? 1 : 3));
+    uniforms.lite.value=light ? 1 : 0;
     uniforms.clock.value=time;
     uniforms.power.value=power;
-    uniforms.kind.value=water ? 1 : id==="crown" ? 2 : 0;
+    uniforms.kind.value=water ? 1 : id==="crown" && !model.root.userData.solar ? 2 : 0;
     uniforms.density.value=density;
     uniforms.ceiling.value=lane ? 1-2*lane.top : 1;
-    uniforms.reach.value=lane ? .42 : light ? .67 : 1;
+    uniforms.reach.value=lane ? (water ? .42 : .58) : light ? .67 : 1;
     mesh.visible=power>.02;
   }
   return {mesh,place};
@@ -223,14 +270,17 @@ function departFlight(model,id,age,aspect,power) {
 function flyOrbit(node,id,view,t,aspect,group,route,reverse) {
   const ray=id==="manta", royal=id==="crown", play=view==="practice", solo=view==="cinema";
   const period=solo ? 8 : ray ? 4.5 : royal ? 3.1 : 2.9;
-  const peak=solo ? 4.45 : play ? (ray ? .98 : royal ? .713 : .696) : ray ? 1.34 : royal ? .72 : .99;
+  const dive=solo && !ray;
+  const peak=dive ? 4.38 : solo ? 4.45 : play ? (ray ? .98 : royal ? .713 : .696) : ray ? 1.34 : royal ? .72 : .99;
   // 飛龍は手前を速く横切る。位相の進みは最も遅い位置でも正。
   const q=(t-peak)*2*Math.PI/period;
   const p=q+(play && !ray ? .35*Math.sin(2*q)+.31*Math.sin(q) : 0);
   const s=Math.sin(p),c=Math.cos(p);
   const sign=reverse ? -1 : 1;
-  const near=play ? (ray ? 6.95 : 6.6) : 11;
-  const depth=play ? (ray ? 11 : 5.2) : solo ? 7 : group ? 2.6*Math.min(1,aspect/.85) : 4;
+  // 飛龍の個別鑑賞は、開口後にもう一段接近する。縦長では翼端の余白を確保。
+  const close=9.98-1.76*Math.min(1,Math.max(0,(aspect-1)*2.8));
+  const near=play ? (ray ? 6.95 : 6.6) : dive ? close : 11;
+  const depth=play ? (ray ? 11 : 5.2) : dive ? 8.2 : solo ? 7 : group ? 2.6*Math.min(1,aspect/.85) : 4;
   // 縦長では左右の距離が短い。手前を平らにして低 fps での急旋回を抑える。
   const flatten=play ? Math.max(0,.9-aspect) : 0;
   const d=near+depth*(1-c)*(1-flatten*c*(1+c)*.5);
@@ -244,14 +294,14 @@ function flyOrbit(node,id,view,t,aspect,group,route,reverse) {
   const drift=.065*back*back*Math.sin(wave);
   const slope=.065*back*(back*rate*Math.cos(wave)-2*s*Math.sin(wave));
   const x=(group ? (ray ? -.255 : .245) : 0)+sign*(radius*s*(1+bow*c)+drift);
-  const rise=play ? (ray ? .11 : .075) : group ? .027 : .062;
-  const base=play ? (aspect<.95 ? .205 : .127) : group && ray ? -.19 : -.121;
+  const rise=play ? (ray ? .11 : .075) : group ? .027 : dive ? .034 : .062;
+  const base=play ? (aspect<.95 ? .205 : .127) : group && ray ? -.19 : dive ? -.102 : -.121;
   const y=base+rise*Math.cos(wave);
   const dx=aspect*(sign*(radius*(c+bow*(c*c-s*s))+slope)*d+x*dd);
   const dy=y*dd-rise*rate*Math.sin(wave)*d;
   const dz=-1.2*dd;
   node.position.set(x*aspect*d/1.2,y*d/1.2,12-d);
-  const bank=-sign*((ray ? .31 : .42)+.23*Math.cos(wave+.5));
+  const bank=-sign*((ray ? .31 : dive ? .2 : .42)+.23*Math.cos(wave+.5));
   const speed=(play && !ray ? 1+.7*Math.cos(2*q)+.31*Math.cos(q) : 1)*2*Math.PI/period/1.2;
   steerFlight(node,dx*speed,dy*speed,dz*speed,bank,play ? t : 1,aspect,sign);
   return p;

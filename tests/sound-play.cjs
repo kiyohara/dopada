@@ -6,7 +6,7 @@ const {checkInChrome}=require("./results.cjs");
 function observe(ui) {
   const check=(ok,label)=>{if(!ok) throw Error(label);};
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-  const events=[], costs=[], ticks=[], timers=new Set(), live=new Set();
+  const blocks=[], events=[], costs=[], ticks=[], timers=new Set(), live=new Set();
   let audio, peak=0, starts=0, maxLive=0, outputs=0;
   // BufferSource は独自の start を持つ。連打で明示的に切られた音源も除外する。
   for(const proto of [OscillatorNode.prototype,AudioBufferSourceNode.prototype]) {
@@ -14,6 +14,7 @@ function observe(ui) {
     proto.start=function(...args) {
       const result=start.apply(this,args);
       starts++;
+      if(this.buffer?.sampleRate===24000) blocks.push(this.buffer.length);
       live.add(this);
       maxLive=Math.max(maxLive,live.size);
       this.addEventListener("ended",()=>live.delete(this),{once:true});
@@ -168,7 +169,7 @@ function observe(ui) {
       .map(e=>[e.boss?"arena":"practice",e.od.level,e.arrival]);
     return {starts,maxLive,peak,outputs,maxTimers,cues:events.length,arrivals,cueP95ms:p95(costs),tickP95ms:p95(ticks)};
   }
-  window.meter={check,event,events,hit,miss,quiet,audible,rhythm,visibility,report,sample};
+  window.meter={check,event,events,blocks,hit,miss,quiet,audible,rhythm,visibility,report,sample};
 }
 
 async function practice(ui) {
@@ -183,10 +184,23 @@ async function practice(ui) {
   ui.click('#islands [data-stage="0-0"]');
   ui.click("#start");
   ui.click("#modes button");
-  const {total}=event("start");
-  check(total===24,"通常24打");
+  const {blocks}=window.meter;
+  check(event("start").world===0,"天空の試練の選曲");
+  await audible("天空の試練の冒頭");
+  hit(1);
+  await sample(.5);
+  // 144 BPM の32分音符を複数回実際に鳴らしたか。イベント番号だけでは判定しない。
+  check(blocks.filter(n=>n===1250).length>=3,"天空の伴奏が未接続");
+  ui.click("#back");
+  event("mapEnter");
+  await audible("天空から地図へ");
+  ui.click('#islands [data-stage="extra-lower"]');
+  ui.click("#start");
+  ui.click("#modes button");
+  const {total,world}=event("start");
+  check(total===24 && world===2,"星の航路の通常24打");
   check(events.findLastIndex(e=>e.type==="mapLeave")===events.findLastIndex(e=>e.type==="start")-1,"地図と練習の切り替え");
-  await audible("再読込後の初打前");
+  await audible("星の航路の初打前");
   miss();
   // ODの段数や登場順が変わっても、実際に曲が切り替わった所で測る。
   let n=0;
