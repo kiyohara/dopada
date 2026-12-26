@@ -171,7 +171,11 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
     ui.player(0);
   },second);
   await load();
-  await run(ui=>ui.map(57,"romaji-zenith"));
+  await run(ui=>{
+    ui.map(57,"romaji-recall");
+    ui.click('[data-stage="romaji-zenith"]');
+    ui.map(57,"romaji-zenith");
+  });
   assert.deepEqual(await saved(),[records(19),{...records(18),"romaji-recall":1}]);
   console.log("旧17島・全16語と絵・中断とプレイヤー分離・19島で★57 OK");
 

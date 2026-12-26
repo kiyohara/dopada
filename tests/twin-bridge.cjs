@@ -127,14 +127,18 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     ui.click("#return"); ui.map(17,id);
   },bridge);
   await load();
-  await run(ui=>ui.map(17,"romaji-kana"));
+  await run(ui=>{
+    ui.map(17,"extra-twin-bridge");
+    ui.click('[data-stage="romaji-kana"]');
+    ui.map(17,"romaji-kana");
+  });
   assert.deepEqual((await run(ui=>ui.data())).profiles[0].records,{...seeds[0].records,[bridge]:3});
   await run(ui=>{ui.player(1);ui.click("#start");ui.click("#modes button:nth-child(3)");});
   await run(typePairs,pairs,0,24,false);
   await celebrate(1,"crown",3);
   await load();
   await run((ui,id)=>{
-    ui.map(24,"romaji-kana");
+    ui.map(24,id);
     ui.play("#start",id,2);
     ui.result();
     if(document.querySelector("#finish.twinComplete") || /全15島|英字26/.test(ui.text("#summary")))

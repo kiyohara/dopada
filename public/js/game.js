@@ -145,7 +145,8 @@ function makePlayer(name, data, old) {
     if (region<0) region=worlds.length-1;
   }
   const firstVisit = bridgeReady(records) && orbit.some(s => !records[s.id]);
-  return { name, records, dopa:data?.dopa ? dopa.wallet(data.dopa) : undefined, newRoute:data?.newRoute===true || undefined, bossBest:bossRecords(data?.bossBest),
+  const lastIsland = typeof data?.lastIsland === "string" ? data.lastIsland : undefined;
+  return { name, records, lastIsland, dopa:data?.dopa ? dopa.wallet(data.dopa) : undefined, newRoute:data?.newRoute===true || undefined, bossBest:bossRecords(data?.bossBest),
     ...battleReplays(data,starCount(records)), world:firstVisit ? 2 : region, style:"D" };
 }
 let lastSave = readRaw(saveKey);
@@ -172,12 +173,29 @@ function sameSave(raw,previous) {
   try { return ordered(raw) === ordered(previous); }
   catch { return false; }
 }
-function writeProfiles(next) {
+// 同じ人の解放済みの島への移動だけなら、世界をまたいでも進捗の競合ではない。
+// 他の人・記録・所持品等は生データで比較し、正規化で差を落とさない。
+function movedLocation(raw) {
+  const before = parseSave(lastSave), after = parseSave(raw);
+  const previous = before?.profiles?.[current], player = after?.profiles?.[current];
+  if (!previous || after?.current !== current || typeof player?.lastIsland !== "string") return;
+  const stage = ascentBands(worlds).flat().find(s => s.key === player.lastIsland);
+  if (!stage || !unlocked(stage.i,stage.w)) return;
+  if (player.world !== previous.world && player.world !== stage.w) return;
+  const location = {lastIsland:player.lastIsland,world:player.world};
+  player.lastIsland = previous.lastIsland;
+  player.world = previous.world;
+  if (sameSave(JSON.stringify(after),lastSave)) return location;
+}
+function writeProfiles(next, action = "save") {
   if (receivingReplay) return false;
   // 全員分をまとめて保存するので、消去・切替・クリアのどれでも直前に照合する。
   // 読み書きの失敗と競合は区別し、失敗だけなら次回も保存を試みる。
   if (saveConflict) return false;
-  if (!sameSave(localStorage.getItem(saveKey),lastSave)) {
+  const raw = localStorage.getItem(saveKey);
+  const changed = !sameSave(raw,lastSave);
+  const moved = changed && movedLocation(raw);
+  if (changed && !moved) {
     saveConflict = true;
     $("#players > p").hidden = true; // 通常の「記録を残して」という案内を隠す。
     for (const parent of $$("#brief .details, #resultScore, #difficulty, #players")) {
@@ -190,15 +208,34 @@ function writeProfiles(next) {
     }
     return false;
   }
-  const json = JSON.stringify({profiles:next,current});
+  // 自分が新たに選んだ場合と初期化以外は、別画面で選んだ位置を引き継ぐ。
+  const inherit = moved && action === "save";
+  let output = next;
+  if (inherit) {
+    output = next.slice();
+    output[current] = {...next[current],...moved};
+  } else if (action === "select") {
+    // 選択だけで、読込時に計算し直した他の人の世界番号などを書き出さない。
+    const stored = parseSave(raw)?.profiles;
+    if (Array.isArray(stored) && stored.length === next.length &&
+        stored.every((p,i) => p?.name === next[i].name)) {
+      output = stored;
+      output[current] = next[current];
+    }
+  }
+  const json = JSON.stringify({profiles:output,current});
   localStorage.setItem(saveKey,json);
+  if (inherit) {
+    Object.assign(profiles[current],moved);
+    Object.assign(next[current],moved);
+  }
   lastSave = json;
   return true;
 }
-function save() {
+function save(action) {
   // まだ本線が届かない島の再挑戦では、再開する世界を変えない。
   if (onRoute(0)) profiles[current].world = world;
-  try { writeProfiles(profiles); }
+  try { writeProfiles(profiles,action); }
   catch { /* 保存できない環境ではこのページ内でのみ記録する */ }
 }
 function switchPlayer(index, persist = true) {
@@ -211,7 +248,7 @@ function switchPlayer(index, persist = true) {
   $("#routes").replaceChildren();
   players.close();
   if (persist) save();
-  showMap(nextStage());
+  restoreMap();
 }
 const resetDialog = $("#resetDialog");
 let resetTarget = null;
@@ -236,7 +273,7 @@ $("#resetConfirm").onclick = () => {
   const updated = profiles.slice();
   updated[current] = fresh;
   try {
-    if (!writeProfiles(updated)) {
+    if (!writeProfiles(updated,"reset")) {
       $("#resetError").textContent = conflictNotice;
       $("#resetError").hidden = false;
       $("#resetCancel").focus();
@@ -321,6 +358,26 @@ function nextStage() {
   // 過去の記録に抜けがあり、航路の最後の島だけ開いていない場合もある。
   for (let i=stages.length-1; i>=0; i--) if (unlocked(i)) return i;
   return 0;
+}
+// 位置はプレイヤーごとの永続IDで持つ。未解放・旧版は従来の進行順へ。
+function restoreMap() {
+  const player = profiles[current];
+  const saved = ascentBands(worlds).flat().find(s => s.key === player.lastIsland);
+  if (saved && unlocked(saved.i,saved.w)) {
+    world = saved.w;
+    showMap(saved.i);
+  } else {
+    delete player.lastIsland;
+    showMap(nextStage());
+  }
+}
+function rememberIsland(i = selected) {
+  const player = profiles[current], key = id(i);
+  // 初回はどの画面でも同じ島。位置だけの初期データは作らず成績と同時に記録する。
+  if (!Object.keys(records).length) return;
+  if (player.lastIsland === key && sameSave(readRaw(saveKey),lastSave)) return;
+  player.lastIsland = key;
+  save("select");
 }
 function rewardTitle(p) {
   return p.name+(p.rank > 1 || itemSteps[p.effect]?.length > 1 ? " Lv."+p.rank : "");
@@ -465,7 +522,6 @@ function openCollection() {
     button.onclick = () => {
       collection.close();
       world = w;
-      save();
       showMap(i);
       pickMode();
     };
@@ -494,11 +550,9 @@ $$('#collection,#showPicker,.skyStill,#cinema').forEach(dialog=>{
 function choose(i,w = world,center = true) {
   if (!unlocked(i,w)) return;
   selected = i;
-  if (world !== w) {
-    world = w;
-    // スクロールで選択を追従するだけのときは保存しない。
-    if (center) save();
-  }
+  world = w;
+  // 地図の再描画やスクロール停止時の中央選択では記録しない。
+  if (center) rememberIsland();
   const s = stage();
   $$(".island").forEach(button => button.setAttribute("aria-pressed", button.dataset.stage === id()));
   $("#stageNo").textContent = onRoute(i) ? "WORLD 0"+(world+1)+"   /   STAGE "+String(i+1).padStart(2,"0") : "クリア済みの島　／　再挑戦";
@@ -576,8 +630,9 @@ function updateRegions() {
     btn.onclick = () => {
       atlas.close();
       world = w;
-      save();
-      showMap(nextStage());
+      const next = nextStage();
+      rememberIsland(next);
+      showMap(next);
       $('.island[aria-pressed="true"]').focus({preventScroll:true});
     };
   });
@@ -655,6 +710,7 @@ $("#restartPrompt").onkeydown=event=>{
   }
 };
 function pickMode() {
+  rememberIsland();
   layoutControl("#layoutOption",stage().romaji);
   const s = stage(), n = lengthOf(s);
   if (s.romaji >= 17) romaji.preload(s.romaji);
@@ -797,6 +853,7 @@ document.addEventListener("visibilitychange", () => {
 
 function startStage(trial = false, mode = "always", resume = false, boss = false, recording = null) {
   if (boss ? !(receivingReplay && recording) && !bossReady(battle.key) : !unlocked(selected)) return;
+  if (!boss) rememberIsland();
   setMapAudio(false);
   $("#flight").classList.remove("hit");
   const key = boss ? battle.key : id(), previous = resume && attempts().get(key);
@@ -1116,6 +1173,7 @@ function complete() {
   attempts().delete(key);
   // 旧版ですでに10島を終えた人だけが旧戦を持つ。新規到達は島と同時に保存する。
   const hadTen=clearedThrough(10), hadKeys=bossReady();
+  if (!Object.keys(records).length) profiles[current].lastIsland = key;
   records[key] = Math.max(score,previous);
   if (!hadTen && clearedThrough(10)) profiles[current].newRoute=true;
   // 獲得額とクリア記録は一度の書き込みで確定する。
@@ -1202,7 +1260,8 @@ function complete() {
       guardRepeat(event,difficulty);
       const from = id();
       closeResult();
-      if (w !== world) { world = w; save(); }
+      world = w;
+      rememberIsland(i);
       showMap(i,opened,from);
     };
     routes.append(b);
@@ -1350,12 +1409,13 @@ window.addEventListener("keydown", event => {
     return $("#back").click();
   }
   if (event.key === " " && event.target.matches("button:focus-visible")) return;
-  if (key?.length === 1) playMenu.hide();
-  if (round.recall && event.key === " " && round.hint !== "none") {
+  // 想起の空白は手動ヒント専用。旧録画の誤打は従来どおり answer で再生する。
+  if (round.recall && event.key === " ") {
     event.preventDefault();
-    revealLetter();
+    if (!$("#recallHint").hidden) revealLetter();
     return;
   }
+  if (key?.length === 1) playMenu.hide();
   if (["Tab","Enter","CapsLock","Control","Alt","Meta"].includes(event.key)) return;
   event.preventDefault();
   if (key?.length === 1) answer(key,event);
@@ -1423,4 +1483,4 @@ const playMenu = createPlayMenu();
 const replay = createBattleReplay();
 const battle = createBossBattle();
 if (receivingReplay) replay.receive();
-else showMap(nextStage());
+else restoreMap();

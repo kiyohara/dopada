@@ -191,8 +191,10 @@ if(require.main===module) {
         throw Error("初回の保存");
     },answers[22].replaceAll(" ",""));
     await load();
+    assert.equal(await run(()=>stage().id),"voyage-vowels");
+    await run(ui=>ui.click('[data-stage="voyage-words"]'));
     assert.equal(await run(()=>stage().id),"voyage-words");
-    console.log("旧記録から第22島に挑戦・初回保存・再読込後に第23島 OK");
+    console.log("旧記録から第22島に挑戦・初回保存・再読込後に第22島から第23島を選択 OK");
   });
 }
 module.exports={library,inspect,browser};

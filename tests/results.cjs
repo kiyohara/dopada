@@ -390,7 +390,7 @@ async function bridgeMilestone() {
     ui.click("#return"); ui.map(45,"extra-twin-bridge");
   },index);
   await load();
-  await run(ui=>ui.map(45,"romaji-kana"));
+  await run(ui=>ui.map(45,"extra-twin-bridge"));
   assert.deepEqual((await run(ui=>ui.data())).profiles[index].records,{...records,"extra-twin-bridge":3});
   console.log("橋・再挑戦・15島後の再起動と星を描く島への案内 OK");
 }

@@ -138,6 +138,7 @@ async function exercise(gl,reduce) {
       await close("#cinema");
     }
     if(total>=8) click("#showPicker .close");
+    check(before===localStorage.getItem("dopada.profiles.v4"),"鑑賞で記録変更");
     const retry=get("#challenge");
     if(fromResult) check(!retry.getClientRects().length,"結果の一覧では再挑戦を隠す");
     if(!fromResult && total===8) {
@@ -150,9 +151,16 @@ async function exercise(gl,reduce) {
         get("#mission").textContent.includes("紅蓮の塔") && get("#modes button:nth-child(3).recommended"),
         "再挑戦の対象島と難易度");
       await close("#difficulty");
-    } else await close("#collection");
+      const after=saved(), expected=JSON.parse(before);
+      check(after.profiles[expected.current].lastIsland==="0-2","再挑戦の位置");
+      delete after.profiles[expected.current].lastIsland;
+      delete expected.profiles[expected.current].lastIsland;
+      check(JSON.stringify(after)===JSON.stringify(expected),"再挑戦で位置以外の記録変更");
+    } else {
+      await close("#collection");
+      check(before===localStorage.getItem("dopada.profiles.v4"),"一覧を閉じて記録変更");
+    }
     check(get("#finish").open===fromResult && get("#unlockCutin").hidden,"一覧の戻り先");
-    check(before===localStorage.getItem("dopada.profiles.v4"),"鑑賞で記録変更");
   }
   check(matchMedia("(prefers-reduced-motion: reduce)").matches===reduce,"視差設定");
   if(get("#sound").getAttribute("aria-pressed")==="true") click("#sound");

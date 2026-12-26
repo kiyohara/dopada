@@ -185,6 +185,8 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
     try { ui.click("#modes button:nth-child(3)"); }
     finally { Math.random=window.drawRandom; }
     lesson.masked(false);document.querySelector("#recallHint").click();lesson.masked(false);
+    ui.press(" ");lesson.masked(false);
+    if(round.mistakes || round.count || round.shown) throw Error("マスターでの空白");
     ui.press("x");lesson.masked(false);
     ui.click("#help");
   });
@@ -202,4 +204,40 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
   await load(false);
   assert.deepEqual(await run(ui=>ui.data().profiles.map(p=>p.records)),[{...garden,"romaji-recall":3},garden]);
   console.log("全12語と絵・マスターでの全打の非開示・第19島まで★57・旧記録維持 OK");
+  const all=await run(()=>Object.fromEntries(worlds.flatMap((w,j)=>w.stages.map((_,i)=>[id(i,j),3]))));
+  for(const battle of ["words","story"]) {
+    for(const mode of ["always","delay","none"]) {
+      await setup(all);
+      await run((ui,battle,mode)=>{
+        ui.click("#lab");ui.click("[data-battle="+battle+"]");ui.click("#bossModes [data-mode="+mode+"]");
+        if(!round.recall || round.shown) throw Error("想起開始");
+      },battle,mode);
+      await key(" ",true);
+      const oldReplay=await run((ui,mode)=>{
+        if(round.shown!==(mode==="always") || round.mistakes || round.count || round.log.length)
+          throw Error("ボスでの空白 "+mode);
+        return {v:1,stars:90,mode:"none",questions:round.sequence.join(""),
+          events:[[0,replayCaps.indexOf("Space")],...round.sequence.map((_,i)=>[10000+i,0])]};
+      },mode);
+      if(mode!=="none") continue;
+      // 旧録画ではマスターの空白も誤打。再生時の空白操作は従来どおり停止。
+      seeds[0][battle+"Replay"]=oldReplay;
+      await load(true);
+      await run((ui,battle)=>{
+        ui.click("#lab");ui.click("[data-battle="+battle+"]");ui.click("#bossMenu .watchReplay");
+      },battle);
+      await delay(180);
+      await run(ui=>{
+        if(!round.playback || round.mistakes!==1 || round.count) throw Error("旧録画の空白");
+      });
+      await key(" ");
+      assert.equal(await run(()=>!!round?.playback),false);
+    }
+  }
+  await setup({});
+  await run(ui=>{
+    ui.click("#start");ui.click("#modes button");ui.press(" ");
+    if(round.mistakes!==1) throw Error("単打の空白");
+  });
+  console.log("両日本語ボスの3難度・長押し・旧録画の空白・通常の誤打 OK");
 });

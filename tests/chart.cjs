@@ -104,7 +104,11 @@ checkInChrome(async ({send,load,seeds,run,key,delay,tap})=>{
     ui.player(0);
   },other);
   await load();
-  await run(ui=>ui.map(60,"romaji-phrase"));
+  await run(ui=>{
+    ui.map(60,"romaji-zenith");
+    ui.click('[data-stage="romaji-phrase"]');
+    ui.map(60,"romaji-phrase");
+  });
   assert.deepEqual(await saved(),[records(20),gap,{},{...records(19),"romaji-zenith":1}]);
   console.log("旧19島と飛び地・6語・個人別の問題順と中断・初回達成と★60・再読込 OK");
 

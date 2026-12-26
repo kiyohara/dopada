@@ -34,9 +34,10 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
     seeds.splice(0,seeds.length,
       {name:"Test0",world:0,style:"D",records:{"0-0":3}},
       {name:"Test1",world:0,style:"D",records:{"0-0":1}});
-    const openTabs=async(total=3)=>{
+    const openTabs=async(total=3,empty=false)=>{
       await read("window.peer?.close()");
-      await load(true);
+      if (empty) await read("localStorage.clear()");
+      await load(!empty);
       await read(`window.addEventListener("keydown",event=>{
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -93,6 +94,104 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
     assert.ok(await warning("#brief"));
     console.log("別タブの切替・再消去からリセットを保護し、競合後の保存を停止 OK");
 
+    // 対象の位置だけが変われば消去可。進捗まで変わった場合は消去しない。
+    for (const progress of [false,true]) {
+      await openTabs();
+      await run((ui,progress)=>{
+        ui.click("#player"); ui.click("#resetPlayer");
+        const other=ui.data();
+        other.profiles[0].lastIsland="0-2";
+        if(progress) other.profiles[0].records["0-2"]=2;
+        peer.localStorage.setItem("dopada.profiles.v4",JSON.stringify(other));
+      },progress);
+      const latest=await run(ui=>ui.data());
+      await run(ui=>ui.click("#resetConfirm"));
+      if(progress) {
+        assert.deepEqual(await run(ui=>ui.data()),latest);
+        assert.ok(await read('document.querySelector("#resetError").textContent.includes("読み直")'));
+      } else {
+        const reset=await run(ui=>ui.data());
+        assert.deepEqual(reset.profiles[0].records,{});
+        assert.equal(reset.profiles[0].lastIsland,undefined);
+        assert.deepEqual(reset.profiles[1],latest.profiles[1]);
+      }
+      await read("peer.close()");
+    }
+
+    // 実際の島ボタンで位置だけを変更。別世界なら world も変わる。
+    const initial=seeds[0], otherPlayer=seeds[1];
+    // 14島クリア後に最初の世界に戻った人。読込時の world 再計算を保存に混ぜない。
+    seeds[1]={...otherPlayer,lastIsland:"0-0",records:require("./drive-flow.cjs").records(14)};
+    for (const [island,region,reset] of [["0-2",0,false],["1-0",1,false],["1-0",1,true]]) {
+      seeds[0]={...initial,lastIsland:"0-0",records:{"0-0":1,"0-1":1,"0-2":1,"0-3":1,"0-4":1}};
+      await openTabs(5);
+      await run((ui,island,reset)=>{
+        if (reset) {ui.click("#player");ui.click("#resetPlayer");}
+        else {ui.click("#start");ui.click("#modes button:nth-child(2)");ui.press(ui.nextKey());}
+        peer.document.querySelector('[data-stage="'+island+'"]').click();
+      },island,reset);
+      const moved=await run(ui=>ui.data());
+      assert.deepEqual(moved.profiles[1],seeds[1],"選択で別プレイヤーの記録が変わった");
+      assert.equal(moved.profiles[0].lastIsland,island);
+      assert.equal(moved.profiles[0].world,region);
+      // 通常の完走・リセット時は従来どおり進行に合わせた世界番号を保存する。
+      moved.profiles[1].world=2;
+      if (reset) {
+        await run(ui=>ui.click("#resetConfirm"));
+        assert.deepEqual(await run(ui=>ui.data().profiles[0].records),{});
+        assert.equal(await run(ui=>ui.data().profiles[0].lastIsland),undefined);
+      } else {
+        await run(ui=>{for(let i=1;i<24;i++) ui.press(ui.nextKey());});
+        assert.ok(await read('document.querySelector("#finish").open'));
+        assert.equal(await warning("#resultScore"),false,"位置だけの移動で保存停止");
+        const saved=await run(ui=>ui.data());
+        assert.equal(saved.profiles[0].dopa.balance,72);
+        delete saved.profiles[0].dopa;
+        moved.profiles[0].records["0-0"]=2; // ヒント前に全打正解
+        assert.deepEqual(saved,moved,"完走で別タブの位置を巻き戻した");
+      }
+      assert.deepEqual(await run(ui=>ui.data().profiles[1]),moved.profiles[1]);
+      await read("peer.close()");
+    }
+    seeds[0]=initial;seeds[1]=otherPlayer;
+    console.log("別タブの島選択・世界移動と完走・初期化の両立 OK");
+
+    // 初回は両方が同じ空の状態から始められ、先に完走した側の成績を保存する。
+    await openTabs(0,true);
+    await run(()=>{
+      for(const s of ["#start","#modes button"]) peer.document.querySelector(s).click();
+      if(peer.document.querySelector("#run").hidden) throw Error("別タブの初回開始");
+    });
+    assert.equal(await read('localStorage.getItem("dopada.profiles.v4")'),null);
+    await run(ui=>{
+      ui.click("#start");ui.click("#modes button");
+      for(let i=0;i<24;i++) ui.press(ui.nextKey());
+    });
+    const first=await run(ui=>ui.data().profiles[0]);
+    assert.equal(first.records["0-0"],1);
+    assert.equal(first.lastIsland,"0-0");
+    assert.equal(first.dopa.balance,72);
+    await read("peer.close()");
+
+    // 新しい選択は優先し、装備変更だけなら繰り返しても別画面の位置を保つ。
+    seeds[0]={...initial,lastIsland:"0-1"};
+    for(const start of [true,false]) {
+      await openTabs();
+      await run(()=>peer.document.querySelector('[data-stage="0-2"]').click());
+      assert.equal(await run(ui=>ui.data().profiles[0].lastIsland),"0-2");
+      if(start) {
+        await run(ui=>{ui.click("#start");ui.click("#modes button");});
+        assert.equal(await run(ui=>ui.data().profiles[0].lastIsland),"0-1");
+      } else {
+        await run(ui=>{ui.click("#wallet");ui.click("[data-item=classic]");ui.click("[data-item=mechanical]");});
+        assert.equal(await run(ui=>ui.data().profiles[0].lastIsland),"0-2");
+        assert.equal(await run(ui=>ui.data().profiles[0].dopa.tone),undefined);
+      }
+      await read("peer.close()");
+    }
+    seeds[0]=initial;
+    console.log("空の初回記録・移動後の明示開始と連続装備 OK");
+
     // 古いタブの練習中にリセットし、初めから取り直した★1を古いタブの完走から守る。
     const targetId=await openTabs();
     await run(ui=>{
@@ -115,6 +214,7 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
     });
     await send("Page.bringToFront");
     await wait('!document.hidden && window.ui.data().profiles[0].records["0-0"]===1');
+    fresh.profiles[0].lastIsland="0-0";
     fresh.profiles[0].records["0-0"]=1;
     fresh.profiles[0].dopa={balance:72,owned:[],keyboard:"default",partner:"default"};
     await run(ui=>{
@@ -134,9 +234,11 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
     await read("peer.close()");
     await load();
     await run(ui=>{
-      ui.map(1);
-      ui.player(1); ui.map(1);
-      ui.player(0); ui.map(1);
+      ui.map(1,"0-0");
+      ui.player(1); ui.map(1,"0-1");
+      ui.player(0); ui.map(1,"0-0");
+      ui.click('[data-stage="0-1"]');
+      ui.map(1,"0-1");
       ui.click("#start"); ui.click("#modes button");
       for(let i=0;i<24;i++) ui.press(ui.nextKey());
     });

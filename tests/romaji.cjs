@@ -333,7 +333,11 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     ui.click("#return");
   });
   await setup();
-  await run(ui=>ui.map(51,"romaji-trio"));
+  await run(ui=>{
+    ui.map(51,"romaji-word");
+    ui.click('[data-stage="romaji-trio"]');
+    ui.map(51,"romaji-trio");
+  });
   assert.deepEqual(await saved(),[full]);
   console.log("ヘルプを除く計時・旧17島の★51・自己ベスト維持と再読込 OK");
 
