@@ -98,7 +98,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
   await run(checkGuide,limits);
   console.log("島ID・旧版からの移行・合流と進化・遊び方・ODの案内 OK");
   await run((ui,limits)=>{
-    for (let n=0;n<=90;n++) {
+    for (let n=0;n<=maxStars;n++) {
       for (const [effect,steps] of Object.entries(limits)) {
         if (itemLevel(effect,n)!==steps.filter(t=>n>=t).length) throw Error(effect+" ★"+n);
       }

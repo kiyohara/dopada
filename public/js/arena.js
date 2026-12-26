@@ -55,6 +55,7 @@ function openArena(focus="training") {
     arena.querySelector("p").append(archive);
   }
   $("#arenaList").replaceChildren(...entries.filter(b=>b!==archive));
+  if (calculation.ready()) $("#arenaList").append(calculation.entry());
   arena.showModal();
   (entries.find(b=>b.dataset.battle===focus) || entries[0]).focus();
 }

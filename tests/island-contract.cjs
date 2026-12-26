@@ -9,7 +9,8 @@ const ids=[
   "extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
   "romaji-kana","romaji-word","romaji-trio","romaji-recall","romaji-zenith",
   "voyage-vowels","romaji-phrase","voyage-words","voyage-particles","voyage-sail",
-  "voyage-signal","voyage-echo","story-spray","story-chart","story-bells"
+  "voyage-signal","voyage-echo","story-spray","story-chart","story-bells",
+  "amber-31","amber-32","amber-33","amber-34"
 ];
 const guide=fs.readFileSync(path.join(__dirname,"../docs/game/progression.md"),"utf8");
 const rows=Array.from(guide.matchAll(/^\| (\d+) \| ([^|]+) \| (\d+) \|/gm),
@@ -27,18 +28,18 @@ checkInChrome(async({run,seeds,load,send})=>{
     };
   });
   assert.deepEqual(list.ids,ids,"島の増減・並べ替え・IDの変更。既存記録と新しい航路を確認");
-  assert.equal(new Set(list.ids).size,30);
+  assert.equal(new Set(list.ids).size,34);
   assert.deepEqual(list.table,rows,"進行表の番号・島名・規定打数");
   assert.deepEqual(list.map,ids,"地図の重複・脱落");
-  assert.deepEqual(list.lessons,ids.slice(15),"日本語の出題定義と地図の不一致");
-  assert.equal(list.total,30);
-  assert.equal(list.stars,90,"共有録画の上限と版を確認");
+  assert.deepEqual(list.lessons,ids.slice(15,30),"日本語の出題定義と地図の不一致");
+  assert.equal(list.total,34);
+  assert.equal(list.stars,102,"共有録画の上限と版を確認");
 
   await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:1,mobile:true});
   const records=Object.fromEntries(ids.map(id=>[id,3]));
   seeds.splice(0,seeds.length,{name:"Test0",records,lastIsland:ids[29]});
   await load(true);
-  await run(ui=>ui.map(90,"story-bells"));
+  await run(ui=>ui.map(102,"story-bells"));
   const bands=await run(()=>{
     const strips=[...document.querySelectorAll("#altitudeRail .atlasStrip")];
     const marks=[...document.querySelectorAll("#altitudeRail .altitudeMark")];
@@ -52,16 +53,16 @@ checkInChrome(async({run,seeds,load,send})=>{
       })
     };
   });
-  assert.deepEqual(bands.zones,["4","3","2","1","0"]);
+  assert.deepEqual(bands.zones,["5","4","3","2","1","0"]);
   assert.ok(bands.edges.every(gap=>gap<1),"縮尺地図の地域の隙間・重複");
-  assert.deepEqual(bands.marks,[5,5,10,3,3].flatMap((count,zone)=>Array(count).fill(zone)),
+  assert.deepEqual(bands.marks,[4,5,5,10,3,3].flatMap((count,zone)=>Array(count).fill(zone)),
     "縮尺地図の各段が所属する地域");
   const actual=await run(()=>Array.from(document.querySelectorAll("#islands > button.island"),
     b=>[b.dataset.stage,b.querySelector("[data-isle]")?.dataset.isle]));
   assert.deepEqual(actual,ids.map(id=>[id,id]));
   await run(ui=>ui.click('[data-stage="0-0"]'));
   await load();
-  await run(ui=>ui.map(90,"0-0"));
+  await run(ui=>ui.map(102,"0-0"));
   assert.deepEqual(await run(ui=>ui.data().profiles[0].records),records);
-  console.log("30島のID・地図・日本語課題・進行表・全島の旧記録と★90 OK");
+  console.log("34島のID・地図・日本語課題・進行表・全島の旧記録と★102 OK");
 });

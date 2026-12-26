@@ -57,14 +57,28 @@ const worlds = [
   { name:"星の航路", stages:orbit, linear:true, colors:["#75ffe9","#ffca54","#9dccff","#ff9169","#ffde65","#59efff","#d3a0ff","#9bffd0","#ffe097","#9af5ff"] },
 ];
 const chapters = Object.values(romaji.lessons).filter(s => s.romaji==="phrase");
-for (const [index,name] of ["銀河の庭","星雲の彼方"].entries()) {
-  const stages = chapters.slice(index*5,index*5+5);
+const amber = [
+  {id:"amber-31", number:31, name:"双星の発射台", practice:"中央の数字", example:"56　47",
+    tip:"数字段の 4・5 は左、6・7 は右の人さし指。打ったら f・j に戻そう。",
+    groups:["56","65","47","74","4567","7654","5467","6754"]},
+  {id:"amber-32", number:32, name:"両翼の回廊", practice:"左右の数字", example:"12　90　38",
+    tip:"両手の小指・薬指・中指で、数字段の両端へ。0 は右の小指。",
+    groups:["12","90","38","83","1209","0932","1289","3081"]},
+  {id:"amber-33", number:33, name:"光の数列", practice:"数字段の往復", example:"12345　09876",
+    tip:"数字段を左右に横断。下線の数字を打つたびに、指をホームに戻そう。",
+    groups:["12345","67890","09876","54321","2468","1357"]},
+  {id:"amber-34", number:34, name:"銀河の通信局", practice:"英字と数字", example:"star5　m2n3",
+    tip:"英字と数字を組み合わせて通信しよう。スペースや Enter は不要。",
+    groups:["a1","j7","f4","k8","star5","nova6","m2n3","sky90"]},
+];
+for (const [index,name] of ["銀河の庭","星雲の彼方","琥珀の機関星"].entries()) {
+  const stages = index===2 ? amber : chapters.slice(index*5,index*5+5);
   if (!stages.length) continue;
   const button = $('[data-region="2"]').cloneNode(true);
   button.dataset.region = worlds.length;
   button.querySelector("small").textContent = "WORLD 0"+(worlds.length+1);
   $("#regions").append(button);
-  worlds.push({name, stages, linear:true, colors:worlds[2].colors.slice(index*5,index*5+5)});
+  worlds.push({name, stages, linear:true, colors:stages===amber ? ["#ffdc65","#ffac63","#78fff4","#ffe396"] : worlds[2].colors.slice(index*5,index*5+5)});
 }
 const islandCount = worlds.reduce((n,w) => n+w.stages.length,0);
 const maxStars = islandCount*3;
@@ -337,8 +351,12 @@ const stage = () => worlds[world].stages[selected];
 const marks = i => worlds[world].colors[i];
 const branches = [1,2,3];
 // 本線の解放と、以前にクリアした島への再挑戦は分けて判定する。
+function amberReady(scores) {
+  return bridgeReady(scores) && orbit.every(p=>scores[p.id]) && chapters.every(p=>scores[p.id]);
+}
 function onRoute(i,w = world,scores = records) {
   const s = worlds[w].stages[i];
+  if (worlds[w].stages===amber) return amberReady(scores) && amber.slice(0,i).every(p=>scores[p.id]);
   if (s.id === bridgeId) return bridgeReady(scores);
   if (s.romaji==="phrase") return bridgeReady(scores) && orbit.every(p=>scores[p.id]) &&
     (chapters.slice(0,chapters.indexOf(s)).every(p=>scores[p.id]) ||
@@ -908,7 +926,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
     boss && round.hint==="delay" ? "ハードは2秒後かミスしたときに、次の英字が見えます。" :
     "2秒後かミスしたときに、次の英字が見えます。ヒントボタンかスペースキーでも確認できます。") :
     "英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。";
-  $("#level").textContent = trial ? "TRAINING" : boss ? "BOSS" : round.romaji ? "第"+(s.number || round.romaji)+"島" : !onRoute(selected) ? "再挑戦" :
+  $("#level").textContent = trial ? "TRAINING" : boss ? "BOSS" : round.romaji || round.groups ? "第"+(s.number || round.romaji)+"島" : !onRoute(selected) ? "再挑戦" :
     "WORLD 0"+(world+1)+" / 0"+(selected+1);
   $("#location").textContent = s.name;
   $("#progress").setAttribute("aria-valuemax",round.sequence.length);
@@ -1274,6 +1292,7 @@ function complete() {
     const names = choices.map(({i,w}) => worlds[w].stages[i].name);
     changes.push(names.join("・") + (names.length > 1 ? "　順番は自由" : "への道が開いた"));
   }
+  if (round.advance && key==="amber-32") changes.push("アリーナに「軌道計算室」が開いた");
   $("#summary").textContent = changes.join("　");
   $("#summary").hidden = !changes.length;
   $("#goal").textContent = best === 1 ? "★2 ハード　"+modes.delay.goal(n,s) :

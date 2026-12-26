@@ -67,7 +67,7 @@ async function sweep(ui,mode,near=false) {
 function extendRoute(ui,count) {
   const art=worlds.flatMap(w=>w.stages.map(s=>s.id));
   for(let n=art.length;n<count;n+=5) {
-    const stages=Array.from({length:5},(_,i)=>({
+    const stages=Array.from({length:Math.min(5,count-n)},(_,i)=>({
       ...worlds[0].stages[0],id:"test-"+(n+i),name:"星の島"+(n+i+1)
     }));
     for(const s of stages) records[s.id]=3;
@@ -88,16 +88,16 @@ checkInChrome(async ({run,read,send,load,seeds,delay,key})=>{
   await send("Performance.enable");
   const metrics=async()=>Object.fromEntries((await send("Performance.getMetrics")).metrics.map(m=>[m.name,m.value]));
   const ids=await read("worlds.flatMap((w,n)=>w.stages.map((s,i)=>id(i,n)))");
-  assert.equal(ids.length,30);
+  assert.equal(ids.length,34);
   if(matrix) {
-    for(const count of [20,29,30,60,100]) {
-      const done=ids.slice(0,count<30 ? count-1 : 30);
+    for(const count of [20,29,30,33,34,60,100]) {
+      const done=ids.slice(0,count<ids.length ? count-1 : ids.length);
       seeds.splice(0,seeds.length,{name:"Test",world:0,records:Object.fromEntries(done.map((s,i)=>[s,i%3+1]))});
       await load(true);
       await run(extendRoute,count);
       await delay(300);
       assert.equal(await read('$$(".island").length'),count);
-      assert.equal(await read('$("#journey").classList.contains("frontier")'),count<30);
+      assert.equal(await read('$("#journey").classList.contains("frontier")'),count<ids.length);
       for(const mode of ["fast","auto","high","light"]) {
         const {times,updates,peak}=await run(sweep,mode,mode!=="fast");
         times.sort((a,b)=>a-b);
@@ -140,7 +140,7 @@ checkInChrome(async ({run,read,send,load,seeds,delay,key})=>{
     console.log(mode,"task/style",median("task"),median("style"),"ms p50/p95/max",percentile(.5),percentile(.95),percentile(1),
       "25ms超",all.filter(t=>t>25).length+"/"+all.length,"更新/96フレーム",runs[1].updates,"距離",runs[1].max);
   }
-  for(const count of [30,60,100]) {
+  for(const count of [34,60,100]) {
     await load(true);
     await run(extendRoute,count);
     await delay(300);
@@ -197,7 +197,7 @@ checkInChrome(async ({run,read,send,load,seeds,delay,key})=>{
     return {x:r.x+r.width*.24,y:r.y,h:r.height,max:map.scrollHeight-map.clientHeight};
   });
   const {x,y,h,max}=pos;
-  assert.ok(Math.abs(max/h-20)<.05,"26段を保つ");
+  assert.ok(Math.abs(max/h-(ids.length-5)*.8)<.05,"30段を保つ");
   await wait(top+">="+(max-1));
   const ground=()=>run(()=>{
     const base=document.querySelector("#journey").getBoundingClientRect().top;

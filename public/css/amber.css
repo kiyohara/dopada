@@ -1,0 +1,75 @@
+/* 天体と航路。既存の島と同じ比率で機関星の輪郭を残す。 */
+:is([data-zone="5"],[data-region="5"],#horizon [data-hz="5"]) {
+  --dawn:#fff0b2; --skyline:#ffaf47; --abyss:#854013;
+  --sign:polygon(50% 0,96% 25%,96% 75%,50% 100%,4% 75%,4% 25%,50% 0,50% 26%,26% 40%,26% 60%,50% 74%,74% 60%,74% 40%,50% 26%);
+}
+.atlasStrip[data-zone="5"] {--sky:#ffda65;--night:#ab4d13}
+.isleArt[data-isle^="amber-"] {background-position:center;background-size:contain;background-repeat:no-repeat}
+.isleArt[data-isle="amber-31"] {background-image:url(../assets/amber-31.svg)}
+.isleArt[data-isle="amber-32"] {background-image:url(../assets/amber-32.svg)}
+.isleArt[data-isle="amber-33"] {background-image:url(../assets/amber-33.svg)}
+.isleArt[data-isle="amber-34"] {background-image:url(../assets/amber-34.svg)}
+[data-region="5"] .isleArt,[data-zone="5"] .worldVista .isleArt {background-image:url(../assets/amber-world.svg)}
+#regions:has([data-region="5"]:enabled) {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55em;margin:.6em 0;
+}
+#regions:has([data-region="5"]:enabled) button {width:100%;padding:.5em;display:flex;gap:.1em;font-size:.87em}
+#regions:has([data-region="5"]:enabled) .isleArt {width:min(85%,24dvh)}
+@media(max-width:650px) {
+  #regions:has([data-region="5"]:enabled) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #regions:has([data-region="5"]:enabled) strong {font-size:1.08em}
+  #regions:has([data-region="5"]:enabled) .isleArt {width:min(85%,16dvh)}
+}
+@media(max-width:420px),(max-height:480px) {
+  #atlas:has([data-region="5"]:enabled) {padding:10px}
+  #atlas:has([data-region="5"]:enabled) .eyebrow {display:none}
+  #atlas:has([data-region="5"]:enabled) p {margin:0;line-height:1.2}
+  #regions:has([data-region="5"]:enabled) .isleArt {width:14dvh}
+}
+@media(min-width:510px) and (max-height:480px) {
+  #regions:has([data-region="5"]:enabled) {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #regions:has([data-region="5"]:enabled) button {font-size:12px;line-height:1.14}
+  #regions:has([data-region="5"]:enabled) strong {font-size:1.1em}
+}
+#returnGuide u {color:#083555;text-decoration:underline .13em currentColor;text-underline-offset:.13em}
+#arenaList #calcGate {
+  border-color:#f7bc59;background:linear-gradient(115deg,#583828,#211d38);
+}
+#calcGate b {color:#ffdf92}
+#calculation {
+  width:min(93vw,680px);padding:clamp(16px,4vmin,34px);text-align:center;
+  background:radial-gradient(ellipse at 80% 20%,#513849,transparent 66%),linear-gradient(140deg,#122c4b,#09132c);
+  color:white;border:1px solid #e9b866;border-radius:24px;font-size:clamp(14px,2.3vw,20px);
+}
+#calculation h2 {font-size:1.65em;margin:.35em 0}
+#calculation .eyebrow {color:#ffdf92;font-size:.68em}
+#calcStatus {color:#ffdf92;font-variant-numeric:tabular-nums}
+#calcOrbit {
+  display:flex;align-items:center;justify-content:center;gap:.4em;
+  padding:.45em .12em;margin:.4em 0;border-radius:.5em;
+  font-size:clamp(21px,5.9vw,48px);font-weight:800;font-variant-numeric:tabular-nums;
+  background:#060f25;border:1px solid #7385aa;
+}
+#calcPilot {width:18%;flex:none}
+#calcFormula {white-space:pre}
+#calcFormula strong {color:var(--mint)}
+#calculation.correct #calcOrbit {border-color:var(--mint);box-shadow:inset 0 0 1em #25ffe640,0 0 .6em #55ffe74d}
+#calculation.correct #calcNote {color:var(--mint);font-weight:800}
+#calculation.wrong #calcOrbit {border-color:#ff9583}
+#calculation.wrong #calcNote {color:#ffad94}
+#calcKeys {margin-top:1em;display:grid;grid-template-columns:repeat(10,1fr);gap:.25em}
+#calcKeys button,#calcAgain {min-height:44px;font:inherit;font-weight:700;border-radius:.6em;touch-action:manipulation}
+#calcKeys button {background:#1a385c;border:1px solid #79a4cc;color:white;padding:0}
+#calcKeys button:is(:focus-visible,:active) {background:var(--mint);color:#0b2344}
+#calcAgain {margin-top:1em;padding:0 2em}
+@media(max-width:560px) {#calcKeys {grid-template-columns:repeat(5,1fr)}}
+@media(max-height:440px) {
+  #calculation {padding:10px 18px}
+  #calculation h2 {font-size:1.28em;margin:.2em}
+  #calculation .eyebrow {display:none}
+  #calcOrbit {font-size:24px;padding:0;margin:.26em 0}
+  #calcPilot {width:62px}
+  #calcKeys {margin-top:.4em}
+}
+
+#calculation .close {width:44px;height:44px;font-size:23px;top:6px;right:6px}

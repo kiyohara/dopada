@@ -1,0 +1,145 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" stroke-linejoin="round" stroke-linecap="round">
+<title>琥珀の機関星</title>
+<defs>
+<linearGradient id="gold" x2=".28" y2="1">
+<stop offset="0.00" stop-color="#ffffda"/>
+<stop offset="0.25" stop-color="#ffdb72"/>
+<stop offset="0.50" stop-color="#f89422"/>
+<stop offset="0.75" stop-color="#9d410d"/>
+<stop offset="1.00" stop-color="#562335"/>
+</linearGradient>
+<linearGradient id="steel" x2=".28" y2="1">
+<stop offset="0.00" stop-color="#d6f8ff"/>
+<stop offset="0.33" stop-color="#56769c"/>
+<stop offset="0.67" stop-color="#292e57"/>
+<stop offset="1.00" stop-color="#101935"/>
+</linearGradient>
+<linearGradient id="brass" x2=".28" y2="1">
+<stop offset="0.00" stop-color="#fee495"/>
+<stop offset="0.33" stop-color="#a25724"/>
+<stop offset="0.67" stop-color="#512038"/>
+<stop offset="1.00" stop-color="#261637"/>
+</linearGradient>
+<linearGradient id="glass" x2=".28" y2="1">
+<stop offset="0.00" stop-color="#ffffff"/>
+<stop offset="0.33" stop-color="#69fff5"/>
+<stop offset="0.67" stop-color="#248ded"/>
+<stop offset="1.00" stop-color="#282565"/>
+</linearGradient>
+<radialGradient id="power" >
+<stop offset="0.00" stop-color="#ffffff"/>
+<stop offset="0.25" stop-color="#ffffc7"/>
+<stop offset="0.50" stop-color="#ffb11a"/>
+<stop offset="0.75" stop-color="#e44a0c"/>
+<stop offset="1.00" stop-color="#7f1926"/>
+</radialGradient>
+<g id="star">
+<path fill="#fffbd4" d="M0 -9 2 -2 8 0 2 2 0 10 -2 2 -8 0 -2 -2Z"/>
+</g>
+<g id="coil">
+<path fill="url(#brass)" stroke="#331932" stroke-width="1" d="M-13 0V-9L-9 -12H9L13 -9V0L0 5Z"/>
+<path fill="url(#gold)" d="M-13 -9L0 -5 13 -9V-5L0 0 -13 -5Z"/>
+<path fill="#65faff" d="M-11 -11L0 -15 11 -11 0 -8Z"/>
+</g>
+<g id="wheel">
+<path transform="rotate(0.0)" d="M-4 -35L-3 -43H3L4 -35" stroke="#ffeaa1" fill="#fdae39"/>
+<path transform="rotate(22.5)" d="M-4 -35L-3 -43H3L4 -35" stroke="#ffeaa1" fill="#fdae39"/>
+<path transform="rotate(45.0)" d="M-4 -35L-3 -43H3L4 -35" stroke="#ffeaa1" fill="#fdae39"/>
+<path transform="rotate(67.5)" d="M-4 -35L-3 -43H3L4 -35" stroke="#ffeaa1" fill="#fdae39"/>
+<path transform="rotate(90.0)" d="M-4 -35L-3 -43H3L4 -35" stroke="#ffeaa1" fill="#fdae39"/>
+<path transform="rotate(112.5)" d="M-4 -35L-3 -43H3L4 -35" stroke="#ffeaa1" fill="#fdae39"/>
+<path transform="rotate(135.0)" d="M-4 -35L-3 -43H3L4 -35" stroke="#ffeaa1" fill="#fdae39"/>
+<path transform="rotate(157.5)" d="M-4 -35L-3 -43H3L4 -35" stroke="#ffeaa1" fill="#fdae39"/>
+<path transform="rotate(180.0)" d="M-4 -35L-3 -43H3L4 -35" stroke="#ffeaa1" fill="#fdae39"/>
+<path transform="rotate(202.5)" d="M-4 -35L-3 -43H3L4 -35" stroke="#ffeaa1" fill="#fdae39"/>
+<path transform="rotate(225.0)" d="M-4 -35L-3 -43H3L4 -35" stroke="#ffeaa1" fill="#fdae39"/>
+<path transform="rotate(247.5)" d="M-4 -35L-3 -43H3L4 -35" stroke="#ffeaa1" fill="#fdae39"/>
+<path transform="rotate(270.0)" d="M-4 -35L-3 -43H3L4 -35" stroke="#ffeaa1" fill="#fdae39"/>
+<path transform="rotate(292.5)" d="M-4 -35L-3 -43H3L4 -35" stroke="#ffeaa1" fill="#fdae39"/>
+<path transform="rotate(315.0)" d="M-4 -35L-3 -43H3L4 -35" stroke="#ffeaa1" fill="#fdae39"/>
+<path transform="rotate(337.5)" d="M-4 -35L-3 -43H3L4 -35" stroke="#ffeaa1" fill="#fdae39"/>
+<circle cx="0" cy="0" r="37" fill="url(#gold)"/>
+<circle cx="0" cy="0" r="29" fill="url(#steel)"/>
+<ellipse cx="0" cy="0" rx="25" ry="25" fill="none" stroke="#65faff" stroke-width="1.5"/>
+<path transform="rotate(0)" fill="#ffc449" d="M-5 -6L-2 -29H2L5 -6Z"/>
+<path transform="rotate(60)" fill="#ffc449" d="M-5 -6L-2 -29H2L5 -6Z"/>
+<path transform="rotate(120)" fill="#ffc449" d="M-5 -6L-2 -29H2L5 -6Z"/>
+<path transform="rotate(180)" fill="#ffc449" d="M-5 -6L-2 -29H2L5 -6Z"/>
+<path transform="rotate(240)" fill="#ffc449" d="M-5 -6L-2 -29H2L5 -6Z"/>
+<path transform="rotate(300)" fill="#ffc449" d="M-5 -6L-2 -29H2L5 -6Z"/>
+<circle cx="0" cy="0" r="13" fill="url(#power)"/>
+<path fill="#fffbd4" d="M0 -9 2 -2 8 0 2 2 0 10 -2 2 -8 0 -2 -2Z"/>
+</g>
+<g id="spire">
+<path fill="url(#steel)" stroke="#281840" stroke-width="2" d="M-9 0L-7 -52 0 -74 7 -52 9 0 0 5Z"/>
+<path fill="url(#gold)" d="M0 -74V5L-9 0 -7 -52Z"/>
+<path fill="#edffff" d="M-10 -36L0 -30 10 -36 0 -23Z"/>
+<use href="#coil" transform="translate(0 0) rotate(0) scale(1)"/>
+</g>
+</defs>
+<use href="#spire" transform="translate(66 122) rotate(-18) scale(0.86)"/>
+<use href="#wheel" transform="translate(91 100) rotate(0) scale(0.85)"/>
+<use href="#star" transform="translate(39 58) rotate(0) scale(0.68)"/>
+<g transform="translate(360 0) scale(-1 1)">
+<use href="#spire" transform="translate(66 122) rotate(-18) scale(0.86)"/>
+<use href="#wheel" transform="translate(91 100) rotate(0) scale(0.85)"/>
+<use href="#star" transform="translate(39 58) rotate(0) scale(0.68)"/>
+</g>
+<g transform="translate(180 133) scale(1 1) translate(-180 -133)">
+<path fill="url(#steel)" stroke="#0f1535" stroke-width="2" d="M180 225L147 206 134 209 115 182 95 188 84 172 48 166 36 139 89 126 180 142"/>
+<path fill="url(#brass)" d="M43 148L107 174 88 180 78 157 63 163Z M125 180L158 185 150 207Z M162 188L180 199V225Z"/>
+<path fill="#65faff" d="M72 153L84 181 87 160Z M132 186L141 200 146 188Z"/>
+<g transform="translate(360 0) scale(-1 1)">
+<path fill="url(#steel)" stroke="#0f1535" stroke-width="2" d="M180 225L147 206 134 209 115 182 95 188 84 172 48 166 36 139 89 126 180 142"/>
+<path fill="url(#brass)" d="M43 148L107 174 88 180 78 157 63 163Z M125 180L158 185 150 207Z M162 188L180 199V225Z"/>
+<path fill="#65faff" d="M72 153L84 181 87 160Z M132 186L141 200 146 188Z"/>
+</g>
+<path fill="url(#steel)" stroke="#0f1535" stroke-width="2" d="M180 196L49 165 26 143 29 129 180 108 331 129 334 143 311 165Z"/>
+<path fill="url(#gold)" d="M26 137L61 153 145 173 180 182V190L64 161 30 146Z"/>
+<path fill="#65faff" d="M46 152L100 167 103 171 49 157Z M121 173L164 184 167 188 124 177Z"/>
+<g transform="translate(360 0) scale(-1 1)">
+<path fill="url(#gold)" d="M26 137L61 153 145 173 180 182V190L64 161 30 146Z"/>
+<path fill="#65faff" d="M46 152L100 167 103 171 49 157Z M121 173L164 184 167 188 124 177Z"/>
+</g>
+<path fill="url(#brass)" stroke="#ffda71" stroke-width="3" d="M26 132L76 106 180 88 284 106 334 132 286 151 180 179 74 151Z"/>
+<ellipse cx="180" cy="135" rx="110" ry="26" fill="none" stroke="#ffcc58" stroke-width="4"/>
+<ellipse cx="180" cy="135" rx="94" ry="21" fill="none" stroke="#65faff" stroke-width="1.5"/>
+<path fill="url(#gold)" d="M62 149.75l6 2 -5 7 -6 -2Z"/>
+<path fill="url(#gold)" d="M78 153.75l6 2 -5 7 -6 -2Z"/>
+<path fill="url(#gold)" d="M94 157.75l6 2 -5 7 -6 -2Z"/>
+<path fill="url(#gold)" d="M110 161.75l6 2 -5 7 -6 -2Z"/>
+<path fill="url(#gold)" d="M126 165.75l6 2 -5 7 -6 -2Z"/>
+<path fill="url(#gold)" d="M142 169.75l6 2 -5 7 -6 -2Z"/>
+<use href="#wheel" transform="translate(55 148) rotate(0) scale(0.39)"/>
+<use href="#star" transform="translate(27 130) rotate(0) scale(0.7)"/>
+<g transform="translate(360 0) scale(-1 1)">
+<path fill="url(#gold)" d="M62 149.75l6 2 -5 7 -6 -2Z"/>
+<path fill="url(#gold)" d="M78 153.75l6 2 -5 7 -6 -2Z"/>
+<path fill="url(#gold)" d="M94 157.75l6 2 -5 7 -6 -2Z"/>
+<path fill="url(#gold)" d="M110 161.75l6 2 -5 7 -6 -2Z"/>
+<path fill="url(#gold)" d="M126 165.75l6 2 -5 7 -6 -2Z"/>
+<path fill="url(#gold)" d="M142 169.75l6 2 -5 7 -6 -2Z"/>
+<use href="#wheel" transform="translate(55 148) rotate(0) scale(0.39)"/>
+<use href="#star" transform="translate(27 130) rotate(0) scale(0.7)"/>
+</g>
+<use href="#coil" transform="translate(180 183) rotate(0) scale(1.28)"/>
+<path fill="url(#glass)" stroke="#edffff" stroke-width="1" d="M172 187L180 208 188 187 180 181Z"/>
+</g>
+<circle cx="180" cy="91" r="66" fill="url(#steel)"/>
+<circle cx="180" cy="91" r="59" fill="url(#power)"/>
+<ellipse cx="180" cy="91" rx="49" ry="49" fill="none" stroke="#edffff" stroke-width="1"/>
+<use href="#wheel" transform="translate(180 91) rotate(12) scale(1.79)"/>
+<path fill="url(#steel)" stroke="#ed9b41" stroke-width="2" d="M180 161L90 141 66 114 102 122 140 97Z"/>
+<path fill="#65faff" d="M147 144L81 122 97 135Z"/>
+<use href="#coil" transform="translate(86 132) rotate(0) scale(0.85)"/>
+<g transform="translate(360 0) scale(-1 1)">
+<path fill="url(#steel)" stroke="#ed9b41" stroke-width="2" d="M180 161L90 141 66 114 102 122 140 97Z"/>
+<path fill="#65faff" d="M147 144L81 122 97 135Z"/>
+<use href="#coil" transform="translate(86 132) rotate(0) scale(0.85)"/>
+</g>
+<g transform="rotate(-13 180 103)">
+<ellipse cx="180" cy="103" rx="167" ry="29" fill="none" stroke="#ffdb76" stroke-width="3"/>
+<ellipse cx="180" cy="103" rx="155" ry="24" fill="none" stroke="#edffff" stroke-width="1"/>
+<use href="#star" transform="translate(342 109) rotate(0) scale(1.3)"/>
+</g>
+</svg>

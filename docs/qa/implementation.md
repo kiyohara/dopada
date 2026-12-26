@@ -52,14 +52,14 @@
 | 音と光 | `game.js` の `emitCue` から `sound.js`・`star-tide.js`、`resonance.js`・`festival.js` へ。ミュート、休止、再開、最終打、視差低減を切り分ける | sound、sound-play、tone-contract、star-tide、resonance、festival、afterglow |
 | 装備・購入 | `dopa.js` の残高・権利・装備、`key-art.js`・`cosmic-art.js` の見た目。無料試用、購入、再選択、閉じたときのフォーカスを確認 | dopa、wallet、key-art、cosmic-art |
 | 記録・初期化 | `game.js` の `makePlayer`・`writeProfiles`。別の人の記録、別タブの進捗と選択位置、保存失敗時の再試行を確認 | profile-conflict、reset |
-| アリーナ | `arena.js` の一覧、`boss.js` の出題・得点・戦いごとの記録、`boss-art.js` の演出。島の★は変えない | arena、training、keys、battle、battle-motion、boss、boss-art、boss-flight、romaji-boss、score |
+| アリーナ | `arena.js` の一覧、`boss.js` の出題・得点・戦いごとの記録、`boss-art.js` の演出。島の★は変えない | arena、amber、training、keys、battle、battle-motion、boss、boss-art、boss-flight、romaji-boss、score |
 | 再生・共有 | `replay.js` の記録検証・時刻・再生、`replay-link.js` のリンク形式。旧録画、破損、停止、再生後の画面と保存を確認 | replay、replay-link、replay-share、replay-hand、replay-motion |
 
 ### 島・数字・★上限を拡張するとき
 
-- [固定IDの検査](../../tests/island-contract.cjs) は30島の順序、地図、保存と再読込、[進行表](../game/progression.md)の島名・規定打数を照合する。追加時は新しいIDを採番し、既存のIDと島の対応を保つ。`game.js` の世界別の切り出し、前提条件、`romaji.lessons`、地図の高度・絵・ショートカット、結果と全クリア判定を一緒に確認する。未配置の出題も検出対象。
-- 数字は今も `keyboard.js` で誤打として表示できる。正解に加える場合は `game.js` の入力と運指、`keyboard.js` の物理キー、`boss.js` の出題、`replay.js` の検証、`replay-link.js` の文字集合を照合する。数字列・テンキー・Shift の区別を決め、既存録画の誤打番号を変更しない。
-- 島の上限は `islandCount × 3`。現行の共有リンク第1版は★90までで、受信時にも上限を検査する。31島以降は録画の保存・共有・受信の対応版を決め、旧版の★90・不正値と新版の境界を別々に試す。既存の正確さ90%とは独立している。数字の出題と★91以上は現行の合格範囲に含まない。
+- [固定IDの検査](../../tests/island-contract.cjs) は34島の順序、地図、保存と再読込、[進行表](../game/progression.md)の島名・規定打数を照合する。追加時は新しいIDを採番し、既存のIDと島の対応を保つ。`game.js` の世界別の切り出し、前提条件、`romaji.lessons`、地図の高度・絵・ショートカット、結果と全クリア判定を一緒に確認する。未配置の出題も検出対象。
+- 第31〜34島は [数字段の検査](../../tests/digit-input.cjs) と [数字4島と軌道計算室の検査](../../tests/amber.cjs) で確認する。数字の入力には物理キーの位置を使い、テンキーと Shift 付きの数字は除外する。軌道計算室は [独立した処理](../../public/js/calculation.js) で12問を扱い、完走時だけドパを加算する。
+- 島の上限は `islandCount × 3`。共有リンク第1版は★102まで受け取れる。以前の★90の記録はそのまま読めるが、★91以上の録画は旧版では再生できない。島と軌道計算室は録画しない。戦いの録画では数字の誤打を従来の形式で保持する。
 
 ### 打鍵の数と評価の数
 

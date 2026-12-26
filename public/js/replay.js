@@ -151,7 +151,7 @@ function createBattleReplay() {
     // 受け取った文字列は画面にも、再読込用のURLにも残さない。
     history.replaceState(null,"",location.pathname+location.search);
     $("header").hidden=$("#world").hidden=$("#run").hidden=true;
-    const data=parsed && readBattleReplay(parsed.data,90,parsed.key);
+    const data=parsed && readBattleReplay(parsed.data,maxStars,parsed.key);
     if (data) {
       battle.useRecording(parsed.key);
       $("#viewerNotice").textContent=battles[parsed.key].name+"　記録やドパに影響しません。";

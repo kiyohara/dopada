@@ -22,7 +22,8 @@ checkInChrome(async({seeds,load,run,send,tap,delay,key})=>{
       for(const c of letters) ui.press(c.toLowerCase());
       check($("#finish").open && ui.data().profiles[0].records[island.id]===3,"完走");
       check($("#bossFromResult").hidden===(n!==30),"結果の導線");
-      if(n===30) check(ui.text("#summary").includes("全30島") && starCount()===90,"全制覇");
+      if(n===30) check(ui.text("#summary").includes("琥珀の機関星") && starCount()===90 &&
+        ui.text("#routes").includes("双星の発射台"),"ボス戦と第31島を選択");
       if(n<30) {
         check($("#routes button"),"次の島");
         ui.click("#return");

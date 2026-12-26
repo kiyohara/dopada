@@ -50,7 +50,9 @@
   <script defer src="js/replay-link.js"></script>
   <script defer src="js/replay.js"></script>
   <script defer src="js/focus.js"></script>
+  <link rel="stylesheet" href="css/amber.css">
   <script defer src="js/arena.js"></script>
+  <script defer src="js/calculation.js"></script>
   <script defer src="js/celebrate.js"></script>
   <script defer src="js/dopa.js"></script>
   <script defer src="js/key-art.js"></script>
@@ -328,7 +330,7 @@
   </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <div class="eyebrow">FIELD GUIDE</div>
-    <h2 id="guideTitle">遊び方 <small id="buildVersion">開発版（第24弾まで・v0.21.0 ベース）</small></h2>
+    <h2 id="guideTitle">遊び方 <small id="buildVersion">開発版（第27弾まで・v0.21.0 ベース）</small></h2>
     <div id="guideBody" tabindex="0" autofocus role="region" aria-labelledby="guideTitle">
       <p>地図で島を選び、<b>Enter</b> か「挑戦する」で難易度を選びます。矢印で金色の枠を動かし、<b>Enter</b> で決定します。</p>
       <p>練習中のメニューは <b>Tab</b> キー、空いている場所のタップ、マウスの移動で開けます。打ち始めると閉じます。</p>
@@ -515,6 +517,16 @@
     <h2 id="arenaTitle">アリーナ</h2>
     <div id="arenaList"></div>
     <p>難易度別ベストと直近の完走を端末に保存。★はそのまま。</p>
+  </dialog>
+  <dialog id="calculation" aria-labelledby="calcTitle">
+    <button class="square close" aria-label="アリーナに戻る">×</button>
+    <div class="eyebrow">DOPADA　/　ARENA</div>
+    <h2 id="calcTitle">軌道計算室</h2>
+    <div id="calcStatus"></div>
+    <div id="calcOrbit"><span id="calcPilot"></span><span id="calcFormula"></span></div>
+    <div id="calcNote" role="status"></div>
+    <div id="calcKeys" aria-label="答えの数字"></div>
+    <button class="slate" id="calcAgain" hidden>もう一度</button>
   </dialog>
   <dialog id="bossMenu" class="bossDialog" aria-labelledby="bossTitle">
     <button class="square close" aria-label="閉じる">×</button>

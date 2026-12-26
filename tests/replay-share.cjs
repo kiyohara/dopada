@@ -71,7 +71,7 @@ async function receive(ctx,url,expected) {
     };
     $("#viewerSound").click();
   });
-  assert.ok(await read('!$("#bossHud") && $("#progress").getAttribute("aria-valuemax")==="431" && $("#remaining").textContent.includes("打")'));
+  assert.ok(await read('round.stars===102 && !$("#bossHud") && $("#progress").getAttribute("aria-valuemax")==="431" && $("#remaining").textContent.includes("打")'));
   let completed=false;
   for(let i=0;i<500;i++) {
     await delay(40);

@@ -20,7 +20,7 @@ const replayLink=(()=>{
     const id=integer(battles.indexOf(key),0,battles.length-1);
     const {v,mode,stars,questions,events,typed}=data;
     check(v===1 && modes.includes(mode));
-    integer(stars,minimum[id],90);
+    integer(stars,minimum[id],typeof maxStars==="number" ? maxStars : 102);
     check(typeof questions==="string" && questions.length===lengths[id] && !/[^A-Z;]/.test(questions));
     let lesson;
     if(key==="training") check(questions===trainingKeys());
