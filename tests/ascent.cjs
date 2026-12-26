@@ -48,11 +48,11 @@ function inspect(ui,ids,names,bands,n) {
     rail.querySelectorAll(".altitudeMark").length===(n===1?0:rows),"高度計に出す段数");
   const bar=rail.getBoundingClientRect(), track=el(".altitudeScale").getBoundingClientRect();
   check(Math.abs(bar.bottom-box.bottom)<1 && bar.top>=box.top-1,"高度計は下端を固定");
-  check(n===1 ? rail.tabIndex===-1 && getComputedStyle(rail).visibility==="hidden" :
-    rail.tabIndex===0 && getComputedStyle(rail).visibility==="visible" && track.height>=44,
+  check(rail.tabIndex===(n===1?-1:0) && getComputedStyle(rail).visibility==="visible" && track.height>=44,
     "高度計の操作範囲");
-  check(n===islandCount ? Math.abs(box.height-bar.height)<1 : bar.height<box.height-1,
-    "全解放まで高度計に余白が必要");
+  check(Math.abs(box.height-bar.height)<1 && !rail.style.getPropertyValue("--charted"),"解放済みの高さで正規化");
+  const zones=[...rail.querySelectorAll(".atlasStrip")].map(el=>el.dataset.zone);
+  check(zones.join()===(n>10?"2,1,0":n>5?"1,0":"0"),"解放地域と境界");
   check((getComputedStyle(orbit).visibility==="hidden")===(n<=10),"宇宙の表示開始");
   check(sky.parentElement.classList.contains("frontier")===(n<islandCount),"本線上端の境界");
   const heights=[];
@@ -127,7 +127,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       if(sizes.has(n)) assert.deepEqual(lengths,sizes.get(n),"同じ段の途中で地図や高度計が増えた");
       else if(n>1) {
         const previous=sizes.get(bands[bands.indexOf(n)-1]);
-        assert.ok(lengths.every((length,j)=>length>previous[j]),"地図・高度計・目盛りの伸長 "+n);
+        assert.ok(span>previous[0] && bar===previous[1] && track===previous[2],"地図のみ伸長 "+n);
       }
       sizes.set(n,lengths);
       if(n===4 && i===1) {
@@ -180,7 +180,6 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await key("End"); assert.ok(Math.abs(await top()-max)<2,"高度計の下端");
     await key("PageUp"); assert.ok(await top()<max-1,"高度計の上昇");
     await key("Home"); assert.ok(await top()<2,"高度計の上端");
-    await key("Enter");
     await gesture("#altitudeRail",.5);
     assert.ok(Math.abs(await top()/max-.5)<.12,"中間高度へタップ");
     await gesture("#altitudeRail",.5,.97);
@@ -207,6 +206,14 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     assert.deepEqual((await state()).slice(3),before.slice(3),"世界を越えた閲覧で保存や開始が発生");
     await key("End");
     await key("PageUp");
+    await delay(260);
+    assert.equal(await selected(),"0-2");
+    await gesture("#altitudeRail",.01);
+    await key("Enter",true);
+    assert.ok(await read('document.querySelector("#difficulty").open && ui.text("#mission").startsWith("星環の頂")'),"高度計タップ直後の決定");
+    await key("Escape");
+    await gesture("#altitudeRail",.99);
+    await key("ArrowUp");
     await delay(260);
     assert.equal(await selected(),"0-2");
     await tap(island("0-1"));
@@ -477,7 +484,8 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     assert.deepEqual(await visible(),["0-0","extra-pair"]);
     assert.ok(await run(()=>{
       const rail=document.querySelector("#altitudeRail");
-      return rail.clientHeight<document.querySelector("#map").clientHeight/2 &&
+      return rail.clientHeight===document.querySelector("#map").clientHeight &&
+        rail.querySelectorAll(".atlasStrip").length===2 && rail.querySelector(".atlasStrip").dataset.zone==="replay" &&
         rail.querySelectorAll(".altitudeMark").length===2 &&
         rail.querySelectorAll(".altitudeMark.replayOnly").length===1;
     }),"飛び地だけで未到達の目盛りまで開いた");

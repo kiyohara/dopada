@@ -18,9 +18,6 @@ function drawAscent(opened) {
   const span = height(visible);
   const journey = $("#journey"), roads = $("#roads"), islands = $("#islands");
   journey.style.height = span+"%";
-  // 同じ段の分岐はまとめ、再挑戦の飛び地は実際に並んだ分だけ目盛りに含める。
-  const extent = (visible.length-1)/Math.max(1,bands.length-1);
-  $("#altitudeRail").style.setProperty("--charted",extent);
   // 下の2世界の縮尺は変えず、上に宇宙の空を足す。飛び地には本線の空を出さない。
   const base = height(ascentBands(worlds.slice(0,2)));
   const reached = height(visible.filter(([{i,w}]) => onRoute(i,w)));
@@ -56,6 +53,7 @@ function drawAscent(opened) {
       node.className = "island";
       node.dataset.stage = key;
       node.dataset.band = band;
+      if (connected) node.dataset.zone = w;
       node.style.left = x+"%";
       node.style.top = y/span*100+"%";
       node.classList.toggle("replayOnly",!connected);
@@ -167,3 +165,16 @@ new ResizeObserver(([entry]) => {
   if (width && mapWidth && width !== mapWidth && !$("#world").inert) centerAscent(id());
   mapWidth = width;
 }).observe(document.getElementById("map"));
+
+// 地域への近道を、地図の決定操作と同じ場所にまとめる。
+const atlasLink=document.getElementById("worlds");
+document.getElementById("start").before(atlasLink);
+// ポインタで開いた案内は、閉じた後に Enter で再び開かないよう、
+// モーダルが記憶する復帰先を決定ボタンにする。Tab からの操作は元の場所に戻す。
+for (const button of [atlasLink,document.getElementById("help")]) {
+  button.addEventListener("click",event=>{
+    if ((event.detail || event.pointerType) && !document.getElementById("world").hidden) {
+      document.getElementById("start").focus({preventScroll:true});
+    }
+  },true);
+}

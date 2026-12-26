@@ -3,7 +3,7 @@
 const assert=require("node:assert/strict");
 const {checkInChrome}=require("./results.cjs");
 
-checkInChrome(async ({read,run,key,load,send,seeds,delay})=>{
+checkInChrome(async ({read,run,key,load,send,seeds,delay,tap})=>{
   async function focus(selector) {
     const result=await run((ui,s)=>{
       const b=document.activeElement, r=b.getBoundingClientRect();
@@ -24,6 +24,20 @@ checkInChrome(async ({read,run,key,load,send,seeds,delay})=>{
 
   await resize(1194,834);
   await load(true);
+  await tap("#help");
+  await esc();
+  await enter();
+  await focus("#modes button");
+  await esc();
+  await run(()=>document.querySelector("#help").focus());
+  await enter();
+  await esc();
+  await focus("#help");
+  await enter();
+  assert.ok(await read('document.querySelector("#guide").open'));
+  await esc();
+  await tap("#worlds");
+  await esc();
   await enter();
   await focus("#modes button");
   await key("ArrowDown",true);

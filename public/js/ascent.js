@@ -51,7 +51,7 @@
     const events=new AbortController();
     const {signal}=events;
     rail.setAttribute("role","scrollbar");
-    rail.setAttribute("aria-label","高度計　地図の表示位置");
+    rail.setAttribute("aria-label","縮尺地図　上下で移動、Enter で難易度を選択");
     rail.setAttribute("aria-controls","map");
     rail.setAttribute("aria-orientation","vertical");
     rail.setAttribute("aria-valuemin","0");
@@ -74,6 +74,7 @@
       clearTimeout(timer);
       if (!touching && !moving && pointer===null && anchored!==top) timer=setTimeout(settle,140);
     }
+    let regions=[];
     function paint(top) {
       const value=Math.round(clamp(top,limit));
       if (value===lastTop) return;
@@ -85,7 +86,8 @@
       const replay=value<replayEnd;
       thumb.classList.toggle("replayOnly",replay);
       const position=limit ? "開いた範囲の下から "+Math.round((1-ratio)*100)+"%" : "スクロール不要";
-      const text=position+(replay ? "　再挑戦の島" : "");
+      const zone=regions.find(r=>ratio<=r.end);
+      const text=(zone?.name ? zone.name+"　" : "")+position+(replay ? "　再挑戦の島" : "");
       if (rail.getAttribute("aria-valuetext")!==text) rail.setAttribute("aria-valuetext",text);
     }
     function release() {
@@ -110,10 +112,12 @@
       // 同じ高さの分岐は一つの目盛りにまとめる。島の位置はスクロール中に再計測しない。
       const marks=[fill];
       replayEnd=0;
-      if (limit) {
+      regions=[];
+      if (height && nodes.length) {
         const rect=map.getBoundingClientRect();
         const positions=Array.from(nodes,node=>({
           top:clamp(point(node,map,rect).y-height/2,limit),
+          zone:node.dataset.zone,
           band:node.dataset.band,
           replay:node.classList.contains("replayOnly")
         })).sort((a,b)=>a.top-b.top).filter(({top,band},i,all)=>
@@ -121,9 +125,32 @@
         // 閲覧位置に最も近い段で再挑戦を示す。飛び地は本線の上に並ぶ。
         const first=positions.findIndex(p=>!p.replay);
         if (first>0) replayEnd=(positions[first-1].top+positions[first].top)/2;
+        // 解放済みの段の中点を境界にする。飛び地には新しい地域の情報を載せない。
+        for (const pos of positions) {
+          const zone=pos.replay ? "replay" : pos.zone;
+          const ratio=limit ? pos.top/limit : 1;
+          const last=regions.at(-1);
+          if (!last || last.zone!==zone) {
+            const start=last ? (last.last+ratio)/2 : 0;
+            if(last) last.end=start;
+            const name=pos.zone!=null ? worlds[pos.zone].name : "";
+            regions.push({zone,start,end:1,name});
+          }
+          regions.at(-1).last=ratio;
+        }
+        for(const {zone,start,end} of regions) {
+          const strip=document.createElement("span");
+          strip.className="atlasStrip";
+          strip.dataset.zone=zone ?? "0";
+          if(end===1) strip.dataset.last="";
+          strip.style.top=start*100+"%";
+          strip.style.bottom=(1-end)*100+"%";
+          marks.push(strip);
+        }
         // 低い画面でも段を間引かず、目盛りのほうを小さくする。
         let previous=-Infinity, spacing=Infinity;
         for (const {top,replay} of positions) {
+          if (!limit) break;
           const y=top/limit*track;
           spacing=Math.min(spacing,y-previous);
           const mark=document.createElement("span");
@@ -173,7 +200,15 @@
     rail.addEventListener("keydown",event=>{
       if (moving || event.ctrlKey || event.metaKey || event.altKey) return;
       event.stopPropagation();
-      const line=height*.15, page=height*.85;
+      if (event.key==="Enter") {
+        event.preventDefault();
+        if (!event.repeat && !touching && pointer===null && !document.querySelector("dialog[open]")) {
+          settle();
+          document.getElementById("start")?.click();
+        }
+        return;
+      }
+      const line=height*.8, page=height*.85;
       const delta={ArrowDown:line,ArrowUp:-line,ArrowRight:line,ArrowLeft:-line,
         PageDown:page,PageUp:-page,Home:-limit,End:limit," ":event.shiftKey ? -page : page}[event.key];
       if (typeof delta!=="number") return;
