@@ -6,6 +6,8 @@
   const tau = 2*PI, hz = n => 440*2**((n-69)/12);
   const live = new Set(), bells = new Map();
   const tide = window.dopadaTide;
+  const score = window.dopadaScore;
+  let titlePending = false;
   const tones = tide?.tones ?? [];
   window.dopadaTones = Object.freeze(["classic",...tones]);
   let warnedTone = false;
@@ -680,6 +682,22 @@
   }
 
   function cue(type, data) {
+    // タイトル表示だけでは音源を開かない。保存済みONの復帰も同じ初回操作で鳴らす。
+    if (type === "opening") {
+      titlePending = true;
+      return;
+    }
+    if (type === "openingLeave" || type === "start" || type === "mapLeave" || type === "disable")
+      titlePending = false;
+    if (type === "openingLeave") return;
+    if (type === "purchase") {
+      if (enabled && onMap && !inFinale && !document.hidden && score && open(true)) {
+        stopKind("purchase");
+        const sound = score.get(audio,"purchase");
+        play(sound,audio.currentTime,false,1,"purchase");
+      }
+      return;
+    }
     // 終幕の表示と発音を分け、消音・非表示から戻っても勝手に鳴らし直さない。
     if (type === "finale") {
       if ((inFinale && !data.restart) || !["clear","perfect"].includes(data.kind)) return;
@@ -739,6 +757,14 @@
       enabled = true;
       if (inFinale) return;
       if (data.active != null) playing = data.active && !finished;
+      if (titlePending && !playing && score && !document.hidden) {
+        titlePending = false;
+        if (open(true)) {
+          const sound = score.get(audio,"opening");
+          play(sound,audio.currentTime,false,1,"opening");
+        }
+        return mapMusic();
+      }
       if (onMap && !playing && tide) return mapMusic();
     }
     if (playing && (type === "resume" || type === "enable") &&

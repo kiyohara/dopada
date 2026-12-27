@@ -181,6 +181,7 @@ const dopa = (() => {
         }
         player.dopa=next;
         sync();
+        if (cost) soundOnly("purchase");
         if (cost) window.CosmicArt?.acquired({group,id,name,level:itemLevel("kiibo",starCount()),saved:true});
         status.textContent=name+"を装備"+(cost ? "　−"+cost+" ドパ" : "");
       }

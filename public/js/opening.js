@@ -73,6 +73,7 @@
     guardRepeat(event,document);
     observer.disconnect();
     window.removeEventListener("keydown",choose,true);
+    soundOnly("openingLeave");
     panel.close();
     mark.replaceWith(sound);
     panel.remove();
@@ -99,6 +100,7 @@
   sync();
   document.body.append(panel);
   panel.showModal();
+  soundOnly("opening");
   focus();
   window.addEventListener("keydown",choose,true);
 })();

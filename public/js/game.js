@@ -635,6 +635,7 @@ function choose(i,w = world,center = true) {
   const start = $("#start");
   const text = attempts().has(id()) ? "つづきから" : won(i) ? "再挑戦" : "挑戦する";
   start.innerHTML = text + icon("go");
+  exams.shortcut.hidden=i!==0 || !examAvailable(w);
   updateMapLink();
   if (center) centerAscent(id());
   kiibo.follow($('.island[aria-pressed="true"]'),starCount());
@@ -1643,6 +1644,29 @@ $("#again").onclick = () => {
   showMap(selected);
   pickMode(retryIndex);
 };
+// 試験は練習のセッションを使わない。保存が確定するまで地図や解放状態も変えない。
+function examAvailable(w) {
+  return worlds[w] && onRoute(0,w) &&
+    worlds.slice(0,w).every(region=>region.stages.every(s=>records[s.id]));
+}
+function passExam(w) {
+  if (!examAvailable(w) || receivingReplay || saveConflict) return null;
+  const before=starCount(), scores={...records};
+  for (const s of worlds[w].stages) scores[s.id] ||= 1;
+  const total=starCount(scores);
+  if (total===before) return {total,gain:0,news:[]};
+  const next=profiles.slice(), player={...profiles[current],records:scores};
+  if (!clearedThrough(10) && bridgeKeys.slice(0,10).every(key=>scores[key])) player.newRoute=true;
+  if (!records["romaji-zenith"] && scores["romaji-zenith"]) player.vowelFirst=true;
+  next[current]=player;
+  try { if (!writeProfiles(next)) return null; }
+  catch { return null; }
+  profiles[current]=player;
+  records=scores;
+  const news=milestones.filter(p=>p.stars>before && p.stars<=total).map(rewardTitle);
+  return {total,gain:total-before,news};
+}
+const exams = createExams();
 const playMenu = createPlayMenu();
 const replay = createBattleReplay();
 const battle = createBossBattle();
