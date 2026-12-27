@@ -151,6 +151,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await setup();
   assert.ok(await run(ui=>!ui.data() && document.querySelectorAll("#islands button").length===1 &&
     !document.querySelector('[data-stage^="romaji-"]')),"新規の視界");
+  await tap("#brand");
   await tap("#shareGame");
   assert.equal(await run(()=>document.querySelector("#shareDialog:modal img").getAttribute("src")),"assets/dopada-qr.png");
   await key("Escape");

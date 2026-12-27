@@ -31,6 +31,19 @@ checkInChrome(async({read,send,tap,key,delay})=>{
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await delay(60);
   }
+  async function qr(closeWithKey) {
+    const before=await read('[id(),current,localStorage.getItem(saveKey),writes.length]');
+    assert.ok(await read('$("#opening #shareGame")===shareGame && !shareGame.hidden && $$("#shareGame").length===1'));
+    await tap("#shareGame");
+    assert.ok(await read(`$("#opening").open && shareDialog.matches(":modal") &&
+      shareDialog.contains(document.activeElement) &&
+      $("#shareDialog img").getAttribute("src")==="assets/dopada-qr.png" &&
+      $("#shareDialog img").naturalWidth===688`));
+    if (closeWithKey) await key("Escape",true);
+    else await tap("#shareDialog .close");
+    assert.ok(await read('!shareDialog.open && $("#opening").open && document.activeElement===shareGame'));
+    assert.deepEqual(await read('[id(),current,localStorage.getItem(saveKey),writes.length]'),before);
+  }
   await size(1194,834);
   await read("localStorage.clear()");
   await open();
@@ -45,6 +58,10 @@ checkInChrome(async({read,send,tap,key,delay})=>{
     $("#sound").ariaPressed,writes.length]`),["openingStart",0,"1",true,"false",0]);
   await key("Enter",true);
   assert.ok(await read('!$("#opening") && !$("dialog[open]") && document.activeElement===$("#start") && !round && !writes.length'));
+  assert.ok(await read(`$("#player").hidden && !$("#player").getClientRects().length &&
+    shareGame.hidden && !shareGame.getClientRects().length`));
+  await read("shareGame.click()");
+  assert.ok(await read("!shareDialog.open"));
   await key("Enter");
   assert.ok(await read('difficulty.open'));
   await read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[
@@ -62,6 +79,14 @@ checkInChrome(async({read,send,tap,key,delay})=>{
   assert.deepEqual(await read('[writes,$("#sound").ariaPressed,$("#opening").open]'),[["dopada.sound.v1"],"false",true]);
   for (const [w,h] of [[834,1194],[390,844],[320,568],[844,390],[568,320],[1194,834]]) {
     await size(w,h);
+    assert.ok(await read(`(() => {
+      const version=$(".launchVersion"), r=version.getBoundingClientRect();
+      const pilot=$(".launchPilot").getBoundingClientRect();
+      const buttons=Array.from($$(".launchNav button"),el=>el.getBoundingClientRect());
+      return version.textContent===$("#buildVersion").textContent && r.width>0 && r.left>=0 &&
+        buttons.every((b,i)=>b.width>=44 && b.left>=(i ? buttons[i-1].right : r.right)-1 &&
+          (b.left>=pilot.right || b.bottom<=pilot.top));
+    })()`),"版表示と操作 "+w+"×"+h);
     if(expected.length===4) assert.ok(await read(`(()=> {
       const crew=Array.from($$(".launchCrew img"));
       const boxes=[...crew,...$$(".launchPilot,#openingLogo,#opening button,.launchVersion")]
@@ -79,6 +104,7 @@ checkInChrome(async({read,send,tap,key,delay})=>{
         return r.x>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight &&
           r.height>=44 && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
       })`),w+"×"+h);
+    if (w===320 || w===844) await qr(w===320);
   }
   await tap("#openingHelp");
   assert.ok(await read("guide.open"));
@@ -97,13 +123,14 @@ checkInChrome(async({read,send,tap,key,delay})=>{
   assert.deepEqual(await read(`[current,$("#openingPlayer b").textContent,$(".launchCrew").childElementCount,
     writes.filter(k=>k===saveKey).length]`),[2,"彗星",0,2]);
   await tap("#openingStart");
-  assert.ok(await read('!$("#opening") && $("header #sound") && !round && !$("dialog[open]")'));
+  assert.ok(await read('!$("#opening") && $("header #sound") && !round && !$("dialog[open]") && shareGame.hidden'));
   // 地図へ戻っても島とプレイヤーごとの途中経過はそのまま。
   await tap("#brand");
   assert.ok(await read('$("#opening").open && document.activeElement===$("#openingStart")'));
   await tap("#openingPlayer");
   await tap("#profiles button:nth-child(2)");
   await delay(60);
+  await qr(false);
   await key("Escape");
   assert.ok(await read('!$("#opening") && current===1 && document.activeElement===$("#start")'));
   await read('choose(1,0);$("#start").click();$("#modes button").click()');
@@ -116,6 +143,7 @@ checkInChrome(async({read,send,tap,key,delay})=>{
     await read('$("#brand").focus()');
     await key("Enter",true);
     assert.ok(await read('$("#opening")?.open && $$("#sound").length===1 && document.activeElement===$("#openingStart")'));
+    assert.ok(await read('$("#opening #shareGame")===shareGame && !shareGame.hidden'));
     await tap("#openingHelp");
     await key("Escape",true);
     assert.ok(await read('!guide.open && $("#opening")?.open && document.activeElement===$("#openingStart")'));
@@ -141,5 +169,5 @@ checkInChrome(async({read,send,tap,key,delay})=>{
   assert.equal(await read('$("#sound").ariaPressed'),"false");
   await open("#replay=invalid");
   assert.ok(await read('receivingReplay && $("#replayViewer").open && !$("#opening") && !writes.length'));
-  console.log("初回・ロゴ再訪・中断保持・Enter長押しと地図・解放段階・音・遊び方・切替と追加・動き低減・画面6種・匿名受信 OK");
+  console.log("初回・固定QRと版表示・ロゴ再訪・中断保持・Enter長押しと地図・解放段階・音・遊び方・切替と追加・動き低減・画面6種・匿名受信 OK");
 },false);

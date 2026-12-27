@@ -119,7 +119,8 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
   for (const [width,height] of [[1024,768],[834,1194],[390,844]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await load(true);
-    await tap("#player");
+    await tap("#brand");
+    await tap("#openingPlayer");
     const point=await run(ui=>{
       const a=document.querySelector("#resetPlayer").getBoundingClientRect();
       ui.click("#resetPlayer");
@@ -141,6 +142,7 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
     assert.deepEqual(await run(ui=>ui.data().profiles[0].records),{"0-0":2});
     await delay(550);
     await touch();
+    await tap("#openingStart");
     await run(ui=>ui.map(0));
   }
   // 別のタブが更新した記録を、確認時にも取消後のプレイヤー切替でも上書きしない。

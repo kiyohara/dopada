@@ -348,7 +348,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       await waitFor(`(()=>{
         const top=document.querySelector("#map").getBoundingClientRect().top;
         const buttons=[...document.querySelectorAll("header button")].filter(b=>b.getClientRects().length);
-        return innerWidth===${width} && ["player","help"].every(id=>buttons.some(b=>b.id===id)) &&
+        return innerWidth===${width} && ["brand","help","sound","prizes","wallet"].every(id=>buttons.some(b=>b.id===id)) &&
           buttons.every(b=>{
             const r=b.getBoundingClientRect();
             return r.top>=0 && r.bottom<=top && r.left>=0 && r.right<=innerWidth &&

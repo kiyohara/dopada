@@ -359,7 +359,7 @@ $("#addPlayer").onsubmit = event => {
 };
 $$(".close").forEach(b => b.onclick = () => b.closest("dialog").close());
 shareGame.onclick = () => {
-  if (round || $("#world").inert || $("dialog[open]")) return;
+  if (round || receivingReplay || !$("#opening[open]") || $("dialog[open]:not(#opening)")) return;
   // タップでも、ダイアログを閉じたときのフォーカス復帰先をそろえる。
   shareGame.focus({preventScroll:true});
   shareDialog.showModal();
@@ -708,7 +708,7 @@ function showMap(i, opened = [], from = null) {
   clearTimeout(hintTimer);
   document.body.className = "";
   $("#flight").classList.remove("hit");
-  $("#world").hidden = $("#brand").hidden = shareGame.hidden = false;
+  $("#world").hidden = $("#brand").hidden = false;
   $("#run").hidden = $("#back").hidden = true;
   setMapAudio(true);
   $("#particles").replaceChildren();
@@ -1557,7 +1557,7 @@ window.addEventListener("keydown", event => {
     return;
   }
   // キーの長押しで、次の画面の操作まで決定しない。
-  if (event.repeat && players.open && ["Enter"," ","Escape"].includes(event.key)) {
+  if (event.repeat && (players.open || shareDialog.open) && ["Enter"," ","Escape"].includes(event.key)) {
     event.preventDefault();
     return;
   }

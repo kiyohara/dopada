@@ -171,7 +171,7 @@ new ResizeObserver(([entry]) => {
 
 // 地域への近道を、地図の決定操作と同じ場所にまとめる。
 const atlasLink=document.getElementById("worlds");
-document.getElementById("start").before(atlasLink);
+document.getElementById("start").before(atlasLink,document.getElementById("lab"));
 // ポインタで開いた案内は、閉じた後に Enter で再び開かないよう、
 // モーダルが記憶する復帰先を決定ボタンにする。Tab からの操作は元の場所に戻す。
 for (const button of [atlasLink,document.getElementById("help")]) {

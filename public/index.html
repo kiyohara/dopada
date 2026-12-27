@@ -133,7 +133,8 @@
     <button id="back" class="slate" hidden><span>‹</span> マップ</button>
     <button id="worlds" class="slate" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12H22"/></svg>世界地図</button>
     <button id="lab" class="slate" aria-haspopup="dialog">アリーナ</button>
-    <button id="player" class="slate" aria-haspopup="dialog"><span id="nickname"></span> ▾</button>
+    <button id="player" type="button" hidden></button>
+    <span id="nickname"></span>
     <div id="controlBar">
       <div id="mode"></div>
       <label id="timing">ヒント
@@ -145,7 +146,7 @@
       <span id="nextReward"></span>
     </button>
     <button id="wallet" class="slate" aria-haspopup="dialog"><b id="dopaTotal"></b><span>カスタマイズ</span></button>
-    <button id="shareGame" class="square" aria-label="公開版のQRコード" aria-haspopup="dialog">QR</button>
+    <button id="shareGame" hidden class="square" aria-label="公開版のQRコード" aria-haspopup="dialog">QR</button>
     <button id="sound" class="square" aria-label="音" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#muteIcon"/></svg></button>
     <button id="help" class="square" aria-label="遊び方" aria-haspopup="dialog">?</button>
   </header>
@@ -368,8 +369,9 @@
   </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <div class="eyebrow">FIELD GUIDE</div>
-    <h2 id="guideTitle">遊び方 <small id="buildVersion">v0.23.0</small></h2>
+    <h2 id="guideTitle">遊び方 <small id="buildVersion">v0.24.0</small></h2>
     <div id="guideBody" tabindex="0" autofocus role="region" aria-labelledby="guideTitle">
+      <p>地図の左上のロゴでタイトルに戻ります。プレイヤーの管理と公開版のQRコードはタイトルから、アリーナは地図下部から開きます。</p>
       <p>地図で島を選び、<b>Enter</b> か「挑戦する」で難易度を選びます。矢印で金色の枠を動かし、<b>Enter</b> で決定します。</p>
       <p>練習中のメニューは <b>Tab</b> キー、空いている場所のタップ、マウスの移動で開けます。打ち始めると閉じます。</p>
       <label id="layoutHelp" hidden><input type="checkbox"> 文章を大きく表示</label>

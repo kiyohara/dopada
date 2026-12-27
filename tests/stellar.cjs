@@ -29,7 +29,8 @@ async function audio({load,read,tap,run}) {
       window.dopadaSound=(type,data)=>{ cues.push(type); sound(type,data); };
     });
     await tap("#openingStart");
-    await tap("#player");
+    await tap("#brand");
+    await tap("#openingPlayer");
     await tap("#players .close");
     assert.equal(await read('cues.filter(t=>t==="enable").length'),Number(enabled==="true"),
       "保存した音の設定を初回操作で一度だけ反映");
@@ -190,7 +191,8 @@ async function reset({run,load,key,tap,delay},setup) {
   });
   const before=await run(ui=>ui.data());
   const open=async()=>{
-    await tap("#player");
+    await tap("#brand");
+    await tap("#openingPlayer");
     await tap("#resetPlayer");
     await run(ui=>{
       ui.focus("#resetCancel");
@@ -204,6 +206,7 @@ async function reset({run,load,key,tap,delay},setup) {
   assert.deepEqual(await run(ui=>ui.data()),before,"初期選択で消去しない");
   await run(ui=>{
     if(document.querySelector("#players[open]")) ui.click("#players .close");
+    ui.click("#openingStart");
     ui.click("#start"); ui.click("#continue");
     if(ui.text("#count")!=="1") throw Error("取消後の中断位置");
     ui.click("#back");
@@ -225,6 +228,7 @@ async function reset({run,load,key,tap,delay},setup) {
   });
   assert.deepEqual(await run(ui=>ui.data()),before,"書き込めない場合の保護");
   await tap("#resetConfirm");
+  await tap("#openingStart");
   const checkReset=()=>run(ui=>{
     ui.map(0,"0-0");
     if(ui.text("#nickname")!=="Test0" || document.querySelectorAll("#islands button").length!==1 ||

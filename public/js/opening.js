@@ -17,7 +17,7 @@
           <kbd>Enter</kbd>地図へ<span aria-hidden="true">››</span>
         </button>
         <button id="openingPlayer" type="button" aria-haspopup="dialog">
-          <b></b><small></small><span>変更・追加</span>
+          <b></b><small></small><span>プレイヤー管理</span>
         </button>
       </div>
       <div class="launchNav">
@@ -31,11 +31,12 @@
   const nav=find(".launchNav"), crew=find(".launchCrew"), pilot=find(".launchPilot");
   find(".launchVersion").textContent=$("#buildVersion").textContent;
 
-  // 音ボタンそのものを一時的に移す。初回の音復帰とOFF操作を重ねない。
-  const mark=document.createComment("sound");
+  // ボタンを複製せず、閉じるときに元の位置へ返す。QRの入口はタイトルだけ。
+  const mark=document.createComment("sound"), qrMark=document.createComment("qr");
   let lastLeave=-Infinity;
   function sync() {
     const total=starCount();
+    shareGame.hidden=false;
     find("#openingPlayer b").textContent=profiles[current].name;
     find("#openingPlayer small").textContent="★ "+total;
     find("#openingHint").textContent=total ?
@@ -62,27 +63,29 @@
   }
   const focus=()=>start.focus({preventScroll:true});
   const observer=new MutationObserver(changes=>{
-    if (players.open || guide.open || !panel.open) return;
+    if (players.open || guide.open || shareDialog.open || !panel.open) return;
     if (changes.some(c=>c.target===players)) sync();
     focus();
   });
   change.onclick=()=>$("#player").click();
   find("#openingHelp").onclick=()=>$("#help").click();
   function launch(event) {
-    if (!panel.open || players.open || guide.open || document.hidden) return;
+    if (!panel.open || players.open || guide.open || shareDialog.open || document.hidden) return;
     guardRepeat(event,document);
     observer.disconnect();
     window.removeEventListener("keydown",choose,true);
     soundOnly("openingLeave");
     lastLeave=performance.now();
     panel.close();
+    shareGame.hidden=true;
+    qrMark.replaceWith(shareGame);
     mark.replaceWith(sound);
     panel.remove();
     $("#start").focus({preventScroll:true});
   }
   function choose(event) {
     if (event.repeat && event.key==="Escape") event.preventDefault();
-    if (players.open || guide.open || resetDialog.open) return;
+    if (players.open || guide.open || resetDialog.open || shareDialog.open) return;
     if (event.key!=="Enter" && event.key!==" ") return;
     if (event.repeat || event.isComposing || event.altKey || event.metaKey || event.ctrlKey) {
       event.preventDefault();
@@ -106,7 +109,8 @@
       guardRepeat(event,panel);
     }
     sound.before(mark);
-    nav.append(sound);
+    shareGame.before(qrMark);
+    nav.append(shareGame,sound);
     sync();
     for (const dialog of [players,guide]) {
       observer.observe(dialog,{attributes:true,attributeFilter:["open"]});

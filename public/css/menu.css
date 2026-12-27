@@ -11,3 +11,57 @@ body:not(.playing) header #brand {
 @media (max-width:560px), (max-width:735px) and (min-height:551px) {
   body:not(.playing) header #brand {width:100%; max-width:158px}
 }
+
+/* プレイヤー操作はタイトルに集め、地図には選択中の名前を表示する。 */
+.playing #nickname { display:none }
+header #nickname {
+  grid-area:player; min-width:0; max-width:none; flex:1;
+  color:#c4e1f4; font-size:clamp(13px,1.4vw,19px); font-weight:600;
+}
+#brief #lab {
+  grid-area:auto; min-width:44px; height:44px; padding:0 12px;
+  white-space:nowrap; border:1px solid #97aaff88; border-radius:12px;
+  background:linear-gradient(125deg,#43387c,#1d305c); color:#f5f2ff; font-size:14px;
+}
+#brief #lab:hover {background:#514a99}
+#brief #lab:focus-visible {outline:2px solid white; outline-offset:2px}
+#brief .details {min-width:0}
+@media (max-width:980px) {
+  #world #brief {gap:6px}
+  #brief #lab {font-size:13px; padding:0 7px}
+  #brief #start {min-width:0; padding-inline:10px; white-space:nowrap; font-size:15px}
+  #brief #worlds {font-size:0; padding:0; gap:0}
+}
+@media (max-width:560px), (max-width:735px) and (min-height:551px) {
+  body:not(.playing) header {
+    grid-template-columns:minmax(100px,35%) minmax(0,1fr) 44px 44px;
+    grid-template-areas:"brand player sound help" "prizes prizes wallet wallet";
+  }
+  header #nickname {padding-inline:5px; text-align:center}
+  body:not(.playing) header #prizes {width:100%; margin:0}
+  #world #brief {grid-template-columns:auto auto minmax(0,1fr)}
+  #world #brief:has(#examHere:not([hidden])) {grid-template-columns:auto auto auto minmax(0,1fr)}
+}
+@media (max-width:400px) {
+  #world #brief {gap:6px 4px; padding-inline:2vw}
+  #brief #lab,#brief #examHere {font-size:12px; padding:0 4px}
+  #world #brief #start {font-size:13px; padding:0 3px}
+}
+#brief #start {min-height:44px}
+
+/* 小さな横画面は島の名前と説明を並べ、操作列と重ならないようにする。 */
+@media (max-width:560px) and (orientation:landscape) {
+  #world #brief {display:grid}
+  #brief .details {display:flex; gap:10px; align-items:center}
+  #brief .mapName {flex:none; margin:0}
+  #brief #desc {min-width:0}
+}
+@media (min-width:430px) and (max-width:560px) and (orientation:landscape) {
+  body:not(.playing) {--bar:52px}
+  body:not(.playing) header {
+    grid-template-columns:64px minmax(0,1fr) 33% 76px repeat(2,44px);
+    grid-template-areas:"brand player prizes wallet sound help";
+  }
+  header #nickname {padding:0}
+  body:not(.playing) header #prizes {padding:0 2px}
+}

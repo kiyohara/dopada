@@ -81,7 +81,7 @@ function exercise(test,storage,profiles) {
     if(el(selector).getAttribute("aria-pressed")!=="true") click(selector);
     selected(i,w);
   }
-  const player=i=>{ click("#player"); click("#profiles button:nth-child("+(i+1)+")"); };
+  const player=i=>{ click("#brand"); click("#openingPlayer"); click("#profiles button:nth-child("+(i+1)+")"); click("#openingStart"); };
   const target=el("#target");
   check(!document.querySelector("#lastHit"),"古い正解欄が残っている");
   // 共有は画面上の静的画像のみ。送信を試みた場合もテスト中は実行しない。
@@ -176,17 +176,22 @@ function exercise(test,storage,profiles) {
     check(!b.disabled && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),"タップ不可 "+s);
   }
   function share() {
-    const button=el("header > button#shareGame"), dialog=el("body > dialog#shareDialog");
+    check(!el("#shareGame").getClientRects().length && !el("#player").getClientRects().length,"地図の管理・QR入口を撤去");
+    for(const s of ["#worlds","#lab","#brand","#prizes","#wallet","#sound","#help"]) {
+      reachable(s);
+      separate("#brand",s==="#brand"?"#map":s);
+    }
+    click("#brand");
+    const button=el("#opening .launchNav > button#shareGame"), dialog=el("body > dialog#shareDialog");
     const close="#shareDialog button.square.close", image="#shareDialog img";
-    check(button.nextElementSibling===el("#sound") && text("#shareGame")==="QR" &&
+    check(text("#shareGame")==="QR" &&
       button.getAttribute("aria-label")==="公開版のQRコード" && button.getAttribute("aria-haspopup")==="dialog",
       "公開版QRの入口");
-    for(const s of ["#worlds","#lab","#player","#prizes","#sound","#help"]) {
+    for(const s of ["#openingStart","#openingPlayer","#sound","#openingHelp"]) {
       reachable(s);
       separate("#shareGame",s);
     }
     check(!document.querySelector("#relics,#badges"),"旧紋章欄を撤去");
-    separate("#shareGame","#map");
     const state=()=>JSON.stringify([localStorage.getItem(storage),text("#stageNo"),text("#nickname"),
       text("#starTotal"),text("#start"),islands().map(b=>b.getAttribute("aria-pressed"))]);
     const before=state();
@@ -214,7 +219,7 @@ function exercise(test,storage,profiles) {
         !profiles.some(p=>dialog.outerHTML.includes(p.name)),"QRに余計なリンク・記録・接続情報");
       for(const key of ["f","ArrowRight","Enter"]) {
         press(key);
-        check(dialog.open && all("dialog[open]").length===1 && el("#run").hidden && state()===before,
+        check(dialog.open && el("#opening").open && all("dialog[open]").length===2 && el("#run").hidden && state()===before,
           "QR表示中の誤操作 "+key);
       }
       if(cancel) {
@@ -223,8 +228,10 @@ function exercise(test,storage,profiles) {
         if(dialog.open && allowed) dialog.requestClose();
       } else click(close);
       check(!sent,"公開版QRからの送信・外部起動");
-      check(!dialog.open && document.activeElement===button && state()===before,"QRを閉じて地図へ復帰");
+      check(!dialog.open && document.activeElement===button && state()===before,"QRを閉じてタイトルへ復帰");
     }
+    click("#openingStart");
+    check(!el("#shareGame").getClientRects().length && state()===before,"地図へ復帰");
   }
   function map() {
     share();
