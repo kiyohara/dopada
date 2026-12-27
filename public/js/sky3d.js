@@ -10,7 +10,11 @@ const skyShow = (() => {
   ];
   let renderer,scene,camera,dragon,disco,sparks,failed=false,lost=false;
   let manta,whale,crown,solo=null,swimTime=0,lanes,breath,lead,entryTime=0;
-  const duration=8;
+  let duration=8,cast,leadStage=null,entering=false,session=0;
+  const showStages=new Map();
+  const kindOf=id=>id==="crown" ? "dragon" : id;
+  const supportsRig=()=>window.skySource?.load && window.readCinemaRig &&
+    window.createSkyStage && window.createSkyCast;
   const companions=["crown","whale","dragon","manta"];
   const prizeFor=effect=>prizes.find(p=>p.effect===effect);
   const earned=(effect,total=starCount())=>total>=prizeFor(effect)?.stars;
@@ -28,6 +32,10 @@ const skyShow = (() => {
     if (sparks) sparks.root.visible=false;
     if (disco) for (const ball of disco.balls) ball.visible=false;
     document.body.classList.remove("lightFX","whale3d","manta3d","swoop");
+    session++;
+    showStages.clear();
+    leadStage=null;
+    entering=false;
     team=[];
     lead=departure=null;
     arrivalDelay=entryTime=0;
@@ -75,6 +83,7 @@ const skyShow = (() => {
     }
   }
   function fallback(error) {
+    cast?.clear();
     if (error) console.warn("3D 演出を休止",error);
     const playing = active && !cinema.open;
     stop();
@@ -89,10 +98,12 @@ const skyShow = (() => {
     if (failed || lost) return false;
     if (renderer) return true;
     try {
-      const gl=canvas.getContext("webgl2",{alpha:true,antialias:false,powerPreference:"default"});
+      const antialias=!!supportsRig();
+      const gl=canvas.getContext("webgl2",{alpha:true,antialias,powerPreference:"default"});
       if (!gl || typeof THREE === "undefined") throw Error("WebGL 2 / Three.js");
       const T=THREE;
-      renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:false});
+      renderer=new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias});
+      if (antialias) cast=window.createSkyCast(T,renderer);
       renderer.setClearColor(0,0);
       renderer.debug.onShaderError = (gl,program,vs,fs)=>{
         throw Error(gl.getShaderInfoLog(vs)+gl.getShaderInfoLog(fs)+gl.getProgramInfoLog(program));
@@ -123,6 +134,7 @@ const skyShow = (() => {
       });
       canvas.addEventListener("webglcontextrestored",()=>{
         lost=false;
+        window.skyPreload(round?.stars ?? starCount());
         if ($("#collection").open) previewPrizes(starCount());
         else if (round && !round.finished && !skyPaused() && !finish.open && (round.lv>=3 || round.partner)) {
           $("#flight").classList.remove("hit");
@@ -145,10 +157,9 @@ const skyShow = (() => {
       return false;
     }
   }
-  function resize(w,h,density) {
-    // 高解像度の画面でも背景用バッファを約210万画素に抑える。
-    scale=Math.min(density,Math.sqrt(2100000/(w*h)));
-    const x=Math.round(w*scale),y=Math.round(h*scale);
+  function resize(w,h,density,cap=2100000) {
+    scale=Math.min(density,Math.sqrt(cap/(w*h)),Math.min(4096,renderer.capabilities.maxTextureSize)/Math.max(w,h));
+    const x=Math.max(1,Math.floor(w*scale)),y=Math.max(1,Math.floor(h*scale));
     if (canvas.width!==x || canvas.height!==y) renderer.setSize(x,y,false);
     camera.aspect=w/h;
     camera.updateProjectionMatrix();
@@ -157,7 +168,9 @@ const skyShow = (() => {
     lanes=null;
     if (team.includes("whale")) whale.root.setForm(ranks.whale,quality===0);
     document.body.classList.toggle("lightFX",quality===0 && !cinema.open);
-    resize(window.innerWidth,window.innerHeight,Math.min(devicePixelRatio,levels[quality].ratio));
+    const fine=cinema.open && solo && showStages.has(solo);
+    resize(window.innerWidth,window.innerHeight,Math.min(devicePixelRatio,fine ? 2 : levels[quality].ratio),
+      fine ? 4200000 : 2100000);
   }
   function routes() {
     return lanes ??= {left:encounterLane(-1),right:encounterLane(1)};
@@ -260,6 +273,7 @@ const skyShow = (() => {
       ball.scale.setScalar(r*10*depth);
     }
   }
+  // 各登場の冒頭で描画元を固定する。後から読み込めても飛行中に差し替えない。
   function switchFlight(id,now,dt) {
     if (id!==lead) {
       // 再生では直前のフレームがいつ描かれたかによらず、交代打の接線から出る。
@@ -267,16 +281,21 @@ const skyShow = (() => {
         entryTime=((round.entryAt-replayStart)/1000-arrivalDelay)*flightRate;
         if (entryTime>=0) {
           departure=null;
-          powerAtExit=encounter(lead,entryTime);
+          if (!leadStage && !entering) powerAtExit=encounter(lead,entryTime);
           hideTeam();
         }
       }
       // 打鍵の判定は即座に進める。退場中に次の節目を越えたら、行き先だけを更新する。
-      if (lead && !reduced.matches && !departure && entryTime>.04) {
-        departure=departFlight(companion(lead),lead,entryTime,camera.aspect,powerAtExit);
+      if (lead && !entering && !reduced.matches && !departure && entryTime>.04) {
+        departure=leadStage ?
+          {id:lead,stage:leadStage,age:entryTime,sign:fromRight?-1:1,rate:flightRate,duration:.24} :
+          departFlight(companion(lead),lead,entryTime,camera.aspect,powerAtExit);
         arrivalDelay=departure.duration;
       } else arrivalDelay=departure ? Math.max(0,-entryTime/flightRate) : 0;
       lead=id;
+      leadStage=null;
+      entering=true;
+      window.skyMeter?.request?.(kindOf(id),ranks[id]);
       const level=round.entryLevel;
       const act=round.boss ? round.plan[level-1].power-1 : 0;
       fromRight=departure ? departure.sign<0 : act%2===1;
@@ -291,14 +310,95 @@ const skyShow = (() => {
     }
     if (departure && entryTime<0 && !reduced.matches) {
       const seconds=departure.duration+entryTime/flightRate;
+      if (departure.stage) return;
       const strength=departure.draw(seconds);
       if (strength) breath.place(companion(departure.id),departure.id,departure.age+seconds,
         strength,null,scale,quality===0);
     } else {
       departure=null;
       entryTime=Math.max(0,entryTime);
-      powerAtExit=encounter(id,entryTime);
+      if (entering) {
+        // 退場中と画面外の助走中だけ準備完了を拾う。打鍵・時計・背景は進める。
+        const kind=kindOf(id);
+        if (!reduced.matches && entryTime<.08 && cast?.pending(kind,ranks[id])) return;
+        leadStage=cast?.get(kind,ranks[id]) || null;
+        entering=false;
+      }
+      if (!leadStage) powerAtExit=encounter(id,entryTime);
     }
+  }
+  function legacyShow(member,view,count) {
+    if (member==="manta") poseManta(view,swimTime,count>1);
+    else if (member==="whale") {
+      whale.root.visible=true;
+      poseWhale(view,swimTime,count);
+    } else {
+      const model=companion(member);
+      model.root.visible=true;
+      poseDragon(model,view,swimTime,count);
+    }
+  }
+  // 練習では進退場だけを加算。集合では個別の画角を保ったまま空を分ける。
+  function placement(view,i) {
+    if (view==="cinema") return {time:swimTime};
+    if (view==="show") {
+      if (team.length===1) return {time:swimTime};
+      const trio=team.length===3;
+      return {time:swimTime,x:trio ? [0,-.5,.5][i] : (i ? .5 : -.5),
+        y:trio ? (i ? -.41 : .34) : -.14,scale:trio ? .48 : .5};
+    }
+    if (reduced.matches) {
+      const {left,right,top,bottom}=stillLane();
+      return {time:0,x:left+right-1,y:1-top-bottom,scale:Math.max(.01,Math.min(right-left,bottom-top))};
+    }
+    const exit=departure;
+    const mirror=exit ? exit.sign<0 : reverse();
+    const seconds=exit ? exit.duration+entryTime/flightRate : 0;
+    const time=exit ? exit.age+seconds*exit.rate : entryTime;
+    const enter=Math.max(0,1-time/.32)**3;
+    const leave=exit ? (seconds/exit.duration)**2 : 0;
+    return {time,mirror,x:(mirror?-1:1)*2.4*(leave-enter)};
+  }
+  function renderCast(now,view,demo) {
+    const id=demo ? team[0] : departure?.id || (entering ? null : lead);
+    const current=demo ? showStages.get(id) : departure ? departure.stage : leadStage;
+    let fire=!!breath?.mesh.visible && kindOf(id)==="dragon";
+    let source=!id ? "none" : current ? "glb" : "fallback";
+    const combined=demo ? showStages.size : current;
+    if (combined) {
+      renderer.info.autoReset=false;
+      renderer.info.reset();
+    }
+    try {
+      renderer.render(scene,camera);
+      if (combined) for(let i=0;i<(demo?team.length:1);i++) {
+        const member=demo ? team[i] : id;
+        const stage=demo ? showStages.get(member) : current;
+        if (!stage) continue;
+        try {
+          const result=stage.draw({aspect:camera.aspect,view,quality,still:reduced.matches,kick,
+            ...placement(view,i)});
+          fire ||= !!result?.fire;
+        } catch {
+          // 単独の演出の失敗はその形態だけ軽量版へ。他の仲間と背景は残す。
+          cast.reject(stage);
+          if (member===id) source="fallback";
+          if (demo) {
+            showStages.delete(member);
+            legacyShow(member,view,team.length);
+            // 背景から描き直し、先に描いた原版も戻す。再試行ごとに原版が1体減る。
+            return renderCast(now,view,demo);
+          }
+          if (departure) departure=null;
+          else leadStage=null;
+          powerAtExit=encounter(member,Math.max(0,entryTime));
+          renderer.render(scene,camera);
+        }
+      }
+    } finally {
+      if (combined) renderer.info.autoReset=true;
+    }
+    window.skyMeter?.frame?.({now,kind:id?kindOf(id):null,rank:id?ranks[id]:0,source,fire,quality});
   }
   function draw(now,dt) {
     const demo=cinema.open;
@@ -310,17 +410,8 @@ const skyShow = (() => {
     hideTeam();
     if (!demo && team.length) switchFlight(subject(),now,dt);
     const view=solo ? "cinema" : "show", count=team.length;
-    if (demo) for (let i=0;i<count;i++) {
-      const member=team[i];
-      if (member==="manta") poseManta(view,swimTime,count>1);
-      else if (member==="whale") {
-        whale.root.visible=true;
-        poseWhale(view,swimTime,count);
-      } else {
-        const model=member==="dragon" ? dragon : crown;
-        model.root.visible=true;
-        poseDragon(model,view,swimTime,count);
-      }
+    if (demo) for (const member of team) {
+      if (!showStages.has(member)) legacyShow(member,view,count);
     }
     if (perfLab.measuring && team.length) perfLab.pose(performance.now()-before);
     const joined=team.includes("whale");
@@ -340,7 +431,7 @@ const skyShow = (() => {
       sparks.update(reduced.matches ? 1.8 : fireTime,aspect,scale,particles,joined ? 0 : kick,
         demo || reduced.matches ? null : skyBursts,burst);
     }
-    renderer.render(scene,camera);
+    renderCast(now,demo ? view : "practice",demo);
     document.body.classList.toggle("swoop",!demo && !!team.length && !reduced.matches);
     document.body.classList.toggle("manta3d",!demo && lead==="manta");
     document.body.classList.toggle("whale3d",!demo && (joined || lead==="crown"));
@@ -423,6 +514,7 @@ const skyShow = (() => {
       members.splice(members.indexOf(id),1);
     }
     if (!active) {
+      if (cast && $("#quality").value==="auto") quality=2;
       elapsed=reduced.matches?1.8:0;
       angle=kick=fireTime=0;
     }
@@ -430,6 +522,12 @@ const skyShow = (() => {
       ranks[id]=subject===id && rank ? rank : formLevel(id,total);
       companion(id).root.setForm(ranks[id],quality===0);
     }
+    ranks.dragon=1;
+    if (demo) for (const id of members) {
+      const stage=cast?.get(kindOf(id),ranks[id]);
+      if (stage) showStages.set(id,stage);
+    }
+    duration=showStages.get(subject)?.duration ?? 8;
     team=members;
     solo=subject;
     swimTime=0;
@@ -485,11 +583,25 @@ const skyShow = (() => {
     }
   }
   $("#quality").onchange=event=>{
-    quality=event.target.value==="auto"?1:Number(event.target.value);
+    quality=event.target.value==="auto" ? (cast?2:1) : Number(event.target.value);
     resume();
   };
+  const formsFor=total=>Object.fromEntries(drivePartners(total).map(id=>[kindOf(id),formLevel(id,total)]));
+  window.skyPreload=total=>{
+    if (!supportsRig() || cinema.open || lost || failed) return;
+    if (active && round && total!==round.stars) return;
+    const ticket=++preloadTicket;
+    const forms=formsFor(total);
+    if (cast) return cast.select(forms);
+    // 初回の初期化は編成を決める打鍵のスタックから切り離す。
+    return new Promise(resolve=>setTimeout(()=>{
+      if (ticket!==preloadTicket || cinema.open || document.hidden || !prepare()) return resolve(false);
+      resolve(cast?.select(forms));
+    },0));
+  };
+  let preloadTicket=0;
   function watch(subject=null,rank=null) {
-    if (rank && rank>formLevel(subject,starCount())) return false;
+    if (rank!==null && (!Number.isInteger(rank) || rank<1 || rank>formLevel(subject,starCount()))) return false;
     if (cinema.open || active || !earned(subject || "dragon") || !prepare() ||
         (subject==="whale" && !whale) || (subject==="manta" && !manta)) return false;
     stop();
@@ -497,6 +609,18 @@ const skyShow = (() => {
     $("#flyAgain").textContent=subject==="whale" ? "もう一度泳ぐ" : "もう一度飛ぶ";
     $("#showLabel").textContent=subject ? companionForm(prizeFor(subject),rank).name : "天空のショー";
     cinema.showModal();
+    if (cast) {
+      const ticket=session, label=$("#showLabel").textContent;
+      const forms=formsFor(starCount());
+      if (subject) forms[kindOf(subject)]=rank??1;
+      $("#showLabel").textContent=label+"　準備中";
+      cast.select(forms,kindOf(subject)).then(valid=>{
+        if (!valid || session!==ticket || !cinema.open) return;
+        $("#showLabel").textContent=label;
+        if (!start(5,subject,rank)) cinema.close();
+      });
+      return true;
+    }
     if (start(5,subject,rank)) return true;
     cinema.close();
     return false;
@@ -510,6 +634,7 @@ const skyShow = (() => {
     if (cinema.open) return;
     stop();
     $("#flight").before(canvas,stats);
+    preloadPlayer();
     if ($("#collection").open) previewPrizes(starCount());
   };
   window.addEventListener("resize",resume);
@@ -523,8 +648,17 @@ const skyShow = (() => {
   const layout=new ResizeObserver(()=>{lanes=null;});
   layout.observe($("#prompt"));
   layout.observe($("#message"));
-  // 配信時にもネットワークへの追加リクエストは不要。
-  setTimeout(()=>{if (!round && !document.hidden) prepare();},350);
+  function preloadPlayer() {
+    if ((!round || round.finished) && !cinema.open && !document.hidden) window.skyPreload(starCount());
+  }
+  // 地図の初期化・プレイヤー切替・記録更新を拾う。途中の録画は開始時の★を優先。
+  if (supportsRig()) {
+    new MutationObserver(preloadPlayer).observe($("#starTotal"),{childList:true});
+    document.addEventListener("DOMContentLoaded",preloadPlayer);
+    document.addEventListener("visibilitychange",preloadPlayer);
+    window.addEventListener("pageshow",event=>{ if (event.persisted) preloadPlayer(); });
+    window.addEventListener("pagehide",()=>{ if (!active && !cinema.open) cast?.clear(); });
+  } else setTimeout(()=>{if (!round && !document.hidden) prepare();},350);
   return {
     start,stop,preview,pulse(){
       kick=1;
