@@ -2,7 +2,7 @@
 
 // 同じ相手でも構成を変えた版とは自己ベストを分ける。
 const battles = {
-  training:{name:"指ガイド模擬戦",total:100,slot:"trainingReplay",min:0,
+  training:{name:"指ガイド練習",total:100,slot:"trainingReplay",min:0,
     detail:"上段10キーを往復 × 5",guide:"上段を往復して指の動きを確認。Tabでヒントを切り替えられます。"},
   keys:{name:"星をのむ巨影",total:200,slot:"keysReplay",min:12,
     detail:"3段の英字とセミコロン",lock:"七星の階段までの12島をクリア",guide:"3段の英字26キーと ; に挑戦。進捗バーの横で残り打数を確認。OD昇格で星座を奪還。"},
@@ -265,7 +265,7 @@ function createBossBattle() {
     const seconds = time/1000;
     const bonus = Math.min(1,total/2/seconds);
     $("#bossScore").textContent = number(points)+" 点";
-    $("#bossBest").textContent = (training?"模擬戦":modes[hint].title)+"　"+record(hint)+
+    $("#bossBest").textContent = (training?"指ガイド練習":modes[hint].title)+"　"+record(hint)+
       (improved && !failure ? (previous == null ? "　初記録！" : "　自己ベスト更新！") : "");
     if (amount && !failure) $("#bossBest").textContent+="　+"+amount+" ドパ";
     const stats = [["正確さ",(accuracy*100).toFixed(1)+"%"],["ミス",mistakes+" 回"],

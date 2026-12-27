@@ -241,7 +241,7 @@ function createBattleReplay() {
     if (stale) notice=conflictNotice;
     box.querySelector(".shareReplay").hidden=box.querySelector(".watchReplay").hidden=box.querySelector(".eraseReplay").hidden=!data;
     box.querySelector("small").textContent=notice || (data ?
-      (battle.key==="training"?"模擬戦":modes[data.mode].title)+"　"+(data.events.at(-1)[0]/1000).toFixed(1)+"秒　端末内の直近1戦" :
+      (battle.key==="training"?"指ガイド練習":modes[data.mode].title)+"　"+(data.events.at(-1)[0]/1000).toFixed(1)+"秒　端末内の直近1戦" :
       dialog===menu ? "完走すると、この端末に直近1戦のリプレイを保存します。" : "リプレイはありません。");
   }
   function fresh(dialog) {

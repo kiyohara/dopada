@@ -1,0 +1,56 @@
+#arenaList #endlessEntry {
+  border-color:#8d9eff;
+  background:radial-gradient(ellipse at 18% 110%,#3b438c,transparent 68%),linear-gradient(115deg,#172651,#121834);
+}
+#arenaList #endlessEntry b {color:#dcddff}
+.playing.endless .status {--left-width:calc(12 * var(--left-size))}
+#endlessReport {
+  width:min(94vw,570px); max-height:96dvh; overflow:auto;
+  padding:clamp(14px,3.5vmin,32px);
+  color:white; text-align:center; font:700 clamp(14px,2.2vmin,19px)/1.45 system-ui;
+  border:1px solid #91c3ff; border-radius:22px;
+  background:radial-gradient(ellipse at top,#253976,transparent 65%),#081530;
+}
+#endlessReport h2 {font-size:1.55em;margin:.15em 0 .55em}
+#endlessReport dl {display:grid;grid-template-columns:1fr 1fr;gap:.4em;margin:0}
+#endlessReport dl div {background:#040f29aa;padding:.45em;border-radius:.7em}
+#endlessReport dt,#endlessReport p {font-size:.9em;color:#ceddfd}
+#endlessReport p {margin:.6em 0}
+#endlessReport dd {color:var(--mint);font-size:1.4em;margin:0;font-variant-numeric:tabular-nums}
+#endlessReport strong {color:var(--sun);font-size:1.2em}
+#endlessReport select {font:inherit;color:white;background:#091533;border:1px solid #94b3e2;border-radius:.4em;padding:.38em}
+.endlessActions {display:flex;justify-content:center;gap:.5em;flex-wrap:wrap;margin-top:.8em}
+#endlessReport button {height:auto;min-width:0;min-height:46px;border-radius:10px;font-size:1em;padding:.5em .85em}
+#endlessReport :focus-visible {outline:3px solid var(--mint);outline-offset:2px}
+@media(max-height:480px) {
+  #endlessReport {padding:8px 14px}
+  #endlessReport .eyebrow {display:none}
+  #endlessReport h2 {font-size:1.25em;margin:0 0 .3em}
+  #endlessReport dl {grid-template-columns:repeat(4,1fr)}
+  #endlessReport dd {font-size:1.1em}
+  #endlessReport p,.endlessActions {margin:.35em 0}
+}
+
+/* 保存済みの旧戦や計算室もあるとき、短い画面では成績の上下余白を絞る。 */
+@media (max-height:930px) {
+  #arena:has(#endlessEntry) {font-size:clamp(14px,2dvh,18px);padding-block:10px}
+  #arena:has(#endlessEntry) .eyebrow {display:none}
+  #arena:has(#endlessEntry) h2 {font-size:1.38em;margin:0 0 .36em}
+  #arenaList:has(#endlessEntry) {gap:4px}
+  #arenaList:has(#endlessEntry) button {padding-block:.23em;gap:.1em .4em;min-height:44px}
+  #arenaList:has(#endlessEntry) .arenaScores {margin:0}
+}
+@media (max-height:665px) {
+  #arenaList:has(#endlessEntry) button {padding-block:.1em;line-height:1.15;gap:0 .25em}
+  #arenaList:has(#endlessEntry) .arenaScores span {padding-block:.05em}
+  #arena:has(#endlessEntry) p {font-size:11px;line-height:1.2}
+}
+#endlessReport .endlessNote { color:#a2efff }
+@media (min-width:535px) {
+  #endlessReport .endlessNote br { display:none }
+}
+@media (max-height:400px) {
+  #endlessReport { line-height:1.24 }
+  #endlessReport p { margin:.28em 0 }
+  #endlessReport dl div { padding:.3em }
+}

@@ -342,7 +342,7 @@
   }
 
   // 仲間は小節途中でも登場する。曲の区間が変わるときも同じ声を一度だけ鳴らす。
-  function companion(t,{arrival,stars},opening) {
+  function companion(t,{arrival,stars,encore},opening) {
     // 通常音と代替音で、録画を含めて映像と同じ編成を使う。
     if (!arrival || !Number.isFinite(stars) || !drivePartners(stars).includes(arrival)) return;
     if (arrival === "lion") {
@@ -362,7 +362,7 @@
       return;
     }
     if (tide) {
-      if (arrival === lastArrival) return;
+      if (arrival === lastArrival && !encore) return;
       lastArrival = arrival;
       stopKind("partner");
       play(tide.get(audio,arrival),t,false,.74,"partner");

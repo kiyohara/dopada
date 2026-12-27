@@ -1,0 +1,42 @@
+/* 訓練機は仲間と入力画面の奥。中央の文・打鍵・左右の指からコアを外す。 */
+#trainer {
+  --gap:0px;
+  color:#68ebff; position:fixed; left:12vw; top:59dvh; translate:-50% -50%;
+  width:min(38vw,65dvh); aspect-ratio:1; pointer-events:none;
+  background:radial-gradient(closest-side,#468ae699 39%,#2226855e 72%,transparent);
+}
+#trainer > svg {width:100%; height:100%; display:block}
+#trainer .trPlate {transform:translateY(calc(-1 * var(--gap)))}
+#trainer[data-open="1"] {--gap:18px}
+#trainer[data-open="2"] {--gap:38px}
+#trainer[data-open="3"] {--gap:59px}
+#trainer[data-open="4"] {--gap:82px}
+#trainer[data-heat="0"] .trLit {opacity:.42}
+#trainer[data-heat="1"] {color:#47ffe1}
+#trainer[data-heat="2"] {color:#ff94e4}
+#trainer[data-heat="3"] {color:#ffe085}
+#trainer:not([data-heat="0"])::before {
+  content:""; position:absolute; inset:9%; border-radius:50%;
+  background:radial-gradient(closest-side,transparent 52%,currentColor 86%,transparent);
+  opacity:.26;
+}
+#trainer[data-heat="2"]::before {opacity:.46}
+#trainer[data-heat="3"]::before {opacity:.68}
+#trainer:not(.trQuiet)[data-heat="3"]::before {box-shadow:0 0 2.2rem #ffb03673}
+#trainer svg {position:relative}
+#trainer .trImpact {
+  position:absolute; inset:6%; opacity:0; border-radius:50%;
+  border:3px solid currentColor; box-shadow:inset 0 0 1.5em currentColor,0 0 1em currentColor;
+}
+@media(prefers-reduced-motion:no-preference) {
+  #trainer:not(.trQuiet) .trPlate {transition:transform .42s cubic-bezier(.22,.9,.36,1)}
+}
+@media(max-aspect-ratio:1/1) {
+  #trainer {left:14vw; top:46dvh; width:36vw}
+}
+@media(max-aspect-ratio:3/5) {
+  #trainer {left:50%; top:85dvh; width:min(62vw,38dvh)}
+}
+@media(max-height:520px) and (orientation:landscape) {
+  #trainer {left:15vw; top:61dvh}
+}

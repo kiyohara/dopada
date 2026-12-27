@@ -55,7 +55,7 @@
   box-shadow:0 0 .8em #061331; text-shadow:0 .12em .16em #041227;
 }
 #combo span {
-  font:italic 1000 calc(max(18px,2.9rem) * var(--scale))/.9 "Arial Black",Arial,sans-serif;
+  font:italic 1000 min(calc(max(18px,2.9rem) * var(--scale)),calc(9.8em / var(--digits,1)),var(--fit,100dvh))/.9 "Arial Black",Arial,sans-serif;
   font-variant-numeric:tabular-nums; letter-spacing:-.045em; color:white;
   text-shadow:0 .045em #05204c,0 0 .23em var(--accent);
 }
@@ -143,4 +143,28 @@ body:has(#finish[open]) #levelUp { visibility:hidden }
   #drive b { margin:0 }
   #drive #lv { font-size:max(12px,2rem) }
   #drive { padding:3px 5px; min-width:max(80px,16rem) }
+}
+
+/* 文章表示の低い横画面では進行バーとの間に弾む余白も残す。 */
+@media (min-aspect-ratio:3/2) {
+  body.reading #combo {--fit:max(12px,calc(9dvh - 1.3em))}
+}
+#combo .comboWave {
+  position:absolute; inset:0; opacity:0; border-radius:.6em;
+  pointer-events:none; border:.16em solid var(--accent);
+  box-shadow:0 0 .7em var(--accent),inset 0 0 .6em var(--accent);
+}
+.playing .status #combo:is([data-burst="2"],[data-burst="3"],[data-burst="4"],[data-burst="5"]) {
+  --accent:#ffdf66;
+  background:linear-gradient(110deg,#733228,#251039 58%,#603245);
+  box-shadow:inset 0 0 0 .09em var(--accent),0 0 .75em #facc5c88;
+}
+.playing .status #combo[data-burst="3"] {--accent:#67ffef}
+.playing .status #combo[data-burst="4"] {--accent:#ff9fdb}
+.playing .status #combo[data-burst="5"] {
+  --accent:white;
+  background:linear-gradient(125deg,#105e77,#26346a 36%,#912976 79%,#85512e);
+}
+#combo:is([data-burst="3"],[data-burst="4"],[data-burst="5"]) .comboWave {
+  outline:.12em dashed currentColor; outline-offset:.26em;
 }

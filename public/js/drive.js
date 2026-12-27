@@ -34,6 +34,7 @@ function phraseDrive(ends) {
   return drivePlan([0,...stages.map(k=>ends[k-1])],[1,2,4,6,8],[6,7,7,8,8]);
 }
 function lessonDrive(r) {
+  if (r.endless) return bossDrive(100);
   if (r.boss) return bossDrive(r.sequence.length);
   return r.romaji ? phraseDrive(romaji.ends(r)) : islandDrive(r.sequence.length);
 }
@@ -68,6 +69,16 @@ function driveLineup(stars,boss) {
   return team.map((partner,i)=>({partner,entryLevel:levels[i]}));
 }
 
+// MAXに達した後は24規定打ごとに次の仲間へ。休憩後も同じ位置から。
+function driveSlot(r) {
+  const {lineup,od}=r;
+  if (r.endless && od.full && lineup.length) {
+    const turn=Math.floor((r.count-od.at)/24);
+    return {...lineup[(lineup.length-1+turn)%lineup.length],turn};
+  }
+  return lineup.findLast(slot=>slot.entryLevel<=od.level) || {partner:"",entryLevel:0};
+}
+
 function drawCombo(r) {
   const combo = $("#combo");
   combo.firstElementChild.textContent = r.combo;
@@ -82,10 +93,19 @@ function drawDrive(r) {
   const {count,sequence} = r;
   const total = sequence.length, progress = $("#progress");
   $("#count").textContent = count;
-  $("#remaining").textContent = "残り "+(total-count)+"打";
-  progress.setAttribute("aria-valuenow",count);
-  progress.setAttribute("aria-valuetext",total+"打中"+count+"打正解、残り"+(total-count)+"打");
-  $("#progress i").style.width = (count/total*100)+"%";
+  if (r.endless) {
+    const step=count%100;
+    const pending=count-step>r.paid;
+    $("#remaining").textContent=count+"打　"+(pending ? "未保存" : "+"+r.earned+"ドパ");
+    progress.setAttribute("aria-valuenow",step);
+    progress.setAttribute("aria-valuetext","規定"+count+"打、次の100ドパまで"+(100-step)+"打");
+    $("#progress i").style.width=step+"%";
+  } else {
+    $("#remaining").textContent = "残り "+(total-count)+"打";
+    progress.setAttribute("aria-valuenow",count);
+    progress.setAttribute("aria-valuetext",total+"打中"+count+"打正解、残り"+(total-count)+"打");
+    $("#progress i").style.width = (count/total*100)+"%";
+  }
   drawCombo(r);
 
   const previous = r.od;

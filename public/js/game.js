@@ -835,7 +835,7 @@ function pickMode(retryIndex) {
 }
 $("#start").onclick = () => { settleAscent(); pickMode(); };
 $("#lab").onclick = () => { settleAscent(); openArena(); };
-$("#back").onclick = () => round?.boss ? battle.pause("途中で中断した") : showMap(selected);
+$("#back").onclick = () => round?.endless ? endless.pause() : round?.boss ? battle.pause("途中で中断した") : showMap(selected);
 
 const keyboard = $("#keyboard");
 const keys = buildSanwa(keyboard);
@@ -854,12 +854,13 @@ function emitCue(type,details = {}) {
   const count = round?.count ?? 0, lesson = round?.romaji || 0;
   const correct = type === "hit" || type === "finish";
   const data = {
-    level:round?.lv || 1, od:round?.od, count, total:round?.sequence.length ?? 0,
-    drive:count, beat:count, boss:!!round?.boss,
+    level:round?.lv || 1, od:round?.od, count, total:round?.endless ? 0 : round?.sequence.length ?? 0,
+    drive:count, beat:count, boss:!!round?.boss, endless:!!round?.endless,
     ...(round?.musicWorld != null ? {world:round.musicWorld} : {}),
     ...(round?.orrery ? {music:"orrery",orrery:true} : {}),
     ...(round?.groups ? {music:round.twin ? "twin" : "amber"} : {}),
     arrival:type==="hit" && details.up ? round.arrival : "",
+    encore:type==="hit" && !!round?.encore,
     combo:round?.combo ?? 0, bestCombo:round?.bestCombo ?? 0,
     stars:round?.stars ?? starCount(),
     ...(correct ? {tone:dopa.tone()} : {}),
@@ -873,7 +874,7 @@ function emitCue(type,details = {}) {
     try { art?.(round.playback && type==="finish" ? "hit" : type,data); }
     catch { /* 背景が描けなくてもプレイを続ける */ }
   }
-  for (const name of ["dopadaSound","dopadaLight","dopadaArrival","dopadaKeyArt"]) {
+  for (const name of ["dopadaSound","dopadaLight","dopadaArrival","dopadaKeyArt","trainerArt"]) {
     try { window[name]?.(type,{...data}); }
     catch { /* 採点と表示を優先 */ }
   }
@@ -941,7 +942,7 @@ function pauseClock(reason = "pause", now = performance.now()) {
   if (reason === "stop") emitCue("stop");
 }
 function resumeClock(cue = "resume", now = performance.now()) {
-  if (!round || round.finished || round.since != null || document.hidden || guide.open || finish.open || $("#bossBreak").open) return;
+  if (!round || round.finished || round.since != null || document.hidden || guide.open || finish.open || (round.endless && $("#endlessReport").open) || $("#bossBreak").open) return;
   round.since = now;
   if (cue==="resume") window.skyMeter?.resume();
   drawHint();
@@ -957,13 +958,21 @@ document.addEventListener("visibilitychange", () => {
   else resumeClock();
 });
 
-function startStage(trial = false, mode = "always", resume = false, boss = false, recording = null) {
+function updateRomajiHelp() {
+  $("#romajiHelp").textContent = round.recall ?
+    "下線のかなをローマ字で入力。"+(round.hint === "none" ? "マスターはヒントなし。" :
+    (round.boss || round.endless) && round.hint==="delay" ? "ハードは2秒後かミスしたときに、次の英字が見えます。" :
+    "2秒後かミスしたときに、次の英字が見えます。ヒントボタンかスペースキーでも確認できます。") :
+    "英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。";
+}
+
+function startStage(trial = false, mode = "always", resume = false, boss = false, recording = null, infinite = false) {
   if (boss ? !(receivingReplay && recording) && !bossReady(battle.key) : !unlocked(selected)) return;
-  if (!boss) rememberIsland();
+  if (!boss && !infinite) rememberIsland();
   setMapAudio(false);
   $("#flight").classList.remove("hit");
-  const key = boss ? battle.key : id(), previous = resume && attempts().get(key);
-  let s = boss ? battles[key] : stage();
+  const key = infinite ? "endless" : boss ? battle.key : id(), previous = resume && attempts().get(key);
+  let s = infinite ? (previous || endless.fresh()) : boss ? battles[key] : stage();
   if (boss && key==="story" && !previous) s={...s,...story.battle(recording?.questions)};
   if (boss && key==="words" && !previous) s={...s,...romaji.wordBattle(recording?.questions)};
   if (s.pool && !previous) s = romaji.recall(profiles[current],s);
@@ -973,7 +982,8 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   $("#mode").textContent = modes[mode].title;
   round = previous || {
     // 中断から再開するときも練習開始時の世界の曲を使う。
-    musicWorld:boss || trial ? null : world,
+    musicWorld:boss || trial || infinite ? null : world,
+    ...(infinite ? {endless:true,name:s.name,deck:s.deck,offset:0,hits:0,paid:0,earned:0} : {}),
     boss, orrery:boss && key==="orrery", twin:!!s.twin, groups:s.groups, readings:s.readings, combo:0, bestCombo:0, ratedCombo:0, ratedBest:0,
     spell:s.romaji ? spelling.create(s.readings,s.steps,{legacy:!!recording && recording.typed==null}) : null,
     trial, romaji:s.romaji || 0, recall:!!s.recall || !!s.pool || s.romaji===21, stars:recording?.stars ?? starCount(),
@@ -987,6 +997,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
     since:null, questionStart:0, shown:false, missed:false, hint:mode,
   };
   if (!recording) attempts().set(key,round);
+  if (infinite) round.top=$("#map").scrollTop;
   feedback.clearMiss();
   resetStrike();
   hint.value = round.hint;
@@ -997,29 +1008,27 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   $("#run").hidden = $("#back").hidden = false;
   playMenu.hide();
   document.body.classList.add("playing","hologram");
-  $("#back").lastChild.textContent = boss ? " 中断" : " マップ";
+  $("#back").lastChild.textContent = infinite ? " 休憩・終了" : boss ? " 中断" : " マップ";
   document.body.classList.toggle("bossBattle",boss);
+  document.body.classList.toggle("endless",infinite);
   document.body.classList.toggle("romaji",!!round.romaji);
   document.body.classList.toggle("recall",round.recall);
   layoutControl("#layoutHelp",round.romaji);
   if (round.romaji) document.body.dataset.lesson = round.romaji;
-  $("#romajiHelp").textContent = round.recall ?
-    "下線のかなをローマ字で入力。"+(round.hint === "none" ? "マスターはヒントなし。" :
-    boss && round.hint==="delay" ? "ハードは2秒後かミスしたときに、次の英字が見えます。" :
-    "2秒後かミスしたときに、次の英字が見えます。ヒントボタンかスペースキーでも確認できます。") :
-    "英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。";
-  $("#level").textContent = trial ? "TRAINING" : boss ? "BOSS" : round.romaji || round.groups ? "第"+(s.number || round.romaji)+"島" : !onRoute(selected) ? "再挑戦" :
+  updateRomajiHelp();
+  $("#level").textContent = infinite ? "ENDLESS" : trial ? "TRAINING" : boss ? "BOSS" : round.romaji || round.groups ? "第"+(s.number || round.romaji)+"島" : !onRoute(selected) ? "再挑戦" :
     "WORLD 0"+(world+1)+" / 0"+(selected+1);
   $("#location").textContent = s.name;
-  $("#progress").setAttribute("aria-valuemax",round.sequence.length);
-  $("#max").textContent = "/ "+round.sequence.length;
+  $("#progress").setAttribute("aria-valuemax",infinite ? 100 : round.sequence.length);
+  $("#max").textContent = infinite ? "打" : "/ "+round.sequence.length;
   round.plan = lessonDrive(round);
   for (const effect of ["crown","whale","manta","lion"]) {
     const base=prizes.find(p=>p.effect===effect);
     $("#"+effect+"Sky").style.backgroundImage='url("'+companionForm(base,companionRank(effect,round.stars)).art+'")';
   }
-  round.lineup = driveLineup(round.stars,round.boss);
-  window.skyMeter?.start(!!recording, !!previous);
+  round.lineup = driveLineup(round.stars,round.boss || infinite);
+  // 交代ごとに行を追加する計測は、終点のあるプレイだけ。
+  if (!infinite) window.skyMeter?.start(!!recording, !!previous);
   // 編成確定後に並行して準備する。読み込みに失敗しても入力を待たせない。
   try { window.skyPreload?.(round.stars)?.catch?.(() => {}); }
   catch { /* 既存描画を続ける */ }
@@ -1032,7 +1041,10 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
 function drawTarget(strike) {
   if (round.orrery) orrery.label(round.count);
   if (groupTarget.draw(round,strike)) return;
-  if (romaji.drawTarget(round,strike)) return;
+  // 長文は章内の位置だけを渡す。打数表示と演出は通算のまま。
+  const page=round.endless ? {romaji:round.romaji,readings:round.readings,spell:round.spell,
+    recall:true,count:round.count-round.offset} : round;
+  if (romaji.drawTarget(page,strike)) return;
   const { sequence, count, pair, phase } = round;
   if (round.romaji) romaji.draw(round,strike != null);
   const target = $("#target");
@@ -1088,7 +1100,7 @@ function drawHint() {
   round.shown ||= visible;
   if (round.twin) return shiftGuide.draw(key,visible);
   shiftGuide.reset();
-  const offer = recall && !visible && timed && !(round.boss && round.hint==="delay");
+  const offer = recall && !visible && timed && !((round.boss || round.endless) && round.hint==="delay");
   $("#recallHint").hidden = !offer;
   $("#finger").hidden = offer;
   const extraN=round.playback && key==="N" && round.spell?.view().optionalN;
@@ -1166,9 +1178,13 @@ function updateMeter(restore = false) {
   if (restore) window.skyMeter?.resume();
   const previous = round.od;
   const level = drawDrive(round);
-  const {partner,entryLevel} = round.lineup.findLast(slot=>slot.entryLevel<=round.od.level) || {partner:"",entryLevel:0};
+  const {partner,entryLevel,turn} = driveSlot(round);
   const change = partner !== round.partner;
-  round.arrival = previous && previous.level<round.od.level && change ? partner : "";
+  // 1体だけの編成でも、周回の境界では同じ仲間がもう一度応える。
+  round.encore = !!round.endless && !!previous?.full && round.lineup.length===1 &&
+    turn!==round.lastTurn;
+  round.lastTurn=turn;
+  round.arrival = previous && (round.encore || (change && (round.endless || previous.level<round.od.level))) ? partner : "";
   const refreshStill = reduced.matches && previous?.mirrors !== round.od.mirrors;
   if (restore || level !== round.lv || change || refreshStill) {
     if (round.playback && (restore || change)) round.entryAt = round.time;
@@ -1468,7 +1484,7 @@ function answer(letter,event,acceptedAt) {
   pauseClock("next",acceptedAt);
   if (round.boss) recordBeat(0,acceptedAt);
   // 規定の綴りで評価し、受け付けた打鍵すべてに音・光・コンボで応える。
-  const progress=accepted?.progress ?? round.count+1;
+  const progress=accepted ? (round.offset || 0)+accepted.progress : round.count+1;
   const units=progress-round.count;
   // 同じ評価位置で別綴りを続けても、すでに出したヒントや誤打は取り消さない。
   round.assisted ||= round.shown || round.missed || (round.hint==="delay" && round.time-round.questionStart>=2000);
@@ -1478,6 +1494,7 @@ function answer(letter,event,acceptedAt) {
   const strike=accepted?.strike ?? (round.pair ? round.count%2 : 0);
   round.lastHit=accepted;
   round.count=progress;
+  if (round.endless) endless.advance(round,units);
   round.ratedCombo+=units;
   round.ratedBest=Math.max(round.ratedBest,round.ratedCombo);
   round.combo++;
@@ -1493,7 +1510,7 @@ function answer(letter,event,acceptedAt) {
   target.dataset.strike = target.dataset.groupStrike ?? strike;
   target.dataset.power = round.lv;
   jump(target);
-  if (round.count === round.sequence.length) {
+  if (!round.endless && round.count === round.sequence.length) {
     $("#repeatCue").hidden = $("#recallHint").hidden = true;
     complete();
     // 結果の描画や保存に時間がかかっても、表示後から猶予を取る。
@@ -1502,8 +1519,8 @@ function answer(letter,event,acceptedAt) {
   }
   // ボス戦では打鍵に伴う表示更新の時間も含めて連続で計る。
   resumeClock(null,round.boss ? acceptedAt : performance.now());
-  emitCue("hit",{up:round.od !== previous});
-  if (round.lv >= 3) burst(round.lv*3);
+  emitCue("hit",{up:round.od !== previous || !!round.arrival});
+  if (round.lv >= 3 && (!round.endless || $("#particles").childElementCount<180)) burst(round.lv*3);
 }
 
 window.addEventListener("keydown", event => {
