@@ -30,6 +30,16 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
     assert.ok(ok,await read('$("#exam").innerText'));
     return read('$("#examTitle").textContent');
   };
+  const list=async()=>{await click("#worlds");await click("#examGate");};
+  const begin=i=>click('[data-exam="'+i+'"]');
+  const preview=async(i,gain)=>{
+    assert.deepEqual(await read('$$("[data-exam]").map(b=>Number(b.dataset.exam))'),[i]);
+    const text=await read('$("#exam").textContent');
+    const range=["1〜5","6〜10","11〜20","21〜25","26〜30","31〜34","35〜40"][i];
+    for(const expected of ["飛び級チャレンジ",await read("worlds["+i+"].name"),"第"+range+"島","★＋"+gain,"90%","2秒","ドパ"])
+      assert.ok(text.includes(expected),expected+" / "+text);
+    assert.ok(!text.includes("試験一覧"));
+  };
   await load();
   for(const [width,height] of [[1194,834],[834,1194],[390,844],[320,568],[568,320]]){
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
@@ -39,6 +49,10 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
       return r.left>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1 &&
         b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
     })`),width+"入口");
+    await tap("#examHere");
+    await preview(0,5);
+    assert.ok(await read('$("#exam").scrollWidth<=$("#exam").clientWidth+1'),width+"案内");
+    await click("#examBack");
   }
   await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:1,mobile:true});
   await delay(100);
@@ -51,17 +65,21 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   await feed("FJ");
   await key("Escape");
   assert.equal(await read(saved),initial);
-  const begin=i=>click('[data-exam="'+i+'"]');
+  await preview(0,5);
   await begin(0);
   await feed("XXXXXXXXXX");
   assert.equal(await play(),"もう一歩");
   assert.equal(await read(saved),initial);
-  await click("#examMenu");
+  await click("#examRetry");
+  await key("Escape");
   await click("#examBack");
   await tap("#worlds");
   await tap("#examGate");
+  await key("Escape");
+  assert.ok(await read('atlas.open && document.activeElement===$("#examGate")'));
+  await tap("#examGate");
   for(let i=0;i<7;i++){
-    assert.equal(await read('$$("[data-exam]").length'),i+1);
+    await preview(i,[5,5,10,5,5,4,6][i]);
     await begin(i);
     if(i===3) await feed("AOIUMIKONEKOMONAKAMAFUNEHASHIMAHE");
     if(i===4) await feed("AIBOUGAPIKAPIKASHINGOUGA");
@@ -79,19 +97,38 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
       await click("#finale [data-action=close]");
       assert.ok(await read('!$("#finale[open]") && $("#exam").open'));
     }
-    await click("#examMenu");
+    assert.ok(await read('!$("#examRetry") && !$("#examMenu")'));
+    if(i===6){
+      assert.ok(await read('!$("#examNext") && !$("#examChain") && $("#exam").textContent.includes("全40島")'));
+      break;
+    }
+    assert.ok(await read('$("#examNext").textContent==="次のワールドへ" && $("#examChain").textContent==="次の飛び級に挑戦"'));
     await delay(410);
+    if(i===0){
+      await key("Enter");
+      assert.deepEqual(await read('[world,selected,id(),$("#examHere").hidden]'),[1,0,"1-0",false]);
+      await read('choose(0,0)');
+      assert.equal(await read('$("#examHere").hidden'),true);
+      await list();
+    } else {
+      await key("ArrowRight");
+      await key("Enter");
+    }
   }
   assert.equal(await read('attempts().get("0-0").count'),1);
   assert.equal(await read("profiles[current].dopa?.balance||0"),0);
-  await begin(5);
   const before=await read(saved);
-  assert.equal(await play(),"合格！");
+  assert.equal(await read('passExam(5)'),null);
   assert.equal(await read(saved),before);
   await click("#examMap");
+  assert.ok(await read('$("#examGate").hidden && $("#examHere").hidden'));
   await load();
   assert.equal(await read('starCount()'),40);
-  assert.ok(await read('!$("#finale[open]")'));
+  assert.ok(await read('!$("#finale[open]") && $("#examGate").hidden'));
+  await read("choose(0,0)");
+  assert.ok(await read('$("#examHere").hidden'));
+  await list();
+  assert.ok(await read('atlas.open && !$("#exam").open'));
   // 最初の打鍵から計時。許容誤打数と平均2秒の境界をそれぞれ独立に越える。
   for (const [extraMs,extraMiss] of [[1,0],[0,1],[0,0]]){
     await read('localStorage.removeItem(saveKey)');
@@ -110,12 +147,33 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   await read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[{name:"A",
     records:{"0-0":2,"0-1":2,"0-2":2,"0-3":2}}]}))`);
   await load();
-  await click("#worlds");await click("#examGate");await begin(0);
+  await list();await preview(0,1);await begin(0);
   assert.equal(await play(),"合格！");
   assert.match(await read('$("#examChange").textContent'),/★9.*未クリアの島で★1を獲得/);
-  await click("#examRetry");
+  await click("#examBack");
+  assert.ok(await read('atlas.open && !$("#exam").open && records["0-0"]===2'));
+  await click("#examGate");await preview(1,5);
+  await begin(1);await feed("RFUJ");
+  await read('Object.defineProperty(document,"hidden",{value:true,configurable:true});document.dispatchEvent(new Event("visibilitychange"));delete document.hidden');
+  await preview(1,5);
+  assert.equal(await read("starCount()"),9);
+  // 旧版で後ろの島だけクリア済み。地図の選択と飛び級の対象は別。
+  await read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[{name:"A",
+    lastIsland:"extra-lower-pair",records:{"extra-lower-pair":3}}]}))`);
+  await load();
+  assert.ok(await read('id()==="extra-lower-pair" && $("#examHere").hidden'));
+  await list();await preview(0,5);
+  for(const i of [0,1]){
+    await begin(i);
+    assert.equal(await play(),"合格！");
+    await click("#examChain");
+  }
+  await preview(2,9);
+  await begin(2);
   assert.equal(await play(),"合格！");
-  assert.match(await read('$("#examChange").textContent'),/★9.*自己ベストを維持/);
+  assert.ok(await read('records["extra-lower-pair"]===3 && starCount()===22'));
+  await click("#examNext");
+  assert.equal(await read("id()"),"voyage-vowels");
   await read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[{name:"A",
     records:Object.fromEntries(worlds.slice(0,6).flatMap(w=>w.stages.map(s=>[s.id,3]))),
     dopa:{balance:80,owned:[]}}]}))`);
@@ -124,6 +182,22 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   assert.equal(await play(),"合格！");
   assert.match(await read('$("#examChange").textContent'),/★108.*天輪の獅子 Lv\.1.*天輪の獅子 Lv\.2/);
   assert.ok(await read('profiles[current].dopa.balance===80 && worlds.slice(0,6).every(w=>w.stages.every(s=>records[s.id]===3))'));
+  // 全達成者の地図と別のプレイヤーで対象が混ざらない。
+  await read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[
+    {name:"A",records:Object.fromEntries(worlds.flatMap(w=>w.stages.map(s=>[s.id,3])))},
+    {name:"B",records:{"0-0":1}}]}))`);
+  await load();
+  assert.ok(await read('starCount()===120 && $("#examGate").hidden && $("#examHere").hidden'));
+  await read('switchPlayer(1)');
+  await tap("#worlds");
+  assert.ok(await read('$("#examGate").checkVisibility()'));
+  await tap("#examGate");
+  await preview(0,4);
+  await begin(0);
+  assert.equal(await play(),"合格！");
+  await click("#examChain");await preview(1,5);
+  await click("#examBack");
+  assert.ok(await read('atlas.open && !$("#exam").open && starCount()===5 && starCount(profiles[0].records)===120'));
   const seed=()=>read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[{name:"A",records:{"0-0":3}},{name:"B",records:{"0-1":2}}]}))`);
   for(const mode of ["ok","fail","conflict"]){
     await seed();
@@ -136,9 +210,11 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
     assert.equal(await read("starCount()"),mode==="ok"?7:3);
     if(mode!=="ok"){
       assert.match(result,/保存できません/);
+      assert.ok(await read('!$("#examNext") && !$("#examChain")'));
+      assert.equal(await read('!!$("#examRetry")'),mode!=="conflict");
       assert.equal(await read(saved),old);
     }else assert.equal(await read('JSON.parse('+saved+').profiles[1].records["0-1"]'),2);
     if(mode==="fail") await load();
   }
-  console.log("実力試験の入口・全7世界・別綴り・中断・不合格・再試験・保存失敗と競合 OK");
+  console.log("飛び級の入口・全7世界・別綴り・中断・不合格・再挑戦・飛び地・保存失敗と競合 OK");
 });

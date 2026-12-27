@@ -675,7 +675,7 @@ function choose(i,w = world,center = true) {
   const start = $("#start");
   const text = attempts().has(id()) ? "つづきから" : won(i) ? "再挑戦" : "挑戦する";
   start.innerHTML = text + icon("go");
-  exams.shortcut.hidden=i!==0 || !examAvailable(w);
+  exams.sync(i,w);
   updateMapLink();
   if (center) centerAscent(id());
   kiibo.follow($('.island[aria-pressed="true"]'),starCount());
@@ -1689,7 +1689,7 @@ $("#again").onclick = () => {
 };
 // 試験は練習のセッションを使わない。保存が確定するまで地図や解放状態も変えない。
 function examAvailable(w) {
-  return worlds[w] && onRoute(0,w) &&
+  return worlds[w] && onRoute(0,w) && worlds[w].stages.some(s=>!records[s.id]) &&
     worlds.slice(0,w).every(region=>region.stages.every(s=>records[s.id]));
 }
 function passExam(w) {

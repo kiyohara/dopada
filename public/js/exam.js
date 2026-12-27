@@ -13,7 +13,7 @@ function createExams() {
   ];
   const gate=document.createElement("button"), dialog=document.createElement("dialog");
   gate.id="examGate";
-  gate.textContent="実力試験";
+  gate.innerHTML='飛び級<span>チャレンジ</span>';
   gate.setAttribute("aria-haspopup","dialog");
   $("#atlasTitle").append(gate);
   dialog.id="exam";
@@ -21,55 +21,84 @@ function createExams() {
   document.body.append(dialog);
   const shortcut=gate.cloneNode(true);
   shortcut.id="examHere";
-  shortcut.hidden=true;
   $("#start").before(shortcut);
   let run=null, changed=false, direct=false, guard=0;
   const el=s=>dialog.querySelector(s);
+  const target=()=>worlds.findIndex((_,w)=>examAvailable(w));
+  function sync(i,w){
+    const next=target();
+    gate.hidden=next<0;
+    shortcut.hidden=i!==0 || next<0 || w!==next;
+    for(const b of [gate,shortcut]) {
+      b.setAttribute("aria-label",b.hidden?"飛び級チャレンジ":"飛び級チャレンジ　"+worlds[next].name);
+    }
+  }
   function render(title,html) {
     dialog.innerHTML='<h2 id="examTitle"></h2>'+html;
     el("h2").textContent=title;
     dialog.scrollTop=0;
-    el("button").focus({preventScroll:true});
+    if(!dialog.open) dialog.showModal();
+    (el("[tabindex='-1']") || el("button")).focus({preventScroll:true});
   }
   function leave(){
     run=null;
     dialog.close();
     if (changed) showMap(selected);
-    if(direct){$("#start").focus({preventScroll:true}); return;}
-    atlas.showModal();
-    gate.focus();
+    if (direct) $("#start").focus({preventScroll:true});
+    else {
+      atlas.showModal();
+      (gate.hidden ? $("#closeAtlas") : gate).focus();
+    }
   }
-  function chooseExam(only){
+  function moveTo(w){
+    dialog.close();
+    world=w;
+    const i=nextStage();
+    rememberIsland(i);
+    showMap(i);
+    $('.island[aria-pressed="true"]')?.focus({preventScroll:true});
+  }
+  // 途中の世界や旧版の飛び地では、通過する範囲と加算する島数が異なる。
+  function scope(w){
+    const stages=worlds[w].stages;
+    const first=1+worlds.slice(0,w).reduce((n,r)=>n+r.stages.length,0);
+    return `<div class="examScope">WORLD 0${w+1}　/　第${first}〜${first+stages.length-1}島</div>
+      <strong class="examWorld">${worlds[w].name}</strong>`;
+  }
+  const back=()=>`<button id="examBack">${direct?"地図":"世界地図"}へ戻る</button>`;
+  function preview(){
+    guard=0;
     run=null;
-    render("世界の実力試験",`
-      <p>正確さ90%以上、平均2秒以内で合格。合格した世界の全島が★1以上になり、先の航路やアリーナも開きます。</p>
-      <div id="examList"></div>
-      <p>最高記録と練習の続きは残ります。ドパは増えません。</p>
-      <button id="examBack">世界地図へ</button>`);
-    courses.forEach((line,w)=>{
-      if (!examAvailable(w) || (only!=null && only!==w)) return;
-      const b=document.createElement("button");
-      const parts=line.split(" ").map(part=>{
-        const [label,steps]=part.split(":");
-        return steps ? {label,steps:steps.split("."),keys:steps.replaceAll(".","")} : {keys:label};
-      });
-      const n=parts.reduce((sum,p)=>sum+p.keys.length,0);
-      b.dataset.exam=w;
-      b.textContent=worlds[w].name+"　"+n+"打";
-      b.onclick=()=>begin(w,parts,n);
-      el("#examList").append(b);
+    const w=target();
+    if(w<0) return leave();
+    const parts=courses[w].split(" ").map(part=>{
+      const [label,steps]=part.split(":");
+      return steps ? {label,steps:steps.split("."),keys:steps.replaceAll(".","")} : {keys:label};
     });
-    if(direct) el("#examBack").textContent="地図へ";
+    const n=parts.reduce((sum,p)=>sum+p.keys.length,0);
+    const missing=worlds[w].stages.filter(s=>!records[s.id]).length;
+    render("飛び級チャレンジ",`
+      <section class="examRoute">
+        <i aria-hidden="true" class="isleArt" data-isle="${id(0,w)}"></i>
+        <div>${scope(w)}<span>合格で ★＋${missing}</span></div>
+      </section>
+      <p class="examRule"><span>合格条件</span> <span>正確さ90%以上・平均2秒以内</span></p>
+      <p>未クリアの${missing}島に★1ずつ。${w===worlds.length-1?"全島クリア！":"次の世界へ進めます。"}<br>
+        仲間やアリーナの解放にも反映します。<br>
+        最高★と練習の続きはそのまま。ドパは増えません。</p>
+      <div class="examActions"><button data-exam="${w}">${n}打に挑戦</button>${back()}</div>`);
+    el("[data-exam]").onclick=()=>begin(w,parts,n);
     el("#examBack").onclick=leave;
-    el("#examList button")?.focus({preventScroll:true});
   }
   function begin(w,parts,n) {
+    if(w!==target()) return preview();
+    guard=0;
     run={w,parts,n,index:0,offset:0,miss:0,start:null};
-    render(worlds[w].name,`<div id="examCount"></div><progress max="${n}" value="0"></progress>
+    render(worlds[w].name,`<div id="examCount" tabindex="-1"></div><progress max="${n}" value="0"></progress>
       <section><strong></strong><div id="examKeys"></div><small></small></section>
-      <p>${w===6?"大文字はShiftと一緒に。":""}最初の打鍵で開始。空白・確定は不要です。中断すると試験は最初からです。</p>
-      <button>試験を中断</button>`);
-    el("button").onclick=()=>chooseExam();
+      <p>${w===6?"大文字はShiftと一緒に。":""}最初の打鍵で開始。空白・確定は不要です。中断すると最初からです。</p>
+      <button>中断する</button>`);
+    el("button").onclick=preview;
     nextPart();
   }
   function nextPart(){
@@ -97,56 +126,67 @@ function createExams() {
     run=null;
     guard=performance.now()+400;
     const rate=r.n/(r.n+r.miss), pass=rate>=.9 && ms<=2000*r.n;
-    const firstClear=pass && !journeyComplete();
     const change=pass && passExam(r.w);
-    if (change?.gain) changed=true;
     const title=!pass?"もう一歩":change?"合格！":"合格　保存できませんでした";
-    render(title,`<p>${worlds[r.w].name}　${r.n}打　ミス ${r.miss}</p>
-      <strong>正確さ ${Math.floor(1000*rate)/10}%　平均 ${(Math.ceil(ms/r.n/10)/100).toFixed(2)}秒</strong>
-      <p id="examChange"></p><button id="examMap">地図へ</button>
-      <button id="examRetry">再挑戦</button><button id="examMenu">試験一覧</button>`);
-    el("#examChange").textContent=!pass ? (rate<.9?"ミスを"+Math.floor(r.n/9)+"回以内に。":"平均2秒以内を目指そう。") :
-      !change ? (saveConflict?conflictNotice:"記録は変わっていません。保存先を確認してください。") :
-      "合計 ★"+change.total+"（+"+change.gain+"）　"+(change.news.length?change.news.join(" ・ "):change.gain?"未クリアの島で★1を獲得":"自己ベストを維持");
-    el("#examRetry").onclick=()=>begin(r.w,r.parts,r.n);
-    el("#examMenu").onclick=()=>chooseExam();
-    el("#examMap").onclick=()=>{
-      dialog.close();
-      if (change) {
-        world=r.w;
-        const i=nextStage();
-        rememberIsland(i);
-        showMap(i);
-      } else if(changed) showMap(selected);
-      $('.island[aria-pressed="true"]')?.focus({preventScroll:true});
-    };
-    if (change?.gain && firstClear && journeyComplete()) watchEnding("clear",true);
+    const stats=`${scope(r.w)}
+      <p>${r.n}打　ミス ${r.miss}　正確さ ${Math.floor(1000*rate)/10}%　平均 ${(Math.ceil(ms/r.n/10)/100).toFixed(2)}秒</p>`;
+    if(!change){
+      render(title,`${stats}<p id="examChange"></p><div class="examActions">
+        ${saveConflict?"":'<button id="examRetry">再挑戦</button>'}${back()}</div>`);
+      el("#examChange").textContent=!pass ? (rate<.9?"ミスを"+Math.floor(r.n/9)+"回以内に。":"平均2秒以内を目指そう。") :
+        saveConflict?conflictNotice:"記録は変わっていません。保存先を確認してください。";
+      if(el("#examRetry")) el("#examRetry").onclick=()=>begin(r.w,r.parts,r.n);
+      el("#examBack").onclick=leave;
+      return;
+    }
+    changed=true;
+    sync(selected,world);
+    const next=target();
+    const done=journeyComplete();
+    render(title,`${stats}
+      <section><strong id="examChange"></strong></section>
+      <p>${done?"全"+islandCount+"島クリア！":next>=0?"次は「"+worlds[next].name+"」":""}</p>
+      <div class="examActions">${next>=0?
+        '<button id="examNext">次のワールドへ</button><button id="examChain">次の飛び級に挑戦</button>'+back():
+        '<button id="examMap">地図へ</button>'}</div>`);
+    el("#examChange").textContent="合計 ★"+change.total+"（＋"+change.gain+"）　"+
+      (change.news.length?change.news.join(" ・ "):"未クリアの島で★1を獲得");
+    if(next>=0){
+      el("#examNext").onclick=()=>moveTo(next);
+      el("#examChain").onclick=preview;
+      el("#examBack").onclick=leave;
+    } else el("#examMap").onclick=()=>moveTo(r.w);
+    if(change.gain && done) watchEnding("clear",true);
   }
   shortcut.onclick=()=>{
     settleAscent();
-    if(selected!==0 || !examAvailable(world)) return;
+    if(selected!==0 || world!==target()) return;
     direct=true;
     changed=false;
-    chooseExam(world);
-    dialog.showModal();
-    el("#examList button")?.focus();
+    preview();
   };
   gate.onclick=()=>{
+    if(!atlas.open || target()<0) return;
     direct=false;
     atlas.close();
     changed=false;
-    chooseExam();
-    dialog.showModal();
-    el("#examList button")?.focus();
+    preview();
   };
   dialog.oncancel=e=>{
     e.preventDefault();
-    if(performance.now()>=guard) run ? chooseExam() : leave();
+    if(performance.now()>=guard) run ? preview() : leave();
   };
   dialog.onkeydown=e=>{
     e.stopPropagation();
     if(e.isComposing||e.keyCode===229||e.ctrlKey||e.altKey||e.metaKey) return;
     if(e.repeat || (!run && performance.now()<guard)){e.preventDefault();return;}
+    if(!run && ["ArrowDown","ArrowRight","ArrowUp","ArrowLeft"].includes(e.key)){
+      e.preventDefault();
+      const buttons=[...dialog.querySelectorAll("button")];
+      const step=["ArrowDown","ArrowRight"].includes(e.key)?1:-1;
+      buttons[(buttons.indexOf(document.activeElement)+step+buttons.length)%buttons.length].focus();
+      return;
+    }
     if(!run||e.key.length!==1||document.hidden) return;
     e.preventDefault();
     if(e.key===" ") return;
@@ -163,6 +203,6 @@ function createExams() {
     if(++r.index===r.parts.length) finishExam(r,now-r.start);
     else nextPart();
   };
-  document.addEventListener("visibilitychange",()=>{if(document.hidden && run) chooseExam();});
-  return {shortcut};
+  document.addEventListener("visibilitychange",()=>{if(document.hidden && run) preview();});
+  return {shortcut,sync};
 }

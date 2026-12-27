@@ -54,7 +54,7 @@
 | 音と光 | `game.js` の `emitCue` から `sound.js`・`star-tide.js`、`resonance.js`・`festival.js` へ。ミュート、休止、再開、最終打、視差低減を切り分ける | sound、sound-play、tone-contract、star-tide、amber-sound、world-sound、resonance、festival、afterglow |
 | 装備・購入 | `dopa.js` の残高・権利・装備、`key-art.js`・`cosmic-art.js` の見た目。無料試用、購入、再選択、閉じたときのフォーカスを確認 | dopa、wallet、key-art、cosmic-art |
 | 記録・初期化 | `game.js` の `makePlayer`・`writeProfiles`。別の人の記録、別タブの進捗と選択位置、保存失敗時の再試行を確認 | profile-conflict、reset |
-| 実力試験 | `exam.js` と `game.js`。世界ごとの課題、成績と解放、購入時と起動時の音の区別 | exam、score-entry |
+| 飛び級チャレンジ | `exam.js` と `game.js`。世界ごとの課題、成績と解放、購入時と起動時の音の区別 | exam、score-entry |
 | 仲間の一覧 | `effects.js` と `sky3d.js`。立体表示と軽量時の静止画、個別鑑賞と復帰 | collection、collection-3d |
 | Shift案内 | `shift.js` の大小・配列、`motion.js` の反対側の手。通常の英字は従来どおり | shift |
 | 双光の星域 | `twin-world.js` の出題、`twin-art.css` の解放範囲、`score-twin.js` の選曲 | twin-world、twin-art、score-twin |

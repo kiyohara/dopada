@@ -10,7 +10,26 @@
 }
 #exam h2 {font-size:1.55em; margin:.2em 0}
 #exam p {font-size:.95em; margin:.7em 0; color:#d3eaff; line-height:1.45}
-#examList {display:grid; grid-template-columns:repeat(2,1fr); gap:8px}
+#exam .examRoute {
+  display:flex; align-items:center; justify-content:center; gap:1em;
+  background:radial-gradient(ellipse at 16% 60%,#27517b,#07162e 73%);
+}
+#exam .examRoute .isleArt {width:30%; max-width:170px; aspect-ratio:3/2; flex:none}
+#exam .examScope {color:var(--mint); font-size:.85em; letter-spacing:.06em}
+#exam .examWorld {display:block; margin:.1em 0; font-size:1.35em}
+#exam .examRoute span,#examChange {color:var(--sun)}
+#exam .examRule {color:white; font-size:1.03em}
+#exam .examRule span {white-space:nowrap}
+#exam .examActions {display:flex; gap:6px; justify-content:center; flex-wrap:wrap}
+#exam .examActions button {min-width:10em}
+#exam #examChain + #examBack {min-width:0; color:#c3d9ee; background:transparent; border-color:transparent; text-decoration:underline; text-underline-offset:.23em}
+#exam :is([data-exam],#examNext,#examMap,#examRetry) {
+  background:linear-gradient(115deg,#ffef79,#ffd037); color:#0e1c35; border-color:#fff698;
+}
+#exam #examCount:focus {outline:none}
+@media(max-width:1050px) {
+  #examHere span {display:none}
+}
 #exam button {margin:3px}
 #exam button:hover,#examHere:hover,#examGate:hover {background:#274e75}
 #exam :focus-visible,#examHere:focus-visible,#examGate:focus-visible {outline:3px solid var(--sun); outline-offset:2px}
@@ -32,7 +51,11 @@
   #examHere {padding:4px 6px}
 }
 @media(max-width:480px) {
-  #examList {grid-template-columns:1fr; gap:2px}
+  #examGate span {display:none}
+  #exam .examRoute {gap:.35em}
+  #exam .examScope {letter-spacing:0; font-size:12px}
+  #exam .examWorld {font-size:1.17em}
+  #exam .examActions button {width:100%}
   #examGate {margin-left:.4em; font-size:13px}
 }
 @media(max-height:450px) {
@@ -41,4 +64,7 @@
   #exam h2 {font-size:1.15em}
   #exam section {padding:.3em}
   #examKeys {font-size:25px}
+  #exam .examRoute .isleArt {width:92px}
+  #exam .examRoute .examWorld {display:inline; font-size:1.12em; margin-right:.65em}
+  #exam .examRule {font-size:14px}
 }
