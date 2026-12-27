@@ -897,6 +897,8 @@ function resetStrike() {
 }
 function pauseClock(reason = "pause", now = performance.now()) {
   clearTimeout(hintTimer);
+  if (reason === "stop") window.skyMeter?.stop();
+  else if (reason !== "next") window.skyMeter?.pause();
   if (reason !== "next") {
     $("#levelUp").classList.remove("hit");
     $("#drive").classList.remove("hit");
@@ -915,6 +917,7 @@ function pauseClock(reason = "pause", now = performance.now()) {
 function resumeClock(cue = "resume", now = performance.now()) {
   if (!round || round.finished || round.since != null || document.hidden || guide.open || finish.open || $("#bossBreak").open) return;
   round.since = now;
+  if (cue==="resume") window.skyMeter?.resume();
   drawHint();
   if (cue) emitCue(cue);
 }
@@ -988,6 +991,10 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
     $("#"+effect+"Sky").style.backgroundImage='url("'+companionForm(base,companionRank(effect,round.stars)).art+'")';
   }
   round.lineup = driveLineup(round.stars,round.boss);
+  window.skyMeter?.start(!!recording, !!previous);
+  // 編成確定後に並行して準備する。読み込みに失敗しても入力を待たせない。
+  try { window.skyPreload?.(round.stars)?.catch?.(() => {}); }
+  catch { /* 既存描画を続ける */ }
   round.od = round.lv = null;
   updateMeter();
   drawTarget();
@@ -1137,6 +1144,7 @@ hint.onchange = () => {
 };
 
 function updateMeter(restore = false) {
+  if (restore) window.skyMeter?.resume();
   const previous = round.od;
   const level = drawDrive(round);
   const {partner,entryLevel} = round.lineup.findLast(slot=>slot.entryLevel<=round.od.level) || {partner:"",entryLevel:0};
@@ -1254,6 +1262,7 @@ finish.onclose = () => {
 function complete() {
   if (round.finished) return;
   round.finished = true;
+  window.skyMeter?.finish();
   // 録画は完了表示が消えるまで最終フレームと仲間を残す。片付けは replay.stop に集約。
   if (round.playback) {
     renderMotion("A");
@@ -1395,6 +1404,7 @@ function answer(letter,event,acceptedAt) {
     resumeClock();
     if (round.since == null) return;
   }
+  if (!round.playback) window.skyMeter?.input();
   const choices=round.spell?.view().choices;
   const accepted=round.spell?.hit(letter);
   const key=accepted?.key ?? round.sequence[round.count];

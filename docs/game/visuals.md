@@ -30,13 +30,15 @@
 
 | 仲間 | 初登場 | 進化 |
 | --- | --- | --- |
-| 飛龍 | ★8 天空の飛龍 | ★24 天冠の飛龍 |
-| クジラ | ★15 天空のクジラ | ★40 星海のクジラ |
-| マンタ | ★26 蒼穹のマンタ | ★32 星環のマンタ |
+| 飛龍 | ★8 天空の飛龍 | ★24 天冠の飛龍 → ★60 日輪の飛龍 |
+| クジラ | ★15 天空のクジラ | ★40 星海のクジラ → ★75 極光のクジラ |
+| マンタ | ★26 蒼穹のマンタ | ★32 星環のマンタ → ★90 天球のマンタ |
 
 - 島の OD は8段階。3体なら Lv.2・5・8、2体なら Lv.2・6、1体なら Lv.2 から解放順に登場する。アリーナは20段階で、3体なら Lv.2・10・19、2体なら Lv.2・14、1体なら Lv.2 から登場する。
 - 英字の島では正解打数、日本語の島ではお題の完了位置を使って昇格する。アリーナでは戦いの総打数に合わせる。画面に出る OD と、背景や光の内部強度5段階を混同しない。
 - 相棒のキーボは別枠。★6・20で姿が変わり、地図、練習、成績をつなぐ。進化前の仲間はコレクションの「3Dショー」からも見られる。
+
+個別の3Dショーでは、飛龍の顎と翼、クジラの尾、マンタの翼端まで動きを追う。練習では同じモデルが大きく横切っても、次の文字と指が読めるかを見る。原版の準備が登場に間に合わない場合は、その出番を軽量モデルで通し、打鍵の受付を続ける。
 
 出番は [drive.js](../../public/js/drive.js) と [boss.js](../../public/js/boss.js)、重なりは [sky3d.js](../../public/js/sky3d.js)、[登場名](../../public/css/arrival.css)、[打鍵の光](../../public/js/resonance.js) で確認する。
 
@@ -71,7 +73,7 @@
 | ロゴ・所持数 | [index.html](../../public/index.html) の `#brand` に現行ロゴの SVG と文字が入る。★は `assets/star-medal.svg`、ドパは `assets/dopa-coin.svg`。 |
 | 空と島 | `assets/ascent-sky.svg`、`ascent-orbit.svg` が背景。島は [ascent-art.css](../../public/css/ascent-art.css) で1〜10の `ascent-islands.svg`、11〜14の `practice-islands.svg`、15の `twin-bridge.svg`、16〜20の個別 SVG を割り当てる。21〜30は [voyage-isles.css](../../public/css/voyage-isles.css) の `voyage-isles.svg`。この5列2段の各コマと `data-isle` を照合する。 |
 | 手・相棒・語の絵 | `js/glass.js` と [手の生成手順](../../hands/README.md)、キーボの SVG を組み立てる [kiibo-art.js](../../public/js/kiibo-art.js) を参照。`assets/romaji-*.svg` は [語と画像の対応](../../public/js/romaji.js) を確認し、末尾が `-island.svg` の島絵と区別する。 |
-| 仲間・アリーナ | `js/dragon.js`、`whale.js`、`manta.js` が立体モデル。解放絵・静止画は `game.js` の `prizes` と `evolvedForm` から追う。マンタは初期が `manta-azure.svg`、進化後が `manta.svg`。巨影は `assets/eclipse.svg` と `js/boss-art.js` を照合する。 |
+| 仲間・アリーナ | [原版9点](assets.md#仲間の立体モデル) は `js/sky-source.js` から `sky-rig.js` に渡す。軽量モデルは `js/dragon.js`、`whale.js`、`manta.js`。解放絵・静止画は `game.js` の `prizes`、`evolvedForm`、`finalForm` から追う。巨影は `assets/eclipse.svg` と `js/boss-art.js` を照合する。 |
 | 描画ライブラリ | 同梱の Three.js r180 は MIT ライセンス。[同梱手順](../../vendor/README.md) に従い、生成物冒頭の許諾文を維持する。 |
 | 3Dショー | [game.css](../../public/css/game.css) の `#cinema` に `assets/cinema-orbit.svg` を表示する。[旧背景の PNG](assets.md#旧背景の-png) 2点は配信対象から外した。 |
 

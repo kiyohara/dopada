@@ -220,9 +220,13 @@ async function exercise(gl) {
   unlockWhale();
 }
 
-function instrumentedSite(root) {
+// 旧モデルの頂点・光跡・時計を調べる検査では、原版を利用できない環境を再現する。
+// sky-cast は原版を有効にし、実際の骨格描画と失敗時の切替を検査する。
+function instrumentedSite(root, original=false) {
   fs.cpSync(site,root,{recursive:true});
-  fs.writeFileSync(path.join(root,"js/sky3d.js"),instrument(read("js/sky3d.js")));
+  const source = instrument(read("js/sky3d.js"));
+  fs.writeFileSync(path.join(root,"js/sky3d.js"), original ? source :
+    source.replace("const skyShow = (() => {", "window.skySource = undefined;\nconst skyShow = (() => {"));
 }
 
 function browser(chrome,gl,exercise,profiles,reduce=false,{size="1194,834",trace=false}={}) {

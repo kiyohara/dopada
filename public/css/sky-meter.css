@@ -1,0 +1,43 @@
+/* 計測モードの成績欄。既存の操作の下に置き、展開時はダイアログ内でスクロール。 */
+.skyReport {
+  grid-column:1/-1;
+  min-width:0;
+  margin:.7em 0 0;
+  border:1px solid #426583;
+  border-radius:12px;
+  background:#06172def;
+  color:#d4e8ff;
+  font:500 clamp(13px,1.6vw,17px)/1.55 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+  text-align:left;
+}
+.skyReport summary {
+  cursor:pointer;
+  padding:10px 12px;
+  min-height:44px;
+  color:#fff;
+  font-weight:700;
+  border-radius:inherit;
+}
+.skyReport summary:focus-visible { outline:3px solid #72f8e7; outline-offset:2px }
+.skyReport b { float:right; color:#70fbe4 }
+.skyReport table {
+  width:100%;
+  border-collapse:collapse;
+  text-align:right;
+  font-size:inherit;
+}
+.skyReport :is(th,td) {
+  padding:.4em .5em;
+  border-top:1px solid #304967;
+  color:inherit;
+}
+.skyReport th:first-child { text-align:left }
+.skyReport tr:first-child { background:#15314d; color:#cbeaff }
+.skyReport :is(div,strong,small) { display:flow-root; padding:.3em .7em }
+.skyReport strong { color:#fff; margin-top:.3em; border-top:1px solid #426583 }
+.skyReport small { font-size:.94em; color:#acc4e2; padding-block:.6em .9em }
+@media (max-width:440px) {
+  .skyReport :is(th,td) { padding:.45em .18em }
+  .skyReport summary { padding-inline:6px }
+}
