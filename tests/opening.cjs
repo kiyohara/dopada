@@ -9,6 +9,12 @@ const entry = pathToFileURL(resolve(__dirname,"../public/index.html")).href;
 checkInChrome(async({read,send,tap,key,delay})=>{
   await send("Page.addScriptToEvaluateOnNewDocument",{source:`
     window.writes=[];
+    window.titleNotes=0;
+    const start=AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start=function(...args) {
+      if(this.buffer.duration===2.5 && this.buffer.sampleRate===24000) titleNotes++;
+      return start.apply(this,args);
+    };
     const put=Storage.prototype.setItem;
     Storage.prototype.setItem=function(k,v){writes.push(k);return put.call(this,k,v)};
   `});
@@ -92,7 +98,48 @@ checkInChrome(async({read,send,tap,key,delay})=>{
     writes.filter(k=>k===saveKey).length]`),[2,"彗星",0,2]);
   await tap("#openingStart");
   assert.ok(await read('!$("#opening") && $("header #sound") && !round && !$("dialog[open]")'));
+  // 地図へ戻っても島とプレイヤーごとの途中経過はそのまま。
+  await tap("#brand");
+  assert.ok(await read('$("#opening").open && document.activeElement===$("#openingStart")'));
+  await tap("#openingPlayer");
+  await tap("#profiles button:nth-child(2)");
+  await delay(60);
+  await key("Escape");
+  assert.ok(await read('!$("#opening") && current===1 && document.activeElement===$("#start")'));
+  await read('choose(1,0);$("#start").click();$("#modes button").click()');
+  await read(`window.dispatchEvent(new KeyboardEvent("keydown",{key:round.sequence[0],bubbles:true}))`);
+  assert.equal(await read("round.count"),1);
+  await key("Escape");
+  const saved=await read('[id(),localStorage.getItem(saveKey),writes.length]');
+  assert.equal(saved[0],"0-1");
+  for (const close of ["Escape","Enter"," "]) {
+    await read('$("#brand").focus()');
+    await key("Enter",true);
+    assert.ok(await read('$("#opening")?.open && $$("#sound").length===1 && document.activeElement===$("#openingStart")'));
+    await tap("#openingHelp");
+    await key("Escape",true);
+    assert.ok(await read('!guide.open && $("#opening")?.open && document.activeElement===$("#openingStart")'));
+    await key(close,true);
+    assert.ok(await read('!$("dialog[open]") && $("header #sound") && document.activeElement===$("#start")'));
+    assert.deepEqual(await read('[id(),localStorage.getItem(saveKey),writes.length]'),saved);
+  }
+  await key("Enter");
+  await read('$("#brand").click()');
+  assert.ok(await read('difficulty.open && !$("#opening") && !$("#continue").hidden'));
+  await tap("#continue");
+  assert.ok(await read('round?.count===1 && current===1 && !titleNotes'));
+  await key("Escape");
+  await tap("#sound");
+  await delay(2600);
+  await tap("#brand");
+  assert.equal(await read("titleNotes"),1);
+  await key("Escape");
+  await tap("#brand");
+  assert.equal(await read("titleNotes"),1,"短い往復で合図が重複");
+  await tap("#sound");
+  await key("Enter");
+  assert.equal(await read('$("#sound").ariaPressed'),"false");
   await open("#replay=invalid");
   assert.ok(await read('receivingReplay && $("#replayViewer").open && !$("#opening") && !writes.length'));
-  console.log("初回・Enter長押しと地図・解放段階・音・遊び方・切替と追加・動き低減・画面6種・匿名受信 OK");
+  console.log("初回・ロゴ再訪・中断保持・Enter長押しと地図・解放段階・音・遊び方・切替と追加・動き低減・画面6種・匿名受信 OK");
 },false);

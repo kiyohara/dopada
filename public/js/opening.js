@@ -1,7 +1,7 @@
-// 地図の復元後に一度だけ重ねる。プレイヤーと音の保存は既存の操作に任せる。
+// 地図は選択した島と中断した練習を保持する。タイトルはその上で開閉する。
 (() => {
   "use strict";
-  if (receivingReplay || document.querySelector("dialog[open]") || round) return;
+  if (receivingReplay) return;
 
   const panel=document.createElement("dialog");
   panel.id="opening";
@@ -33,8 +33,7 @@
 
   // 音ボタンそのものを一時的に移す。初回の音復帰とOFF操作を重ねない。
   const mark=document.createComment("sound");
-  sound.before(mark);
-  nav.append(sound);
+  let lastLeave=-Infinity;
   function sync() {
     const total=starCount();
     find("#openingPlayer b").textContent=profiles[current].name;
@@ -67,8 +66,6 @@
     if (changes.some(c=>c.target===players)) sync();
     focus();
   });
-  observer.observe(players,{attributes:true,attributeFilter:["open"]});
-  observer.observe(guide,{attributes:true,attributeFilter:["open"]});
   change.onclick=()=>$("#player").click();
   find("#openingHelp").onclick=()=>$("#help").click();
   function launch(event) {
@@ -77,12 +74,14 @@
     observer.disconnect();
     window.removeEventListener("keydown",choose,true);
     soundOnly("openingLeave");
+    lastLeave=performance.now();
     panel.close();
     mark.replaceWith(sound);
     panel.remove();
     $("#start").focus({preventScroll:true});
   }
   function choose(event) {
+    if (event.repeat && event.key==="Escape") event.preventDefault();
     if (players.open || guide.open || resetDialog.open) return;
     if (event.key!=="Enter" && event.key!==" ") return;
     if (event.repeat || event.isComposing || event.altKey || event.metaKey || event.ctrlKey) {
@@ -100,10 +99,29 @@
     if (e.detail && sound.contains(e.target)) focus();
     if (!e.composedPath().some(n=>n.tagName==="BUTTON")) launch(e);
   });
-  sync();
-  document.body.append(panel);
-  panel.showModal();
-  soundOnly("opening");
-  focus();
-  window.addEventListener("keydown",choose,true);
+  function show(event) {
+    if (round || $("#world").inert || $("dialog[open]")) return;
+    if (event) {
+      settleAscent();
+      guardRepeat(event,panel);
+    }
+    sound.before(mark);
+    nav.append(sound);
+    sync();
+    for (const dialog of [players,guide]) {
+      observer.observe(dialog,{attributes:true,attributeFilter:["open"]});
+    }
+    document.body.append(panel);
+    panel.showModal();
+    // 初回は操作による復帰を待つ。地図曲は続け、短い往復で合図を重ねない。
+    const on=sound.getAttribute("aria-pressed")==="true";
+    if (!on || performance.now()-lastLeave>=2500) {
+      soundOnly("opening");
+      if (event && on && !pendingSound) soundOnly("enable",{active:false});
+    }
+    focus();
+    window.addEventListener("keydown",choose,true);
+  }
+  $("#brand").addEventListener("click",show);
+  show();
 })();
