@@ -55,6 +55,10 @@ async function inspect(ui,kind,rank) {
   const first=draw(peak);
   check(first.area>600 && first.fire===dragon,"cinema");
   check(first.tri===faces+(dragon?842:0),"faces");
+  if (dragon) {
+    const lite=draw(peak,{quality:0});
+    check(lite.fire && lite.tri===faces+354,"軽量鑑賞の原版と火の粉");
+  }
   const reverse=draw(peak,{mirror:true});
   let diff=0;
   for(let j=0;j<180;j++) for(let i=0;i<320;i++) for(let k=0;k<4;k++) {

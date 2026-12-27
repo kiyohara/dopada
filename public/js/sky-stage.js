@@ -44,7 +44,7 @@
         Math.min(duration, cinema ? elapsed : (elapsed+lead)%period);
       camera.aspect = aspect;
       rig.seek(t);
-      const fire = !!stage.frame(t,mirror,!cinema && quality===0);
+      const fire = !!stage.frame(t,mirror,quality===0);
       // 外側の移動は各シーンの遠近とボーンを変えない。前回の倍率を累積させない。
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();

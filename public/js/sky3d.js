@@ -83,6 +83,8 @@ const skyShow = (() => {
     }
   }
   function fallback(error) {
+    // 復旧待ちを仲間と炎の連続描画に含めない。打鍵と画面全体の計測は続ける。
+    window.skyMeter?.frame?.({now:performance.now(),kind:null,rank:0,source:"none",fire:false,quality});
     cast?.clear();
     if (error) console.warn("3D 演出を休止",error);
     const playing = active && !cinema.open;
@@ -168,7 +170,8 @@ const skyShow = (() => {
     lanes=null;
     if (team.includes("whale")) whale.root.setForm(ranks.whale,quality===0);
     document.body.classList.toggle("lightFX",quality===0 && !cinema.open);
-    const fine=cinema.open && solo && showStages.has(solo);
+    // 個別鑑賞は原版の精細さを優先し、手動の軽量指定だけを例外にする。
+    const fine=cinema.open && solo && showStages.has(solo) && $("#quality").value!=="0";
     resize(window.innerWidth,window.innerHeight,Math.min(devicePixelRatio,fine ? 2 : levels[quality].ratio),
       fine ? 4200000 : 2100000);
   }
@@ -376,7 +379,8 @@ const skyShow = (() => {
         const stage=demo ? showStages.get(member) : current;
         if (!stage) continue;
         try {
-          const result=stage.draw({aspect:camera.aspect,view,quality,still:reduced.matches,kick,
+          const detail=view==="cinema" && $("#quality").value!=="0" ? 2 : quality;
+          const result=stage.draw({aspect:camera.aspect,view,quality:detail,still:reduced.matches,kick,
             ...placement(view,i)});
           fire ||= !!result?.fire;
         } catch {

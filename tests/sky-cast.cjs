@@ -100,6 +100,16 @@ async function exercise(ui,still,part) {
       check(sky.time===0 && first===latest().poses[0],"巻戻し");
       await close();
     }
+    $("#quality").value="0";
+    $("#quality").dispatchEvent(new Event("change"));
+    frames.length=0;
+    check(watch("dragon",3),"軽量で個別鑑賞");
+    await wait(()=>frames.length);
+    verify("dragon",3);
+    check(canvas.width===Math.floor(innerWidth*.7),"軽量鑑賞の解像度");
+    await close();
+    $("#quality").value="auto";
+    $("#quality").dispatchEvent(new Event("change"));
     await wait(ready);
     frames.length=0;
     check(skyShow.watchAll(),"集合鑑賞");
@@ -239,6 +249,7 @@ async function exercise(ui,still,part) {
   verify("dragon",1);
   canvas.dispatchEvent(new Event("webglcontextlost",{cancelable:true}));
   check(canvas.hidden && !sky.pending && !sky.ready("dragon",1),"喪失後の残留");
+  check(latest().source==="none","描画喪失時の計測区切り");
   window.skySource={load:()=>Promise.reject(Error("取得失敗"))};
   canvas.dispatchEvent(new Event("webglcontextrestored"));
   await window.skyPreload(8);
