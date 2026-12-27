@@ -71,14 +71,14 @@ const amber = [
     tip:"英字と数字を組み合わせて通信しよう。スペースや Enter は不要。",
     groups:["a1","j7","f4","k8","star5","nova6","m2n3","sky90"]},
 ];
-for (const [index,name] of ["銀河の庭","星雲の彼方","琥珀の機関星"].entries()) {
-  const stages = index===2 ? amber : chapters.slice(index*5,index*5+5);
+for (const [index,name] of ["銀河の庭","星雲の彼方","琥珀の機関星","双光の星域"].entries()) {
+  const stages = index===3 ? twinStages : index===2 ? amber : chapters.slice(index*5,index*5+5);
   if (!stages.length) continue;
   const button = $('[data-region="2"]').cloneNode(true);
   button.dataset.region = worlds.length;
   button.querySelector("small").textContent = "WORLD 0"+(worlds.length+1);
   $("#regions").append(button);
-  worlds.push({name, stages, linear:true, colors:stages===amber ? ["#ffdc65","#ffac63","#78fff4","#ffe396"] : worlds[2].colors.slice(index*5,index*5+5)});
+  worlds.push({name, stages, linear:true, colors:stages===twinStages ? ["#80fbfc","#d09cff","#77deff","#ffbce8","#ffe87d","#94ffef"] : stages===amber ? ["#ffdc65","#ffac63","#78fff4","#ffe396"] : worlds[2].colors.slice(index*5,index*5+5)});
 }
 const islandCount = worlds.reduce((n,w) => n+w.stages.length,0);
 const maxStars = islandCount*3;
@@ -172,6 +172,10 @@ function makePlayer(name, data, old) {
   }
   const firstVisit = bridgeReady(records) && orbit.some(s => !records[s.id]);
   const lastIsland = typeof data?.lastIsland === "string" ? data.lastIsland : undefined;
+  // 次の世界が開いた後も、再挑戦中の島と一致する保存済みの世界を保つ。
+  // 買い物や計算室の報酬だけで現在地を書き換えない。
+  if (Number.isInteger(data?.world) && data.world>=3 && data.world<region &&
+      worlds[data.world].stages.some(s=>s.id===lastIsland)) region=data.world;
   return { name, records, lastIsland, dopa:data?.dopa ? dopa.wallet(data.dopa) : undefined, vowelFirst:data?.vowelFirst===true || undefined, newRoute:data?.newRoute===true || undefined, bossBest:bossRecords(data?.bossBest),
     ...battleReplays(data,starCount(records)), world:firstVisit ? 2 : region, style:"D" };
 }
@@ -367,6 +371,8 @@ function amberReady(scores) {
 }
 function onRoute(i,w = world,scores = records) {
   const s = worlds[w].stages[i];
+  if (s.twin) return amberReady(scores) && amber.every(p=>scores[p.id]) &&
+    twinStages.slice(0,i).every(p=>scores[p.id]);
   if (worlds[w].stages===amber) return amberReady(scores) && amber.slice(0,i).every(p=>scores[p.id]);
   if (s.id === bridgeId) return bridgeReady(scores);
   if (s.romaji==="phrase") return bridgeReady(scores) && orbit.every(p=>scores[p.id]) &&
@@ -486,15 +492,20 @@ function drawCollection(total) {
 function journeyComplete() {
   return worlds.every(w=>w.stages.every(s=>records[s.id]));
 }
-function watchEnding(kind,fromResult=false) {
-  if (!journeyComplete() || $("#finale[open]")) return;
+// 従来の6世界を踏破した功績は、新しい世界の進捗とは別に判定する。
+function firstVoyage(perfect=false) {
+  return worlds.slice(0,6).every(w=>w.stages.every(s=>records[s.id]>=(perfect ? 3 : 1)));
+}
+function watchEnding(kind,fromResult=false,legacy=false) {
+  if ($("#finale[open]")) return;
   const stars=starCount();
-  if (kind==="perfect" && stars!==maxStars) return;
+  if (legacy ? fromResult || !firstVoyage(kind==="perfect") :
+      !journeyComplete() || (kind==="perfect" && stars!==maxStars)) return;
   if (!fromResult && !$("#showPicker").open) return;
   const trigger=document.activeElement;
   let started=false;
   window.playFinale?.(kind,{
-    stars,level:itemLevel("kiibo",stars),
+    stars,legacy,level:itemLevel("kiibo",stars),
     onStart:()=>{
       soundOnly("finale",{kind,restart:started});
       started=true;
@@ -512,11 +523,25 @@ function watchEnding(kind,fromResult=false) {
 }
 $("#watchClear").onclick=()=>watchEnding("clear");
 $("#watchPerfect").onclick=()=>watchEnding("perfect");
+function oldEnding(kind,title) {
+  const b=document.createElement("button");
+  b.className="slate";
+  b.setAttribute("aria-haspopup","dialog");
+  b.textContent=title;
+  b.onclick=()=>watchEnding(kind,false,true);
+  $("#endingChoices").append(b);
+  return b;
+}
+const earlyClear=oldEnding("clear","34島の航路");
+const earlyPerfect=oldEnding("perfect","34島の星の冠　★102");
 function drawShows(total) {
   const clear=journeyComplete();
-  $("#endingChoices").hidden=!clear;
+  earlyClear.hidden=!firstVoyage();
+  earlyPerfect.hidden=!firstVoyage(true);
+  $("#endingChoices").hidden=earlyClear.hidden;
+  $("#watchClear").hidden=!clear;
   $("#watchPerfect").hidden=total!==maxStars;
-  $("#pickerTitle").textContent=$("#theater").textContent=clear ? "3Dショーと終幕" : "3Dショー";
+  $("#pickerTitle").textContent=$("#theater").textContent=firstVoyage() ? "3Dショーと終幕" : "3Dショー";
   const picker=$("#showPicker"), choices=$("#showChoices");
   choices.replaceChildren();
   $("#crewImages").replaceChildren();
@@ -835,7 +860,7 @@ function emitCue(type,details = {}) {
     level:round?.lv || 1, od:round?.od, count, total:round?.sequence.length ?? 0,
     drive:count, beat:count, boss:!!round?.boss,
     ...(round?.musicWorld != null ? {world:round.musicWorld} : {}),
-    ...(round?.groups ? {music:"amber"} : {}),
+    ...(round?.groups ? {music:round.twin ? "twin" : "amber"} : {}),
     arrival:type==="hit" && details.up ? round.arrival : "",
     combo:round?.combo ?? 0, bestCombo:round?.bestCombo ?? 0,
     stars:round?.stars ?? starCount(),

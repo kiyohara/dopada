@@ -1,0 +1,60 @@
+/* 二つの恒星の寒色と暖色を、島・縮尺地図・解放絵で共有。 */
+:is([data-zone="6"],[data-region="6"],#horizon [data-hz="6"]) {
+  --dawn:#a0fff1; --skyline:#ff77b6; --abyss:#202063;
+  --sign:polygon(28% 18%,39% 44%,56% 51%,68% 8%,76% 36%,100% 44%,76% 52%,68% 86%,56% 55%,39% 64%,28% 97%,20% 63%,0 54%,19% 45%);
+}
+.atlasStrip[data-zone="6"] {
+  --sky:#56e9e8; --night:#4d226f;
+  background:linear-gradient(160deg,var(--sky),var(--night) 48%,#ff70ac);
+}
+.atlasStrip[data-zone="6"]::after {clip-path:var(--sign);background:white}
+.isleArt[data-isle^="twin-"] {
+  background-image:url(../assets/twin/islands.svg);
+  background-size:300% 200%;
+}
+.isleArt[data-isle="twin-35"] {background-position:0 0}
+.isleArt[data-isle="twin-36"] {background-position:50% 0}
+.isleArt[data-isle="twin-37"] {background-position:100% 0}
+.isleArt[data-isle="twin-38"] {background-position:0 100%}
+.isleArt[data-isle="twin-39"] {background-position:50% 100%}
+.isleArt[data-isle="twin-40"] {background-position:100% 100%}
+[data-region="6"]:enabled .isleArt,[data-zone="6"] .worldVista .isleArt {
+  background:url(../assets/twin/binary.svg) center/contain no-repeat;
+}
+
+/* 遠景は既存の移動面に載せて、解放済みの段だけ描く。 */
+#horizon .hzBand[data-hz="6"] {
+  --haze:#180c43c9;
+  background:radial-gradient(ellipse 55% 45% at 82% 55%,#e1498961,transparent),
+    radial-gradient(ellipse 65% 42% at 12% 42%,#39faff69,transparent);
+}
+[data-hz="6"] .hzFar svg {background:url(../assets/twin/binary.svg) center/contain no-repeat}
+[data-hz="6"] .hzFar svg > * {display:none}
+[data-hz="6"] .hzFar::before {
+  background:radial-gradient(ellipse 61% 26% at 22% 50%,transparent 78%,#8bfaff 79%,transparent 79.5%),
+    radial-gradient(ellipse 44% 33% at 28% 48%,transparent 89%,#fc87c9 90%,transparent 90.5%);
+}
+[data-hz="6"] .hzMoon::after {
+  top:0;right:-45%;width:44%;
+  background:radial-gradient(circle at 40% 24%,white,#ff74a9 28%,#78206d 67%,#280c4a);
+}
+#regions:has([data-region="6"]:enabled) {
+  grid-template-columns:repeat(8,minmax(0,1fr));
+}
+#regions:has([data-region="6"]:enabled) button {grid-column:span 2}
+#regions:has([data-region="6"]:enabled) [data-region="4"] {grid-column:2 / span 2}
+#regions:has([data-region="6"]:enabled) .isleArt {width:min(78%,19dvh)}
+@media(max-aspect-ratio:1/1) {
+  #regions:has([data-region="6"]:enabled) {grid-template-columns:repeat(6,minmax(0,1fr))}
+  #regions:has([data-region="6"]:enabled) [data-region="4"] {grid-column:span 2}
+  #regions button[data-region="6"]:enabled {grid-column:3 / span 2}
+}
+@media(max-width:540px) {
+  #regions:has([data-region="6"]:enabled) {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #regions button[data-region="6"]:enabled {grid-column:2 / span 2}
+  #regions:has([data-region="6"]:enabled) button {padding:.26em;line-height:1.18}
+  #regions:has([data-region="6"]:enabled) .isleArt {width:min(66%,9.6dvh)}
+}
+@media(max-height:480px) {
+  #regions:has([data-region="6"]:enabled) .isleArt {width:min(65%,11dvh)}
+}

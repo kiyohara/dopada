@@ -32,7 +32,7 @@ function roundTrip(key,data) {
   assert.equal(link.url(key,data),root+hash);
   assert.equal(link.encode(key,{...data,name:"Test",device:"Demo",id:23,savedAt:42,records:{}}),hash);
   assert.deepEqual(plain(data),before);
-  if(data.typed===undefined) assert.ok(game.readBattleReplay(data,102,key),"従来の録画に適合");
+  if(data.typed===undefined) assert.ok(game.readBattleReplay(data,120,key),"従来の録画に適合");
   return hash;
 }
 const words=romaji.wordBattle().steps.join("");
@@ -102,8 +102,8 @@ const numeric={...zero,questions:"0"+zero.questions.slice(1)};
 assert.equal(link.encode("training",numeric),null);
 assert.ok(!game.readBattleReplay(numeric,90,"training"));
 assert.ok(!game.readBattleReplay({...zero,stars:91},90,"training"));
-roundTrip("training",{...zero,stars:102});
-for(const patch of [{v:2},{stars:-1},{stars:103},{stars:1.5},{mode:"unknown"},{questions:"X".repeat(100)},
+for(const stars of [102,103,119,120]) roundTrip("training",{...zero,stars});
+for(const patch of [{v:2},{stars:-1},{stars:121},{stars:1.5},{mode:"unknown"},{questions:"X".repeat(100)},
   {typed:training.questions},{events:null},{events:full.slice(1,-1)},{events:[...zero.events,[0,-2]]}]) {
   assert.equal(link.encode("training",{...training,...patch}),null);
 }
@@ -150,7 +150,7 @@ for(const questions of story.replayRoutes) roundTrip("story",recording(questions
 const digest=require("node:crypto").createHash("sha256");
 assert.equal(digest.update(JSON.stringify([romaji.replayWords,story.replayRoutes])).digest("hex"),
   "9430050a504db49ea7ffbb5646fb24f93ce6eb3e1dbf7ec3699622b6fef881e3","第2版の語と航路の順序");
-for(const [i,b] of [[0,2],[1,5],[2,3],[3,103],[4,3],[5,0],[7,28],[20,101]]) {
+for(const [i,b] of [[0,2],[1,5],[2,3],[3,121],[4,3],[5,0],[7,28],[20,101]]) {
   const bad=body.slice();
   bad[i]=b;
   assert.equal(link.decode(frame(bad)),null);

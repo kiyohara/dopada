@@ -20,11 +20,28 @@ window.dopadaScore=(()=>{
           return g*min(1,t*230,(d-t)*23)*(sin(b)+.48*tanh(1.68*sin(b*2)+.57*sin(b*3))+.19*sin(b*4));
         }
         const z=x+.038*sin(5.2*t)+.05*sin(.63*t);
-        return g*sin(.5*u)**2*(sin(z)+.63*sin(z*1.004)+.29*sin(2*z));
+        if(type==="pad") return g*sin(.5*u)**2*(sin(z)+.63*sin(z*1.004)+.29*sin(2*z));
+        const env=min(1,t*64,(d-t)*12);
+        const y=z-.16*(1-exp(-32*t));
+        return g*env*(.71+.29*exp(-5*t))*tanh(1.5*sin(y)+.71*sin(2*y+.26*sin(4*t))+
+          .37*sin(3*y)+.16*sin(4*y+.1*sin(6*y)));
       });
     }
     function chord(at,notes,d,g,type="pad"){
       notes.forEach((n,i)=>note(type,at+i*.009,n,d,g,(i%2?1:-1)*(.24+.07*i)));
+    }
+    function beat(type,at,g,p=0){
+      let low=0;
+      const kick=type==="kick",hat=type==="hat";
+      layer(at,kick?.44:hat?.1:.28,p,t=>{
+        const v=noise();low+=.52*(v-low);
+        if(kick){
+          const x=49*t+2.72*(1-exp(-56*t))+.48*(1-exp(-200*t));
+          return g*exp(-10*t)*(tanh(1.49*sin(x)+.61*sin(2*x)+.25*sin(3*x))+.34*exp(-210*t)*v);
+        }
+        if(hat) return g*exp(-47*t)*(v-low+.22*sin(6720*t)*sin(3316*t));
+        return g*(.67*exp(-21*t)*sin(182*t+.51*(1-exp(-96*t)))+exp(-17*t)*(1.5*v-low));
+      });
     }
     function air(at,d,g,side,depth=1){
       for(const s of [-1,1]){
@@ -37,7 +54,7 @@ window.dopadaScore=(()=>{
         });
       }
     }
-    return {note,chord,layer,air,noise,sin,exp};
+    return {note,chord,beat,layer,air,noise,hz,sin,exp,tanh};
   }
   const cache=new Map();
   function get(context,id){
@@ -105,9 +122,91 @@ window.dopadaScore=(()=>{
     }
     note("bass",.228,50,.23,.082);
   }
+  // 双星の回廊。左右で旋律を受け渡し、ODが満ちると上声と裏拍が開く。
+  function twins({note,beat,chord,air}){
+    const cycle=[
+      [35,54,62,69,73],[31,55,62,66,71],[38,57,61,66,76],[33,52,61,66,71]
+    ];
+    const calls=[
+      [[0,78,3],[3,81,2],[7,73,4],[12,76,3]],
+      [[0,74,5],[6,78,2],[9,71,2],[11,73,2],[14,74,2]],
+      [[0,76,2],[3,81,2],[5,85,5],[12,81,3]],
+      [[0,83,3],[4,81,2],[7,76,5],[13,73,2]]
+    ];
+    return (bar,k,drive,previous)=>{
+      const b=bar%4,[bass,...tones]=cycle[b],peak=drive>=7;
+      if(!k) chord(0,tones,2.18,.034);
+      if(peak && previous<7) air(0,1.18,.185,1);
+      for(const [j,n,d] of calls[b]) if(j===k){
+        note(drive<3?"glass":"lead",0,n,.1*d+.09,drive<3?.097:.086,b%2?.26:-.26);
+        note("pluck",.2,n-12,.33,.073,b%2?-.61:.61);
+        if(peak) note("glass",0,n+12,.58,.052);
+      }
+      if(drive>=2 && k%4===0) beat("kick",0,.32);
+      if(drive>=3 && k%8===4) beat("snare",0,.148);
+      if(drive>=3 && k%4===2) note("bass",0,bass,.19,.147);
+      if(drive>=4 && (k%2 || peak)) beat("hat",0,k%4===3?.098:.047,k%2?-.35:.4);
+      if(k%2===0 || peak) note("pluck",0,tones[[0,3,2,1,2,3,1,0][k%8]],.24,.061,k%4<2?-.65:.65);
+      if(peak && k%4===1) note("bass",0,bass+12,.09,.079);
+    };
+  }
+  function twinFinish({beat,chord,note}){
+    beat("kick",0,.39);
+    chord(0,[47,62,66,73,78],1.48,.061);
+    [71,78,85,86].forEach((n,i)=>note("glass",i*.072,n,.95,.106));
+  }
+
+  // 16分音符ずつ生成し、鳴り終わらない音と左右の初期反射だけを次へ渡す。
+  const tracks={twin:{arrange:twins,frames:2400,gain:.61929}};
+  function music(context,name){
+    const {arrange,frames,gain}=tracks[name],voices=[];
+    let seed=619,step=0,previous=0;
+    const noise=()=>(seed=Math.imul(seed,1664525)+1013904223|0)/2147483648;
+    function layer(at,d,pan,fn){
+      voices.push({start:Math.round(rate*at),length:Math.round(rate*d),l:sqrt(1-pan),r:sqrt(1+pan),fn});
+    }
+    const write=arrange(instruments(layer,noise));
+    const delay=Math.round(rate*taps[taps.length-1][0]);
+    const history=[new Float32Array(delay+frames),new Float32Array(delay+frames)];
+    const reflections=taps.map(([time,g])=>({start:delay-Math.round(time*rate),g,v:[0,0]}));
+    return drive=>{
+      write(Math.floor(step/16),step%16,drive,previous);
+      step++;
+      previous=drive;
+      const out=context.createBuffer(2,frames,rate);
+      const left=out.getChannelData(0),right=out.getChannelData(1);
+      for(let i=voices.length-1;i>=0;i--){
+        const v=voices[i],end=min(frames,v.start+v.length);
+        for(let j=max(0,v.start);j<end;j++){
+          const n=j-v.start,x=v.fn(n/rate)*min(1,n/26,(v.length-n)/158);
+          left[j]+=x*v.l;
+          right[j]+=x*v.r;
+        }
+        v.start-=frames;
+        if(v.start+v.length<=0) voices.splice(i,1);
+      }
+      history[0].set(left,delay);
+      history[1].set(right,delay);
+      for(const [c,ch] of [left,right].entries()){
+        const dry=history[1-c];
+        for(const tap of reflections){
+          let v=tap.v[c];
+          for(let i=0;i<frames;i++){
+            v+=.45*(dry[tap.start+i]-v);
+            ch[i]+=v*tap.g;
+          }
+          tap.v[c]=v;
+        }
+        for(let i=0;i<frames;i++) ch[i]=.62*tanh(gain*ch[i]/.62);
+        dry.copyWithin(0,frames);
+      }
+      return out;
+    };
+  }
   const signals={
+    twinFinish:{score:twinFinish,duration:1.6,trim:0},
     opening:{score:glass,duration:2.5,trim:0},
     purchase:{score:seal,duration:1.1,trim:-1.8}
   };
-  return {get};
+  return {get,music};
 })();

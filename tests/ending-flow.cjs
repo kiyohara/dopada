@@ -5,7 +5,7 @@ const {checkInChrome}=require("./results.cjs");
 
 checkInChrome(async({seeds,read,run,load,delay,key,send})=>{
   const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
-  assert.equal(ids.length,34);
+  assert.equal(ids.length,40);
   const full=3*ids.length;
   const signals=()=>read("window.endingCalls");
   const kind=()=>read('document.querySelector("#finale[open]")?.dataset.kind || ""');
@@ -15,7 +15,7 @@ checkInChrome(async({seeds,read,run,load,delay,key,send})=>{
   };
   for(const [n,mode,expect,first] of [[89,1,"clear"],[full-3,1,"clear"],[full-3,3,"perfect"],[full-1,3,"perfect"],[full-1,3,"perfect",true],[full-1,1,""],[full,3,""]]) {
     const records=Object.fromEntries(ids.slice(0,Math.ceil(n/3)).map((id,i)=>[id,Math.min(3,n-i*3)]));
-    if(n===89) Object.assign(records,Object.fromEntries(ids.slice(0,33).map((id,i)=>[id,i<23?3:2])));
+    if(n===89) Object.assign(records,Object.fromEntries(ids.slice(0,39).map((id,i)=>[id,i<11?3:2])));
     if(first) { records[ids[0]]=2; records[ids.at(-1)]=3; }
     seeds.splice(0,seeds.length,{name:"Test0",records,lastIsland:first?ids[0]:ids.at(-1)});
     await load(true);
@@ -32,7 +32,11 @@ checkInChrome(async({seeds,read,run,load,delay,key,send})=>{
       ui.click("#start");
       ui.click("#modes button:nth-child("+m+")");
       for(const c of round.sequence) {
-        if(/^[0-9]$/.test(c)) document.body.dispatchEvent(new KeyboardEvent("keydown",{
+        if(round.twin) document.body.dispatchEvent(new KeyboardEvent("keydown",{
+          key:c,code:/[A-Za-z]/.test(c)?"Key"+c.toUpperCase():/\d/.test(c)?"Digit"+c:"",
+          shiftKey:/[A-Z!"@+()]/.test(c),bubbles:true,cancelable:true
+        }));
+        else if(/^[0-9]$/.test(c)) document.body.dispatchEvent(new KeyboardEvent("keydown",{
           key:c,code:"Digit"+c,bubbles:true,cancelable:true
         }));
         else ui.press(c.toLowerCase());

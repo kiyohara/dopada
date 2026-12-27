@@ -9,6 +9,7 @@ function createExams() {
     "あおい:A.O.I うみ:U.MI こねこも:KO.NE.KO.MO なかま:NA.KA.MA ふねは:HU.NE.HA しまへ:SI.MA.HE そらを:SO.RA.WO ほしを:HO.SI.WO たよりに:TA.YO.RI.NI",
     "あいぼうが:A.I.BO.U.GA ぴかぴか:PI.KA.PI.KA しんごうが:SI.NN.GO.U.GA ひかった:HI.KA.T.TA きょだいな:KYO.DA.I.NA くしゃみ:KU.SYA.MI みっつの:MI.T.TU.NO すずが:SU.ZU.GA",
     "56477465 12903821 0987654321 13579 24680 STAR5 M2N3 ORBIT7 3A8K9S 1J0F",
+    'FFJJ fFjJ sSlL Sky Moon Star aA! Hi? @2 (8) "A" 7@B Sky7! Go(3) "OK" Sun9? V2.0 End!',
   ];
   const gate=document.createElement("button"), dialog=document.createElement("dialog");
   gate.id="examGate";
@@ -66,7 +67,7 @@ function createExams() {
     run={w,parts,n,index:0,offset:0,miss:0,start:null};
     render(worlds[w].name,`<div id="examCount"></div><progress max="${n}" value="0"></progress>
       <section><strong></strong><div id="examKeys"></div><small></small></section>
-      <p>最初の打鍵で開始。空白・確定は不要です。中断すると試験は最初からです。</p>
+      <p>${w===6?"大文字はShiftと一緒に。":""}最初の打鍵で開始。空白・確定は不要です。中断すると試験は最初からです。</p>
       <button>試験を中断</button>`);
     el("button").onclick=()=>chooseExam();
     nextPart();
@@ -86,7 +87,7 @@ function createExams() {
     el("#examKeys").replaceChildren(...[...(v?.keys||p.keys)].map((key,i)=>{
       const b=document.createElement("b"), pos=v?.index??r.pos;
       b.className=i<pos?"done":i>pos?"":error?"miss":"active";
-      b.textContent=key.toLowerCase();
+      b.textContent=r.w===6 ? key : key.toLowerCase();
       return b;
     }));
     el("small").textContent=error?"同じ位置から打ち直し":
@@ -152,8 +153,9 @@ function createExams() {
     const r=run, p=r.parts[r.index], now=performance.now();
     if (e.location===KeyboardEvent.DOM_KEY_LOCATION_NUMPAD || /^Numpad/.test(e.code)) return;
     if (r.w===5 && /^\d$/.test(e.key) && !rowDigit(e)) return;
+    const key=r.w===6 ? shiftGuide.input(e) : e.key.toUpperCase();
+    if (key==null) return;
     r.start??=now;
-    const key=e.key.toUpperCase();
     const hit=r.spell ? r.spell.hit(key) : key===p.keys[r.pos];
     if(!hit){ r.miss++; paint(true); return; }
     if(r.spell ? !hit.done : ++r.pos<p.keys.length){paint();return;}

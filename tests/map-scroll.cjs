@@ -88,9 +88,9 @@ checkInChrome(async ({run,read,send,load,seeds,delay,key})=>{
   await send("Performance.enable");
   const metrics=async()=>Object.fromEntries((await send("Performance.getMetrics")).metrics.map(m=>[m.name,m.value]));
   const ids=await read("worlds.flatMap((w,n)=>w.stages.map((s,i)=>id(i,n)))");
-  assert.equal(ids.length,34);
+  assert.equal(ids.length,40);
   if(matrix) {
-    for(const count of [20,29,30,33,34,60,100]) {
+    for(const count of [20,29,30,33,34,35,39,40,60,100]) {
       const done=ids.slice(0,count<ids.length ? count-1 : ids.length);
       seeds.splice(0,seeds.length,{name:"Test",world:0,records:Object.fromEntries(done.map((s,i)=>[s,i%3+1]))});
       await load(true);
@@ -140,7 +140,7 @@ checkInChrome(async ({run,read,send,load,seeds,delay,key})=>{
     console.log(mode,"task/style",median("task"),median("style"),"ms p50/p95/max",percentile(.5),percentile(.95),percentile(1),
       "25ms超",all.filter(t=>t>25).length+"/"+all.length,"更新/96フレーム",runs[1].updates,"距離",runs[1].max);
   }
-  for(const count of [34,60,100]) {
+  for(const count of [40,60,100]) {
     await load(true);
     await run(extendRoute,count);
     await delay(300);

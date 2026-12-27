@@ -17,7 +17,13 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
         const b=$("#examKeys .active, #examKeys .miss");
         if(!b) return true;
         const key=b.textContent;
-        $("#exam").dispatchEvent(new KeyboardEvent("keydown",{key,code:/[0-9]/.test(key)?"Digit"+key:"Key"+key.toUpperCase(),bubbles:true}));
+        if(/^[0-9]$/.test(key)){
+          const count=$("#exam progress").value;
+          for(const code of ["Numpad"+key,"NumpadAdd"])
+            $("#exam").dispatchEvent(new KeyboardEvent("keydown",{key:code==="NumpadAdd"?"+":key,code,bubbles:true}));
+          if($("#exam progress").value!==count || $("#examKeys .miss")) return false;
+        }
+        $("#exam").dispatchEvent(new KeyboardEvent("keydown",{key,shiftKey:/[A-Z!?()]/.test(key),code:/[0-9]/.test(key)?"Digit"+key:"Key"+key.toUpperCase(),bubbles:true}));
       }
       return false;
     })()`);
@@ -54,18 +60,18 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   await click("#examBack");
   await tap("#worlds");
   await tap("#examGate");
-  for(let i=0;i<6;i++){
+  for(let i=0;i<7;i++){
     assert.equal(await read('$$("[data-exam]").length'),i+1);
     await begin(i);
     if(i===3) await feed("AOIUMIKONEKOMONAKAMAFUNEHASHIMAHE");
     if(i===4) await feed("AIBOUGAPIKAPIKASHINGOUGA");
     assert.equal(await play(),"合格！");
     assert.match(await read('$("#exam").innerText'),/ミス 0/);
-    assert.equal(await read('starCount()'),[5,10,20,25,30,34][i]);
+    assert.equal(await read('starCount()'),[5,10,20,25,30,34,40][i]);
     assert.equal(await read('bossReady("eclipse1")'),false);
     assert.equal(await read('bossReady("words")'),i>=2);
     assert.equal(await read('bossReady("story")'),i>=4);
-    if(i===5){
+    if(i===6){
       assert.equal(await read('$("#finale[open]")?.dataset.kind'),"clear");
       await delay(430);
       await click("#finale [data-action=skip]");
@@ -84,7 +90,7 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   assert.equal(await read(saved),before);
   await click("#examMap");
   await load();
-  assert.equal(await read('starCount()'),34);
+  assert.equal(await read('starCount()'),40);
   assert.ok(await read('!$("#finale[open]")'));
   // 最初の打鍵から計時。許容誤打数と平均2秒の境界をそれぞれ独立に越える。
   for (const [extraMs,extraMiss] of [[1,0],[0,1],[0,0]]){
@@ -126,5 +132,5 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
     }else assert.equal(await read('JSON.parse('+saved+').profiles[1].records["0-1"]'),2);
     if(mode==="fail") await load();
   }
-  console.log("実力試験の入口・全6世界・別綴り・中断・不合格・再試験・保存失敗と競合 OK");
+  console.log("実力試験の入口・全7世界・別綴り・中断・不合格・再試験・保存失敗と競合 OK");
 });

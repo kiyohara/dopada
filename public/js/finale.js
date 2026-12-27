@@ -1,10 +1,11 @@
-// 六つの世界の光が集まり、航路の夜明け、または三重の星の冠へ。
+// 各世界の光が集まり、航路の夜明け、または三重の星の冠へ。
 (() => {
   "use strict";
   const tau=Math.PI*2, duration=6.4;
   const clamp=n=>Math.max(0,Math.min(1,n)), ease=n=>.5-.5*Math.cos(Math.PI*clamp(n));
-  const lights=["#69ffb7","#ff7643","#ffe768","#47dbff","#cf8eff","#ffb637"];
-  function painter(canvas,partner,gold) {
+  const colors=["#69ffb7","#ff7643","#ffe768","#47dbff","#cf8eff","#ffb637"];
+  function painter(canvas,partner,gold,islands) {
+    const lights=islands===34 ? colors : [...colors,"#82ffe4"];
     const c=canvas.getContext("2d"), paths=new Map();
 
     function shape(d,fill,stroke,width=1){
@@ -51,13 +52,13 @@
       shape("M-1500 430 Q0 -250 1500 430 L1500 3000 -1500 3000Z",planet,"#b2fcff",3);
       // 航路は雲の奥から手前へ伸びる。
       c.beginPath();
-      for(let i=0;i<34;i++){
-        const r=i/33,x=Math.sin(i*.34)*r*256,y=97+154*r*r;
+      for(let i=0;i<islands;i++){
+        const r=i/(islands-1),x=Math.sin(i*.34)*r*256,y=97+154*r*r;
         c.lineTo(x,y);
       }
       c.lineWidth=1.5;c.strokeStyle="#84eeff77";c.stroke();
-      for(let i=0;i<34;i++){
-        const r=i/33,x=Math.sin(i*.34)*r*256,y=97+154*r*r,k=ease((t-.065*i)/.6);
+      for(let i=0;i<islands;i++){
+        const r=i/(islands-1),x=Math.sin(i*.34)*r*256,y=97+154*r*r,k=ease((t-.065*i)/.6);
         glow(x,y,8+r*7,"#5fe6ff88");star(x,y,(4+8*r)*k,"#fff8cc");
       }
       for(let i=0;i<3;i++){
@@ -80,8 +81,8 @@
       for(let i=0;i<3;i++){
         loop(0,0,248-i*14,93+power*76,turn+i*tau/3,"#ffdb895d",1.7);
       }
-      for(let i=0;i<102;i++){
-        const close=ease((t-i%34*.045)/2.4),angle=tau*(i%34)/34+turn*(1-close)+i%3*.04;
+      for(let i=0;i<islands*3;i++){
+        const close=ease((t-i%islands*.045)/2.4),angle=tau*(i%islands)/islands+turn*(1-close)+i%3*.04;
         const r=(1-close)*495+142+i%3*16;
         const x=Math.cos(angle)*r,y=Math.sin(angle)*r;
         star(x,y,4+3*(i%3),["#9effff","#ffe077","#fff2c7"][i%3]);
@@ -109,7 +110,7 @@
     function constellations(t) {
       const open=ease((t-2.85)/1.55);
       lights.forEach((color,i)=>{
-        const turn=tau*i/6-Math.PI/2;
+        const turn=tau*i/lights.length-Math.PI/2;
         function point(time) {
           const gather=ease((time-i*.17)/2.15);
           const angle=turn+gather*2.5+open*(tau-2.5);
@@ -186,14 +187,15 @@
   // 解放判定・記録・音は呼び出し元で管理。背後の結果や一覧は開いたままにする。
   window.playFinale=function(kind,options={}) {
     if(!["clear","perfect"].includes(kind) || !options || document.getElementById("finale")) return false;
-    const gold=kind==="perfect", {stars=gold?102:34,level}=options;
+    const islands=options.legacy ? 34 : 40, regions=options.legacy ? 6 : 7;
+    const gold=kind==="perfect", {stars=gold?islands*3:islands,level}=options;
     const rank=level ?? itemLevel("kiibo",stars);
     if(![1,2,3].includes(rank) || !window.KiiboArt) return false;
     const model=window.KiiboArt.create(rank);
     const dialog=document.createElement("dialog");
     dialog.id="finale";
     dialog.dataset.kind=kind;
-    dialog.setAttribute("aria-label",gold?"全島で星を三つ獲得":"全34島クリア");
+    dialog.setAttribute("aria-label",gold?"全島で星を三つ獲得":"全"+islands+"島クリア");
     dialog.innerHTML=`
       <div class="finaleStage" aria-hidden="true">
         <canvas></canvas><div class="finalePartner"></div>
@@ -210,13 +212,13 @@
     const canvas=find("canvas"), partner=find(".finalePartner");
     const [skip,back,replay]=dialog.querySelectorAll("button");
     partner.append(model);
-    const draw=painter(canvas,partner,gold);
+    const draw=painter(canvas,partner,gold,islands);
     const captions=[
-      ["6つの世界","キーボに光が集まる","緑の空から、遠い銀河の果てまで。"],
-      gold?["34島 × ★3","天頂に集う星","三つずつ集めた星が、ひとつの冠に。"]:
-           ["34の島","夜明けの航路","ひとつずつ結んだ光が、道になった。"],
-      gold?["完全達成　★102","全34島で★3！","すべての星が輝く、きみだけの星の冠。"]:
-           ["全6世界　踏破","全34島クリア！","最後の一打で、新しい朝が始まった。"]
+      [regions+"つの世界","キーボに光が集まる","緑の空から、遠い銀河の果てまで。"],
+      gold?[islands+"島 × ★3","天頂に集う星","三つずつ集めた星が、ひとつの冠に。"]:
+           [islands+"の島","夜明けの航路","ひとつずつ結んだ光が、道になった。"],
+      gold?["完全達成　★"+islands*3,"全"+islands+"島で★3！","すべての星が輝く、きみだけの星の冠。"]:
+           ["全"+regions+"世界　踏破","全"+islands+"島クリア！","最後の一打で、新しい朝が始まった。"]
     ];
     const motion=matchMedia("(prefers-reduced-motion: reduce)");
     const events=new AbortController(), {signal}=events;

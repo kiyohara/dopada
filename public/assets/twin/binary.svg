@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240">
+  <defs>
+    <radialGradient id="cold" cx=".39" cy=".3" r=".71">
+      <stop stop-color="#fff"/><stop offset=".14" stop-color="#dffffc"/><stop offset=".37" stop-color="#3ffff8"/>
+      <stop offset=".64" stop-color="#1f9dcf"/><stop offset=".96" stop-color="#112266"/><stop offset="1" stop-color="#68ffff"/>
+    </radialGradient>
+    <radialGradient id="warm" cx=".31" cy=".33" r=".74">
+      <stop stop-color="white"/><stop offset=".21" stop-color="#ffe7ac"/><stop offset=".5" stop-color="#ff79ac"/>
+      <stop offset=".84" stop-color="#8e166f"/><stop offset="1" stop-color="#3b1971"/>
+    </radialGradient>
+    <linearGradient id="trail"><stop stop-color="#12ffe7"/><stop offset=".52" stop-color="#f5ffff"/><stop offset="1" stop-color="#ff6cbf"/></linearGradient>
+    <radialGradient id="aura"><stop stop-color="#bf58ff"/><stop offset="1" stop-color="#334aff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="180" cy="120" rx="180" ry="118" fill="url(#aura)"/>
+  <g transform="rotate(-21 180 120)" fill="none" stroke="url(#trail)">
+    <ellipse cx="180" cy="120" rx="171" ry="65" stroke-width="2" stroke-dasharray="22 4 2 6"/>
+    <ellipse cx="180" cy="120" rx="153" ry="43" stroke-width="5"/>
+    <circle cx="114" cy="120" r="66" fill="url(#cold)" stroke-width="3"/>
+    <circle cx="244" cy="120" r="52" fill="url(#warm)" stroke-width="3"/>
+    <path d="M27 120C27 174 310 172 333 120" stroke-width="5"/>
+    <path d="M49 111Q113 137 173 97M65 150Q108 167 163 136M199 127Q248 150 295 112" stroke="#cffffe" opacity=".54" stroke-width="3"/>
+    <path d="M68 178Q182 219 309 71M103 46Q123 112 293 166" stroke-width="2"/>
+  </g>
+  <path d="M184 62 192 113 237 119 193 127 184 189 176 129 112 122 177 113Z" fill="white"/>
+  <circle cx="45" cy="205" r="7" fill="#a9fcff"/><circle cx="305" cy="35" r="8" fill="#ffe296"/>
+</svg>

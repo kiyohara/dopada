@@ -16,9 +16,10 @@
   let enabled = false, playing = false, finished = false, unlocked = false;
   let finale, lastHit, lastMiss;
   let amber = false, world = 2, drive = 1, inFinale = false;
-  let nextBlock, finalBlocks;
+  let nextBlock, finalBlocks, theme;
   // 世界番号は地図と同じ0始まり。アリーナと指定なしは星の航路。
   function select(data) {
+    theme = score && !data.boss && (data.world === 6 || data.music === "twin") ? "twin" : null;
     world = data.boss ? 2 : data.music === "amber" ? 5 :
       [0,1,2,3,4,5].includes(data.world) ? data.world : 2;
     amber = world === 5 && !!tide?.amber;
@@ -588,7 +589,9 @@
       }
     }
     ending = finished;
-    if (amber) {
+    if (theme) {
+      nextBlock = score.music(audio,theme);
+    } else if (amber) {
       nextBlock = tide.amber(audio);
     } else if (tide?.route && (world === 0 || world === 1 || (world === 3 && !ending))) {
       nextBlock = tide.route(audio,world,ending);
@@ -768,7 +771,7 @@
       if (onMap && !playing && tide) return mapMusic();
     }
     if (playing && (type === "resume" || type === "enable") &&
-        (data.world != null || data.boss || data.music === "amber")) select(data);
+        (data.world != null || data.boss || data.music)) select(data);
     if (Number.isInteger(data.od?.level)) drive = max(1,min(8,data.od.level));
     if (playing && onMap) {
       onMap = false;
@@ -809,7 +812,8 @@
       case "finish":
         finale = t;
         strike(t,data);
-        if (amber) play(tide.get(audio,"amberFinish"),t,false,1,"amberFinish");
+        if (theme) play(score.get(audio,theme+"Finish"),t+.22);
+        else if (amber) play(tide.get(audio,"amberFinish"),t,false,1,"amberFinish");
         else begin(t);
         return;
       case "unlock":

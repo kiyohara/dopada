@@ -17,7 +17,7 @@ checkInChrome(async({load,send,read,run,delay,tap,key})=>{
     }
     window.calls=[];
     window.openStory=(kind,level)=>playFinale(kind,{
-      stars:kind==="clear"?47:102,level,
+      stars:kind==="clear"?47:120,level,
       onStart:k=>calls.push("start "+k),onSkip:k=>calls.push("skip "+k),onClose:k=>calls.push("close "+k)
     });
     document.querySelector("#finish").showModal();
@@ -84,7 +84,7 @@ checkInChrome(async({load,send,read,run,delay,tap,key})=>{
     await check(3);
     assert.equal(await focus(),"close");
     assert.equal(await read('document.querySelector("#finale").getAnimations({subtree:true}).length'),0);
-    assert.equal(await read('document.querySelector("#finale h2").textContent'),kind==="clear"?"全34島クリア！":"全34島で★3！");
+    assert.equal(await read('document.querySelector("#finale h2").textContent'),kind==="clear"?"全40島クリア！":"全40島で★3！");
     await delay(360);
     await key("Escape");
     assert.equal(await read('calls.at(-1)'),"close "+kind);
