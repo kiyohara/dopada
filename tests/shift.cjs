@@ -30,20 +30,58 @@ checkInChrome(async({load,run,read,send,delay,tap})=>{
   };
   await check(0,"F","ShiftRight");
   assert.ok(await read('!!drawGlass && !canvas.hidden && lastMotion[3].from===";"'));
+  await run(()=>{
+    const body=document.body, skin=body.dataset.keyboard, classes=body.className;
+    const skins=["default","aurora","bolt","frost","plasma","nebula","quasar"];
+    const check=(node,face,glow)=>{
+      const css=getComputedStyle(node), label=getComputedStyle(node.querySelector("b"));
+      if(!css.backgroundImage.includes(face) || !css.boxShadow.includes(glow) ||
+        label.color!=="rgb(22, 22, 50)" || label.webkitTextStrokeWidth!=="0px")
+        throw Error([body.dataset.keyboard,body.className,node.dataset.side||node.dataset.key,css.backgroundImage,label.color].join(" "));
+    };
+    const test=held=>{
+      for(const skin of skins) for(const swoop of [false,true]) {
+        body.dataset.keyboard=skin;
+        body.classList.toggle("swoop",swoop);
+        const shift=$(".needShift");
+        check(shift,held?"rgb(66, 233, 230)":"rgb(202, 255, 255)","rgb(54, 255, 235)");
+        check($(".key.active"),"rgb(255, 212, 68)","rgb(255, 181, 37)");
+        if((new DOMMatrixReadOnly(getComputedStyle(shift).transform).m42>0)!==held)
+          throw Error("押下位置 "+skin);
+      }
+    };
+    body.classList.add("rainbow");
+    for(const [letter,code] of [["F","ShiftRight"],["J","ShiftLeft"]]) {
+      shiftGuide.draw(letter,true);
+      if($(".needShift").dataset.side!==code) throw Error("反対の小指");
+      test(false);
+      feedback.shift({code},true);
+      if(!$("#message").textContent.includes("そのまま")) throw Error("推奨側の押下");
+      test(true);
+      feedback.shift({code},false);
+      test(false);
+    }
+    body.className=classes;
+    body.dataset.keyboard=skin;
+    drawHint();
+  });
   await hit("KeyF","F"); // Caps Lock
   await key("ShiftLeft","Shift",8);
   await key("ShiftRight","Shift",8);
   assert.equal(await read('document.querySelectorAll(".heldShift").length'),2);
   await key("ShiftRight","Shift",8,true);
+  assert.ok(await read('$("#message").textContent.includes("右 Shift がおすすめ") && !$(".needShift.heldShift")'));
   await key("KeyF","F",8,false,{autoRepeat:true});
   await check(0,"F","ShiftRight");
   assert.equal(await read('round.mistakes'),1);
   await hit("KeyF","F",8); // 同じ側でも受理
   await check(1,"J","ShiftLeft");
-  assert.equal(await read('$(".heldShift").dataset.side'),"ShiftLeft");
+  assert.equal(await read('$(".needShift.heldShift").dataset.side'),"ShiftLeft");
   await hit("KeyJ","J",8);
   await check(2,"F",null);
+  assert.ok(await read('$(".heldShift") && $("#message").textContent.includes("離して")'));
   await key("ShiftLeft","Shift",0,true);
+  assert.ok(await read('!$(".heldShift,.shifted")'));
   await hit("KeyF","f");
   await check(3,"@",null);
   await resize(375,812);
@@ -73,8 +111,11 @@ checkInChrome(async({load,run,read,send,delay,tap})=>{
       round.questionStart=round.time;
       round.since=performance.now();
       drawHint();
+      feedback.shift({code:"ShiftLeft"},true);
       if($(".needShift,.key.active,.key.base") || !canvas.hidden || overlay.style.display!=="none")
         throw Error("ヒントが早い "+hint);
+      if(getComputedStyle($(".heldShift")).transform!=="none") throw Error("低減中の移動");
+      feedback.reset();
     }
     round.hint="always";
     drawHint();

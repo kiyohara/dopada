@@ -54,6 +54,7 @@ window.shiftGuide=(()=>{
     const any=keyboard.classList.contains("shifted");
     $("#message").textContent=modifier ?
       feedback.holding(modifier) ? "そのまま「"+plain+"」を打つ" :
+      any ? "「"+plain+"」は"+(side==="左" ? "右" : "左")+" Shift がおすすめ" :
         (side==="左" ? "右" : "左")+"の小指で Shift を押しながら「"+plain+"」" :
       (any ? "Shift を離して" : "Shift を押さずに")+"「"+plain+"」";
   }

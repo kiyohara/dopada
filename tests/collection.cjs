@@ -22,6 +22,20 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       const timing={confetti:[2,2],sticks:[2,2],rainbow:[2,4],disco:[6,14],dragon:[2,2],
         fireworks:[8,20],whale:total>=105?[4,8]:total>=26?[5,10]:[6,14],manta:total>=105?[6,14]:[8,19],lion:[8,19]};
       if(list.children.length!==10 || list.querySelector("button")) throw Error("アイテムと操作の分離");
+      const artwork={
+        dragon:"dragon.svg",crown:total>=60?"dragon-iii.svg":"dragon-crown.svg",
+        whale:total>=75?"whale-iii.svg":total>=40?"whale-crown.svg":"whale.svg",
+        manta:total>=90?"manta-iii.svg":total>=32?"manta.svg":"manta-azure.svg",
+        lion:"lion/lion.webp"
+      };
+      for(const panel of list.querySelectorAll(".companion.available canvas")) {
+        const expected=document.createElement("div").style;
+        const url=new URL("assets/"+artwork[panel.dataset.effect],location.href);
+        expected.backgroundImage='url("'+url.href+'")';
+        if(!panel.classList.contains(panel.dataset.effect+"Still") ||
+          !expected.backgroundImage.includes("url(") || getComputedStyle(panel).backgroundImage!==expected.backgroundImage)
+          throw Error("WebGLなしの形態別の静止画 "+panel.dataset.effect);
+      }
       const partner=list.querySelector('[data-effect="kiibo"]');
       const rank=total>=20?3:total>=6?2:1;
       if(!partner.querySelector(".kiiboArt") || !partner.textContent.includes("Lv."+rank) ||

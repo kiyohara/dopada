@@ -3,11 +3,32 @@
   border-radius:.75em; min-width:44px; min-height:44px;
   padding:0 .65em; margin-left:.4em; font-size:clamp(13px,1.55rem,21px);
 }
-#keyboard.twinKeys .key.needShift {
-  color:#271439; border-color:#fff3b6; background:linear-gradient(#fff689,#ffae36);
-  box-shadow:0 0 1rem #ffc144aa; z-index:1;
+/* 飛行時の透過とスキンの特殊キー色より案内を優先。誤打の赤は残す。 */
+#board #keyboard.twinKeys .key:is(.needShift,.heldShift,.active):not(.mistyped) {
+  --shine:#ffb525;
+  color:#161632; text-shadow:none; border:.19rem solid #fffde3; z-index:2;
+  background:linear-gradient(#fffaa7,#ffd444 58%,#ffb337);
+  box-shadow:inset 0 -.2rem #c77010,0 .16rem #773e13,0 0 1.1rem var(--shine);
 }
-#keyboard.twinKeys .heldShift { outline:.23rem solid white; outline-offset:-.28rem }
+#board #keyboard.twinKeys .key:is(.needShift,.heldShift):not(.mistyped) {
+  --shine:#36ffeb;
+  background:linear-gradient(#caffff,#56ffe1 55%,#18d9dc);
+  box-shadow:inset 0 -.25rem #038eab,0 .16rem #075173,0 0 1.1rem var(--shine);
+}
+#board #keyboard.twinKeys .key:is(.needShift,.heldShift) b {
+  -webkit-text-stroke:0; font-size:1.23em;
+}
+#board #keyboard.twinKeys .key.heldShift:not(.mistyped) {
+  transform:translateY(7%) scale(.96);
+  background:linear-gradient(#42e9e6,#bafffb);
+  box-shadow:inset 0 .33rem .28rem #05768e,0 0 .32rem white,0 0 1.25rem var(--shine);
+}
+#board #keyboard.twinKeys .key.active.down:not(.mistyped) {
+  box-shadow:inset 0 .29rem .25rem #d67514,0 0 1.2rem var(--shine);
+}
+@media (prefers-reduced-motion:reduce) {
+  #board #keyboard.twinKeys .key.heldShift:not(.mistyped) {transform:none}
+}
 #keyboard.twinKeys .key[data-us] > :is(b,sup,small) { visibility:hidden }
 #keyboard.twinKeys .key[data-us]::before {
   content:attr(data-us); position:absolute; font-size:1.7rem; font-weight:bold; letter-spacing:.06em;

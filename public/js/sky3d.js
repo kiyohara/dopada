@@ -17,7 +17,7 @@ const skyShow = (() => {
     window.createSkyStage && window.createSkyCast;
   const companions=["crown","whale","dragon","manta","lion"];
   // 獅子は同期生成の専用モデル。GLBの読込・代替選択には混ぜず、1段階だけ保持。
-  let lionStage, lionRank=0, cardFailed=0;
+  let lionStage, lionRank=0;
   function clearLion() {
     lionStage?.dispose();
     lionStage=null;
@@ -159,7 +159,6 @@ const skyShow = (() => {
       });
       canvas.addEventListener("webglcontextrestored",()=>{
         lost=false;
-        cardFailed=0;
         window.skyPreload(round?.stars ?? starCount());
         if ($("#collection").open) previewPrizes(starCount());
         // 休止中にも編成だけ戻す。resume が非表示・ヘルプ中の描画を抑え、閉じた後に再開する。
@@ -256,8 +255,8 @@ const skyShow = (() => {
     let roar=0;
     if (view==="card") {
       model.root.position.set(.04*width*17/12,-1.1*17/12,-5);
-      model.root.scale.setScalar(Math.min(width*.092,1.09)*17/12);
-      model.root.rotation.set(.15,.60+.19*Math.sin(.92*t),-.16,"YXZ");
+      model.root.scale.setScalar(Math.min(width*.092,1.32)*17/12);
+      model.root.rotation.set(.15,.85+.14*Math.sin(.92*t),-.16,"YXZ");
     } else {
       const size=Math.min((count===1 ? .86 : .38)*width/10.8,6.1/7.8);
       model.root.scale.setScalar(size);
@@ -608,41 +607,23 @@ const skyShow = (() => {
     return active;
   }
   function preview(ctx,effect,t) {
+    if (active || effect==="rainbow" || !earned(effect) || !prepare()) return false;
     if (effect==="lion") {
-      const available=earned(effect);
-      const rank=formLevel(effect,starCount());
-      // カードの更新ごとに壊れたモデルを再生成しない。再鑑賞・復旧時には再試行できる。
-      if (!available || active || cardFailed===rank || !prepare()) {
-        ctx.canvas.classList.toggle("lionStill",available);
-        return false;
-      }
-      const model=lionFor(rank);
-      if (!model) {
-        cardFailed=rank;
-        ctx.canvas.classList.add("lionStill");
-        return false;
-      }
+      const model=lionFor(formLevel(effect,starCount()));
+      if (!model) return false;
       const {width:w,height:h}=ctx.canvas;
       try {
         resize(w,h,1);
         renderer.clear();
-        model.draw({time:t,aspect:w/h,view:"show",quality:0,still:reduced.matches});
+        model.draw({time:t,aspect:w/h,view:"show",scale:1.1,quality:0,still:reduced.matches});
         ctx.drawImage(canvas,0,0,w,h);
-        ctx.canvas.classList.remove("lionStill");
         return true;
       } catch {
         clearLion();
-        cardFailed=rank;
-        ctx.canvas.classList.add("lionStill");
         return false;
       }
     }
-    if (effect==="manta") {
-      const available=earned(effect);
-      const use3d=available && !active && prepare() && manta;
-      ctx.canvas.classList.toggle("mantaStill",available && !use3d);
-      if (!use3d) return false;
-    } else if (active || effect==="rainbow" || !earned(effect) || !prepare()) return false;
+    if (effect==="manta" && !manta) return false;
     if (effect==="whale" && !whale) return false;
     try {
       const {width:w,height:h}=ctx.canvas;
@@ -653,10 +634,17 @@ const skyShow = (() => {
       if (effect==="manta" || effect==="whale" || effect==="crown") {
         companion(effect).root.setForm(formLevel(effect,starCount()),quality===0);
       }
-      if (effect==="manta") poseManta("card",t);
-      else if (effect==="whale") {
+      if (effect==="manta") {
+        poseManta("card",t);
+        // glide が毎回決め直す翼と星環だけを、一覧の余白に合わせる。
+        for (const part of [manta.body,manta.ring]) {
+          part.scale.multiplyScalar(1.23);
+          part.position.y-=.65;
+        }
+      } else if (effect==="whale") {
         whale.root.visible=true;
         whale.swim("card",t,camera.aspect,0,reduced.matches);
+        whale.root.scale.multiplyScalar(.93);
       } else if (effect==="dragon" || effect==="crown") {
         const model=effect==="dragon" ? dragon : crown;
         model.root.visible=true;
@@ -671,18 +659,19 @@ const skyShow = (() => {
       }
       renderBackground();
       ctx.drawImage(canvas,0,0,w,h);
-      hideTeam();
       return true;
-    } catch(error) {
-      if (effect==="manta") ctx.canvas.classList.add("mantaStill");
-      failed=true;
-      fallback(error);
+    } catch {
+      // 1枚の失敗で他のカードや以後の練習まで3Dを無効にしない。
+      // WebGL自体の喪失・復旧はキャンバスのイベントで扱う。
       return false;
+    } finally {
+      hideTeam();
     }
   }
   $("#quality").onchange=event=>{
     quality=event.target.value==="auto" ? (cast?2:1) : Number(event.target.value);
     resume();
+    if ($("#collection").open) previewPrizes(starCount());
   };
   const formsFor=total=>Object.fromEntries(drivePartners(total).filter(id=>id!=="lion").map(id=>[kindOf(id),formLevel(id,total)]));
   window.skyPreload=total=>{
@@ -709,10 +698,7 @@ const skyShow = (() => {
     if (rank!==null && (!Number.isInteger(rank) || rank<1 || rank>formLevel(subject,starCount()))) return false;
     if (cinema.open || active || !earned(subject || "dragon") || !prepare() ||
         (subject==="whale" && !whale) || (subject==="manta" && !manta)) return false;
-    if (subject==="lion") {
-      cardFailed=0;
-      if (!lionFor(rank)) return false;
-    }
+    if (subject==="lion" && !lionFor(rank)) return false;
     stop();
     cinema.append(canvas,stats);
     $("#flyAgain").textContent=subject==="whale" ? "もう一度泳ぐ" : "もう一度飛ぶ";
@@ -775,6 +761,7 @@ const skyShow = (() => {
     window.addEventListener("pagehide",()=>{ if (!active && !cinema.open) { cast?.clear(); clearLion(); } });
   } else setTimeout(()=>{if (!round && !document.hidden) prepare();},350);
   return {
+    get light(){return quality===0;},
     start,stop,preview,pulse(){
       kick=1;
       if (round && !cinema.open && !reduced.matches && !round.finished) {

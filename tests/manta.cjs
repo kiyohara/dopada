@@ -108,12 +108,12 @@ async function exercise(gl,reduce,light) {
   switchPlayer(2);
   showMap(0);
   openCollection();
-  check(starCount()===60 && !!$("#mantaWatch") && !!$("canvas.mantaStill")!==gl,"全解放と一覧");
-  if(gl) {
-    const card=$("#showcase canvas[data-effect=manta]") || $("#showcase > :last-child canvas");
-    const rgba=card.getContext("2d").getImageData(0,0,card.width,card.height).data;
-    check(rgba.some((v,i)=>i%4===3 && v>100),"一覧の描画");
-  }
+  const live=gl && !reduce && !light;
+  check(starCount()===60 && !!$("#mantaWatch") && !!$("canvas.mantaStill")!==live,"全解放と一覧");
+  const card=$("#showcase canvas[data-effect=manta]");
+  const rgba=card.getContext("2d").getImageData(0,0,card.width,card.height).data;
+  check(rgba.some((v,i)=>i%4===3 && v>100)===live &&
+    (getComputedStyle(card).backgroundImage==="none")===live,"一覧の描画");
   $("#theater").click();
   $("#mantaWatch").click();
   const view=$(gl?"#cinema":"#mantaStill");

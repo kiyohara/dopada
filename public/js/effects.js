@@ -372,23 +372,36 @@ function previewPrizes(total) {
   cancelAnimationFrame(prizeFrame);
   // 進化後は進化前のカードがない。並び順に依存せず、解放済みの絵だけを交互に更新。
   const panels = $$("#showcase canvas").filter(panel=>
-    prizes.some(p=>p.effect===panel.dataset.effect && total>=p.stars));
+    prizes.some(p=>p.effect===panel.dataset.effect && total>=p.stars))
+    .map(panel=>({panel,companion:!!panel.closest(".companion"),still:false}));
   const groups = Math.max(1,Math.ceil(panels.length/2));
   let last = -Infinity, group=0;
   function frame(now) {
     if (!$("#collection").open || $("#showPicker").open || $("#cinema").open || $("dialog[id$=Still][open]")) return;
-    if (!reduced.matches && panels.length) prizeFrame = requestAnimationFrame(frame);
-    if (now-last<32) return;
-    panels.forEach((panel,i)=>{
+    // change 通知より先に低減設定が切り替わった場合も、停止前に全枠をそろえる。
+    const still=reduced.matches;
+    if (!still && panels.length) prizeFrame = requestAnimationFrame(frame);
+    if (!still && now-last<32) return;
+    panels.forEach((entry,i)=>{
+      if (entry.still || (!still && last !== -Infinity && i%groups!==group)) return;
+      const {panel,companion}=entry;
       const {effect} = panel.dataset;
-      if (last !== -Infinity && i%groups!==group) return;
-      const t = reduced.matches ? .6 : now/1000;
+      const t = still ? .6 : now/1000;
       const ctx = panel.getContext("2d"), w = panel.width, h = panel.height;
-      ctx.clearRect(0,0,w,h);
-      if (effect==="dragon" || effect==="crown" || effect==="whale") {
-        panel.classList.toggle(effect+"Still",!skyShow.preview(ctx,effect,t));
+      ctx?.clearRect(0,0,w,h);
+      if (companion) {
+        // 静止画の上に前回や失敗途中の絵を残さない。再訪・画質変更・復旧時に再試行。
+        let drawn=false;
+        if (ctx && !still && !skyShow.light) {
+          try { drawn=skyShow.preview(ctx,effect,t); }
+          catch { drawn=false; }
+          if (!drawn) ctx.clearRect(0,0,w,h);
+        }
+        entry.still=!drawn;
+        panel.classList.toggle(effect+"Still",entry.still);
         return;
       }
+      if (!ctx) return;
       if (effect!=="rainbow" && skyShow.preview(ctx,effect,t)) return;
       switch (effect) {
         case "rainbow": rainbowKeys(ctx,w,h,t); break;
