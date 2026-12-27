@@ -42,7 +42,7 @@ checkInChrome(async({read,load,seeds,run,send})=>{
     assert.equal(out.titles.length,6+rank);
     assert.equal(out.team.length,3);
     assert.deepEqual(out.team.filter(f=>f.endsWith("-iii.svg")).sort(),image.slice(0,rank).sort());
-    assert.deepEqual(out.cards,names.map((name,i)=>n>=limits[i] ? name : previous[i]));
+    assert.deepEqual(out.cards,names.map((name,i)=>n>=limits[i] ? name : previous[i]).concat("天輪の獅子"));
     assert.deepEqual(out.normal,["crown","whale","manta"]);
   }
   for(const [i,t] of limits.entries()) {

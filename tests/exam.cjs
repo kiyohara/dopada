@@ -116,6 +116,14 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   await click("#examRetry");
   assert.equal(await play(),"合格！");
   assert.match(await read('$("#examChange").textContent'),/★9.*自己ベストを維持/);
+  await read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[{name:"A",
+    records:Object.fromEntries(worlds.slice(0,6).flatMap(w=>w.stages.map(s=>[s.id,3]))),
+    dopa:{balance:80,owned:[]}}]}))`);
+  await load();
+  await click("#worlds");await click("#examGate");await begin(6);
+  assert.equal(await play(),"合格！");
+  assert.match(await read('$("#examChange").textContent'),/★108.*天輪の獅子 Lv\.1.*天輪の獅子 Lv\.2/);
+  assert.ok(await read('profiles[current].dopa.balance===80 && worlds.slice(0,6).every(w=>w.stages.every(s=>records[s.id]===3))'));
   const seed=()=>read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[{name:"A",records:{"0-0":3}},{name:"B",records:{"0-1":2}}]}))`);
   for(const mode of ["ok","fail","conflict"]){
     await seed();

@@ -43,16 +43,19 @@
       "Enter またはタップで、冒険の続きを。" :
       "キーボードをつないで、光るキーを打とう。";
     const ships=[];
-    for (const effect of ["dragon","whale","manta"]) {
+    for (const effect of ["dragon","whale","manta","lion"]) {
       const level=companionRank(effect,total);
       if (!level) continue;
-      const prize=companionForm(prizes.find(p=>p.effect===effect),level);
+      const base=prizes.find(p=>p.effect===effect);
+      if (!base) continue;
+      const prize=companionForm(base,level);
       const img=document.createElement("img");
       img.alt="";
       img.src=prize.art;
       img.className="launch-"+effect;
       ships.push(img);
     }
+    crew.classList.toggle("quartet",ships.length===4);
     crew.replaceChildren(...ships);
     pilot.replaceChildren();
     kiibo.mount(pilot,itemLevel("kiibo",total));

@@ -16,10 +16,11 @@
   let enabled = false, playing = false, finished = false, unlocked = false;
   let finale, lastHit, lastMiss;
   let amber = false, world = 2, drive = 1, inFinale = false;
-  let nextBlock, finalBlocks, theme;
+  let nextBlock, finalBlocks, theme, backing, warmup;
   // 世界番号は地図と同じ0始まり。アリーナと指定なしは星の航路。
   function select(data) {
-    theme = score && !data.boss && (data.world === 6 || data.music === "twin") ? "twin" : null;
+    theme = score && data.music === "orrery" ? "orrery" :
+      score && !data.boss && (data.world === 6 || data.music === "twin") ? "twin" : null;
     world = data.boss ? 2 : data.music === "amber" ? 5 :
       [0,1,2,3,4,5].includes(data.world) ? data.world : 2;
     amber = world === 5 && !!tide?.amber;
@@ -46,6 +47,10 @@
         return abs(x) < .324 ? x : Math.sign(x)*(.324+.209*tanh((abs(x)-.324)/.209));
       });
       output.connect(audio.destination);
+      if (score) {
+        backing = audio.createGain();
+        backing.connect(output);
+      }
     }
     if (audio.state !== "running") {
       // 地図の操作や再開直後のキーボの声で、復帰待ちの伴奏を取り消さない。
@@ -66,6 +71,12 @@
   }
   function silence() {
     tide?.cancel();
+    if (warmup != null) clearTimeout(warmup);
+    warmup = null;
+    if (backing) {
+      backing.gain.cancelScheduledValues(audio.currentTime);
+      backing.gain.setValueAtTime(1,audio.currentTime);
+    }
     clearInterval(timer);
     timer = null;
     nextBlock = null;
@@ -82,7 +93,8 @@
     const node = audio.createBufferSource();
     node.buffer = buffer;
     node.loop = kind === "map";
-    if (volume === 1 && !node.loop) node.connect(output);
+    const bus = bg && !node.loop && backing ? backing : output;
+    if (volume === 1 && !node.loop) node.connect(bus);
     else {
       const gain = audio.createGain();
       gain.gain.value = volume;
@@ -94,7 +106,7 @@
         gain.gain.setValueAtTime(volume,at+.105);
         gain.gain.linearRampToValueAtTime(0,at+.211);
       }
-      node.connect(gain).connect(output);
+      node.connect(gain).connect(bus);
     }
     const v = {node, at, bg, kind};
     live.add(v);
@@ -333,6 +345,22 @@
   function companion(t,{arrival,stars},opening) {
     // 通常音と代替音で、録画を含めて映像と同じ編成を使う。
     if (!arrival || !Number.isFinite(stars) || !drivePartners(stars).includes(arrival)) return;
+    if (arrival === "lion") {
+      if (!score || stars < 105 || arrival === lastArrival) return;
+      lastArrival = arrival;
+      stopKind("partner");
+      const voice = score.get(audio,"lion");
+      const at = max(t,audio.currentTime), eclipse = stars >= 117;
+      // 咆哮だけを手前に出す。キー、正誤、コンボの音量は保つ。
+      const gain = backing.gain;
+      gain.cancelScheduledValues(at);
+      gain.setValueAtTime(1,at);
+      gain.linearRampToValueAtTime(eclipse ? .44 : .55,at+.25);
+      gain.setValueAtTime(eclipse ? .44 : .55,at+1.73);
+      gain.linearRampToValueAtTime(1,at+2.59);
+      play(voice,at,false,eclipse ? 1.19 : 1,"partner");
+      return;
+    }
     if (tide) {
       if (arrival === lastArrival) return;
       lastArrival = arrival;
@@ -772,7 +800,10 @@
     }
     if (playing && (type === "resume" || type === "enable") &&
         (data.world != null || data.boss || data.music)) select(data);
-    if (Number.isInteger(data.od?.level)) drive = max(1,min(8,data.od.level));
+    if (Number.isInteger(data.od?.level)) {
+      const stage = theme === "orrery" ? 1+Math.floor(7*(data.od.intensity ?? (data.od.level-1)/19)) : data.od.level;
+      drive = max(1,min(8,stage));
+    }
     if (playing && onMap) {
       onMap = false;
       silence();
@@ -831,6 +862,13 @@
         break;
     }
     if (playing && (timer == null || (!nextBlock && previous !== level))) begin(t,promotion);
+    // 最初の伴奏を予約してから、登場の打鍵より前に一度だけ声を用意する。
+    if (playing && score && data.stars >= 105 && ["start","resume","enable"].includes(type) && warmup == null) {
+      warmup = setTimeout(() => {
+        warmup = null;
+        try { score.get(audio,"lion"); } catch { /* 登場時に再試行 */ }
+      },80);
+    }
   }
 
   window.dopadaSound = (type, data = {}) => {

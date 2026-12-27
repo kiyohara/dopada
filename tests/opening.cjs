@@ -47,14 +47,26 @@ checkInChrome(async({read,send,tap,key,delay})=>{
   ]}));localStorage.setItem(soundKey,"true")`);
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
   await open("#normal");
-  assert.deepEqual(await read(`Array.from($$(".launchCrew img"),n=>n.getAttribute("src"))`),
-    ["assets/dragon-iii.svg","assets/whale-iii.svg","assets/manta-iii.svg"]);
+  const expected=["assets/dragon-iii.svg","assets/whale-iii.svg","assets/manta-iii.svg"];
+  if(await read("starCount()>=105")) expected.push("assets/lion/lion.webp");
+  assert.deepEqual(await read(`Array.from($$(".launchCrew img"),n=>n.getAttribute("src"))`),expected);
   assert.ok(await read('!$("#opening").getAnimations({subtree:true}).length && $("#sound").ariaPressed==="true"'));
   await tap("#sound");
   await delay(260); // タッチ後に残る :active の縮小が解けてから実寸を測る。
   assert.deepEqual(await read('[writes,$("#sound").ariaPressed,$("#opening").open]'),[["dopada.sound.v1"],"false",true]);
   for (const [w,h] of [[834,1194],[390,844],[320,568],[844,390],[568,320],[1194,834]]) {
     await size(w,h);
+    if(expected.length===4) assert.ok(await read(`(()=> {
+      const crew=Array.from($$(".launchCrew img"));
+      const boxes=[...crew,...$$(".launchPilot,#openingLogo,#opening button,.launchVersion")]
+        .map(el=>el.getBoundingClientRect());
+      return crew.every((el,i)=>{
+        const a=boxes[i];
+        return el.naturalWidth && a.width>0 && a.height>0 && boxes.slice(i+1).every(b=>
+          Math.min(a.right,b.right)-Math.max(a.left,b.left)<1 ||
+          Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)<1);
+      });
+    })()`),"4体の重なり "+w+"×"+h);
     assert.ok(await read(`$("#opening").scrollWidth<=innerWidth+1 && $("#opening").scrollHeight<=innerHeight+1 &&
       Array.from($$("#opening button")).every(b=>{
         const r=b.getBoundingClientRect();

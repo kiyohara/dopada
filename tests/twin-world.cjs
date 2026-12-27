@@ -23,7 +23,8 @@ checkInChrome(async({read,load,send,delay,key,tap})=>{
   await tap("#prizes");
   await tap("#theater");
   assert.ok(await read('!earlyPerfect.hidden && !earlyClear.hidden && $("#watchPerfect").hidden && $("#watchClear").hidden'));
-  await read('earlyPerfect.click()');
+  await read('window.mountTriumph=()=>window.celebrated=true;earlyPerfect.click()');
+  assert.ok(await read("!window.celebrated"));
   assert.equal(await read('$("#finale").dataset.kind'),"perfect");
   await seed(34,1);
   const expected=["FFJJDDKKSSLLAAGGHHFKDJSLAJ","fFjJdDkKsSlLaAgGhHjJFjJfDkKd",
@@ -68,6 +69,60 @@ checkInChrome(async({read,load,send,delay,key,tap})=>{
   assert.deepEqual(await read('[starCount(),journeyComplete(),id()]'),[120,true,"twin-40"]);
   await click("#prizes");await click("#theater");await click("#watchPerfect");
   assert.equal(await read('$("#finale").dataset.kind'),"perfect");
+  // 34島の全★から、6島をマスターで初回クリアして解放の境目を一つずつ確認。
+  await seed(34,3);
+  assert.equal(await read('bossReady("orrery")'),false);
+  await read(`window.calls=[];
+    const originalSound=window.dopadaSound;
+    window.dopadaSound=(type,data)=>{calls.push([type,data.music,data.arrival]);originalSound?.(type,data)};
+    window.mountTriumph=()=>calls.push(["triumph"]);
+    window.eclipseArt=(type,data)=>calls.push(["art",type,data.count]);true`);
+  for(let i=0;i<6;i++){
+    await read("choose("+i+",6)");
+    await click("#start");
+    await click("#modes button:nth-child(3)");
+    await read(`for(const key of round.sequence){
+      const code=/[a-z]/i.test(key)?"Key"+key.toUpperCase():/[0-9]/.test(key)?"Digit"+key:"Digit2";
+      window.dispatchEvent(new KeyboardEvent("keydown",{key,code,shiftKey:/[A-Z!?+()"]/.test(key)}));
+    }`);
+    const total=105+3*i;
+    assert.equal(await read('starCount()'),total);
+    assert.equal(await read('bossReady("orrery")'),total>=114);
+    assert.equal(await read('companionRank("lion",starCount())'),[1,2,3,3,4,4][i]);
+    assert.equal(await read('calls.some(c=>c[2]==="lion")'),i>0);
+    if([105,108,111,117].includes(total)){
+      assert.ok(await read('!cutin.hidden && cutin.dataset.effect==="lion" && !cutin.textContent.includes("undefined")'));
+      await read("revealResult()");
+    }
+    if(total===111) assert.match(await read('nextPrize(111)'),/星蝕の天球儀/);
+    if(total===114) assert.ok(await read('!$("#bossFromResult").hidden && $("#bossFromResult").dataset.encounter==="orrery"'));
+    if(total<120) await read("returnToMap()");
+  }
+  assert.equal(await read('calls.filter(c=>c[0]==="triumph").length'),1);
+  await load();
+  await click("#prizes");await click("#theater");
+  assert.equal(await read("new Set($$('#showChoices button[id^=lion]').map(b=>b.id)).size"),4);
+  await read('window.seen=[];skyShow.watchLion=rank=>{seen.push(rank);return false};true');
+  for(const suffix of ["First","Second","Third",""]){
+    await click("#lion"+suffix+"Watch");
+    assert.ok(await read('$("#lionStill").open'));
+    await read('$("#lionStill").close()');
+  }
+  assert.deepEqual(await read("seen"),[1,2,3,4]);
+  await load();
+  await read(`window.calls=[];
+    window.dopadaSound=(type,data)=>calls.push([type,data.music]);
+    window.eclipseArt=(type,data)=>calls.push(["art",type,data.count]);
+    battle.showMenu("orrery")`);
+  await click("#bossModes button");
+  await read(`for(const letter of round.sequence){
+    const key=letter.toLowerCase(),code=/[0-9]/.test(key)?"Digit"+key:letter===";"?"Semicolon":"Key"+letter;
+    window.dispatchEvent(new KeyboardEvent("keydown",{key,code}));
+  }`);
+  assert.deepEqual(await read('[round.orrery,round.count,round.mistakes,starCount(),$("#bossResult").open]'),[true,144,0,120,true]);
+  assert.ok(await read('calls.some(c=>c[0]==="start" && c[1]==="orrery")'));
+  assert.equal(await read('calls.filter(c=>c.join()==="art,finish,144").length'),1);
+  console.log("獅子4段階・総合戦と数字段・凱旋 OK");
   // 同じ文字でも JIS の + は ;、US の + は = の上。- では Shift を離す。
   for(const [island,symbol] of [[4,"+"],[5,"-"]]) for(const us of [false,true]) {
     await seed(40,3);

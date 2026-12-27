@@ -3,8 +3,8 @@
   "use strict";
   if (new URLSearchParams(location.search).get("perf") !== "1") return;
 
-  const names = {dragon:"飛龍", whale:"クジラ", manta:"マンタ"};
-  const sources = {glb:"原版", fallback:"代替"};
+  const names = {dragon:"飛龍", whale:"クジラ", manta:"マンタ", lion:"獅子"};
+  const sources = {glb:"原版", fallback:"代替", model:"立体"};
   let run = null, raf = null, lastTick, lastDraw, lastFire, waiting;
   const inputs = [];
 
@@ -45,7 +45,7 @@
     if (active()) inputs.push(performance.now());
   }
   function request(kind,rank) {
-    if (!active() || !Object.hasOwn(names,kind) || ![1,2,3].includes(rank)) return;
+    if (!active() || !Object.hasOwn(names,kind) || !Number.isInteger(rank) || rank<1 || rank>(kind==="lion"?4:3)) return;
     const row = {kind,rank};
     run.entries.push(row);
     waiting = {row,at:performance.now()};
@@ -91,7 +91,7 @@
       if (!replay || el.classList.contains("skyReplay")) el.remove();
     });
     run = {replay,continued,page:metric(),draw:metric(),keys:metric(),fire:metric(),
-      entries:[],glb:0,fallback:0,flames:0,quality:new Set()};
+      entries:[],glb:0,model:0,fallback:0,flames:0,quality:new Set()};
     resume();
   }
   function finish() {
@@ -144,6 +144,7 @@
     values("仲間描画",r.draw);
     values("炎の間",r.fire);
     add("div",box,"原版 "+r.glb+" 枚　代替 "+r.fallback+" 枚　炎 "+r.flames+" 枚"+
+      (r.model ? "　獅子 "+r.model+" 枚" : "")+
       (r.quality.size ? "　画質 "+[...r.quality].sort().join(" / ") : ""));
     add("strong",box,"交代の要求から初描画まで");
     if (!r.entries.length) add("div",box,"交代の通知なし");

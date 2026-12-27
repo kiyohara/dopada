@@ -12,6 +12,9 @@ const battles = {
   story:{name:"星を隠す夜の影",total:431,slot:"storyReplay",min:30,
     detail:"長文の物語を読み解く",lock:"星鈴の門までの30島をクリア",
     guide:"物語をローマ字で入力。下線のかなを順に追って、夜の影を退けよう。"},
+  orrery:{name:"星蝕の天球儀",total:144,slot:"orreryReplay",min:114,music:"orrery",
+    detail:"六輪の総合戦",lock:"合計★114で解放",
+    guide:"中段・上段・下段・左右・ことば・数字の順に各24打。輪を越えてもODは続きます。最後の数字はキーボード上部の数字列で。"},
   eclipse1:{name:"星をのむ巨影・旧戦",total:200,slot:"bossReplay",min:10,
     detail:"中段と上段の総合戦",lock:"星の観測所までの10島をクリア",guide:"中段と上段を1文字ずつ。"},
 };
@@ -29,6 +32,7 @@ function bossDrive(total) {
   return drivePlan(steps.map(n=>Math.round(n*total/200)),[1,4,9,14,20],[14,16,18,19,20]);
 }
 function bossQuestions(key="eclipse1") {
+  if (key==="orrery") return [...orrery.sequence];
   if (key==="training") return [...trainingKeys()];
   const home = "ASDFGHJKL;", upper = "QWERTYUIOP";
   function shuffle(keys) {
@@ -70,6 +74,7 @@ function clearedThrough(n) {
 }
 function bossReady(key=mapBattle) {
   if (key==="training") return true;
+  if (key==="orrery") return starCount()>=battles.orrery.min;
   if (key==="keys") return clearedThrough(12);
   if (key==="story") return bossReady("words") && chapters.length===10 && chapters.every(s=>records[s.id]);
   if (key==="words") return bridgeReady(records) && orbit.every(s=>records[s.id]);
@@ -114,6 +119,7 @@ function createBossBattle() {
     layoutControl("#layoutStory",key==="story" ? "phrase" : key==="words" ? 21 : null);
     menu.classList.toggle("wordBattle",key==="words" || key==="story");
     $("#bossTitle").textContent=name;
+    $("#bossClear").textContent=key==="orrery" ? "六輪を制し、星蝕を晴らした！" : "5つの星座を取り戻した！";
     $("#bossBreak .eyebrow").textContent=name;
     $("#bossResult .eyebrow").textContent=name+"　/　"+total+"打";
     $("#bossMenu .eyebrow").textContent=(training ? "TRAINING" : "BOSS")+"　/　"+total+"打";
@@ -173,7 +179,7 @@ function createBossBattle() {
     $("#message").textContent = $("#finger").textContent = "";
     $("#repeatCue").hidden = true;
     for (const cap of keys.values()) cap.classList.remove("active","base");
-    document.body.classList.remove("dragon","whale","manta","crown");
+    document.body.classList.remove("dragon","whale","manta","crown","lion");
     $("#flight").classList.remove("hit");
     renderMotion("A");
     skyShow.stop();
@@ -203,6 +209,7 @@ function createBossBattle() {
       return;
     }
     const gate=gates[bossKey];
+    if (!gate) { $("#lab").focus({preventScroll:true}); return; }
     gate.focus({preventScroll:true});
     gate.scrollIntoView({block:"nearest"});
     anchorAscent();

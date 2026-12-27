@@ -7,9 +7,10 @@ const ids=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5).concat(
 
 checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
   seeds[1].records={};
-  for(const [width,height,total] of [[1194,834,33],[834,1194,17],[390,844,24],[568,320,32],[320,568,10],[768,1024,60]]) {
+  for(const [width,height,total] of [[1194,834,33],[834,1194,17],[390,844,24],[568,320,32],[320,568,10],[768,1024,60],[1194,834,105]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
-    seeds[0].records=Object.fromEntries(ids.slice(0,Math.ceil(total/3)).map((id,i)=>[id,Math.min(total-i*3,3)]));
+    const order=total>60 ? await run(()=>worlds.flatMap(w=>w.stages.map(s=>s.id))) : ids;
+    seeds[0].records=Object.fromEntries(order.slice(0,Math.ceil(total/3)).map((id,i)=>[id,Math.min(total-i*3,3)]));
     await load(true);
     const before=await run(ui=>JSON.stringify(ui.data()));
     await tap("#prizes");
@@ -19,8 +20,8 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
         el("#starGoal").getBoundingClientRect().bottom>list.getBoundingClientRect().top ||
         (innerWidth>=768 && list.scrollHeight>list.clientHeight)) throw Error("一覧の表示範囲");
       const timing={confetti:[2,2],sticks:[2,2],rainbow:[2,4],disco:[6,14],dragon:[2,2],
-        fireworks:[8,20],whale:total>=26?[5,10]:[6,14],manta:[8,19]};
-      if(list.children.length!==9 || list.querySelector("button")) throw Error("アイテムと操作の分離");
+        fireworks:[8,20],whale:total>=105?[4,8]:total>=26?[5,10]:[6,14],manta:total>=105?[6,14]:[8,19],lion:[8,19]};
+      if(list.children.length!==10 || list.querySelector("button")) throw Error("アイテムと操作の分離");
       const partner=list.querySelector('[data-effect="kiibo"]');
       const rank=total>=20?3:total>=6?2:1;
       if(!partner.querySelector(".kiiboArt") || !partner.textContent.includes("Lv."+rank) ||
@@ -60,6 +61,11 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       if(total>=26) team.push(total>=32?"manta.svg":"manta-azure.svg");
       if(total>=40) team[0]="whale-crown.svg";
       if(total>=60) team[1]="dragon-iii.svg";
+      if(total>=105) {
+        team[0]="whale-iii.svg";
+        team[2]="manta-iii.svg";
+        team.push("lion.webp");
+      }
       if(names.join()!==team.join()) throw Error("集合の代替 "+names);
     },total);
     async function back(selector) {
@@ -67,6 +73,11 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       await run((ui,s)=>ui.focus(s),selector);
     }
     await back("#allWatch");
+    // 34島を★3で踏破した場合は、集合ショーの前に旧終幕が2件並ぶ。
+    if(total>=105) {
+      await key("ArrowUp"); await run(()=>{if(document.activeElement!==earlyPerfect) throw Error("旧完全達成の入口");});
+      await key("ArrowUp"); await run(()=>{if(document.activeElement!==earlyClear) throw Error("旧終幕の入口");});
+    }
     await key(total>=24?"ArrowUp":"ArrowDown");
     // 進化前は末尾。先頭から戻ると閉じるボタンを経由する。
     if(total>=24) await key("ArrowUp");

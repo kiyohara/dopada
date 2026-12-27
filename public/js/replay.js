@@ -33,6 +33,8 @@ function readBattleReplay(data,total,key="eclipse1") {
   if(typed!==undefined && key!=="words" && key!=="story") return;
   if(key==="training") {
     if(questions!==trainingKeys()) return;
+  } else if(key==="orrery") {
+    if(questions!==orrery.sequence) return;
   } else if(key==="keys") {
     for (const letter of keyDeck) {
       const n=questions.split(letter).length-1;
@@ -369,7 +371,7 @@ function createBattleReplay() {
     session=null;
     clearTimeout(timer);
     bar.hidden=true;
-    document.body.classList.remove("replaying","bossBattle","dragon","whale","manta","crown");
+    document.body.classList.remove("replaying","bossBattle","dragon","whale","manta","crown","lion");
     $("#repeatCue").hidden=true;
     $("#flight").classList.remove("hit");
     skyShow.stop();
@@ -398,7 +400,8 @@ function createBattleReplay() {
       drawTarget();
       $("#message").textContent=$("#finger").textContent="";
       // スコアと祝奏は再確定せず、元の結果に星座だけを戻す。
-      window.bossArt?.("finish",{count:round.sequence.length});
+      if(round.orrery) window.eclipseArt?.("finish",{count:round.sequence.length,stars:round.stars,playback:true});
+      else window.bossArt?.("finish",{count:round.sequence.length});
       result.showModal();
     }
     refresh(dialog);

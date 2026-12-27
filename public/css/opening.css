@@ -37,6 +37,11 @@
 /* マンタは飛龍の上空を飛ばし、中央はキーボのために空ける。 */
 .launch-dragon:nth-last-child(3) {top:17%;height:23%}
 .launchCrew .launch-manta {width:21%;left:19%;top:1%;height:15%}
+/* 4体のときは左右に二組。中央のキーボと右上の操作領域は空ける。 */
+.launchCrew.quartet .launch-manta {width:20%;left:12%;height:15%;top:2%}
+.launchCrew.quartet .launch-dragon {left:2%;width:28%;top:17%;height:18%;transform:none}
+.launchCrew.quartet .launch-whale {right:2%;width:29%;top:24%;height:11%;transform:none}
+.launchCrew.quartet .launch-lion {right:14%;width:17%;top:max(7%,3% + 50px);height:min(17%,21% - 50px)}
 #openingLogo {
   position:absolute; top:48%; left:50%; width:min(84vw,116dvh); transform:translate(-50%,-50%);
   filter:drop-shadow(0 5px 6px #010721aa) drop-shadow(0 0 18px #00a7fd66);
@@ -85,10 +90,19 @@
   #openingPlayer {min-width:0; padding:0 .7em;gap:.53em}
   #openingPlayer :is(small,span) {flex-shrink:0}
   .launchCrew img,.launch-dragon:nth-last-child(3),.launchCrew .launch-whale {top:14%;height:24%;width:32%}
+  .launchCrew.quartet img:is(.launch-manta,.launch-lion) {
+    top:max(10%,3% + 50px);height:min(13%,20% - 50px);width:25%;
+  }
+  .launchCrew.quartet .launch-manta {left:4%}
+  .launchCrew.quartet .launch-lion {right:4%}
+  .launchCrew.quartet .launch-dragon,.launchCrew.quartet .launch-whale {top:23%;height:12%;width:25%}
   .launchCrew .launch-manta {width:30%;left:35%;top:max(8%,3% + 50px);height:min(10.5%,16% - 50px)}
 }
 @media (max-height:499px) and (orientation:landscape) {
   .launchNav {font-size:13px;top:6px}
+  .launchCrew.quartet .launch-lion {right:19%;width:12%;top:51px;height:min(17%,35% - 51px)}
+  .launchCrew.quartet .launch-manta {left:18%;width:14%}
+  .launchCrew.quartet .launch-whale {right:1%;width:17%;height:14%;top:21%}
   #opening .launchTag {top:61%; font-size:12px}
   #openingStart,#openingPlayer {height:44px; font-size:14px;gap:.5em;padding:0 .8em}
   #openingPlayer b {max-width:min(18vw,11em)}

@@ -13,7 +13,7 @@ function inspect(source){
       createGain:()=>ctx.createGain(),createWaveShaper:()=>ctx.createWaveShaper(),
       createBufferSource(){
         return {
-          connect:node=>node,
+          connect(node){this.level=node.gain?.value ?? 1;return node;},
           start(at){this.at=at;live.add(this);played.push(this);},
           stop(end=now){this.end=end;},
           disconnect(){live.delete(this);}
@@ -37,7 +37,7 @@ function inspect(source){
   cue("start",{world:6});advance(.2);quiet();
   cue("enable",{active:false});
   function song(name,settings,frames,bars){
-    const peak={level:5,od:{level:8,intensity:1}};
+    const peak={level:5,od:{level:settings.boss?20:8,intensity:1}};
     const run=drive=>{
       const next=score.music(ctx,name);
       let energy=0,max=0,stereo=0;
@@ -87,10 +87,36 @@ function inspect(source){
     doc.hidden=false;cue("stop");quiet();
   }
   song("twin",{world:6},2400,4);
-  return "練習曲・OD・連打・中断・終止 OK";
+  song("orrery",{boss:true,music:"orrery"},2250,8);
+
+  // 通知だけ差し替え、編成と音の境界を独立に検査する。
+  const voice=score.get(ctx,"lion");
+  const calls=()=>played.filter(v=>v.buffer===voice);
+  const promote={level:5,od:{level:19,intensity:18/19},up:true,arrival:"lion",stars:117};
+  for(const music of ["orrery","twin","amber",""]){
+    const settings={music,boss:music==="orrery",world:2};
+    played.length=0;
+    cue("start",settings);
+    advance(.3);
+    cue("hit",{...promote,stars:104});
+    cue("miss",promote);
+    cue("hit",{...promote,up:false});
+    cue("pause");
+    cue("resume",{...settings,...promote,active:true});
+    check(!calls().length,"解放前・誤打・継続・再開");
+    for(const stars of [105,117]){
+      cue("start",settings);advance(.25);
+      cue("hit",{...promote,stars});advance(.07);cue("hit",{...promote,stars});
+      check(calls().length===(stars===105?1:2),"登場の重複 "+music);
+      check([...live].some(v=>v.buffer===voice),"登場直後の音切れ");
+      cue("stop");quiet();
+    }
+    check(calls()[1].level>calls()[0].level,"日食咆哮");
+  }
+  return "練習曲・総合戦・OD・獅子・連打・中断・終止 OK";
 }
 checkInChrome(async({read})=>{
-  const source=["drive","star-tide","score-twin","sound"].map(name=>
+  const source="function drivePartners(){return ['lion']}\n"+["star-tide","score-twin","sound"].map(name=>
     fs.readFileSync(require.resolve("../public/js/"+name+".js"),"utf8")).join("\n");
   console.log(await read("("+inspect+")("+JSON.stringify(source)+")"));
 });

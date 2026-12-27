@@ -212,6 +212,10 @@
     const canvas=find("canvas"), partner=find(".finalePartner");
     const [skip,back,replay]=dialog.querySelectorAll("button");
     partner.append(model);
+    if (gold && !options.legacy && stars===120) {
+      try { window.mountTriumph?.(find(".finaleStage")); }
+      catch { /* 集合絵がなくても終幕は最後まで再生する */ }
+    }
     const draw=painter(canvas,partner,gold,islands);
     const captions=[
       [regions+"つの世界","キーボに光が集まる","緑の空から、遠い銀河の果てまで。"],

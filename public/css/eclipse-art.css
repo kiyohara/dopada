@@ -1,0 +1,84 @@
+/* 解放済みの絵を共用。鍵盤の奥で、中央の文字と反対側に余白を残す。 */
+#showcase .available canvas.lionStill {--art:url(../assets/lion/lion.webp)}
+#unlockCutin[data-effect="lion"] {--light:#ffc85e;--rim:#ac3321}
+#unlockCutin[data-effect="lion"] #unlockArt {filter:drop-shadow(0 0 1.2dvh #ffa32c8a)}
+#arrivalName[data-partner="lion"] {--halo:#e45216;--ink:#ffeb89}
+#lionSky {
+  display:none;position:fixed;pointer-events:none;top:19dvh;right:2vw;
+  width:min(24vw,32dvh);height:23dvh;
+  background:url(../assets/lion/lion.webp) center/contain no-repeat;
+}
+.playing.lion:not(.lion3d) #lionSky {display:block}
+@media(max-aspect-ratio:6/5) {
+  #lionSky {top:max(7dvh,52px);width:26vw;height:min(20vw,17dvh)}
+  #crewImages:has(img:nth-child(4)) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #crewImages:has(img:nth-child(4)) img {width:100%;height:22dvh}
+}
+@media(max-height:499px) and (min-aspect-ratio:6/5) {
+  #lionSky {top:max(78px,26dvh);right:0;width:13vw;height:16dvh}
+}
+
+/* ひとつの静的な天球を仲間の後ろに置き、一輪解けた時だけ小さな印を動かす。 */
+.orrerySky {
+  display:none;position:fixed;pointer-events:none;inset:0;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 32%,#611c6b91,transparent 73%);
+}
+.bossBattle .orrerySky {display:block}
+.orrerySky::before {
+  content:"";position:absolute;inset:0;opacity:var(--released,0);
+  background:radial-gradient(ellipse at 50% 36%,#8feaff50,#0b8da84d,transparent 77%);
+}
+.orrerySky svg {
+  position:absolute;top:34%;left:50%;width:min(112vw,151dvh);
+  transform:translate(-50%,-50%);opacity:.84;
+}
+@media(max-aspect-ratio:6/5) { .orrerySky svg {width:128vw} }
+.swoop .orrerySky svg,.orrerySky.quiet svg {opacity:.53}
+.orrerySeals.bossStars {gap:.26em}
+.orrerySeals.bossStars svg {width:3.25em;min-width:0}
+.orrerySeals.bossStars .found {
+  color:var(--seal);box-shadow:inset 0 0 0 1px currentColor;
+}
+#bossResult .orrerySeals.bossStars .found {box-shadow:inset 0 0 0 1px currentColor}
+#bossResult:has(.orrerySeals) {
+  background:radial-gradient(ellipse at 30% 10%,#4c2a5f,transparent 60%),linear-gradient(150deg,#082342,#0c1029);
+  border-color:#ffdd88;
+}
+
+/* 凱旋。中央はキーボと星の冠に譲り、左右から最終形態が合流する。 */
+.triumphWing {position:absolute;inset:0;pointer-events:none;container-type:size}
+.triumphWing img {
+  position:absolute;width:30%;height:38%;object-fit:contain;
+  left:2%;top:7%;--side:-38%;--rise:-24%;
+}
+.triumphWing img:nth-child(even) {left:auto;right:2%;--side:38%}
+.triumphWing img:nth-child(2) {scale:-1 1}
+.triumphWing img:nth-child(n+3) {top:51%;--rise:24%}
+.triumphWing img:last-child {scale:-1 1;width:35%;right:0;height:46%;top:48%}
+/* キーボの到着点は右上。舞台の縦横比でクジラの航路を切り替える。 */
+@container (aspect-ratio < 3/1) {
+  .triumphWing img:nth-child(2) {top:32%;height:27%}
+  .triumphWing img:last-child {top:56%;height:40%}
+}
+@container (aspect-ratio < 6/5) {
+  .triumphWing img:nth-child(2) {top:34%;height:25%;width:24%;right:0}
+  .triumphWing img:first-child {top:0}
+  .triumphWing img:nth-child(n+3) {top:59%}
+}
+@container (aspect-ratio < 4/5) {
+  .triumphWing img:nth-child(2) {top:0;height:22%;width:30%;right:2%}
+  .triumphWing img:first-child {top:0;height:22%}
+}
+@media(prefers-reduced-motion:no-preference) {
+  body:not(.lightFX,:has(#quality option[value="0"]:checked)) #finale:has([data-action=skip]:not([hidden])) .triumphWing img {
+    animation:triumphJoin 1.3s cubic-bezier(.18,.83,.29,1) both;
+  }
+  @keyframes triumphJoin {from {translate:var(--side) var(--rise);opacity:.22}}
+}
+/* 横向きのタブレットでは上下二段に五つずつ。絵を説明の上に置いて行幅を確保。 */
+@media(min-width:960px) and (min-aspect-ratio:6/5) {
+  #collection #showcase {grid-template-columns:repeat(5,minmax(0,1fr));font-size:clamp(14px,1.9dvh,18px)}
+  #collection #showcase > div {grid-template-columns:1fr;grid-template-rows:clamp(68px,12dvh,145px) 1fr}
+  #collection #showcase .rewardInfo {align-items:center;text-align:center}
+  #collection #showcase .rewardRank {justify-content:center}
+}

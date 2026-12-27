@@ -57,7 +57,8 @@
 | 実力試験 | `exam.js` と `game.js`。世界ごとの課題、成績と解放、購入時と起動時の音の区別 | exam、score-entry |
 | Shift案内 | `shift.js` の大小・配列、`motion.js` の反対側の手。通常の英字は従来どおり | shift |
 | 双光の星域 | `twin-world.js` の出題、`twin-art.css` の解放範囲、`score-twin.js` の選曲 | twin-world、twin-art、score-twin |
-| アリーナ | `arena.js` の一覧、`boss.js` の出題・得点・戦いごとの記録、`boss-art.js` の演出。島の★は変えない | arena、amber、training、keys、battle、battle-motion、boss、boss-art、boss-flight、romaji-boss、score |
+| 天輪の獅子 | `lion.js` と `sky3d.js` の描画、`eclipse-art.js` の六輪と凱旋。画像代替と実描画を区別する | lion、lion-flight |
+| アリーナ | `arena.js` の一覧、`boss.js` の出題・得点・戦いごとの記録、`boss-art.js` の演出。総合戦は orrery.js の固定144打と eclipse-art.js の演出。島の★は変えない | orrery、arena、amber、training、keys、battle、battle-motion、boss、boss-art、boss-flight、romaji-boss、score |
 | 再生・共有 | `replay.js` の記録検証・時刻・再生、`replay-link.js` のリンク形式。旧録画、破損、停止、再生後の画面と保存を確認 | replay、replay-link、replay-share、replay-qr、replay-hand、replay-motion |
 
 ### 仲間が表示されないとき
@@ -72,7 +73,7 @@
 
 - [固定IDの検査](../../tests/island-contract.cjs) は40島の順序、地図、保存と再読込、[進行表](../game/progression.md)の島名・規定打数を照合する。追加時は新しいIDを採番し、既存のIDと島の対応を保つ。`game.js` の世界別の切り出し、前提条件、`romaji.lessons`、地図の高度・絵・ショートカット、結果と全クリア判定を一緒に確認する。未配置の出題も検出対象。
 - 第31〜34島は [数字段の検査](../../tests/digit-input.cjs) と [数字4島と軌道計算室の検査](../../tests/amber.cjs) で確認する。数字の入力には物理キーの位置を使い、テンキーと Shift 付きの数字は除外する。軌道計算室は [独立した処理](../../public/js/calculation.js) で12問を扱い、完走時だけドパを加算する。
-- 島の上限は `islandCount × 3`。共有リンクは★120まで受け取れる。★90・★102までの旧録画も引き続き再生できる。受信側の版が古い場合はその版の上限を超える録画を再生できない。島と軌道計算室は録画しない。戦いの録画では数字の誤打を従来の形式で保持する。
+- 島の上限は `islandCount × 3`。共有リンクは★120まで受け取れる。★90・★102までの旧録画も引き続き再生できる。受信側の版が古い場合はその版の上限を超える録画を再生できない。総合戦は第3版で固定の144打を復元する。第1・2版の戦いの番号は変更しない。島と軌道計算室は録画しない。戦いの録画では数字の誤打を従来の形式で保持する。
 
 ### 打鍵の数と評価の数
 

@@ -156,8 +156,56 @@ window.dopadaScore=(()=>{
     [71,78,85,86].forEach((n,i)=>note("glass",i*.072,n,.95,.106));
   }
 
+  // 大地のうなり。喉の低い振動に同じ揺れの第5・第7倍音を重ねる。
+  function lion({air,layer,sin,noise,tanh,beat}){
+    air(0,.76,.35,-1,.43);beat("kick",.364,.24);
+    for(const side of [-1,1]){
+      let phase=0,body=0;
+      layer(.265+.045*side,2.34,.34*side,x=>{
+        const t=x/2.34;
+        body+=.08*(noise()-body);
+        phase+=(46+26*sin(.78*t)+14*sin(1.17*t)+2.5*sin(8*x)+17*body)/rate;
+        return .135*sin(.5*t)**1.3*(.8+.2*sin(4*x))*
+          (.51*sin(5*phase+.16*sin(7*phase))+.31*sin(7*phase)+
+          tanh(sin(phase)+.88*sin(2.015*phase)+.68*sin(3*phase+.43*sin(5*phase))+.48*body));
+      });
+    }
+    air(.97,1.37,.24,1,.68);
+  }
+  // 重力突破。8小節目の短い空白で次の周回を引き立てる。
+  function orrery({note,beat,chord,air,layer,tanh,sin,exp,hz}){
+    const motif=[[0,64],[3,71],[6,67],[7,69],[11,74],[14,71]];
+    return (bar,j,drive,previous)=>{
+      const b=bar%8,root=[28,31,29,33,28,36,31,35][b];
+      const minor=[0,3,4].includes(b);
+      if(!j) chord(0,[root+24,root+(minor?27:28),root+31],b===7?.98:1.52,.039);
+      if(!bar && !j) air(.98,.79,.21,-1,1.95);
+      if(drive>=6 && previous<6) air(0,1.16,.238,1);
+      if(b===7 && j>=11) return;
+      for(const [k,n] of motif) if(k===j){
+        const f=hz(n+root-28+(!minor && j===6?1:0));
+        layer(0,.33,j%2?.43:-.43,x=>.125*exp(-8*x)*tanh(sin(f*x+.39*sin(2*f*x)*exp(-22*x))+.59*sin(f*3*x)));
+        if(drive>=4) note("lead",.035,n+root-40,.19,.086);
+      }
+      if(j%4===0 || drive>=6 && j%4===2) beat("kick",0,j%4===0?.35:.205);
+      if(j%8===4) beat("snare",0,.144);
+      if(j%2 || drive>=4) beat("hat",0,j%4===2?.117:.057,j%2?.55:-.4);
+      if(j%4===2 || drive>=5 && j%4===1) note("bass",0,root+(j%4===1?12:0),.136,.163);
+      if(drive>=6 && j%4===3) note("glass",0,root+43,.28,.067,-.41);
+    };
+  }
+  function orreryFinish({beat,chord,note}){
+    note("bass",0,28,.74,.185);
+    beat("kick",0,.44);
+    chord(0,[52,59,67,74],1.25,.053);
+    for(const [i,n] of [76,79,83,88].entries()) note("pluck",i*.085,n,.8,.131,i%2?.4:-.4);
+  }
+
   // 16分音符ずつ生成し、鳴り終わらない音と左右の初期反射だけを次へ渡す。
-  const tracks={twin:{arrange:twins,frames:2400,gain:.61929}};
+  const tracks={
+    twin:{arrange:twins,frames:2400,gain:.61929},
+    orrery:{arrange:orrery,frames:2250,gain:.56337}
+  };
   function music(context,name){
     const {arrange,frames,gain}=tracks[name],voices=[];
     let seed=619,step=0,previous=0;
@@ -204,6 +252,8 @@ window.dopadaScore=(()=>{
     };
   }
   const signals={
+    orreryFinish:{score:orreryFinish,duration:1.5,trim:0},
+    lion:{score:lion,duration:2.9,trim:-.3},
     twinFinish:{score:twinFinish,duration:1.6,trim:0},
     opening:{score:glass,duration:2.5,trim:0},
     purchase:{score:seal,duration:1.1,trim:-1.8}

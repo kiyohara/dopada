@@ -5,8 +5,8 @@ const replayLink=(()=>{
   const prefix="#replay=", maxBytes=24576, maxEvents=4096, day=86400000;
   const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ;";
   // リンクの版ごとに番号と規定打数を固定。現在のプレイヤーの解放状態は使わない。
-  const battles=["training","keys","words","story","eclipse1"];
-  const lengths=[100,200,216,431,200], minimum=[0,12,20,30,10];
+  const battles=["training","keys","words","story","eclipse1","orrery"];
+  const lengths=[100,200,216,431,200,144], minimum=[0,12,20,30,10,114];
   const modes=["always","delay","none"];
   function check(ok) {
     if(!ok) throw Error("録画リンクの形式が不正です");
@@ -21,7 +21,9 @@ const replayLink=(()=>{
     const {v,mode,stars,questions,events,typed}=data;
     check(v===1 && modes.includes(mode));
     integer(stars,minimum[id],typeof maxStars==="number" ? maxStars : 120);
-    check(typeof questions==="string" && questions.length===lengths[id] && !/[^A-Z;]/.test(questions));
+    check(typeof questions==="string" && questions.length===lengths[id]);
+    if(key==="orrery") check(questions===orrery.sequence);
+    else check(!/[^A-Z;]/.test(questions));
     let lesson;
     if(key==="training") check(questions===trainingKeys());
     if(key==="keys") {
@@ -133,15 +135,17 @@ const replayLink=(()=>{
       const id=validate(key,data);
       const {mode,stars,questions,events,typed}=data;
       const kind=typed===undefined ? 0 : typed===questions ? 1 : 2;
-      const compact=version===2;
-      const bytes=compact ? [2,id+5*(modes.indexOf(mode)+3*kind),stars] :
+      // 第3版は総合戦専用。出題は固定で、数字を従来の英字符号表に混ぜない。
+      check((key==="orrery")===(version===3));
+      const compact=version!==1;
+      const bytes=version===3 ? [3,modes.indexOf(mode),stars] : compact ? [2,id+5*(modes.indexOf(mode)+3*kind),stars] :
         [1,id,modes.indexOf(mode),stars,kind];
       const letters=text=>pack(bytes,Array.from(text,c=>alphabet.indexOf(c)),5);
       if(compact && key==="story") {
         bytes.push(integer(story.replayRoutes.indexOf(questions),0,5));
       } else if(compact && key==="words") {
         pack(bytes,questions.match(/.{6}/g).map(word=>integer(romaji.replayWords.indexOf(word),0,17)),5);
-      } else if(key!=="training") letters(questions);
+      } else if(key!=="training" && key!=="orrery") letters(questions);
       if(compact && kind===2) writeChanges(bytes,questions,typed);
       else if(kind===2) {
         writeInt(bytes,typed.length);
@@ -183,6 +187,7 @@ const replayLink=(()=>{
   }
 
   function encode(key,data) {
+    if(key==="orrery") return encodeVersion(key,data,3);
     const legacy=encodeVersion(key,data,1);
     if(!legacy) return null;
     const compact=encodeVersion(key,data,2);
@@ -232,14 +237,16 @@ const replayLink=(()=>{
       }
       return text;
     }
-    const version=integer(read(),1,2), compact=version===2;
-    const header=integer(read(),0,compact ? 44 : 4);
-    const id=header%5, key=battles[id];
-    const mode=modes[compact ? Math.floor(header/5)%3 : integer(read(),0,2)];
-    const stars=read(),kind=compact ? Math.floor(header/15) : integer(read(),0,2);
+    const version=integer(read(),1,3), compact=version!==1;
+    // 第2版は戦い5種を基数としたまま。既存リンクの難度と別綴りを変えない。
+    const header=integer(read(),0,version===3 ? 2 : version===2 ? 44 : 4);
+    const id=version===3 ? 5 : header%5, key=battles[id];
+    const mode=modes[version===3 ? header : version===2 ? Math.floor(header/5)%3 : integer(read(),0,2)];
+    const stars=read(),kind=version===3 ? 0 : version===2 ? Math.floor(header/15) : integer(read(),0,2);
     const letters=n=>values(n,5).map(i=>alphabet[integer(i,0,alphabet.length-1)]).join("");
     let questions;
-    if(compact && key==="story") questions=story.replayRoutes[integer(read(),0,5)];
+    if(version===3) questions=orrery.sequence;
+    else if(compact && key==="story") questions=story.replayRoutes[integer(read(),0,5)];
     else if(compact && key==="words")
       questions=values(36,5).map(i=>romaji.replayWords[integer(i,0,17)]).join("");
     else questions=key==="training" ? trainingKeys() : letters(lengths[id]);

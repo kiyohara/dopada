@@ -75,7 +75,7 @@ async function receive(ctx,url,expected) {
   let completed=false;
   for(let i=0;i<500;i++) {
     await delay(40);
-    const state=await read('round?.finished ? [round.count,round.mistakes,round.spell.typed,Math.round(round.time),hand[0],hand.length,$("#remaining").textContent.trim(),document.body.classList.contains("manta"),$("#lv").textContent,$("#replayStatus").textContent] : $("#replayViewer").open');
+    const state=await read('round?.finished ? [round.count,round.mistakes,round.spell.typed,Math.round(round.time),hand[0],hand.length,$("#remaining").textContent.trim(),document.body.classList.contains("lion") && round.lineup.at(-1).partner==="lion",$("#lv").textContent,$("#replayStatus").textContent] : $("#replayViewer").open');
     if(Array.isArray(state)) {
       assert.equal(state[0],431);
       assert.equal(state[1],1);

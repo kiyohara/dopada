@@ -5,7 +5,7 @@ const fs=require("node:fs"),vm=require("node:vm");
 const root="http://example.invalid:8080/game/";
 const location={href:root+"?test=1#start"};
 const game={URL,location,atob,btoa,$:()=>null};
-const source=["phrases","voyage","story","romaji","spelling","drive","boss","replay","replay-link"]
+const source=["phrases","voyage","story","romaji","spelling","drive","orrery","boss","replay","replay-link"]
   .map(file=>fs.readFileSync(require.resolve("../public/js/"+file+".js"),"utf8")).join("\n");
 // 製品の公開APIを増やさず、従来の出力と短縮版を同じ入力で比較する。
 vm.runInNewContext(source.replace("return {encode,decode,url};","return {encode,decode,url,encodeVersion};")+"\nconst romaji=createRomaji();this.api={romaji,story,replayLink,replayCaps};",game);
@@ -159,3 +159,26 @@ for(const bad of [[...body,0],body.slice(0,-1),[...body.slice(0,5),129,32],
   [...body.slice(0,5),228,0,...body.slice(6)],[...body.slice(0,6),255,255,255,255,0],
   [1,3,1,37,2,...Array(270).fill(0),255,127]]) assert.equal(link.decode(frame(bad)),null);
 console.log("録画の往復・範囲・破損・余分な情報の除外 OK");
+
+// 第3版は出題列を送らずに復元する。並びと24打ごとの境目を独立に照合。
+const rings=[
+  "FJDKSLA;GHJFKDLS;AHGFGHJ","TOQWERTYUIOPPOIUYTREWQYU","VMZMXNCBVMNZBCXVMNCZXBNM",
+  "GHFJDKSLA;TYRUEIWOQPVMCH","NEKOHANAKUMOKAGIGOMAMISE","501928374656475812349067"
+];
+assert.ok(rings.every(r=>r.length===24));
+const sequence=rings.join("");
+assert.equal(game.bossQuestions("orrery").join(""),sequence);
+for(const mode of ["always","delay","none"]) {
+  const data={...recording(sequence),stars:114,mode};
+  data.events.splice(-1,0,[data.events.at(-1)[0],digit]);
+  const hash=roundTrip("orrery",data);
+  assert.equal(atob(hash.slice(prefix.length).replace(/-/g,"+").replace(/_/g,"/")).charCodeAt(0),3);
+  assert.equal(link.decode(hash+"x"),null);
+  assert.equal(link.encodeVersion("orrery",data,2),null);
+  roundTrip("orrery",{...data,stars:120});
+  for(const change of [{stars:113},{stars:121},{questions:sequence.slice(0,-1)+"0"},{typed:sequence}]) {
+    assert.equal(link.encode("orrery",{...data,...change}),null);
+    assert.ok(!game.readBattleReplay({...data,...change},120,"orrery"));
+  }
+}
+console.log("総合戦の固定6輪・誤打・3難度・解放境界・共有第3版 OK");
