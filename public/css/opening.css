@@ -1,0 +1,105 @@
+#opening {
+  position:fixed; inset:0; padding:0; border:0; border-radius:0; margin:0;
+  width:100%; height:100%; max-width:none; max-height:none; overflow:auto;
+  color:white; background:#03071c; font-size:clamp(15px,2.1vmin,24px);
+  touch-action:manipulation;
+}
+#opening::backdrop {background:#03071c}
+.launchScene {
+  position:relative; isolation:isolate; overflow:hidden; width:100%; height:100%; min-height:320px;
+  background:radial-gradient(ellipse at 50% 48%,transparent 48%,#02071688),
+    url(../assets/opening/gate.svg) center/cover;
+}
+.launchNav {
+  position:absolute; top:max(10px,3%,env(safe-area-inset-top)); right:4%; left:4%;
+  display:flex; align-items:center; gap:10px; font-size:max(14px,.85em);
+}
+.launchVersion {
+  margin-right:auto; color:#bedafa; letter-spacing:.09em;
+  font:600 .92em ui-monospace,monospace;
+}
+#opening :is(#sound,#openingHelp) {
+  width:auto; height:max(44px,2.8em); border:1px solid #8eeeff60; border-radius:24px;
+  background:#020e2ec9; font:inherit; padding:0 1.12em; color:#efffff; gap:.47em;
+}
+#opening #sound::after {content:"音 OFF"}
+#opening #sound[aria-pressed=true]::after {content:"音 ON";color:var(--mint)}
+#opening #sound svg {width:1.42em;height:1.42em}
+#opening button:focus-visible {outline:3px solid #fff; outline-offset:4px}
+.launchPilot {
+  position:absolute; display:block; top:26%; left:50%; transform:translate(-50%,-50%);
+  width:min(36vw,34dvh); filter:drop-shadow(0 0 14px #56dfff80);
+}
+.launchCrew {position:absolute; inset:0; pointer-events:none}
+.launchCrew img {position:absolute; object-fit:contain; width:37%; height:30%; top:10%}
+.launch-dragon {left:1%;transform:rotate(-7deg)}
+.launchCrew .launch-whale {right:1%;top:max(11%,3% + 50px);height:min(28%,36% - 50px);scale:-1 1;transform:rotate(8deg)}
+/* マンタは飛龍の上空を飛ばし、中央はキーボのために空ける。 */
+.launch-dragon:nth-last-child(3) {top:17%;height:23%}
+.launchCrew .launch-manta {width:21%;left:19%;top:1%;height:15%}
+#openingLogo {
+  position:absolute; top:48%; left:50%; width:min(84vw,116dvh); transform:translate(-50%,-50%);
+  filter:drop-shadow(0 5px 6px #010721aa) drop-shadow(0 0 18px #00a7fd66);
+}
+#openingLogo img {display:block; width:100%; aspect-ratio:1028/208}
+#opening .launchTag {
+  position:absolute; width:100%; top:62%; margin:0; letter-spacing:.24em;
+  font-size:clamp(13px,2.2vmin,28px); text-shadow:0 1px 4px #001036,0 1px 10px #001036;
+}
+.launchActions {
+  position:absolute; left:50%; top:78.5%; transform:translate(-50%,-50%);
+  display:flex; justify-content:center; align-items:center; gap:clamp(12px,2.5vw,36px);
+}
+#openingStart,#openingPlayer {
+  border-radius:13px; height:clamp(50px,8dvh,86px); gap:.73em; white-space:nowrap;
+}
+#openingStart {
+  padding:0 1.35em; font-size:1.28em; color:#03223a; font-weight:900;
+  background:linear-gradient(165deg,#dafffa,#59ffe1 47%,#21d6ff);
+  box-shadow:inset 0 2px white,0 4px #028eaa,0 0 2em #12e6ff66;
+}
+#openingStart kbd {
+  font:700 .74em ui-monospace,monospace; padding:.16em .42em; line-height:1.36;
+  border:1.5px solid; border-bottom-width:3px; border-radius:6px;
+}
+#openingStart span {font:900 1.5em/.8 system-ui;letter-spacing:-.12em}
+#openingPlayer {
+  padding:0 1.2em; color:#f3ffff; border:1px solid #98edff8a; background:#0c2144df;
+  box-shadow:inset 0 1px #f0ffff42,inset 0 -2px #275278;
+}
+#openingPlayer b {overflow:hidden; text-overflow:ellipsis; max-width:14em}
+#openingPlayer small {color:#ffdc82; font-size:.92em}
+#openingPlayer span {color:#8cf9ff; font-size:max(13px,.81em); border-left:1px solid #88d6ff70; padding-left:.9em}
+#opening #openingHint {
+  position:absolute; left:0; bottom:max(4%,env(safe-area-inset-bottom)); width:100%; margin:0;
+  color:#b6ccea; font-size:max(13px,.88em); font-weight:600;
+}
+@media (max-aspect-ratio:1/1), (max-width:680px) and (min-height:500px) {
+  .launchScene {min-height:470px}
+  .launchPilot {top:28%;width:min(50vw,27dvh)}
+  .launchCrew:not(:empty) + .launchPilot {top:30%;width:min(41vw,23dvh)}
+  #openingLogo {top:45%;width:94vw}
+  #opening .launchTag {top:55%;letter-spacing:.12em}
+  .launchActions {flex-direction:column;top:75%;width:100%;gap:clamp(14px,2.3dvh,26px)}
+  #openingStart,#openingPlayer {width:min(88%,25em);height:clamp(46px,7.2dvh,82px)}
+  #openingPlayer {min-width:0; padding:0 .7em;gap:.53em}
+  #openingPlayer :is(small,span) {flex-shrink:0}
+  .launchCrew img,.launch-dragon:nth-last-child(3),.launchCrew .launch-whale {top:14%;height:24%;width:32%}
+  .launchCrew .launch-manta {width:30%;left:35%;top:max(8%,3% + 50px);height:min(10.5%,16% - 50px)}
+}
+@media (max-height:499px) and (orientation:landscape) {
+  .launchNav {font-size:13px;top:6px}
+  #opening .launchTag {top:61%; font-size:12px}
+  #openingStart,#openingPlayer {height:44px; font-size:14px;gap:.5em;padding:0 .8em}
+  #openingPlayer b {max-width:min(18vw,11em)}
+  #opening #openingHint {bottom:1.5%;font-size:12px}
+}
+@media (max-width:470px) {
+  #opening :is(#sound,#openingHelp) {padding:0 .72em}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .launchCrew img {animation:crewRush 1.24s cubic-bezier(.15,.79,.18,1) both}
+  #openingLogo img {animation:typeRise .67s cubic-bezier(.18,.9,.28,1) both}
+  @keyframes crewRush {from {opacity:0;translate:0 -8%}}
+  @keyframes typeRise {from {scale:.79;opacity:.54;translate:0 15%}}
+}

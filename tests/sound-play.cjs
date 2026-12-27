@@ -346,13 +346,13 @@ checkInChrome(async ({send,seeds,load,run,tap,key})=>{
     await audible("初回ON");
     check(report().starts>0,"発音の計測不可");
   });
-  await load(false,{mute:false});
+  await load(false,{mute:false,opening:true});
   await run(observe);
   await run(()=>{
     const {check,report}=window.meter;
     check(document.querySelector("#sound").ariaPressed==="true" && !report().starts,"ON復元と操作前の消音");
   });
-  await key("x");
+  await key("Enter");
   const music=await run(practice);
   console.log("通常と3かな",music);
   // 120 BPM の拍と半拍の強さを低域の平均振幅・振幅差に対する比で判定する。

@@ -101,15 +101,17 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
     throw Error("再読込");
   };
   assert.deepEqual(await reload(),["true","#soundIcon","★ 0"]);
+  await key("Enter");
   await key("f");
   assert.deepEqual(await read('window.calls.filter(x=>x!=="kiibo").slice(0,4)'),["enable","mapLeave","start","hit"]);
   assert.deepEqual(await reload(),["true","#soundIcon","★ 0"]);
-  await tap("#help");
+  await tap("#openingHelp");
   assert.deepEqual(await read("window.calls.filter(x=>x==='enable')"),["enable"]);
   await reload();
   await tap("#sound");
   assert.deepEqual(await read("window.calls"),["disable"]);
   assert.deepEqual(await reload(),["false","#muteIcon","★ 0"]);
+  await key("Enter");
   await key("f");
   assert.equal(await read("window.calls.includes('enable')"),false);
   // テスト用の一人分の記録で、画面遷移をまたぐ同じ位置への連打を再現する。
@@ -202,6 +204,7 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
     "Object.defineProperty(window,'localStorage',{get(){throw new Error('利用不可')}});"});
   assert.deepEqual(await reload(),["false","#muteIcon","★ 0"]);
   await tap("#sound");
+  await key("Enter");
   await key("f");
   assert.equal(await read("document.querySelector('#count').textContent"),"1");
   console.log("個別リセット・取消・中断・保存失敗・再読込・音の初回操作 OK");

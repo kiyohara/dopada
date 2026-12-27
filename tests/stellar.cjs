@@ -21,13 +21,14 @@ async function audio({load,read,tap,run}) {
   for(const enabled of ["true","false"]) {
     await tap("#sound");
     assert.equal(await state(),enabled);
-    await load(false,{mute:false});
+    await load(false,{mute:false,opening:true});
     assert.equal(await state(),enabled,"再読込時の音設定");
     await run(()=>{
       const sound=window.dopadaSound;
       window.cues=[];
       window.dopadaSound=(type,data)=>{ cues.push(type); sound(type,data); };
     });
+    await tap("#openingStart");
     await tap("#player");
     await tap("#players .close");
     assert.equal(await read('cues.filter(t=>t==="enable").length'),Number(enabled==="true"),

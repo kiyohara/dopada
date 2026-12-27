@@ -128,7 +128,7 @@ function runModes(root,chrome,exercise,setup) {
   const html = fs.readFileSync(index,"utf8");
   for (const reduce of [false,true]) {
     const mode = reduce ? "視差低減" : "通常";
-    const script = '<script>'+setup+'window.addEventListener("load",()=>{try{'+
+    const script = '<script>'+setup+'window.addEventListener("load",()=>{try{document.querySelector("#openingStart")?.click();'+
       'document.title="PASS "+('+exercise.toString()+')('+reduce+')'+
       '}catch(e){document.title="FAIL "+e.message}})</script>';
     fs.writeFileSync(index,html.replace("</body>",()=>script+"</body>"));

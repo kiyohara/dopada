@@ -10,7 +10,7 @@ const {checkInChrome} = require("./results.cjs");
 // 同一オリジンの別タブから実際に操作する。テスト中だけローカルに public/ を配信。
 const types = {html:"text/html",css:"text/css",js:"text/javascript",svg:"image/svg+xml",png:"image/png"};
 const server = http.createServer((req,res)=>{
-  const file = req.url.match(/^\/dopada\/(index\.html|(?:css|js|assets|vendor|wasm)\/[\w.-]+\.(?:js|css|svg|png))$/)?.[1];
+  const file = req.url.match(/^\/dopada\/(index\.html|(?:css|js|assets|assets\/opening|vendor|wasm)\/[\w.-]+\.(?:js|css|svg|png))$/)?.[1];
   const source = file && path.join(__dirname,"../public",file);
   if (!source || !fs.existsSync(source)) return res.writeHead(404).end();
   res.setHeader("Content-Type",types[path.extname(file).slice(1)]);
@@ -48,6 +48,9 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
       const targets=await send("Target.getTargets");
       assert.equal(targets.targetInfos.filter(t=>t.type==="page" && t.url===url).length,2);
       const other=targets.targetInfos.find(t=>t.type==="page" && t.url===url && t.openerId);
+      await send("Target.activateTarget",{targetId:other.targetId});
+      await wait("!peer.document.hidden");
+      await read('peer.document.querySelector("#openingStart").click()');
       await send("Page.bringToFront");
       await wait("!document.hidden");
       return other.targetId;

@@ -1,0 +1,86 @@
+// node tests/opening.cjs  地図用の共通初期化を使わず、起動そのものを検査する。
+"use strict";
+const assert = require("node:assert/strict");
+const {pathToFileURL} = require("node:url");
+const {resolve} = require("node:path");
+const {checkInChrome} = require("./results.cjs");
+const entry = pathToFileURL(resolve(__dirname,"../public/index.html")).href;
+
+checkInChrome(async({read,send,tap,key,delay})=>{
+  await send("Page.addScriptToEvaluateOnNewDocument",{source:`
+    window.writes=[];
+    const put=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){writes.push(k);return put.call(this,k,v)};
+  `});
+  let serial=0;
+  async function open(suffix="") {
+    await send("Page.navigate",{url:entry+"?opening"+(++serial)+suffix});
+    for(let i=0;i<120;i++) {
+      await delay(25);
+      if(await read('document.readyState==="complete" && !!document.querySelector("#opening[open],#replayViewer[open]")')) return;
+    }
+    throw Error("起動");
+  }
+  async function size(width,height) {
+    await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+    await delay(60);
+  }
+  await size(1194,834);
+  await read("localStorage.clear()");
+  await open();
+  const keypad={key:"Enter",code:"NumpadEnter",isKeypad:true,windowsVirtualKeyCode:13};
+  for (const autoRepeat of [false,true])
+    await send("Input.dispatchKeyEvent",{...keypad,type:"keyDown",text:"\r",autoRepeat});
+  await send("Input.dispatchKeyEvent",{...keypad,type:"keyUp"});
+  assert.ok(await read('!$("#opening") && !$("dialog[open]") && document.activeElement===$("#start") && !round'));
+  await open();
+  assert.deepEqual(await read(`[document.activeElement.id,$(".launchCrew").childElementCount,
+    $(".launchPilot").dataset.level,$(".launchVersion").textContent===$("#buildVersion").textContent,
+    $("#sound").ariaPressed,writes.length]`),["openingStart",0,"1",true,"false",0]);
+  await key("Enter",true);
+  assert.ok(await read('!$("#opening") && !$("dialog[open]") && document.activeElement===$("#start") && !round && !writes.length'));
+  await key("Enter");
+  assert.ok(await read('difficulty.open'));
+  await read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[
+    {name:"星のパイロットＡＢＣ",records:Object.fromEntries(worlds.flatMap((w,n)=>w.stages.map((s,i)=>[id(i,n),3])))},
+    {name:"青空",records:{"0-0":3,"0-1":3,"0-2":2}}
+  ]}));localStorage.setItem(soundKey,"true")`);
+  await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  await open("#normal");
+  assert.deepEqual(await read(`Array.from($$(".launchCrew img"),n=>n.getAttribute("src"))`),
+    ["assets/dragon-iii.svg","assets/whale-iii.svg","assets/manta-iii.svg"]);
+  assert.ok(await read('!$("#opening").getAnimations({subtree:true}).length && $("#sound").ariaPressed==="true"'));
+  await tap("#sound");
+  await delay(260); // タッチ後に残る :active の縮小が解けてから実寸を測る。
+  assert.deepEqual(await read('[writes,$("#sound").ariaPressed,$("#opening").open]'),[["dopada.sound.v1"],"false",true]);
+  for (const [w,h] of [[834,1194],[390,844],[320,568],[844,390],[568,320],[1194,834]]) {
+    await size(w,h);
+    assert.ok(await read(`$("#opening").scrollWidth<=innerWidth+1 && $("#opening").scrollHeight<=innerHeight+1 &&
+      Array.from($$("#opening button")).every(b=>{
+        const r=b.getBoundingClientRect();
+        return r.x>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight &&
+          r.height>=44 && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      })`),w+"×"+h);
+  }
+  await tap("#openingHelp");
+  assert.ok(await read("guide.open"));
+  await key("Escape");
+  await tap("#openingPlayer");
+  assert.ok(await read("players.open"));
+  await tap("#profiles button:nth-child(2)");
+  await delay(60);
+  assert.deepEqual(await read(`[current,document.activeElement.id,$(".launchPilot").dataset.level,
+    ...Array.from($$(".launchCrew img"),n=>n.getAttribute("src"))]`),[1,"openingStart","2","assets/dragon.svg"]);
+  await tap("#openingPlayer");
+  await read('$("#newName").focus()');
+  await send("Input.insertText",{text:"彗星"});
+  await key("Enter");
+  await delay(60);
+  assert.deepEqual(await read(`[current,$("#openingPlayer b").textContent,$(".launchCrew").childElementCount,
+    writes.filter(k=>k===saveKey).length]`),[2,"彗星",0,2]);
+  await tap("#openingStart");
+  assert.ok(await read('!$("#opening") && $("header #sound") && !round && !$("dialog[open]")'));
+  await open("#replay=invalid");
+  assert.ok(await read('receivingReplay && $("#replayViewer").open && !$("#opening") && !writes.length'));
+  console.log("初回・Enter長押しと地図・解放段階・音・遊び方・切替と追加・動き低減・画面6種・匿名受信 OK");
+},false);

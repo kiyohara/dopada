@@ -219,7 +219,11 @@ async function read(expression) {
 async function run(fn,...args) {
   return read("("+fn.toString()+")(window.ui,..."+JSON.stringify(args)+")");
 }
-async function load(seed=false,{mute=true}={}) {
+// 地図起点の検査だけタイトルを進める。起動そのものは opening.cjs が別途検査する。
+async function enterMap() {
+  await read('document.querySelector("#openingStart")?.click()');
+}
+async function load(seed=false,{mute=true,opening=false}={}) {
   if(seed) await read("localStorage.setItem("+JSON.stringify(storage)+","+JSON.stringify(JSON.stringify({current:0,profiles:seeds}))+")");
   // セーブを注入するのは初回のみ。ページ再読み込みでメモリ上の状態を破棄する。
   await read("window.ui=null");
@@ -227,6 +231,7 @@ async function load(seed=false,{mute=true}={}) {
   for(let n=0;n<100;n++) {
     await delay(30);
     if(await read('document.readyState==="complete" && window.ui===undefined && !!document.querySelector("#nickname")?.textContent')) {
+      if(!opening) await enterMap();
       await read("window.ui=("+harness.toString()+")("+JSON.stringify(storage)+","+JSON.stringify([...prizes,...upgrades])+","+mute+");true");
       return;
     }
@@ -422,6 +427,7 @@ async function connect(entry=path.resolve(__dirname,"../public/index.html")) {
   await send("Page.navigate",{url:pathToFileURL(entry).href});
   for(let n=0;n<100 && !await read('document.readyState==="complete" && !!document.querySelector("#nickname")?.textContent');n++)
     await delay(30);
+  await enterMap();
 }
 async function main() {
   await load(true);

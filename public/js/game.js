@@ -965,6 +965,8 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   resetStrike();
   hint.value = round.hint;
   kiibo.launch();
+  // ダイアログが地図のボタンに戻したフォーカスを外す。直後の空白は想起ヒントに使う。
+  if ($("#world").contains(document.activeElement)) document.activeElement.blur();
   $("#world").hidden = $("#brand").hidden = shareGame.hidden = true;
   $("#run").hidden = $("#back").hidden = false;
   playMenu.hide();
@@ -1517,7 +1519,7 @@ window.addEventListener("keydown", event => {
   }
   if ($("dialog[open]") || event.target === hint || event.target.closest?.("#altitudeRail")) return;
   if (event.repeat) {
-    if (["Space","Enter"].includes(event.code)) event.preventDefault();
+    if (["Space","Enter"].includes(event.code) || [" ","Enter"].includes(event.key)) event.preventDefault();
     return;
   }
   const key = event.code === "Semicolon" ? ";" :
