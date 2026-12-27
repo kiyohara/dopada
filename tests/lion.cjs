@@ -99,6 +99,6 @@ checkInChrome(async({read,run,send,load})=>{
     }));
     assert.ok(!await read('!!$(".triumphWing")'));
   }
-  assert.ok(await read(`playFinale("perfect",{stars:102,legacy:true}) && !$(".triumphWing")`));
-  console.log("獅子4段階・低画質・静止・資源解放・6輪・休憩と再生・凱旋と従来の終幕 OK");
+  assert.ok(await read(`!playFinale("perfect",{stars:102}) && !$("#finale") && !$(".triumphWing")`));
+  console.log("獅子4段階・低画質・静止・資源解放・6輪・休憩と再生・凱旋と★不足 OK");
 },true);

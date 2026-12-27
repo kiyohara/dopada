@@ -34,6 +34,14 @@ checkInChrome(async({load,send,read,run,delay,tap,key})=>{
       const root=document.querySelector("#finale");
       const art=root.querySelector(".kiiboArt");
       const buttons=[...root.querySelectorAll("button:not([hidden])")];
+      const signal=root.querySelector(".finaleSignal");
+      if (!signal.hidden && (!signal.naturalWidth || !root.textContent.includes("次の星域") ||
+          signal.getBoundingClientRect().right>=art.getBoundingClientRect().left))
+        throw Error("信号とキーボの配置");
+      const dragon=root.querySelector(".triumphWing img");
+      if (dragon && !signal.hidden && signal.getBoundingClientRect().left+1<dragon.getBoundingClientRect().right)
+        throw Error("飛龍と信号の重なり");
+      if(signal.hidden!==buttons.some(b=>b.dataset.action==="skip")) throw Error("信号の表示時期");
       const picture=root.querySelector("canvas");
       const rect=art.getBoundingClientRect();
       return {
@@ -78,7 +86,7 @@ checkInChrome(async({load,send,read,run,delay,tap,key})=>{
   await delay(400);
 
   await media("reduce");
-  for(const [width,height,kind] of [[1194,834,"clear"],[834,1194,"perfect"],[390,844,"clear"],[568,320,"perfect"]]) {
+  for(const [width,height,kind] of [[1194,834,"clear"],[834,1194,"perfect"],[390,844,"clear"],[568,320,"perfect"],[320,568,"clear"],[430,320,"perfect"]]) {
     await size(width,height);
     assert.equal(await read('openStory("'+kind+'")'),true);
     await check(3);

@@ -42,7 +42,7 @@
     radial-gradient(ellipse 48% 9% at 94% 22%,#fffdda,transparent),
     radial-gradient(ellipse 22% 4% at 10% 18%,#d6ffff,transparent);
 }
-.hzBand:not([data-hz="0"]) .hzFar::after {
+.hzBand[data-hz="1"] .hzFar::after {
   content:""; position:absolute; inset:0;
   background:
     radial-gradient(circle at 13% 20%,#fffc 1px,transparent 1.6px) 0 0 / 153px 143px,
@@ -129,21 +129,27 @@
   overflow:hidden; overflow:clip;
   background:#080f2d url(../assets/ascent-orbit.svg) center bottom / 100% 640cqh no-repeat;
 }
+/* 星雲は境界の上下にまたがる。下の銀河から青い霞、赤い星、紫の深宇宙へ。 */
 #journey .orbitSky::before {
-  inset:auto 0 640cqh; height:320cqh;
-  -webkit-mask-image:none; mask-image:none;
+  content:""; position:absolute; inset:auto 0 553cqh; height:750cqh;
   background:
-    radial-gradient(ellipse 61% 28% at 50% 58%,transparent 73%,#c1edff38 74%,transparent 75%),
-    radial-gradient(ellipse 58% 41% at 26% 56%,#007dc2a6,transparent),
-    radial-gradient(ellipse 55% 43% at 74% 53%,#b649829e,transparent);
+    radial-gradient(circle at 76% 26%,#311943 0 6vmin,#ff7454 7vmin,#ffebaf 7.3vmin,#fa895980 7.6vmin,transparent 12vmin),
+    radial-gradient(ellipse 68% 10% at 67% 30%,transparent 54%,#ffd2b284 55%,transparent 56%),
+    radial-gradient(ellipse 80% 17% at 71% 28%,#d75f56aa,transparent),
+    radial-gradient(ellipse 75% 18% at 38% 33%,#763cbdaa,transparent),
+    radial-gradient(ellipse 61% 12% at 50% 72%,transparent 73%,#c1edff38 74%,transparent 75%),
+    radial-gradient(ellipse 58% 18% at 26% 71%,#007dc2a6,transparent),
+    radial-gradient(ellipse 55% 19% at 74% 70%,#b649829e,transparent),
+    radial-gradient(ellipse 71% 12% at 94% 82%,#643cf57a,transparent),
+    radial-gradient(ellipse 59% 11% at 68% 88%,#056b977d,transparent),
+    radial-gradient(ellipse 53% 10% at 13% 86%,#a447985c,transparent);
 }
+/* 星粒は島ごとに敷き直さず、二つの異なる周期で観測所側からつなぐ。 */
 #journey .orbitSky::after {
-  inset:auto 0 960cqh; height:320cqh; opacity:1;
+  content:""; position:absolute; inset:0;
   background:
-    radial-gradient(circle at 76% 41%,#311943 0 6vmin,#ff7454 7vmin,#ffebaf 7.3vmin,#fa895980 7.6vmin,transparent 12vmin),
-    radial-gradient(ellipse 68% 23% at 67% 50%,transparent 54%,#ffd2b284 55%,transparent 56%),
-    radial-gradient(ellipse 80% 39% at 71% 45%,#d75f56aa,transparent),
-    radial-gradient(ellipse 75% 43% at 38% 56%,#763cbdaa,transparent);
+    url(../assets/ascent-dust.svg) left bottom / 1033px 881px repeat,
+    url(../assets/ascent-dust.svg) right 137px bottom 59px / 739px 631px repeat;
 }
 
 /* 雲と星が動くと、その上の航路全体が別の合成面になる。流星と選択島だけを動かす。 */
@@ -166,3 +172,21 @@
 }
 .hzEast .hzMoon {left:auto;right:14%;scale:-1 1}
 #horizon.hzStill .hzMoon {display:none}
+
+/* 星空の長い区間では氷の衛星・欠けた月・金環を描き分ける。 */
+.hzBand[data-hz="2"]:nth-of-type(3n) .hzMoon {
+  top:29%; width:min(15vw,19cqh);
+  background:radial-gradient(circle at 62% 56%,#09112e 48%,#24436a 61%,#9dfaff 64%,#fff4a8 69%,#ef8939 72%);
+}
+.hzBand[data-hz="2"]:nth-of-type(3n) .hzMoon::before {
+  inset:48% -45%; rotate:21deg; background:linear-gradient(90deg,transparent,#ffc359,white,transparent);
+  border:0;
+}
+.hzBand[data-hz="2"]:nth-of-type(3n+2) .hzMoon {
+  top:53%; width:min(8vw,12cqh);
+  background:radial-gradient(circle at 20% 33%,#ffffe3,#7eecff 17%,#3666ba 40%,#111335 72%);
+}
+.hzBand[data-hz="2"]:nth-of-type(3n+2) .hzMoon::after {
+  top:-18%; right:-59%; width:35%; background:inherit;
+}
+.hzBand[data-hz="2"]:nth-of-type(4n) .hzNear {rotate:48deg; scale:.52}

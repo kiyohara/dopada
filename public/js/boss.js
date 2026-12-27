@@ -83,7 +83,7 @@ function bossReady(key=mapBattle) {
 
 function createBossBattle() {
   let bossKey=mapBattle, origin=null;
-  const gates = {keys:$("#bossGate"),words:$("#wordGate"),story:$("#storyGate")};
+  const gates = {keys:$("#bossGate"),words:$("#wordGate"),story:$("#storyGate"),orrery:$("#orreryGate")};
   const menu = $("#bossMenu");
   const intermission = $("#bossBreak"), result = $("#bossResult");
   const number = n => n.toLocaleString("ja-JP");
@@ -93,11 +93,16 @@ function createBossBattle() {
   function placeGate() {
     replay.clear();
     for (const [key,gate] of Object.entries(gates)) {
-      gate.hidden = !bossReady(key);
+      const stage = key==="orrery" ? "twin-40" : key==="story" ? "story-bells" :
+        key==="words" ? "romaji-zenith" : "extra-lower-all";
+      const island = $('.island[data-stage="'+stage+'"]'), ready = bossReady(key);
+      // 総合戦は島を表示したら、★が足りなくても必要数を読めるようにする。
+      gate.hidden = !island || (!ready && key!=="orrery");
       if (gate.hidden) continue;
-      const stage = key==="story" ? "story-bells" : key==="words" ? "romaji-zenith" : "extra-lower-all";
-      gate.style.top = $('.island[data-stage="'+stage+'"]').style.top;
-      gate.querySelector("small").textContent = attempts().has(key) ? "つづきあり" : "ボス戦";
+      gate.style.top = island.style.top;
+      gate.setAttribute("aria-disabled",String(!ready));
+      gate.querySelector("small").textContent = !ready ? "あと★"+(battles[key].min-starCount()) :
+        attempts().has(key) ? "つづきあり" : key==="orrery" ? "総合戦" : "ボス戦";
     }
     // プレイヤー切替・リセット後に前の人の点数や「つづき」を残さない。
     $("#bossModes").replaceChildren();
@@ -209,7 +214,7 @@ function createBossBattle() {
       return;
     }
     const gate=gates[bossKey];
-    if (!gate) { $("#lab").focus({preventScroll:true}); return; }
+    if (!gate || gate.hidden) { $("#lab").focus({preventScroll:true}); return; }
     gate.focus({preventScroll:true});
     gate.scrollIntoView({block:"nearest"});
     anchorAscent();

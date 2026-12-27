@@ -503,20 +503,15 @@ function drawCollection(total) {
 function journeyComplete() {
   return worlds.every(w=>w.stages.every(s=>records[s.id]));
 }
-// 従来の6世界を踏破した功績は、新しい世界の進捗とは別に判定する。
-function firstVoyage(perfect=false) {
-  return worlds.slice(0,6).every(w=>w.stages.every(s=>records[s.id]>=(perfect ? 3 : 1)));
-}
-function watchEnding(kind,fromResult=false,legacy=false) {
+function watchEnding(kind,fromResult=false) {
   if ($("#finale[open]")) return;
   const stars=starCount();
-  if (legacy ? fromResult || !firstVoyage(kind==="perfect") :
-      !journeyComplete() || (kind==="perfect" && stars!==maxStars)) return;
+  if (!journeyComplete() || (kind==="perfect" && stars!==maxStars)) return;
   if (!fromResult && !$("#showPicker").open) return;
   const trigger=document.activeElement;
   let started=false;
   window.playFinale?.(kind,{
-    stars,legacy,level:itemLevel("kiibo",stars),
+    stars,level:itemLevel("kiibo",stars),
     onStart:()=>{
       soundOnly("finale",{kind,restart:started});
       started=true;
@@ -534,25 +529,12 @@ function watchEnding(kind,fromResult=false,legacy=false) {
 }
 $("#watchClear").onclick=()=>watchEnding("clear");
 $("#watchPerfect").onclick=()=>watchEnding("perfect");
-function oldEnding(kind,title) {
-  const b=document.createElement("button");
-  b.className="slate";
-  b.setAttribute("aria-haspopup","dialog");
-  b.textContent=title;
-  b.onclick=()=>watchEnding(kind,false,true);
-  $("#endingChoices").append(b);
-  return b;
-}
-const earlyClear=oldEnding("clear","34島の航路");
-const earlyPerfect=oldEnding("perfect","34島の星の冠　★102");
 function drawShows(total) {
   const clear=journeyComplete();
-  earlyClear.hidden=!firstVoyage();
-  earlyPerfect.hidden=!firstVoyage(true);
-  $("#endingChoices").hidden=earlyClear.hidden;
+  $("#endingChoices").hidden=!clear;
   $("#watchClear").hidden=!clear;
   $("#watchPerfect").hidden=total!==maxStars;
-  $("#pickerTitle").textContent=$("#theater").textContent=firstVoyage() ? "3Dショーと終幕" : "3Dショー";
+  $("#pickerTitle").textContent=$("#theater").textContent=clear ? "3Dショーと終幕" : "3Dショー";
   const picker=$("#showPicker"), choices=$("#showChoices");
   choices.replaceChildren();
   $("#crewImages").replaceChildren();
@@ -1360,7 +1342,7 @@ function complete() {
   } catch { /* 保存できない場合は記録のみこの画面で保持する */ }
   updatePrizes();
   const newBattle=before<battles.orrery.min && bossReady("orrery");
-  const encounter=newBattle ? "orrery" : key==="story-bells" ? "story" : key==="romaji-zenith" ? "words" : mapBattle;
+  const encounter=newBattle || key==="twin-40" ? "orrery" : key==="story-bells" ? "story" : key==="romaji-zenith" ? "words" : mapBattle;
   const challenge=$("#bossFromResult");
   challenge.dataset.encounter=encounter;
   challenge.textContent="ボス戦　"+battles[encounter].name;

@@ -87,11 +87,7 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       await run((ui,s)=>ui.focus(s),selector);
     }
     await back("#allWatch");
-    // 34島を★3で踏破した場合は、集合ショーの前に旧終幕が2件並ぶ。
-    if(total>=105) {
-      await key("ArrowUp"); await run(()=>{if(document.activeElement!==earlyPerfect) throw Error("旧完全達成の入口");});
-      await key("ArrowUp"); await run(()=>{if(document.activeElement!==earlyClear) throw Error("旧終幕の入口");});
-    }
+    await run(()=>{if(!$("#endingChoices").hidden) throw Error("途中の終幕表示");});
     await key(total>=24?"ArrowUp":"ArrowDown");
     // 進化前は末尾。先頭から戻ると閉じるボタンを経由する。
     if(total>=24) await key("ArrowUp");

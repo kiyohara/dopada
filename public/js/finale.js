@@ -5,7 +5,7 @@
   const clamp=n=>Math.max(0,Math.min(1,n)), ease=n=>.5-.5*Math.cos(Math.PI*clamp(n));
   const colors=["#69ffb7","#ff7643","#ffe768","#47dbff","#cf8eff","#ffb637"];
   function painter(canvas,partner,gold,islands) {
-    const lights=islands===34 ? colors : [...colors,"#82ffe4"];
+    const lights=[...colors,"#82ffe4"];
     const c=canvas.getContext("2d"), paths=new Map();
 
     function shape(d,fill,stroke,width=1){
@@ -187,8 +187,9 @@
   // 解放判定・記録・音は呼び出し元で管理。背後の結果や一覧は開いたままにする。
   window.playFinale=function(kind,options={}) {
     if(!["clear","perfect"].includes(kind) || !options || document.getElementById("finale")) return false;
-    const islands=options.legacy ? 34 : 40, regions=options.legacy ? 6 : 7;
+    const islands=40, regions=7;
     const gold=kind==="perfect", {stars=gold?islands*3:islands,level}=options;
+    if (gold && stars!==islands*3) return false;
     const rank=level ?? itemLevel("kiibo",stars);
     if(![1,2,3].includes(rank) || !window.KiiboArt) return false;
     const model=window.KiiboArt.create(rank);
@@ -199,6 +200,7 @@
     dialog.innerHTML=`
       <div class="finaleStage" aria-hidden="true">
         <canvas></canvas><div class="finalePartner"></div>
+        <img class="finaleSignal" src="assets/finale-signal.svg" alt="" hidden>
       </div>
       <div class="finaleCaption" aria-live="polite" aria-atomic="true">
         <strong></strong><h2></h2><p></p>
@@ -212,7 +214,7 @@
     const canvas=find("canvas"), partner=find(".finalePartner");
     const [skip,back,replay]=dialog.querySelectorAll("button");
     partner.append(model);
-    if (gold && !options.legacy && stars===120) {
+    if (gold) {
       try { window.mountTriumph?.(find(".finaleStage")); }
       catch { /* 集合絵がなくても終幕は最後まで再生する */ }
     }
@@ -221,8 +223,8 @@
       [regions+"つの世界","キーボに光が集まる","緑の空から、遠い銀河の果てまで。"],
       gold?[islands+"島 × ★3","天頂に集う星","三つずつ集めた星が、ひとつの冠に。"]:
            [islands+"の島","夜明けの航路","ひとつずつ結んだ光が、道になった。"],
-      gold?["完全達成　★"+islands*3,"全"+islands+"島で★3！","すべての星が輝く、きみだけの星の冠。"]:
-           ["全"+regions+"世界　踏破","全"+islands+"島クリア！","最後の一打で、新しい朝が始まった。"]
+      gold?["完全達成　★"+islands*3,"全"+islands+"島で★3！","アリーナで「星蝕の天球儀」に挑戦。"]:
+           ["全"+regions+"世界　踏破","全"+islands+"島クリア！","島を巡り、全島★3で星の冠へ。"]
     ];
     const motion=matchMedia("(prefers-reduced-motion: reduce)");
     const events=new AbortController(), {signal}=events;
@@ -239,6 +241,12 @@
       model.dataset.motion=["boost","cheer","win"][part];
       const [stamp,title,note]=captions[part];
       find("strong").textContent=stamp; find("h2").textContent=title; find("p").textContent=note;
+      find(".finaleSignal").hidden=part!==2;
+      if(part===2) {
+        const hint=document.createElement("span");
+        hint.textContent="キーボが次の星域からの信号を受信！";
+        find("p").append(hint);
+      }
     }
     function stopAnimation(skipped) {
       cancelAnimationFrame(frame);

@@ -40,14 +40,10 @@
       <path stroke="#ecf8ff" stroke-width="2.6" d="M25 34h.1M40 78h.1M70 18h.1M88 47h.1M129 68h.1M168 96h.1M179 29h.1M205 53h.1M239 87h.1M254 20h.1M304 109h.1"/>
       <path stroke="#ffe3ba" stroke-width="3.3" d="M18 62h.1M107 105h.1M201 33h.1M277 83h.1"/>
     </g>
-    <pattern id="field" patternUnits="userSpaceOnUse" width="643" height="373">
-      <use href="#cluster" transform="translate(9 15) scale(.92)"/>
-      <use href="#cluster" transform="translate(638 125) rotate(180)"/>
-      <use href="#cluster" transform="translate(622 287) rotate(164) scale(1.26 .79)"/>
-      <use href="#cluster" transform="translate(269 215) rotate(176) scale(.85 .68)"/>
-      <use href="#cluster" transform="translate(20 249) scale(.98 .8)"/>
-      <use href="#cluster" transform="translate(360 280) scale(.91 .74)"/>
-    </pattern>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#080f2d"/><stop offset=".02" stop-color="#080f2d" stop-opacity=".84"/>
+      <stop offset=".115" stop-color="#080f2d" stop-opacity="0"/>
+    </linearGradient>
     <pattern id="grains" patternUnits="userSpaceOnUse" width="96" height="82">
       <use href="#cluster" transform="scale(.31 .34)"/>
       <use href="#cluster" transform="translate(96 82) rotate(180) scale(.31 .32)"/>
@@ -88,7 +84,7 @@
       <path d="M0 2302Q232 2209 446 2198C669 2186 740 1952 1000 2012V1763C841 1953 618 1902 481 2015S236 2079 0 2106Z"/>
     </g>
   </svg>
-  <rect width="100%" height="100%" fill="url(#field)" opacity=".68"/>
+
 
   <!-- 各段の見える範囲内に天体を収め、中央は島と航路のために空ける。 -->
   <svg x="0" y="0" width="100%" height="25%" viewBox="0 0 1000 416">
@@ -144,4 +140,5 @@
     <use href="#glint" x="158" y="107"/><use href="#glint" x="818" y="326"/>
     <use href="#cluster" transform="translate(590 281) rotate(-26)"/>
   </svg>
+  <rect width="100%" height="100%" fill="url(#dusk)"/>
 </svg>

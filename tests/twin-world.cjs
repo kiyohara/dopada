@@ -18,14 +18,12 @@ checkInChrome(async({read,load,send,delay,key,tap})=>{
   await seed(33,3);
   assert.equal(await read('unlocked(0,6)'),false);
   await seed(34,3);
-  assert.deepEqual(await read('[starCount(),maxStars,id(),firstVoyage(true),journeyComplete(),$("#finale")===null]'),
-    [102,120,"twin-35",true,false,true]);
+  assert.deepEqual(await read('[starCount(),maxStars,id(),journeyComplete(),$("#finale")===null]'),
+    [102,120,"twin-35",false,true]);
   await tap("#prizes");
   await tap("#theater");
-  assert.ok(await read('!earlyPerfect.hidden && !earlyClear.hidden && $("#watchPerfect").hidden && $("#watchClear").hidden'));
-  await read('window.mountTriumph=()=>window.celebrated=true;earlyPerfect.click()');
-  assert.ok(await read("!window.celebrated"));
-  assert.equal(await read('$("#finale").dataset.kind'),"perfect");
+  assert.ok(await read('$("#endingChoices").hidden && $("#watchPerfect").hidden && $("#watchClear").hidden'));
+  assert.ok(await read('$("#watchPerfect").click();$("#watchClear").click();!$("#finale")'));
   await seed(34,1);
   const expected=["FFJJDDKKSSLLAAGGHHFKDJSLAJ","fFjJdDkKsSlLaAgGhHjJFjJfDkKd",
     "SkyMoonStarBlueSunMarsNovaOrbit","aA!J?k.l,Go!Sky?Sun.Air,Hi!",'@22@(8)(9)"A""B"7+B(Go)@1!','Sky7!A1-B2Go(3)"OK"Sun9?V2.0End!'];
@@ -95,7 +93,7 @@ checkInChrome(async({read,load,send,delay,key,tap})=>{
       await read("revealResult()");
     }
     if(total===111) assert.match(await read('nextPrize(111)'),/星蝕の天球儀/);
-    if(total===114) assert.ok(await read('!$("#bossFromResult").hidden && $("#bossFromResult").dataset.encounter==="orrery"'));
+    if(total===114 || total===120) assert.ok(await read('!$("#bossFromResult").hidden && $("#bossFromResult").dataset.encounter==="orrery"'));
     if(total<120) await read("returnToMap()");
   }
   assert.equal(await read('calls.filter(c=>c[0]==="triumph").length'),1);
