@@ -18,7 +18,8 @@ checkInChrome(async({load,run,send})=>{
       check(!round.count && !round.mistakes,"対象外の入力");
       const bases=";ASDFFJJKL", names=["小指","薬指","中指","人さし指","人さし指","中指","薬指","小指"];
       for(const group of groups) for(const k of group) {
-        check(ui.text("#returnGuide")===group && ui.text("#returnGuide u")===k && ui.text("#target")===k,"数列 "+group);
+        check(document.querySelector("#returnGuide").hidden && ui.text("#target.groupKeys")===group &&
+          ui.text("#target .current")===k,"数列 "+group);
         if(/[0-9]/.test(k)) {
           const from=bases[k],i="ASDFJKL;".indexOf(from);
           const label=(i<4?"左手の":"右手の")+names[i];

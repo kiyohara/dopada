@@ -44,7 +44,7 @@
 | 領域 | 主な実装と確認点 | 関連検査 |
 | --- | --- | --- |
 | 地図・分岐 | `map.js` の島配置と中央選択、`ascent.js` の高度計と移動、`horizon.js` の遠景。解放前の露出、タッチ中の選択、回転、到着とスキップを区別 | opening、ascent、ascent-motion、horizon、map-scroll、meteors、routes、resume-island、guide-ui、keyboard-flow、island-contract、world-vista |
-| 英数字・指と入力 | `game.js` の `questions`、`keyboard.js` のキー表示と誤打、`focus.js` のプレイ中メニュー。往復から単打への移行、同字連続、Shift両側を確認 | curriculum、twin-bridge、stages、return-motion、key-feedback、digit-input、press、focus、hands、hand-layout、hand-rotation、input-cost |
+| 英数字・指と入力 | `game.js` の `questions`、`keyboard.js` のキー表示と誤打、`focus.js` のプレイ中メニュー。往復から単打への移行、同字連続、Shift両側を確認 | curriculum、twin-bridge、stages、return-motion、key-feedback、digit-input、group-target、press、focus、hands、hand-layout、hand-rotation、input-cost |
 | 日本語 | `romaji.js` が出題・想起・語の絵、`voyage.js` と `story.js` が文章、`phrases.js` が表示、`spelling.js` が綴りを扱う。単語戦内部の数値21と第21島のIDは別 | romaji、romaji-motion、recall、zenith、chart、arc、voyage、story、phrases、reading-layout、spelling、alternate |
 | 成績・解放 | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回の★、過去最高、純増、複数解放、今回の成績に応じた再挑戦の目標を分ける | results、result-motion、result-goal、celebrate、stellar、progress、intent |
 | 終幕 | `game.js` で完走と全島★3を判定し、`finale.js` で描画。初回・同時達成・再鑑賞・音の停止と復帰を確認 | finale、ending-flow |
@@ -73,6 +73,7 @@
 ### 島・数字・★上限を拡張するとき
 
 - [固定IDの検査](../../tests/island-contract.cjs) は40島の順序、地図、保存と再読込、[進行表](../game/progression.md)の島名・規定打数を照合する。追加時は新しいIDを採番し、既存のIDと島の対応を保つ。`game.js` の世界別の切り出し、前提条件、`romaji.lessons`、地図の高度・絵・ショートカット、結果と全クリア判定を一緒に確認する。未配置の出題も検出対象。
+- 第31〜40島のキー列は [位置と押下の検査](../../tests/group-target.cjs) で、組の境界、連打、ヒントと Shift の位置を確認する。
 - 第31〜34島は [数字段の検査](../../tests/digit-input.cjs) と [数字4島と軌道計算室の検査](../../tests/amber.cjs) で確認する。数字の入力には物理キーの位置を使い、テンキーと Shift 付きの数字は除外する。軌道計算室は [独立した処理](../../public/js/calculation.js) で12問を扱い、完走時だけドパを加算する。
 - 島の上限は `islandCount × 3`。共有リンクは★120まで受け取れる。★90・★102までの旧録画も引き続き再生できる。受信側の版が古い場合はその版の上限を超える録画を再生できない。総合戦は第3版で固定の144打を復元する。第1・2版の戦いの番号は変更しない。島と軌道計算室は録画しない。戦いの録画では数字の誤打を従来の形式で保持する。
 

@@ -1049,6 +1049,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
 
 function drawTarget(strike) {
   if (round.orrery) orrery.label(round.count);
+  if (groupTarget.draw(round,strike)) return;
   if (romaji.drawTarget(round,strike)) return;
   const { sequence, count, pair, phase } = round;
   if (round.romaji) romaji.draw(round,strike != null);
@@ -1058,21 +1059,8 @@ function drawTarget(strike) {
   const index = Math.min(count,sequence.length-1);
   const start = pair ? index - index%2 : index;
   const returnGuide = $("#returnGuide");
-  returnGuide.hidden = !phase && !round.groups;
-  if (round.groups) {
-    delete target.dataset.phase;
-    // 数列のまとまりを保つ。1文字ごとのお題と入力位置は動かさない。
-    let offset = index;
-    for (const group of round.groups) {
-      if (offset < group.length) {
-        const current = document.createElement("u");
-        current.textContent = group[offset];
-        returnGuide.replaceChildren(group.slice(0,offset),current,group.slice(offset+1));
-        break;
-      }
-      offset -= group.length;
-    }
-  } else if (phase) {
+  returnGuide.hidden = !phase;
+  if (phase) {
     target.dataset.phase = phase;
     returnGuide.textContent = pair ? "2打　戻って打つ" : "1打　戻すだけ";
   } else {
@@ -1520,7 +1508,7 @@ function answer(letter,event,acceptedAt) {
   skyShow.pulse();
   drawTarget(strike);
   const target = $("#target");
-  target.dataset.strike = strike;
+  target.dataset.strike = target.dataset.groupStrike ?? strike;
   target.dataset.power = round.lv;
   jump(target);
   if (round.count === round.sequence.length) {
