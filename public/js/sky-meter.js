@@ -50,7 +50,7 @@
     run.entries.push(row);
     waiting = {row,at:performance.now()};
   }
-  function frame({now,kind,rank,source,fire,quality}) {
+  function frame({now,kind,rank,source,fire,quality,still}) {
     if (!active()) return;
     if (!Object.hasOwn(sources,source)) {
       lastDraw = lastFire = null;
@@ -65,7 +65,8 @@
       waiting.row.source = source;
       waiting = null;
     }
-    if (!Number.isFinite(now)) {
+    // 静止画は枚数と初描画だけを数え、打鍵や回転を待つ時間を含めない。
+    if (still || !Number.isFinite(now)) {
       lastDraw = lastFire = null;
       return;
     }

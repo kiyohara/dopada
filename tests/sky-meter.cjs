@@ -39,6 +39,14 @@ function sampleReport() {
     now+=9;
     tick(now);
     frame("fallback",false,"whale",3);
+    // 静止時の打鍵待ちは描画間隔に含めず、枚数と初描画は残す。
+    skyMeter.request("whale",2);
+    for (let i=0;i<2;i++) {
+      now+=2000;
+      skyMeter.frame({now,source:"glb",fire:true,kind:"whale",rank:2,quality:2,still:true});
+    }
+    now+=2000;
+    frame("glb",false);
     skyMeter.request("manta",2);
     skyMeter.input();
     skyMeter.finish();
@@ -70,7 +78,14 @@ checkInChrome(async ({send,load,read,run,key,delay,seeds})=>{
   await send("Page.navigate",{url:url.href});
   for (let i=0;i<100 && !await read('!!window.skyMeter && !!document.querySelector("#nickname")?.textContent');i++) await delay(30);
   await load(true);
-  await read('window.calls=[];window.skyPreload=n=>{calls.push(n);return Promise.reject(Error("offline"))};true');
+  // 練習開始時だけ失敗を注入する。地図や成績更新時の先読みは通常通り通す。
+  await read(`window.calls=[];
+    const preload=window.skyPreload;
+    window.skyPreload=n=>{
+      if (!round || round.finished) return preload(n);
+      calls.push(n);
+      return Promise.reject(Error("offline"));
+    };true`);
   await run(ui=>{ui.click("#start");ui.click("#modes button");});
   await advance(2);
   await delay(100);
@@ -87,9 +102,9 @@ checkInChrome(async ({send,load,read,run,key,delay,seeds})=>{
     ["仲間描画","2 ※","40.0 ms","50.0%"],["炎の間","1 ※","40.0 ms","100.0%"]
   ]);
   const report = await read('document.querySelector(".skyReport").textContent');
-  assert.match(report,/原版 3 枚.*代替 1 枚.*炎 2 枚/);
-  assert.match(report,/飛龍 Lv.1原版　12.0 ms.*クジラ Lv.3代替　9.0 ms.*マンタ Lv.2初描画未確認/);
-  assert.doesNotMatch(report,/Test|perf=|Lv.2原版/);
+  assert.match(report,/原版 6 枚.*代替 1 枚.*炎 4 枚/);
+  assert.match(report,/飛龍 Lv.1原版　12.0 ms.*クジラ Lv.3代替　9.0 ms.*クジラ Lv.2原版　2000.0 ms.*マンタ Lv.2初描画未確認/);
+  assert.doesNotMatch(report,/Test|perf=|飛龍 Lv.2原版/);
   await run(ui=>ui.click(".skyReport summary"));
   for (const [w,h] of [[1194,834],[834,1194],[320,694]]) {
     await resize(w,h);

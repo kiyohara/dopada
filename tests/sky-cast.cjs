@@ -187,6 +187,17 @@ async function exercise(ui,still,part) {
     }
     return logs.join("・")+" "+(still?"低減":"通常")+" OK";
   }
+  // 登場前にページを離れた場合、履歴から戻った練習の編成で再準備する。
+  startStage(false,"always");
+  window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));
+  check(!ready(),"退避後の原版解放");
+  window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true}));
+  await wait(ready);
+  check(round.count===0,"復帰時の進捗");
+  typeTo(2);
+  sky.tick(125);
+  verify("dragon",3);
+  showMap(0);
   const source=window.skySource;
   let release;
   const delay=()=>{

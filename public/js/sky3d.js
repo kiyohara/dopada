@@ -398,7 +398,7 @@ const skyShow = (() => {
     } finally {
       if (combined) renderer.info.autoReset=true;
     }
-    window.skyMeter?.frame?.({now,kind:id?kindOf(id):null,rank:id?ranks[id]:0,source,fire,quality});
+    window.skyMeter?.frame?.({now,kind:id?kindOf(id):null,rank:id?ranks[id]:0,source,fire,quality,still:reduced.matches});
   }
   function draw(now,dt) {
     const demo=cinema.open;
@@ -656,7 +656,12 @@ const skyShow = (() => {
     new MutationObserver(preloadPlayer).observe($("#starTotal"),{childList:true});
     document.addEventListener("DOMContentLoaded",preloadPlayer);
     document.addEventListener("visibilitychange",preloadPlayer);
-    window.addEventListener("pageshow",event=>{ if (event.persisted) preloadPlayer(); });
+    window.addEventListener("pageshow",event=>{
+      if (!event.persisted || active || cinema.open) return;
+      // 登場前に退避した練習では、開始時の編成で原版を用意し直す。
+      if (round && !round.finished) window.skyPreload(round.stars);
+      else preloadPlayer();
+    });
     window.addEventListener("pagehide",()=>{ if (!active && !cinema.open) cast?.clear(); });
   } else setTimeout(()=>{if (!round && !document.hidden) prepare();},350);
   return {
