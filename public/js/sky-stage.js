@@ -11,6 +11,7 @@
     const stage = (dragon ? window.stageDragon : window.stageOcean)({
       T,kind,rank,rig,renderer,scene,camera
     });
+    const tide=!dragon && window.createSkyTide?.({T,kind,rank,rig,scene});
     const anchor = rig.root.getObjectByName(dragon ? "Thorax" : whale ? "Rostrum" : "Core");
     const point = new T.Vector3();
     const duration = rig.duration;
@@ -34,7 +35,7 @@
         x:(max.x+min.x)/2, y:(max.y+min.y)/2};
     }
 
-    function draw({time,aspect,view,x=0,y=0,scale=1,mirror=false,still=false,quality=2,kick=0}) {
+    function draw({time,aspect,view,x=0,y=0,scale=1,mirror=false,still=false,quality=2,kick=0,technique=false}) {
       if (disposed) throw Error("終了したシーンです");
       const cinema = view==="cinema", practice = view==="practice";
       // 短い登場でも正面の姿を見せ、同じ骨格の動きをそこから順に再生する。
@@ -79,6 +80,11 @@
           }
           // 縦長ではお題が画面の中ほどに下がるので上空を横切る。
           dy += tall*(.59-.5*point.y*zoom-dy);
+          // 潮柱が上端から切れないよう、登場時に噴気孔の上に余白を確保。
+          if (whale && technique && tide) {
+            const space=ease((t-3.8)/.75)*(1-ease((t-5.72)/.92));
+            dy-=(.21+.06*tall)*space;
+          }
         } else {
           // 集合時は各枠の中で旋回。飛龍は遠ざかりながら抜け、次の周回へ。
           if (dragon) {
@@ -99,6 +105,7 @@
       p[8] -= x+dx*sx;
       p[9] -= y+dy*scale;
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+      if (tide) tide.frame(camera,elapsed,view,sx,quality,technique && !still);
 
       // 個体ごとに別のカメラを使うので、色とステンシルを保ち深度だけ初期化。
       const {autoClear,autoClearColor,autoClearDepth,autoClearStencil} = renderer;
@@ -115,6 +122,7 @@
     function dispose() {
       if (disposed) return;
       disposed = true;
+      if (tide) tide.dispose();
       stage.dispose();
       scene.remove(rig.root);
     }

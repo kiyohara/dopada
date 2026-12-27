@@ -51,7 +51,7 @@
 | 無限演習場 | `endless.js` と `game.js` の規定打数、節目ごとの保存・失敗・中断、`trainer.js` の演出を確認 | endless、endless-flow、trainer |
 | 総合戦の入口 | `boss.js` で第40島の表示と★114到達を別々に判定。`map.js` の左右操作とアリーナ直通、挑戦後の位置を確認 | orrery-gate、orrery |
 | ODと仲間 | `drive.js` の昇格境界と編成、`arrival.js` の登場名、`kiibo.js` と `kiibo-art.js` の相棒。録画では記録時の★を使う | drive、drive-flow、combo、od-sync、growth、evolution、arrival、kiibo、kiibo-art |
-| 仲間の原版 | `sky-source.js` で各形態を遅延取得し、`sky-rig.js` で姿勢を復元。取得・復号・骨の移動と、画面に描かれた姿を分けて確認 | sky-source、sky-stage、sky-cast、sky-meter |
+| 仲間の原版 | `sky-source.js` で各形態を遅延取得し、`sky-rig.js` で姿勢を復元。取得・復号・骨の移動と、画面に描かれた姿を分けて確認 | sky-source、sky-stage、sky-tide、sky-cast、sky-meter |
 | 描画 | `sky3d.js`、`encounter.js`、`lights.js`、`dragon.js`、`manta.js`、`whale.js`、`whale-motion.js` のモデルと動き。`effects.js` の平面描画。練習・鑑賞・録画、画質変更、描画復帰を別に確認 | od-load、dragon、dragon-motion、whale、manta、swimming、flight、swoop、skyline、encounter、mirror-wave、fireworks、collection、companion-forms |
 | 音と光 | `game.js` の `emitCue` から `sound.js`・`star-tide.js`、`resonance.js`・`festival.js` へ。ミュート、休止、再開、最終打、視差低減を切り分ける | sound、sound-play、tone-contract、star-tide、amber-sound、world-sound、resonance、festival、afterglow |
 | 装備・購入 | `dopa.js` の残高・権利・装備、`key-art.js`・`cosmic-art.js` の見た目。無料試用、購入、再選択、閉じたときのフォーカスを確認 | dopa、wallet、key-art、cosmic-art |
@@ -70,7 +70,7 @@
 1. [形態と解放条件](../game/visuals.md#仲間が画面を横切るとき) を確認する。天冠と日輪も読込時の種類は `dragon`。録画では記録時の★を使う。
 2. [読込検査](../../tests/sky-source.cjs) で、直接起動とサブパスから同じ[9点](../game/assets.md#仲間の立体モデル)を復元できるか確かめる。同じ形態の同時要求は1回にまとめ、成功したバイト列はページ内で共有する。取得失敗、15秒の時間切れ、破損の後は次の要求で取り直す。
 3. 読込が成功していても、練習での登場時に描画の準備が間に合うとは限らない。初回と再挑戦を分け、個別鑑賞、練習、集合の各場面で原版と軽量モデルを区別する。実機の計測では `?perf=1` を付け、交代直後や炎の区間にも注目する。[交代時の負荷検査](../../tests/od-load.cjs) では、原版の登場要求と OD の更新が打鍵時に届き、描画が次のフレームにまとまることを確認する。自動画質の観測期間と MAX 到達後の処理も比べる。
-4. `sky-stage` は9形態の画角・動き・重ね合わせを、`sky-cast` は先読み、通常練習とボス、録画、失敗時の切替を実際の骨格描画で確認する。`whale.cjs` の一時コピーで原版を無効にする従来の検査は、軽量モデルの回帰を調べるために残している。
+4. `sky-tide` はクジラとマンタの技の発生位置、軽量描画、休止と復帰を確認する。`sky-stage` は9形態の画角・動き・重ね合わせを、`sky-cast` は先読み、通常練習とボス、録画、失敗時の切替を実際の骨格描画で確認する。`whale.cjs` の一時コピーで原版を無効にする従来の検査は、軽量モデルの回帰を調べるために残している。
 5. `sky-meter` では通常起動と計測付き起動を分ける。打鍵から次の描画コールバックまでの時間には、液晶に表示されるまでの時間は含まれない。炎の間隔は連続した炎の描画だけを集計する。実機の速さは端末で別途確認する。
 
 ### 島・数字・★上限を拡張するとき

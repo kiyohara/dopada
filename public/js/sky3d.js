@@ -420,6 +420,7 @@ const skyShow = (() => {
         try {
           const detail=view==="cinema" && $("#quality").value!=="0" ? 2 : quality;
           const result=stage.draw({aspect:camera.aspect,view,quality:detail,still:reduced.matches,kick,
+            technique:member==="whale" || member==="manta",
             ...placement(view,i)});
           fire ||= !!result?.fire;
         } catch {

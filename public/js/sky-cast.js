@@ -37,8 +37,8 @@
         // 表示先を変更せず、初回の頂点転送、ボーンテクスチャと炎の準備を済ませる。
         if (small) renderer.setRenderTarget(small);
         else renderer.setViewport(0,0,8,8);
-        for (const time of kind==="dragon" ? [0,4.3] : [0]) {
-          slot.stage.draw({time,aspect:1.5,view:"cinema",quality:2});
+        for (const time of kind==="dragon" ? [0,4.3] : [kind==="whale" ? 4.55 : 7.24]) {
+          slot.stage.draw({time,aspect:1.5,view:"cinema",quality:2,technique:true});
         }
         if (renderer.getContext().isContextLost()) throw Error("WebGL");
         slot.ready=true;
