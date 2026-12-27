@@ -225,5 +225,7 @@ function createRomaji() {
       gallery.append(figure);
     }
   }
-  return {lessons,addPhraseLesson,ends,beat,target,drawTarget,wordBattle,recall,preload,draw,clearReward,reset,result};
+  // 共有リンクの語番号は上の18語の順に固定する。
+  const replayWords=Object.freeze([...byKeys.keys()]);
+  return {replayWords,lessons,addPhraseLesson,ends,beat,target,drawTarget,wordBattle,recall,preload,draw,clearReward,reset,result};
 }

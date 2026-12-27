@@ -64,5 +64,7 @@ const story=(()=>{
     }
     return {name,total,romaji:"phrase",recall:true,readings:route.readings,steps:route.steps};
   }
-  return {lessons,spellings,name,total,battle};
+  // 共有リンクの航路番号。既存の6通りは並べ替えない。
+  const replayRoutes=Object.freeze(routes.map(route=>route.questions));
+  return {lessons,spellings,name,total,battle,replayRoutes};
 })();

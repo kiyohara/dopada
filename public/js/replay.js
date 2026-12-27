@@ -87,8 +87,20 @@ function createBattleReplay() {
   let session, deleting;
   const share=$("#replayShare"), field=$("#linkText"), copy=$("#copyLink"), make=$("#makeLink");
   const notice=$("#linkStatus"), viewer=$("#replayViewer"), viewPlay=$("#viewerPlay");
+  const actions=$("#linkActions"), send=$("#shareLink"), showQR=$("#showLinkQR"), qr=$("#linkQR");
+  let operation=0,sharing=0;
+  function clearQR() {
+    qr.hidden=true;
+    qr.width=qr.height=0;
+    showQR.setAttribute("aria-expanded","false");
+    showQR.textContent="再生用QR";
+  }
   function resetLink() {
-    copying++;
+    sharing=0;
+    operation++;
+    actions.hidden=send.hidden=true;
+    send.disabled=false;
+    clearQR();
     field.value="";
     field.hidden=copy.hidden=true;
     make.hidden=false;
@@ -102,7 +114,49 @@ function createBattleReplay() {
     event.stopPropagation();
     if (!event.repeat) share.close();
   };
-  share.onclose=resetLink;
+  share.onclose=()=>{ if(!share.open) resetLink(); };
+  send.onclick=async()=>{
+    if(!share.open || !field.value || send.hidden || send.disabled) return;
+    const request=++operation;
+    sharing=request;
+    send.disabled=true;
+    notice.textContent="共有先を選択してください。";
+    let message;
+    try {
+      // ユーザー操作中にURLだけを渡す。共有先への到達は判定できない。
+      await navigator.share({url:field.value});
+      message="共有メニューを閉じました。";
+    } catch(error) {
+      message=error?.name==="AbortError" ? "共有を取り消しました。" :
+        "共有メニューを開けません。リンクをコピーしてください。";
+    } finally {
+      if(sharing===request) send.disabled=false;
+    }
+    if(share.open && request===operation) notice.textContent=message;
+  };
+  showQR.onclick=()=>{
+    if(!share.open || !field.value) return;
+    operation++;
+    if(!qr.hidden) {
+      clearQR();
+      notice.textContent="";
+      return;
+    }
+    try {
+      if(!replayQR.draw(qr,field.value)) {
+        notice.textContent="リンクが長いためQRを表示できません。リンク全文をコピーしてください。";
+      } else {
+        qr.hidden=false;
+        showQR.textContent="QRを閉じる";
+        showQR.setAttribute("aria-expanded","true");
+        notice.textContent="別の端末のカメラで読み取ってください。";
+        qr.scrollIntoView({block:"nearest"});
+      }
+    } catch {
+      clearQR();
+      notice.textContent="QRを表示できません。リンク全文をコピーしてください。";
+    }
+  };
   // LANのHTTPではClipboard APIが使えない。選択した全文をクリック中に同期コピーする。
   function copySelection(link) {
     let delivered=false;
@@ -117,17 +171,16 @@ function createBattleReplay() {
     catch { return false; }
     finally { field.removeEventListener("copy",put); }
   }
-  let copying=0;
   copy.onclick=async()=>{
     if (!share.open || !field.value) return;
     const link=field.value;
-    const request=++copying;
+    const request=++operation;
     const select=()=>{
       field.focus();
       field.select();
       field.setSelectionRange(0,link.length);
     };
-    const current=()=>share.open && field.value===link && request===copying;
+    const current=()=>share.open && field.value===link && request===operation;
     notice.textContent="コピー中…";
     select();
     let ok=false;
@@ -214,8 +267,9 @@ function createBattleReplay() {
         }
         field.value=link;
         make.hidden=true;
-        field.hidden=copy.hidden=false;
-        notice.textContent="全文をコピーして渡してください。";
+        actions.hidden=field.hidden=copy.hidden=false;
+        send.hidden=!window.isSecureContext || typeof navigator.share!=="function";
+        notice.textContent="渡す方法を選んでください。";
         copy.focus();
       };
       share.showModal();

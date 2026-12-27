@@ -95,23 +95,64 @@ const replayLink=(()=>{
     if(bits) out.push(buffer);
   }
 
-  function encode(key,data) {
+  // 2版の別綴りは規定列との差分。将来の入力候補の順序には依存しない。
+  // 同じ文字の数 → 削除(0)・挿入(1〜26)・置換(27〜52)を交互に並べる。
+  function writeChanges(out,base,text) {
+    writeInt(out,text.length);
+    // 最大431打と検証済みの実打列だけが対象。編集距離を末尾から計算し、
+    // TI→CHI や NN→N の前後で同じ文字が続いても余計な差分を残さない。
+    const stride=text.length+1;
+    const cost=new Uint16Array((base.length+1)*stride);
+    for(let i=base.length;i>=0;i--) {
+      for(let j=text.length;j>=0;j--) {
+        const k=i*stride+j;
+        if(i===base.length) cost[k]=text.length-j;
+        else if(j===text.length) cost[k]=base.length-i;
+        else if(base[i]===text[j]) cost[k]=cost[k+stride+1];
+        else cost[k]=1+Math.min(cost[k+1],cost[k+stride],cost[k+stride+1]);
+      }
+    }
+    let i=0,j=0;
+    while(j<text.length) {
+      const start=i;
+      while(j<text.length && base[i]===text[j]) { i++; j++; }
+      writeInt(out,i-start);
+      if(j===text.length) break;
+      const k=i*stride+j;
+      if(i<base.length && cost[k]===1+cost[k+stride]) { out.push(0); i++; }
+      else {
+        const insert=cost[k]===1+cost[k+1];
+        out.push((insert ? 1 : 27)+alphabet.indexOf(text[j++]));
+        if(!insert) i++;
+      }
+    }
+  }
+
+  function encodeVersion(key,data,version) {
     try {
       const id=validate(key,data);
       const {mode,stars,questions,events,typed}=data;
       const kind=typed===undefined ? 0 : typed===questions ? 1 : 2;
-      const bytes=[1,id,modes.indexOf(mode),stars,kind];
+      const compact=version===2;
+      const bytes=compact ? [2,id+5*(modes.indexOf(mode)+3*kind),stars] :
+        [1,id,modes.indexOf(mode),stars,kind];
       const letters=text=>pack(bytes,Array.from(text,c=>alphabet.indexOf(c)),5);
-      if(key!=="training") letters(questions);
-      if(kind===2) {
+      if(compact && key==="story") {
+        bytes.push(integer(story.replayRoutes.indexOf(questions),0,5));
+      } else if(compact && key==="words") {
+        pack(bytes,questions.match(/.{6}/g).map(word=>integer(romaji.replayWords.indexOf(word),0,17)),5);
+      } else if(key!=="training") letters(questions);
+      if(compact && kind===2) writeChanges(bytes,questions,typed);
+      else if(kind===2) {
         writeInt(bytes,typed.length);
         letters(typed);
       }
       writeInt(bytes,events.length);
-      // 16打ごとの最小間隔と差分。長い停止の影響をその区間だけに抑える。
+      // 2版は64打単位。長い停止などでかえって大きければ1版を使う。
+      const block=compact ? 64 : 16;
       let last=0;
-      for(let i=0;i<events.length;i+=16) {
-        const deltas=events.slice(i,i+16).map(([ms])=>{
+      for(let i=0;i<events.length;i+=block) {
+        const deltas=events.slice(i,i+block).map(([ms])=>{
           const gap=ms-last;
           last=ms;
           return gap;
@@ -139,6 +180,13 @@ const replayLink=(()=>{
     } catch {
       return null;
     }
+  }
+
+  function encode(key,data) {
+    const legacy=encodeVersion(key,data,1);
+    if(!legacy) return null;
+    const compact=encodeVersion(key,data,2);
+    return compact && compact.length<legacy.length ? compact : legacy;
   }
 
   function unpack(bytes) {
@@ -170,18 +218,39 @@ const replayLink=(()=>{
         return n;
       });
     }
-    check(read()===1);
-    const id=integer(read(),0,battles.length-1), key=battles[id];
-    const mode=modes[integer(read(),0,modes.length-1)], stars=read(), kind=integer(read(),0,2);
+    function changes(base) {
+      const length=readInt(base.length*3);
+      let i=0,text="";
+      while(text.length<length) {
+        const n=readInt(Math.min(base.length-i,length-text.length));
+        text+=base.slice(i,i+n);
+        i+=n;
+        if(text.length===length) break;
+        const code=integer(read(),0,52);
+        if(code===0 || code>26) check(i++<base.length);
+        if(code) text+=alphabet[(code-1)%26];
+      }
+      return text;
+    }
+    const version=integer(read(),1,2), compact=version===2;
+    const header=integer(read(),0,compact ? 44 : 4);
+    const id=header%5, key=battles[id];
+    const mode=modes[compact ? Math.floor(header/5)%3 : integer(read(),0,2)];
+    const stars=read(),kind=compact ? Math.floor(header/15) : integer(read(),0,2);
     const letters=n=>values(n,5).map(i=>alphabet[integer(i,0,alphabet.length-1)]).join("");
-    const questions=key==="training" ? trainingKeys() : letters(lengths[id]);
+    let questions;
+    if(compact && key==="story") questions=story.replayRoutes[integer(read(),0,5)];
+    else if(compact && key==="words")
+      questions=values(36,5).map(i=>romaji.replayWords[integer(i,0,17)]).join("");
+    else questions=key==="training" ? trainingKeys() : letters(lengths[id]);
     const data={v:1,mode,stars,questions,events:[]};
-    if(kind) data.typed=kind===1 ? questions : letters(readInt(lengths[id]*3));
+    if(kind===1) data.typed=questions;
+    if(kind===2) data.typed=compact ? changes(questions) : letters(readInt(lengths[id]*3));
     const count=readInt(maxEvents);
     let ms=0;
     while(data.events.length<count) {
       const min=readInt(day), width=integer(read(),0,27);
-      for(const diff of values(Math.min(16,count-data.events.length),width)) {
+      for(const diff of values(Math.min(compact ? 64 : 16,count-data.events.length),width)) {
         ms=integer(ms+min+diff,0,day);
         data.events.push([ms,0]);
       }
@@ -205,7 +274,7 @@ const replayLink=(()=>{
       check(checksum(body)===new DataView(bytes.buffer).getInt32(body.length,true));
       const result=unpack(body);
       // 再検証し、余分な符号・非最短の整数・埋め草ビットも拒否する。
-      check(encode(result.key,result.data)===hash);
+      check(encodeVersion(result.key,result.data,body[0])===hash);
       return result;
     } catch {
       return null;

@@ -49,6 +49,7 @@
   <script defer src="js/finale.js"></script>
   <script defer src="js/boss.js"></script>
   <script defer src="js/replay-link.js"></script>
+  <script defer src="js/replay-qr.js"></script>
   <script defer src="js/replay.js"></script>
   <script defer src="js/focus.js"></script>
   <link rel="stylesheet" href="css/amber.css">
@@ -500,10 +501,15 @@
     <h2 id="linkTitle">プレイ記録を共有</h2>
     <p>リプレイを別の端末で見るためのリンクを作成します。自動で送信されません。</p>
     <p>直近の1戦の出題、正解・誤打のキーと打鍵間隔、中断、難易度、★を含みます。名前や残高は含みません。</p>
-    <p>リンクを知る人は誰でも再生できます。長いリンクは途中で切れる場合があります。同じ版に接続できる相手に全文を渡し、新しいタブで開いてもらってください。</p>
+    <p>リンクやQRを見た人は誰でも再生できます。長いリンクは途中で切れる場合があります。同じ版に接続できる相手に全文を渡し、新しいタブで開いてもらってください。</p>
     <button id="makeLink" class="slate">リンクを作成</button>
     <textarea id="linkText" aria-label="リプレイのリンク" readonly spellcheck="false" hidden></textarea>
-    <button id="copyLink" class="slate" hidden>リンクをコピー</button>
+    <div id="linkActions" hidden>
+      <button id="copyLink" class="slate" hidden>リンクをコピー</button>
+      <button id="shareLink" class="slate" hidden>共有メニュー</button>
+      <button id="showLinkQR" class="slate" aria-controls="linkQR" aria-expanded="false">再生用QR</button>
+    </div>
+    <canvas id="linkQR" role="img" aria-label="このリプレイの再生用QRコード" hidden></canvas>
     <p id="linkStatus" role="status"></p>
     <button id="closeLink" class="slate">閉じる</button>
   </dialog>

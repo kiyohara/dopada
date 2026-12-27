@@ -7,7 +7,8 @@ const location={href:root+"?test=1#start"};
 const game={URL,location,atob,btoa,$:()=>null};
 const source=["phrases","voyage","story","romaji","spelling","drive","boss","replay","replay-link"]
   .map(file=>fs.readFileSync(require.resolve("../public/js/"+file+".js"),"utf8")).join("\n");
-vm.runInNewContext(source+"\nconst romaji=createRomaji();this.api={romaji,story,replayLink,replayCaps};",game);
+// 製品の公開APIを増やさず、従来の出力と短縮版を同じ入力で比較する。
+vm.runInNewContext(source.replace("return {encode,decode,url};","return {encode,decode,url,encodeVersion};")+"\nconst romaji=createRomaji();this.api={romaji,story,replayLink,replayCaps};",game);
 const {romaji,story,replayLink:link,replayCaps}=game.api;
 const prefix="#replay=";
 const plain=obj=>JSON.parse(JSON.stringify(obj));
@@ -55,7 +56,11 @@ const examples=[
 for(const [key,data] of examples) {
   const hash=roundTrip(key,data);
   const n=(data.typed ?? data.questions).length;
-  console.log(key,n+"打",hash.length+"文字（#replay=含む）");
+  const oldHash=link.encodeVersion(key,data,1);
+  assert.deepEqual(plain(link.decode(oldHash)),{key,data});
+  assert.deepEqual(plain(link.decode(link.encodeVersion(key,data,2))),{key,data});
+  assert.ok(hash.length<oldHash.length);
+  console.log(key,n+"打",root.length+oldHash.length,"→",root.length+hash.length,"文字（URL全体）");
   assert.ok(hash.length<2048);
   assert.equal(link.decode(hash.slice(0,-1)),null);
   for(const i of [8,13,Math.floor(hash.length/2),hash.length-1]) {
@@ -75,6 +80,12 @@ assert.equal(link.encode("story",{...past,typed:canonical}),null);
 assert.equal(link.encode("story",recording(canonical,"X"+alt.slice(1))),null);
 assert.equal(link.encode("story",recording(canonical,alt.slice(0,-1))),null);
 assert.equal(link.encode("story",recording(canonical,alt+"X")),null);
+
+// まばらな長い停止で64件単位の間隔が膨らむときは短い第1版を使う。
+let elapsed=0;
+const pauses={...training,events:Array.from({length:100},(_,i)=>[elapsed+=i%64===0 ? 30000 : 120,0])};
+assert.ok(link.encodeVersion("training",pauses,2).length>link.encodeVersion("training",pauses,1).length);
+assert.equal(roundTrip("training",pauses),link.encodeVersion("training",pauses,1));
 
 // 同時打鍵、最長間隔、途中停止、最大イベント数。
 const full=Array.from({length:4096-100},(_,i)=>[i*3,i%3===0?-2:1]);
@@ -126,7 +137,19 @@ function frame(body) {
   return prefix+Buffer.concat([Buffer.from(body),sum]).toString("base64url");
 }
 const body=[1,0,1,37,0,100,...Array(14).fill(0),100];
-assert.equal(frame(body),reference);
+assert.equal(frame(body),link.encodeVersion("training",zero,1));
+assert.deepEqual(plain(link.decode(frame(body))),{key:"training",data:zero});
+const compact=[2,5,37,100,0,0,0,0,100];
+assert.equal(frame(compact),reference);
+for(const bad of [[3,...compact.slice(1)],[2,45,...compact.slice(2)],[2,3,37,6,...compact.slice(3)],
+  [2,2,37,31,...Array(22).fill(0),...compact.slice(3)],[2,33,37,0,255,127],[2,33,37,0,1,0,53],
+  [...compact,0],compact.slice(0,-1),[2,5,37,228,0,...compact.slice(4)]])
+  assert.equal(link.decode(frame(bad)),null);
+location.href=root;
+for(const questions of story.replayRoutes) roundTrip("story",recording(questions));
+const digest=require("node:crypto").createHash("sha256");
+assert.equal(digest.update(JSON.stringify([romaji.replayWords,story.replayRoutes])).digest("hex"),
+  "9430050a504db49ea7ffbb5646fb24f93ce6eb3e1dbf7ec3699622b6fef881e3","第2版の語と航路の順序");
 for(const [i,b] of [[0,2],[1,5],[2,3],[3,103],[4,3],[5,0],[7,28],[20,101]]) {
   const bad=body.slice();
   bad[i]=b;

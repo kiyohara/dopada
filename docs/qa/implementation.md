@@ -12,7 +12,7 @@
 | 同じ発音なのに進捗と打った回数が違う | 別綴りを受け付けたときの実打数と規定綴りの進捗を比較 | [spelling](../../tests/spelling.cjs)・[alternate](../../tests/alternate.cjs) |
 | 語の完成絵が短い、キーがずれる | 次の正解を待った場合と続けて打った場合を比較。文章表示、通常表示、画面幅を記録 | [reading-layout](../../tests/reading-layout.cjs)・[encounter](../../tests/encounter.cjs) |
 | クリア後に記録が残らない | 通常の島、参考点、模擬戦、再生を区別。保存競合の警告と再読み込み後の値を確認 | [profile-conflict](../../tests/profile-conflict.cjs)・[reset](../../tests/reset.cjs) |
-| リンクを受け取った側だけ動かない | 同じ配信版か、リンク全文か、受信・再生・音のどの段階で止まるかを確認 | [replay-link](../../tests/replay-link.cjs)・[replay-share](../../tests/replay-share.cjs) |
+| リンクを受け取った側だけ動かない | 同じ配信版か、リンク全文か、受信・再生・音のどの段階で止まるかを確認 | [replay-link](../../tests/replay-link.cjs)・[replay-share](../../tests/replay-share.cjs)・[replay-qr](../../tests/replay-qr.cjs) |
 
 ## 起動から結果まで
 
@@ -55,7 +55,7 @@
 | 装備・購入 | `dopa.js` の残高・権利・装備、`key-art.js`・`cosmic-art.js` の見た目。無料試用、購入、再選択、閉じたときのフォーカスを確認 | dopa、wallet、key-art、cosmic-art |
 | 記録・初期化 | `game.js` の `makePlayer`・`writeProfiles`。別の人の記録、別タブの進捗と選択位置、保存失敗時の再試行を確認 | profile-conflict、reset |
 | アリーナ | `arena.js` の一覧、`boss.js` の出題・得点・戦いごとの記録、`boss-art.js` の演出。島の★は変えない | arena、amber、training、keys、battle、battle-motion、boss、boss-art、boss-flight、romaji-boss、score |
-| 再生・共有 | `replay.js` の記録検証・時刻・再生、`replay-link.js` のリンク形式。旧録画、破損、停止、再生後の画面と保存を確認 | replay、replay-link、replay-share、replay-hand、replay-motion |
+| 再生・共有 | `replay.js` の記録検証・時刻・再生、`replay-link.js` のリンク形式。旧録画、破損、停止、再生後の画面と保存を確認 | replay、replay-link、replay-share、replay-qr、replay-hand、replay-motion |
 
 ### 仲間が表示されないとき
 
@@ -84,6 +84,9 @@
 架空の模擬戦を完走し、共有の説明を開いてリンクを作成する。別の隔離ブラウザへ全文を渡して、音付き・無音をそれぞれ選び、途中停止と完走の両方で保存が変わらないことを確認する。コピー失敗時の手動案内と実際の貼り付け成功を分けて記録する。
 
 - HTTP(S) の配信から作成する。HTTPS で利用できる Clipboard API、同期コピー、手動コピーにはそれぞれ別の確認が必要。自動テストでコピー処理を置き換えた結果だけでは実クリップボードを確認できない。
+- 第1版のリンクを引き続き受け付ける。第2版は固定の語・航路を番号で引き、別綴りは実打列との差分、打鍵間隔は64件単位でミリ秒のまま収録する。作成時は短い方を選ぶ。第2版の再生には対応版が必要。語と航路の番号の変更は互換性に影響する。
+- 共有メニューは安全なコンテキストで Web Share API が使える場合に限る。自動検査は模擬呼び出しでURLだけを渡すこと、取消・拒否を確認する。実機でのメニュー表示や受け渡しの成否は別に記録する。
+- [再生用QR](../../public/js/replay-qr.js) は明示操作時に端末内で描画する。URL全体がASCIIで858文字まで。バイトモード、誤り訂正L、最大20型。長い場合は切らずにコピーへ案内する。実機では余白を含めて読み取り、別画面で同じ戦いを再生できるか確認する。
 - `#replay=` 以降はページ取得時にサーバーに送られない。リンクには出題、打鍵と時間、誤打などが含まれる。圧縮しても閲覧者を制限できない。検査報告にリンクや実データを貼らない。
 - `replay-link.js` の上限はバイナリ24,576バイト、4,096イベント、時刻86,400,000ミリ秒。上限内でも受け渡し先で文字列が切れる可能性がある。受信時は形式と内容を検査し、URLから断片を取り除く。
 
@@ -101,6 +104,7 @@ node tests/spelling.cjs
 node tests/reading-layout.cjs
 READING_FLAT=1 node tests/reading-layout.cjs
 node tests/replay-share.cjs
+node tests/replay-qr.cjs
 node tests/profile-conflict.cjs
 ```
 

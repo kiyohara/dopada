@@ -178,7 +178,12 @@ server.listen(0,"127.0.0.1",()=>{
       for(const k of actual) ui.press(k.toLowerCase());
       if(!round.finished || round.mistakes!==1) throw Error("録画元");
       const before=JSON.stringify(ui.data());
-      const copies=[];
+      const copies=[],shares=[];
+      Object.defineProperty(navigator,"share",{configurable:true,value:async data=>{
+        shares.push(data);
+        if(shares.length===2) throw new DOMException("","AbortError");
+        if(shares.length===3) throw new DOMException("","NotAllowedError");
+      }});
       // 通常の自動検査は端末のクリップボードに書き込まない。
       document.execCommand=()=>false;
       Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>copies.push(text)},configurable:true});
@@ -194,7 +199,29 @@ server.listen(0,"127.0.0.1",()=>{
       if(!url.includes("#replay=") || $("#linkText").hidden || JSON.stringify(ui.data())!==before) throw Error("リンク作成");
       const expected=ui.data().profiles[0].storyReplay;
       if(expected.typed!==actual || actual===expected.questions) throw Error("別綴り");
-      if(copies.length) throw Error("操作前のコピー");
+      const canvas=$("#linkQR"),toggle=$("#showLinkQR"),notice=$("#linkStatus");
+      if(copies.length || shares.length || !canvas.hidden) throw Error("明示操作前の共有");
+      ui.click("#shareLink");
+      $("#shareLink").click();
+      await Promise.resolve();
+      if(JSON.stringify(shares)!==JSON.stringify([{url}])) throw Error("渡す内容と連打");
+      ui.click("#shareLink");
+      await Promise.resolve();
+      if(!notice.textContent.includes("取り消し")) throw Error("共有の取消");
+      ui.click("#shareLink");
+      await Promise.resolve();
+      if(!notice.textContent.includes("コピー")) throw Error("共有拒否の案内");
+      // 実際の速度により物語戦の長さは変わる。長すぎる場合も切り取らない。
+      ui.click("#showLinkQR");
+      if(url.length>858) {
+        if(!canvas.hidden || !notice.textContent.includes("長い")) throw Error("長いURL");
+      } else {
+        if(canvas.hidden || !canvas.width || toggle.getAttribute("aria-expanded")!=="true") throw Error("再生用QR");
+        ui.click("#showLinkQR");
+        if(!canvas.hidden || canvas.width) throw Error("QR消去");
+      }
+      if(shares.length!==3 || copies.length) throw Error("自動送信");
+
       ui.click("#copyLink");
       await Promise.resolve();
       if(copies.length!==1 || copies[0]!==url) throw Error("リンク全文のコピー");
@@ -215,6 +242,13 @@ server.listen(0,"127.0.0.1",()=>{
       if(copies.length!==2 || copies[1]!==url || !$("#linkStatus").textContent.includes("コピーしました"))
         throw Error("同期コピー");
       ui.click("#closeLink");
+      Object.defineProperty(navigator,"share",{configurable:true,value:undefined});
+      ui.click("#bossResult .shareReplay");
+      if(field.value || !canvas.hidden || !$("#linkActions").hidden) throw Error("前回の残留");
+      ui.click("#makeLink");
+      if(!$("#shareLink").hidden || field.value!==url) throw Error("共有機能なし");
+      ui.click("#closeLink");
+      if(JSON.stringify(ui.data())!==before) throw Error("共有で記録が変化");
       return {url,expected};
     });
     delete require.cache[require.resolve("./results.cjs")];
