@@ -78,7 +78,7 @@ window.celebrateResult = (() => {
     score.querySelector(".celebrateAccuracy")?.remove();
   });
 
-  return function celebrateResult(round) {
+  return function celebrateResult(round,tip) {
     if(!dialog.open || !round?.count || round.boss || round.trial || round.playback) return;
     // 完走ごとにゲームが #driveSummary を書き直す。同じ結果への再通知は無視。
     const drive=document.getElementById("driveSummary");
@@ -101,14 +101,11 @@ window.celebrateResult = (() => {
       duplicate.textContent=detail;
       record.replaceChildren(parts[0],duplicate,parts[1]);
     }
-    if(round.hint==="none") {
-      const goals=masterGoals(round);
-      if(goals.length) {
-        const next=document.createElement("span");
-        next.className="masterGoal";
-        next.textContent="★3まで　"+goals.join("・");
-        record.append(next);
-      }
+    if(tip) {
+      const next=document.createElement("span");
+      next.className="starTip";
+      next.textContent=tip;
+      record.append(next);
     }
     worldVista(round);
     compactReward();

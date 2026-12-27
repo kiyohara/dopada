@@ -30,8 +30,10 @@
 #finish.celebrating #resultScore #record {
   grid-area:6/1/7/3; font-size:.87em; color:#e0ebff; padding-top:.15em;
 }
-#finish.celebrating #record .masterGoal {
-  display:block; color:#ffe399; line-height:1.4; text-wrap:balance;
+#finish.celebrating #record .starTip {
+  display:block; margin-top:.25em; padding:.27em .4em;
+  border-radius:.45em; background:#ffe18c12; color:#ffe399;
+  font-size:max(13px,1em); font-weight:700; line-height:1.4; text-wrap:balance;
 }
 #finish.celebrating #resultScore .celebrateAccuracy {grid-area:5/1}
 #finish.celebrating #resultScore #driveSummary {
@@ -218,4 +220,16 @@
   #finish.celebrating.romajiResult:has(.worldVista) .worldVista {width:3.8em}
   #finish.celebrating.romajiResult:has(.worldVista) #rank {--kiiboSize:7em}
   #finish.celebrating.romajiResult:has(.worldVista) #resultPanel:has(#romajiGallery:not([hidden])) {padding-block:.35em}
+}
+
+/* 成績の助言が増えても、狭い画面では次の島と任意の戦いを横に並べる。 */
+@media(max-height:400px),(max-width:390px) and (max-height:640px) {
+  #finish.celebrating #resultActions:has(#routes button:only-child):has(#bossFromResult:not([hidden])) {
+    display:grid; grid-template-columns:1fr 1fr; gap:5px;
+  }
+  #finish.celebrating #resultActions .options {grid-column:1/-1}
+  #finish.celebrating #bossFromResult,#finish.celebrating #routes button:only-child {
+    width:100%; padding:.2em; font-size:13px; line-height:1.25; text-wrap:balance;
+  }
+  #finish.celebrating #bossFromResult::before {display:none}
 }

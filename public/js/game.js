@@ -782,7 +782,7 @@ $("#restartPrompt").onkeydown=event=>{
     if (!event.repeat) (event.target===$("#keepAttempt") ? $("#replaceAttempt") : $("#keepAttempt")).focus();
   }
 };
-function pickMode() {
+function pickMode(retryIndex) {
   rememberIsland();
   layoutControl("#layoutOption",stage().romaji);
   const s = stage(), n = lengthOf(s);
@@ -802,7 +802,7 @@ function pickMode() {
   Object.entries(modes).forEach(([mode,m],i) => {
     const b = document.createElement("button");
     b.innerHTML = '<strong>'+stars(i+1)+'</strong><span><b>'+m.title+'</b>'+m.goal(n,s)+'</span>'+icon("go");
-    b.classList.toggle("recommended",goalIndex === i);
+    b.classList.toggle("recommended",(retryIndex ?? goalIndex) === i);
     b.onclick = () => confirmRestart(key,mode,difficulty,()=>{ difficulty.close(); startStage(false,mode); });
     $("#modes").append(b);
   });
@@ -1184,14 +1184,32 @@ function burst(amount) {
 // 結果表示も丸める前の値で、今回届かなかった条件だけを使う。
 function masterGoals(r) {
   const n = r.sequence.length, goals = [];
-  if (n/(n+r.mistakes) < .9) goals.push("正確さ90%以上");
-  if (r.time/n > 2000) goals.push("平均2秒以内");
+  if (n/(n+r.mistakes) < .9) goals.push("accuracy");
+  if (r.time/n > 2000) goals.push("time");
   return goals;
 }
 function rating(r) {
   const n = r.sequence.length;
   if (r.hint === "none" && !masterGoals(r).length) return 3;
   return r.unaided / n >= .6 ? 2 : 1;
+}
+// 今回の判定を使う。過去の最高記録や、実際に選んだ別綴りの長さで目標を変えない。
+function starTip(r,score) {
+  const n = r.sequence.length;
+  if (score===3) return "";
+  if (score===1) {
+    const need = Math.ceil(n*.6);
+    if (r.hint==="always") return "★2へ　ハードでヒント前に"+need+"打を一発正解";
+    const cue = r.hint==="delay" ? "ヒント前の一発正解" : "一発正解";
+    return "★2へ　"+cue+"をあと"+(need-r.unaided)+"打（目標"+need+"打）";
+  }
+  if (r.hint!=="none") return "★3へ　マスターで正確さ90%以上・平均2秒以内";
+  const goals = masterGoals(r);
+  if (goals.includes("accuracy")) {
+    const limit = Math.floor(n/9);
+    return "★3へ　"+(goals.length>1 ? "まず" : "")+"ミスをあと"+(r.mistakes-limit)+"回減らす（"+limit+"回以内）";
+  }
+  return "★3へ　合計であと"+(Math.ceil((r.time-2000*n)/10)/100).toFixed(2)+"秒短く";
 }
 let opened = [];
 const cutin = $("#unlockCutin"), panel = $("#resultPanel");
@@ -1333,9 +1351,8 @@ function complete() {
   earned.className="dopaEarn";
   earned.textContent=credited ? "　+"+amount+" ドパ" : "　ドパ未保存";
   $("#resultBest").append(earned);
-  const unit = s.romaji ? " 打" : " 文字";
   const detail = mode === "none" ? "正確さ "+Math.floor(100*n/(n+mistakes))+"%　平均 "+(Math.ceil(time/n/10)/100).toFixed(2)+"秒" :
-    mode === "delay" ? "ヒント前に一発正解 "+unaided+" / "+n+unit : n+unit+"　ミス "+mistakes+" 回";
+    mode === "delay" ? "ヒント前に一発正解 "+unaided+" / "+n+" 打" : n+" 打　ミス "+mistakes+" 回";
   $("#record").textContent = modes[mode].title+"　"+detail;
   const routes = $("#routes");
   routes.replaceChildren();
@@ -1367,8 +1384,8 @@ function complete() {
   if (round.advance && key==="amber-32") changes.push("アリーナに「軌道計算室」が開いた");
   $("#summary").textContent = changes.join("　");
   $("#summary").hidden = !changes.length;
-  $("#goal").textContent = best === 1 ? "★2 ハード　"+modes.delay.goal(n,s) :
-    best === 2 ? "★3 マスター　"+modes.none.goal(n,s) :
+  const tip = starTip(round,score);
+  $("#goal").textContent = best<3 ? tip :
     choices.length ? "次のステージへ進むか、もう一度練習" : "もう一度練習するか、マップへ";
   for (const {i,w} of choices) {
     const b = document.createElement("button");
@@ -1386,14 +1403,14 @@ function complete() {
     };
     routes.append(b);
   }
-  $("#again").textContent = best === 3 ? "もう1回" : "★"+(best+1)+" に再挑戦";
+  $("#again").textContent = score === 3 ? "もう1回" : "★"+(score+1)+" に再挑戦";
   if (s.romaji) romaji.result(round);
   $("#message").textContent = "CLEAR";
   renderMotion("A");
   ignoreTapUntil = 0;
   setUnlock(prize,passed.filter(p => p !== prize));
   finish.showModal();
-  window.celebrateResult(round);
+  window.celebrateResult(round,tip);
   focusResult();
   emitCue("finish");
   if (prize) emitCue("unlock",{upper:passed.some(p=>p.watch && p.rank===3)});
@@ -1621,9 +1638,10 @@ finish.oncancel = event => {
   else returnToMap();
 };
 $("#again").onclick = () => {
+  const retryIndex = Math.min(2,rating(round));
   closeResult();
   showMap(selected);
-  pickMode();
+  pickMode(retryIndex);
 };
 const playMenu = createPlayMenu();
 const replay = createBattleReplay();
