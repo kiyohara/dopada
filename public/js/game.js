@@ -869,7 +869,7 @@ function lengthOf(s) {
   return s.keys.length === 2 ? 24 : 30;
 }
 function questions(s) {
-  if (s.groups) return [...s.groups.join("").toUpperCase()];
+  if (s.groups) return [...(s.twin ? s.groups.join("") : s.groups.join("").toUpperCase())];
   if (s.steps) return [...s.steps.join(""), ...(s.solo || "")];
   // 最初は規則的に。2周目以降も各キーの出題数をそろえ、同じキーは2回まで。
   if (s.keys.length === 2) {
@@ -905,6 +905,7 @@ function pauseClock(reason = "pause", now = performance.now()) {
     $("#drive").classList.remove("hit");
     if (round?.romaji) romaji.clearReward();
     resetStrike();
+    if (round?.twin) shiftGuide.reset();
     if (reason === "guide") feedback.clearMiss();
     else feedback.reset();
   }
@@ -949,7 +950,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   round = previous || {
     // 中断から再開するときも練習開始時の世界の曲を使う。
     musicWorld:boss || trial ? null : world,
-    boss, groups:s.groups, readings:s.readings, combo:0, bestCombo:0, ratedCombo:0, ratedBest:0,
+    boss, twin:!!s.twin, groups:s.groups, readings:s.readings, combo:0, bestCombo:0, ratedCombo:0, ratedBest:0,
     spell:s.romaji ? spelling.create(s.readings,s.steps,{legacy:!!recording && recording.typed==null}) : null,
     trial, romaji:s.romaji || 0, recall:!!s.recall || !!s.pool || s.romaji===21, stars:recording?.stars ?? starCount(),
     sequence:recording ? [...recording.questions] : boss && !s.steps ? bossQuestions(key) : questions(s),
@@ -1043,7 +1044,7 @@ function drawTarget(strike) {
     // 未入力の答えは文字にも data-glyph にも置かない。
     const masked = round.recall && i >= count;
     glyph.classList.toggle("masked",masked);
-    setGlyph(glyph,masked ? "?" : sequence[i].toLowerCase());
+    setGlyph(glyph,masked ? "?" : round.twin ? sequence[i] : sequence[i].toLowerCase());
     if (i!==count) glyph.setAttribute("aria-hidden","true");
     target.append(glyph);
   }
@@ -1072,6 +1073,8 @@ function drawHint() {
     hintTimer = setTimeout(drawHint, Math.ceil(2000-age));
   }
   round.shown ||= visible;
+  if (round.twin) return shiftGuide.draw(key,visible);
+  shiftGuide.reset();
   const offer = recall && !visible && timed && !(round.boss && round.hint==="delay");
   $("#recallHint").hidden = !offer;
   $("#finger").hidden = offer;
@@ -1290,6 +1293,7 @@ function complete() {
     return emitCue("finish");
   }
   feedback.reset();
+  if (round.twin) shiftGuide.reset();
   document.body.classList.remove("dragon","whale","crown","manta");
   $("#flight").classList.remove("hit");
   skyShow.stop();
@@ -1466,7 +1470,7 @@ function answer(letter,event,acceptedAt) {
   round.questionStart = round.time;
   const previous = round.od;
   updateMeter();
-  strikeKey(keys.get(key),round.lv);
+  strikeKey(keys.get(round.twin ? shiftGuide.cap(key) : key),round.lv);
   skyShow.pulse();
   drawTarget(strike);
   const target = $("#target");
@@ -1577,6 +1581,11 @@ window.addEventListener("keydown", event => {
   if (key?.length === 1) playMenu.hide();
   if (["Tab","Enter","CapsLock","Control","Alt","Meta"].includes(event.key)) return;
   event.preventDefault();
+  if (round.twin) {
+    const letter=shiftGuide.input(event);
+    if (letter!=null) answer(letter,event);
+    return;
+  }
   if (round.groups && (/^(Digit|Numpad)[0-9]$/.test(event.code) || /^[0-9]$/.test(key))) {
     const digit = rowDigit(event);
     if (digit) answer(digit,event);

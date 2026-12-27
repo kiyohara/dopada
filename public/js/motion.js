@@ -86,18 +86,26 @@ function measureHandLayout(glass) {
     const cap=keys.get(key);
     centers.set(key,[cap.offsetLeft+cap.offsetWidth/2,cap.offsetTop+cap.offsetHeight/2]);
   }
-  const layout={width,height,glassHeight:glass ? canvas.clientHeight : 0,center:key=>centers.get(key),
+  // 記号と左右のShiftは、必要になったものだけ同じ寸法キャッシュに追加する。
+  function center(key) {
+    if (!centers.has(key)) {
+      const cap=keys.get(key) || keyboard.querySelector('[data-side="'+key+'"]');
+      centers.set(key,[cap.offsetLeft+cap.offsetWidth/2,cap.offsetTop+cap.offsetHeight/2]);
+    }
+    return centers.get(key);
+  }
+  const layout={width,height,glassHeight:glass ? canvas.clientHeight : 0,center,
     reading:document.body.classList.contains("reading")};
   if (width && height) handLayout=layout;
   return layout;
 }
-function animateGlass(from,to,layout,unit) {
+function animateGlass(from,to,layout,unit,chord) {
   const {width,glassHeight:height,center}=layout;
   const ratio = Math.min(2,devicePixelRatio);
   if (canvas.width !== Math.round(width*ratio)) canvas.width = Math.round(width*ratio);
   if (canvas.height !== Math.round(height*ratio)) canvas.height = Math.round(height*ratio);
   const anchors = {};
-  for (const name of home+to) anchors[name] = center(name).map(v => v/unit);
+  for (const name of [...home,to,...(chord ? [chord.to] : [])]) anchors[name] = center(name).map(v => v/unit);
   // キーを覆う瞬間も、戻る場所を小さな目印で示す。
   overlay.style.display = "block";
   overlay.setAttribute("viewBox","0 0 "+width+" "+layout.height);
@@ -142,7 +150,26 @@ function animateGlass(from,to,layout,unit) {
       phase=primary?.phase ?? 0;
     }
     const target=primary?.to ?? to;
-    const pressure = drawGlass(anchors,primary?.from ?? from,target,phase,time,round.lv,width/unit,height/unit,other);
+    let pose=anchors;
+    if (chord) {
+      // 先に反対の小指を寄せ、文字の離鍵が済むまで残す。実際の長押し中は保つ。
+      const held=feedback.holding(chord.to);
+      const p=held || reduced.matches ? .48 : Math.min(.48,phase*1.55,(1-phase)*2.2);
+      other={...chord,phase:p};
+      pose={...anchors};
+      const [sx,sy]=anchors[chord.to];
+      pose[chord.to]=[sx+(chord.from==="A" ? .44 : -.30),sy];
+      if (chord.from===";") {
+        const shift=.68*smoothHand(p/.29);
+        for (const k of "JKL;") pose[k]=[anchors[k][0]+shift,anchors[k][1]];
+      }
+      if (ty<y-1.5) {
+        const rise=smoothHand(phase/.29)-smoothHand((phase-.66)/.28);
+        for (const k of chord.from==="A" ? "JKL;" : "ASDF") pose[k]=[anchors[k][0],anchors[k][1]-rise];
+        pose[to]=[tx,ty-.11];
+      }
+    }
+    const pressure = drawGlass(pose,primary?.from ?? from,target,phase,time,round.lv,width/unit,height/unit,other);
     perfLab.handFrame();
     if (pressed!==keys.get(target)) {
       pressed.classList.remove("down");
@@ -167,7 +194,7 @@ function prepareGlass() {
     catch (error) { console.warn(error); drawGlass = null; }
   }
 }
-function renderMotion(mode, from, to) {
+function renderMotion(mode, from, to, chord) {
   // 最終打にも離鍵の時間を与える。結果を確定する時刻と停止操作は変えない。
   if (mode==="A" && round?.playback && round.finished && document.body.classList.contains("replaying") &&
       lastMotion?.[0]==="D" && drawGlass && !reduced.matches) {
@@ -175,7 +202,7 @@ function renderMotion(mode, from, to) {
   }
   cancelAnimationFrame(motionFrame);
   overlay.replaceChildren();
-  lastMotion = [mode,from,to];
+  lastMotion = chord ? [mode,from,to,chord] : [mode,from,to];
   pressed?.classList.remove("down");
   if (mode === "D") prepareGlass();
   if (mode === "D" && !drawGlass) mode = "flat";
@@ -197,7 +224,7 @@ function renderMotion(mode, from, to) {
   const [x,y] = center(from);
   const [endX,endY] = center(to);
   const unit = y-center("R")[1];
-  if (glass) return animateGlass(from,to,layout,unit);
+  if (glass) return animateGlass(from,to,layout,unit,chord);
   const dx = endX-x, dy = endY-y;
   overlay.setAttribute("viewBox", "0 0 "+layout.width+" "+layout.height);
 
@@ -215,7 +242,7 @@ function renderMotion(mode, from, to) {
       '<path d="M2.88 1.68 Q3.72 1.67 4.25 1.43 Q4.66 1.41 4.58 1.83 Q4.21 2.29 2.7 2.35Z"/>'+
       '<path d="'+palm+'"/><path d="M.15 1.27L2.73 1.16L2.99 1.69L2.41 2.21H.74Z" fill="#285778"/></g>');
     for (const key of half) {
-      if (key === from) continue;
+      if (key === from || key === chord?.from) continue;
       const x0 = center(key)[0];
       paths.push('<rect x="'+(x0-.26*width)+'" y="'+(y+.18*unit)+'" width="'+(.52*width)+'" height="'+(.99*unit)+'" rx="'+.22*width+'" fill="#25486adc" stroke="#bddbef" stroke-width="'+.045*unit+'"/>');
     }
@@ -231,6 +258,17 @@ function renderMotion(mode, from, to) {
     '<path id="movingLight" stroke="#57ffe1" stroke-opacity=".87" stroke-width="'+(.48*unit)+'"/>'+
     '<circle id="tip" fill="#fff" r="'+(.095*unit)+'"/></g>'+label+
     (lower ? lowerLegend(to,endX,endY,unit) : "");
+  if (chord) {
+    const [sx,sy]=center(chord.to), x0=center(chord.from)[0];
+    const path=document.createElementNS(overlay.namespaceURI,"path");
+    path.id="shiftFinger";
+    path.setAttribute("fill","none");
+    path.setAttribute("stroke","#ffd565");
+    path.setAttribute("stroke-width",.44*unit);
+    path.setAttribute("stroke-linecap","round");
+    path.setAttribute("d","M"+x0+" "+(y+1.28*unit)+" Q"+x0+" "+(y+.6*unit)+" "+sx+" "+(sy+.25*unit));
+    overlay.append(path);
+  }
   const fingerPath = $("#movingFinger"), light = $("#movingLight"), tip = $("#tip");
   const startTime = performance.now();
   function frame(time) {

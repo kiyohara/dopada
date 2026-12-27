@@ -1,0 +1,21 @@
+#shiftLayout {
+  color:#8ffff0; background:#0a314b; border:1px solid #67e4df;
+  border-radius:.75em; min-width:44px; min-height:44px;
+  padding:0 .65em; margin-left:.4em; font-size:clamp(13px,1.55rem,21px);
+}
+#keyboard.twinKeys .key.needShift {
+  color:#271439; border-color:#fff3b6; background:linear-gradient(#fff689,#ffae36);
+  box-shadow:0 0 1rem #ffc144aa; z-index:1;
+}
+#keyboard.twinKeys .heldShift { outline:.23rem solid white; outline-offset:-.28rem }
+#keyboard.twinKeys .key[data-us] > :is(b,sup,small) { visibility:hidden }
+#keyboard.twinKeys .key[data-us]::before {
+  content:attr(data-us); position:absolute; font-size:1.7rem; font-weight:bold; letter-spacing:.06em;
+}
+#keyboard.twinKeys .key.active[data-us]::before {font-size:2rem}
+#keyboard.twinKeys .key.mistyped[data-us]::before {content:"×"}
+@media(max-width:570px) {
+  #controlBar:has(#shiftLayout) #mode {font-size:12px; padding:0 .28em}
+  #shiftLayout {padding:0 .35em; margin-left:3px}
+}
+.playing #prompt #finger.twinHint {white-space:pre; line-height:1.3}

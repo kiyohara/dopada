@@ -44,10 +44,10 @@ function buildSanwa(board) {
   cap("Enter",1301,180,175,179).classList.add("enter");
   cap("CapsLock\n英数",25,278,142);
   row(182,278,"ASDFGHJKL;:]","ちとしはきくまのりれけむ","         +*}");
-  cap("Shift",25,376,191);
+  cap("Shift",25,376,191).dataset.side="ShiftLeft";
   row(230,376,"ZXCVBNM,./\\","つさそひこみもねるめろ","       <>?_");
   cap("▲\nPg Up",1275,376);
-  cap("Shift",1370,376,106);
+  cap("Shift",1370,376,106).dataset.side="ShiftRight";
   cap("Ctrl",25,473,96);
   ["Fn","⊞\nCmd","Alt\nOption","無変換\n英数"].forEach((s,i) => cap(s,135+95*i,473));
   cap("Space",515,473,271);
@@ -109,6 +109,7 @@ function keyboardFeedback(board,caps) {
     if (down) held.add(side);
     else held.delete(side);
     updateCase();
+    window.shiftGuide?.held(held);
     return true;
   }
   function clearMiss() {
@@ -131,9 +132,10 @@ function keyboardFeedback(board,caps) {
     clearMiss();
     held.clear();
     updateCase();
+    window.shiftGuide?.held(held);
   }
   window.addEventListener("keyup", event => shift(event,false));
   window.addEventListener("blur",reset);
   window.addEventListener("pagehide",reset);
-  return {shift,miss,clearMiss,reset};
+  return {shift,miss,clearMiss,reset,holding:side=>held.has(side)};
 }
