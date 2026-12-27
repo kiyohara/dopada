@@ -149,6 +149,9 @@ const skyShow = (() => {
       renderer.render(scene,camera);
       prepareWhale(T);
       prepareManta(T);
+      // 背景シーン自体は常に単位行列。原版の裏にある非表示モデルの
+      // 全子孫まで毎回更新しない。カードや代替へ戻る時は表示した枝を再計算する。
+      scene.matrixWorldAutoUpdate=false;
       hideTeam();
       sparks.root.visible=false;
       for (const ball of disco.balls) ball.visible=false;
@@ -362,6 +365,15 @@ const skyShow = (() => {
     const leave=exit ? (seconds/exit.duration)**2 : 0;
     return {time,mirror,x:(mirror?-1:1)*2.4*(leave-enter)};
   }
+  function renderBackground() {
+    for (const object of scene.children) if (object.visible) object.updateMatrixWorld(true);
+    renderer.render(scene,camera);
+  }
+  function liveVolley(rank) {
+    // シェーダーの寿命1.65秒に丸め誤差の余裕を取る。全弾消灯後は送出しない。
+    for (let i=0;i<rank*4;i+=2) if (fireTime-skyBursts.launches[i]<=1.66) return true;
+    return false;
+  }
   function renderCast(now,view,demo) {
     const id=demo ? team[0] : departure?.id || (entering ? null : lead);
     const current=demo ? showStages.get(id) : departure ? departure.stage : leadStage;
@@ -373,7 +385,7 @@ const skyShow = (() => {
       renderer.info.reset();
     }
     try {
-      renderer.render(scene,camera);
+      renderBackground();
       if (combined) for(let i=0;i<(demo?team.length:1);i++) {
         const member=demo ? team[i] : id;
         const stage=demo ? showStages.get(member) : current;
@@ -396,7 +408,7 @@ const skyShow = (() => {
           if (departure) departure=null;
           else leadStage=null;
           powerAtExit=encounter(member,Math.max(0,entryTime));
-          renderer.render(scene,camera);
+          renderBackground();
         }
       }
     } finally {
@@ -404,7 +416,7 @@ const skyShow = (() => {
     }
     window.skyMeter?.frame?.({now,kind:id?kindOf(id):null,rank:id?ranks[id]:0,source,fire,quality,still:reduced.matches});
   }
-  function draw(now,dt) {
+  function draw(now,dt,stageOnly=false) {
     const demo=cinema.open;
     const t=elapsed;
     const aspect=camera.aspect;
@@ -428,17 +440,18 @@ const skyShow = (() => {
       mirrors(t,demo,aspect,n,dt);
     } else for (const ball of disco.balls) ball.visible=false;
     const burst=Math.min(fireworkLimit,od?.fireworks ?? 3);
-    sparks.root.visible=burst>0;
-    const particles=burst ? levels[quality].count * [0,.25,.5,1][burst] : 0;
+    if (burst) fireTime+=dt;
+    sparks.root.visible=burst>0 && (demo || reduced.matches || stageOnly || liveVolley(burst));
+    const particles=sparks.root.visible ? levels[quality].count * [0,.25,.5,1][burst] : 0;
     if (particles) {
-      fireTime+=dt;
       sparks.update(reduced.matches ? 1.8 : fireTime,aspect,scale,particles,joined ? 0 : kick,
         demo || reduced.matches ? null : skyBursts,burst);
     }
-    renderCast(now,demo ? view : "practice",demo);
+    if (!stageOnly) renderCast(now,demo ? view : "practice",demo);
     document.body.classList.toggle("swoop",!demo && !!team.length && !reduced.matches);
     document.body.classList.toggle("manta3d",!demo && lead==="manta");
     document.body.classList.toggle("whale3d",!demo && (joined || lead==="crown"));
+    if (stageOnly) return;
     if (reduced.matches) perfLab.sky(true);
     else sample(now,particles);
   }
@@ -461,6 +474,7 @@ const skyShow = (() => {
     }
   }
   function loop(now) {
+    frame=null;
     // 鑑賞を閉じてから close 通知が届くまでの間も resize が発生する。
     if (!active || skyPaused() || (!cinema.open && (!round || round.finished || finish.open))) return;
     if (sampledRate!==perfLab.rate) {
@@ -484,14 +498,16 @@ const skyShow = (() => {
     if (solo && swimTime>=duration) return;
     if (active && !reduced.matches) frame=requestAnimationFrame(loop);
   }
-  function resume() {
+  function resume(defer=false) {
     cancelAnimationFrame(frame);
+    frame=null;
     if (!active || skyPaused()) return;
     last=frames=slow=fast=0;
     windowStart=performance.now();
     perfLab.sky(true);
     updateSize();
-    loop(windowStart);
+    if (defer===true) frame=requestAnimationFrame(loop);
+    else loop(windowStart);
   }
   // 天冠と日輪は同じ飛行経路を使う。成長段階は飛龍の星の表から取得する。
   const formLevel=(id,total)=>itemLevel(id==="crown" ? "dragon" : id,total);
@@ -537,9 +553,18 @@ const skyShow = (() => {
     swimTime=0;
     mirrorLimit=balls ? itemLevel("disco",total) : 0;
     fireworkLimit=fireworks ? itemLevel("fireworks",total) : 0;
+    // 原版では交代の時刻・背景・要求通知だけを打鍵と同期する。
+    // 既に予約した描画を再利用し、連続昇格で自動画質の観測窓を捨てない。
+    const defer=!demo && !reduced.matches && !skyPaused() &&
+      (leadStage || departure?.stage || (team.length && cast?.get(kindOf(team[0]),ranks[team[0]])));
+    const running=active && frame!=null;
     active=true;
     canvas.hidden=false;
-    resume();
+    if (defer) {
+      if (!running) resume(true);
+      try { draw(performance.now(),0,true); }
+      catch(error) { failed=true; fallback(error); }
+    } else resume();
     return active;
   }
   function preview(ctx,effect,t) {
@@ -575,7 +600,7 @@ const skyShow = (() => {
         disco.balls[0].scale.setScalar(3.45);
         disco.spin(t,0,t);
       }
-      renderer.render(scene,camera);
+      renderBackground();
       ctx.drawImage(canvas,0,0,w,h);
       hideTeam();
       return true;

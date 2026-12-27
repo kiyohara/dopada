@@ -130,6 +130,7 @@ async function exercise(gl) {
   startStage(false,"none");
   typeTo(17);
   check(has("fireworks") && !has("whale"),"★14 花火");
+  if (gl) sky.tick(50); // 打鍵後の描画フレームで発射数を確認する。
   const particles=gl && sky.particles;
   typeTo(24);
   check(starCount()===16,"★14→16");
@@ -182,9 +183,9 @@ async function exercise(gl) {
     const rect=canvas.getBoundingClientRect();
     check(canvas.isConnected && !canvas.closest("dialog") && rect.width>0 && rect.height>0 &&
       getComputedStyle(canvas).visibility==="visible" && sky.cast==="whale","練習中の描画領域と交代");
-    typeTo(16); sky.enter();
+    typeTo(16); sky.tick(50); sky.enter();
     // ★14も★15も花火はLv.1。標準画質では最大960点の1/4を維持する。
-    check(particles===240 && sky.particles===particles,"花火の上限とクジラ合流");
+    check(particles===240 && sky.particles===particles,"花火の上限とクジラ合流 "+particles+" "+sky.particles);
     for (let i=0;i<5;i++) sky.tick(150);
     const dim=sky.glow;
     typeTo(18);
