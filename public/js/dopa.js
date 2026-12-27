@@ -96,12 +96,14 @@ const dopa = (() => {
       const cost=w.owned.includes(b.dataset.item) ? 0 : Number(b.dataset.cost);
       b.disabled=cost>w.balance;
       b.setAttribute("aria-pressed",String(selected));
-      b.lastChild.textContent=selected ? "使用中" : cost ? cost+" ドパ" : "選択";
+      const state=selected ? "装備中" : cost ? "未所持" : Number(b.dataset.cost) ? "購入済み" : "無料";
+      b.dataset.state=state;
+      b.lastChild.textContent=selected ? state : cost ? state+"・"+cost.toLocaleString("ja-JP")+" ドパ" : state+"・装備";
       if (b.dataset.group==="tone") {
         if (!window.dopadaTones?.includes(b.dataset.item)) {
           b.disabled=true;
           b.lastChild.textContent="音源なし";
-        } else if (cost) b.lastChild.textContent="購入 "+cost+" ドパ";
+        }
         b.setAttribute("aria-label",b.dataset.name+"　"+b.lastChild.textContent);
       }
     }
@@ -138,9 +140,16 @@ const dopa = (() => {
         const card=document.createElement("span"), trial=document.createElement("button");
         card.className="shopCard";
         trial.dataset.try=id;
-        trial.textContent="無料試用";
-        trial.setAttribute("aria-label",name+"を無料試用");
-        trial.onclick=()=>window.CosmicArt?.preview({group,id,name,level:itemLevel("kiibo",starCount())});
+        trial.textContent=group==="partner" ? "無料試着" : "無料で打つ";
+        trial.setAttribute("aria-label",name+"を無料で試す");
+        trial.setAttribute("aria-haspopup","dialog");
+        trial.onclick=()=>{
+          trial.focus({preventScroll:true});
+          window.CosmicArt?.preview({group,id,name,level:itemLevel("kiibo",starCount()),
+            trySound() {
+              if (switcher.getAttribute("aria-pressed")==="true") soundOnly("preview",{tone:tone()});
+            }});
+        };
         card.append(b,trial);
         dialog.querySelector(group==="set" ? ".sets" : group==="partner" ? ".partnerSkins" : ".keyboard").append(card);
       }
@@ -181,7 +190,7 @@ const dopa = (() => {
   document.getElementById("wallet").onclick=event=>{
     event.currentTarget.focus({preventScroll:true});
     sync();
-    document.getElementById("shopStatus").textContent="購入済みの外観と打鍵音は何度でも無料で切り替えられます。";
+    document.getElementById("shopStatus").textContent="お試しは無料。購入済みのアイテムは何度でも装備できます。";
     dialog.showModal();
     dialog.querySelector(".close").focus({preventScroll:true});
   };

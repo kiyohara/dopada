@@ -22,6 +22,7 @@ checkInChrome(async({seeds,send,run,load,key})=>{
     ui.click('[data-try="bolt"]');
     if(!document.querySelector('.itemReveal[data-skin="bolt"]:not(.acquired)') ||
        ui.data().profiles[0].dopa.balance!==70 || document.body.dataset.keyboard!=="default") throw Error("無料試用");
+    ui.click(".tryBack");
     const set=Storage.prototype.setItem;
     try {
       Storage.prototype.setItem=()=>{throw Error("quota");};
@@ -103,6 +104,7 @@ checkInChrome(async({seeds,send,run,load,key})=>{
     const before=JSON.stringify(ui.data());
     ui.click("[data-try=quasar]");
     if(!document.querySelector(".itemReveal .kiiboArt") || JSON.stringify(ui.data())!==before) throw Error("セット試用");
+    ui.click(".tryBack");
     for(const id of ["frost","plasma","nebula","ember","prism","orbit","quasar"]) {ui.click("[data-item="+id+"]");ui.click("#purchaseConfirm");}
     const wallet=ui.data().profiles[0].dopa;
     if(wallet.balance!==0 || wallet.owned.length!==8 || wallet.keyboard!=="quasar" || wallet.partner!=="quasar")

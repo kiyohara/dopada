@@ -37,3 +37,35 @@
   #customize {padding:12px}
   #customize .toneRow {grid-template-columns:1fr 4.8em 8em}
 }
+
+#customize section [data-item] small {line-height:1.35;text-wrap:balance}
+#customize section [data-state="未所持"] small {color:#ffe398}
+#customize section [data-state="装備中"] small {color:#7fffe0}
+#customize section [data-item]:disabled {opacity:.8}
+#customize .itemReveal.fitting {
+  animation:none; gap:.12em; padding:12px; height:min(94dvh,540px); width:min(94vw,580px);
+  max-width:none; max-height:96dvh; font-size:min(12vw,16dvh,94px);
+  color:#f5fcff; background:radial-gradient(ellipse at 45% 45%,#153866,#061632 76%);
+  border:1px solid var(--arc); border-radius:22px; overflow:hidden;
+}
+#customize .fitting::backdrop {background:#01091dca}
+#customize .fitting .itemCaption {grid-row:1;border:0;font-weight:800;color:var(--arc);background:none}
+#customize .fitting p {font-size:clamp(13px,2.2vmin,18px);line-height:1.4;margin:0;text-wrap:balance}
+#customize .fitting .tryKeys {display:flex;flex-wrap:wrap;gap:6px;justify-content:center;pointer-events:auto}
+#customize .tryKeys button {
+  pointer-events:auto; border:1px solid #689aca; border-radius:10px; min-width:44px;
+  min-height:44px; background:#183761; color:white; font-size:18px; padding:5px 9px;
+}
+#customize .tryKeys .tryBack {background:#8bfbe6;color:#061936;font-size:15px}
+#customize .fitting.struck .keySample,#customize .fitting.struck .keySample path {
+  animation-duration:.38s;animation-iteration-count:1;
+}
+#customize .fitting.struck .itemStage::before {border-color:white}
+@media (prefers-reduced-motion:no-preference) {
+  #customize .fitting.struck .itemModel {animation:fitStrike .26s ease-out}
+  @keyframes fitStrike {25% {translate:0 .1em;filter:brightness(1.6)}}
+}
+@media (max-height:400px) {
+  #customize .itemReveal.fitting {font-size:14dvh;gap:.06em}
+  #customize .fitting .itemCaption {padding:.25em}
+}

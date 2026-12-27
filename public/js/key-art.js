@@ -94,6 +94,7 @@ window.KeyArt = (() => {
 
   function clearShop() {
     clearTimeout(shopTimer);
+    if (display?.open) display.close();
     display?.remove();
     display=null;
   }
@@ -102,17 +103,69 @@ window.KeyArt = (() => {
     if (model) model.dataset.motion=motion;
     return model;
   }
-  function show({group,id,name,level=1},won) {
+  // 試着中の入力はこのダイアログで完結。打った一文字だけを見本に映す。
+  function fit(panel,item,id,group,name,play) {
+    panel.classList.add("fitting");
+    panel.setAttribute("aria-label",name+"の無料試用");
+    const tip=document.createElement("p");
+    tip.textContent="英字・数字を打つか、下のキーをタップ";
+    const actions=document.createElement("div");
+    actions.className="tryKeys";
+    let beat=0;
+    function strike(key) {
+      if (!panel.open || document.hidden) return;
+      if (group==="keyboard") item.replaceChildren(key,pulse(id,"keySample"));
+      const model=panel.querySelector(".kiiboArt");
+      if (model) {
+        model.dataset.motion="idle";
+        void model.offsetWidth;
+        model.dataset.motion=["cheer","spin","boost"][beat++%3];
+      }
+      panel.classList.remove("struck");
+      void panel.offsetWidth;
+      panel.classList.add("struck");
+      play();
+    }
+    for (const key of ["f","j","k","7"]) {
+      const b=document.createElement("button");
+      b.textContent=key;
+      b.onclick=()=>strike(key);
+      actions.append(b);
+    }
+    const back=document.createElement("button");
+    back.className="tryBack";
+    back.textContent="一覧に戻る";
+    back.autofocus=true;
+    actions.append(back);
+    panel.append(tip,actions);
+    panel.onkeydown=e=>{
+      e.stopPropagation();
+      if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.repeat) { e.preventDefault(); return; }
+      const cap=/^(?:Key([A-Z])|(?:Digit|Numpad)([0-9]))$/.exec(e.code);
+      if (!cap) return;
+      e.preventDefault();
+      strike(cap[2] || (e.shiftKey ? cap[1] : cap[1].toLowerCase()));
+    };
+    panel.oncancel=e=>{e.preventDefault();clearShop();};
+    panel.onclick=e=>{
+      if (e.target===back || !actions.contains(e.target)) clearShop();
+    };
+    panel.showModal();
+  }
+  function show({group,id,name,level=1,trySound},won) {
     if (!shop?.open || document.hidden || !id || !name) return false;
     clearShop();
-    const panel=span("itemReveal");
+    const interactive=!won && typeof trySound==="function";
+    const panel=interactive ? document.createElement("dialog") : span("itemReveal");
+    panel.className="itemReveal";
     panel.dataset.skin=id;
     panel.dataset.group=group;
     panel.classList.toggle("acquired",won);
     const stage=span("itemStage");
     const item=span("itemModel");
     if (group==="keyboard") {
-      item.textContent="K";
+      item.textContent=interactive ? "k" : "K";
       item.append(pulse(id,"keySample"));
     } else if (group==="partner") {
       const model=companion(level,won ? "win" : "hello");
@@ -132,7 +185,8 @@ window.KeyArt = (() => {
     panel.append(stage,label);
     shop.append(panel);
     display=panel;
-    shopTimer=setTimeout(clearShop,won ? 1750 : 2300);
+    if (interactive) fit(panel,item,id,group,name,trySound);
+    else shopTimer=setTimeout(clearShop,won ? 1750 : 2300);
     return true;
   }
   function clear() { clearStrike(); clearShop(); }
