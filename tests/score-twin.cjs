@@ -92,22 +92,23 @@ function inspect(source){
   // 通知だけ差し替え、編成と音の境界を独立に検査する。
   const voice=score.get(ctx,"lion");
   const calls=()=>played.filter(v=>v.buffer===voice);
-  const promote={level:5,od:{level:19,intensity:18/19},up:true,arrival:"lion",stars:117};
+  const promote={level:5,od:{level:19,intensity:18/19},up:true,arrival:"lion",stars:117,levels:{lion:4}};
   for(const music of ["orrery","twin","amber",""]){
     const settings={music,boss:music==="orrery",world:2};
     played.length=0;
     cue("start",settings);
     advance(.3);
-    cue("hit",{...promote,stars:104});
+    cue("hit",{...promote,stars:104,levels:{lion:0}});
     cue("miss",promote);
     cue("hit",{...promote,up:false});
     cue("pause");
     cue("resume",{...settings,...promote,active:true});
     check(!calls().length,"解放前・誤打・継続・再開");
-    for(const stars of [105,117]){
+    for(const [stars,lion] of [[38,1],[117,4]]){
       cue("start",settings);advance(.25);
-      cue("hit",{...promote,stars});advance(.07);cue("hit",{...promote,stars});
-      check(calls().length===(stars===105?1:2),"登場の重複 "+music);
+      const data={...promote,stars,levels:{lion}};
+      cue("hit",data);advance(.07);cue("hit",data);
+      check(calls().length===(stars===38?1:2),"登場の重複 "+music);
       check([...live].some(v=>v.buffer===voice),"登場直後の音切れ");
       cue("stop");quiet();
     }

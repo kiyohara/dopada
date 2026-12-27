@@ -34,12 +34,12 @@ async function measure(ui,baseline,soak) {
   window.skyMeter={start(){},input(){},stop(){},pause(){},resume(){},finish(){},request(kind,rank){requests.push([round.count,kind,rank].join(":"));},
     frame({source,kind,rank}){
       if (source==="none") return;
-      check(source==="glb" && rank===3,"原版以外の混入");
+      check((kind==="lion" ? source==="model" && rank===2 : source==="glb" && rank===3),"原版以外の混入");
       subjects.add(kind);
       if (inKey) during++;
       renders++;
     }};
-  await window.skyPreload(90);
+  await window.skyPreload(91);
   for(const root of sky.models) {
     const update=root.updateMatrixWorld;
     root.updateMatrixWorld=function(force) {
@@ -69,7 +69,7 @@ async function measure(ui,baseline,soak) {
       if (i%105===0) sizes.push(memory());
     }
     check(sizes.every(size=>size.join()===sizes[0].join()) && sky.balls.length===6 &&
-      sky.target==="manta" && renders>=420 && shots>0,"連続描画 "+sizes);
+      sky.target==="lion" && renders>=420 && shots>0,"連続描画 "+sizes);
     showMap(0);
     check(!sky.pending,"長時間後の残留");
     return {renders,hidden,shots,sizes};
@@ -86,10 +86,10 @@ async function measure(ui,baseline,soak) {
       const ms=performance.now()-start;
       inKey=false;
       check(round.count===i,"打鍵の欠落");
-      if(!baseline) check(requests.join()===["2:dragon:3","9:whale:3","16:manta:3"]
+      if(!baseline) check(requests.join()===["2:dragon:3","7:whale:3","12:manta:3","16:lion:2"]
         .filter(x=>Number(x.split(":")[0])<=i).join(),"交代の要求 "+i+" "+requests);
       sync.push(ms);
-      if ([2,9,16].includes(i)) jumps.push(ms);
+      if ([2,7,12,16].includes(i)) jumps.push(ms);
       const t=await frame();
       next.push(t-start);
       intervals.push(t-last);
@@ -120,7 +120,7 @@ async function measure(ui,baseline,soak) {
     showMap(0);
     check(!sky.pending,"地図での残留");
   }
-  check(subjects.size===3 && sizes[0].join()===sizes[1].join(),"編成または描画資源 "+sizes);
+  check(subjects.size===4 && sizes[0].join()===sizes[1].join(),"編成または描画資源 "+sizes);
   if(!baseline) {
     check(!hidden && !idle,"非表示の行列更新・消灯後の描画");
     check(!during,"打鍵中の原版描画 "+during);
@@ -139,7 +139,7 @@ checkInChrome(async({read,send,seeds,load,run})=>{
   await send("Emulation.setDeviceMetricsOverride",{width:soak?200:480,height:soak?140:336,deviceScaleFactor:1,mobile:false});
   const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
   seeds.splice(0,seeds.length,{name:"Test",world:0,lastIsland:"0-0",
-    records:Object.fromEntries(ids.slice(0,30).map(k=>[k,3]))});
+    records:Object.fromEntries(ids.slice(0,31).map((k,i)=>[k,i===30?1:3]))});
   await load(true);
   console.log(JSON.stringify(await run(measure,process.env.OD_BASELINE==="1",soak)));
 },true,path.join(root,"index.html"));

@@ -107,14 +107,21 @@ const finalForm = {
   whale:{name:"極光のクジラ",art:"assets/whale-iii.svg"},
   manta:{name:"天球のマンタ",art:"assets/manta-iii.svg"},
 };
+const fourthForm = {
+  crown:{name:"星核の飛龍",art:"assets/dragon-iv.svg"},
+  whale:{name:"銀河のクジラ",art:"assets/whale-iv.svg"},
+  manta:{name:"双極のマンタ",art:"assets/manta-iv.svg"},
+};
+const kiiboNames=["キーボ","翼のキーボ","ガラスのキーボ","星冠のキーボ"];
 function companionRank(effect,total) {
   return itemLevel(effect==="crown" ? "dragon" : effect,total);
 }
 const lionPowers=["","登場","発光装甲","光の航跡","日食咆哮"];
 function companionForm(p,rank) {
+  if (p.effect==="kiibo" && rank>1) return {...p,name:kiiboNames[rank-1],stars:itemSteps.kiibo[rank-1],rank};
   if (p.effect==="lion" && rank>1) return {...p,stars:itemSteps.lion[rank-1],rank};
   if (p.effect==="dragon" && rank>=2) p=prizes.find(item=>item.effect==="crown");
-  const form = rank===3 ? finalForm[p.effect] : rank===2 ? evolvedForm[p.effect] : null;
+  const form = rank===4 ? fourthForm[p.effect] : rank===3 ? finalForm[p.effect] : rank===2 ? evolvedForm[p.effect] : null;
   if (!form) return p;
   const steps=itemSteps[p.effect==="crown" ? "dragon" : p.effect];
   return {...p,...form,stars:steps[rank-1],rank};
@@ -126,12 +133,17 @@ const growingItems = [
   ...prizes.filter(p => itemSteps[p.effect]?.length > 1),
   {effect:"confetti",name:"紙吹雪"},
   {effect:"sticks",name:"サイリウム"},
+  {effect:"pulse",name:"鍵盤の波紋"},
 ];
-const milestones = [
-  ...prizes.filter(p=>p.effect!=="crown").map(p=>({...p,rank:1})),
-  ...growingItems.flatMap(p =>
-    itemSteps[p.effect].slice(1).map((stars,i) => ({...companionForm(p,i+2),stars,rank:i+2}))),
-].sort((a,b) => a.stars-b.stars);
+const milestones = [...growingItems,prizes.find(p=>p.effect==="rainbow")].flatMap(p =>
+  itemSteps[p.effect].map((stars,i) => ({...companionForm(p,i+1),stars,rank:i+1}))
+).sort((a,b) => a.stars-b.stars);
+function earnedRank(p,total) {
+  return companionRank(p.effect,total)>=(p.rank || (p.effect==="crown" ? 2 : 1));
+}
+function newRewards(before,total) {
+  return milestones.filter(p=>before<p.stars && p.stars<=total && !earnedRank(p,before));
+}
 const starCount = (scores = records) => Object.values(scores).reduce((a,b)=>a+b,0);
 const modes = {
   always: { title:"ノーマル", goal:(n,s) => s.pool ? "迷ったらヒントを使って"+n+"打に挑戦" : "指ガイドを見ながら "+n+(s.romaji ? " 打" : " 文字")+"に挑戦" },
@@ -179,7 +191,8 @@ function makePlayer(name, data, old) {
   // 買い物や計算室の報酬だけで現在地を書き換えない。
   if (Number.isInteger(data?.world) && data.world>=3 && data.world<region &&
       worlds[data.world].stages.some(s=>s.id===lastIsland)) region=data.world;
-  return { name, records, lastIsland, dopa:data?.dopa ? dopa.wallet(data.dopa) : undefined, vowelFirst:data?.vowelFirst===true || undefined, newRoute:data?.newRoute===true || undefined, bossBest:bossRecords(data?.bossBest),
+  return { name, records, lastIsland, growth:growthPlan.profile(data?.growth,starCount(records)),
+    dopa:data?.dopa ? dopa.wallet(data.dopa) : undefined, vowelFirst:data?.vowelFirst===true || undefined, newRoute:data?.newRoute===true || undefined, bossBest:bossRecords(data?.bossBest),
     ...battleReplays(data,starCount(records)), world:firstVisit ? 2 : region, style:"D" };
 }
 let lastSave = readRaw(saveKey);
@@ -191,6 +204,9 @@ const profiles = Array.isArray(saved?.profiles) ? saved.profiles
 if (!profiles.length) profiles.push(makePlayer("プレイヤー1",read("dopada.worlds.v3"),read("dopada.sky.v1")));
 let current = Number.isInteger(saved?.current) && profiles[saved.current] ? saved.current : 0;
 let { records, world } = profiles[current];
+// 再生中は視聴者の成長を混ぜない。結果で★が増えたときは最新の取得状況を使う。
+activeLevels=(effect,stars,rank)=>round && round.stars===stars && round.levels ?
+  round.levels[effect] : Math.max(rank,profiles[current].growth.floor[effect] || 0);
 const sessions = new Map();
 function attempts() {
   if (!sessions.has(current)) sessions.set(current,new Map());
@@ -247,20 +263,30 @@ function writeProfiles(next, action = "save") {
   // 切替の保存失敗後は保存上の人と操作中の人が異なる。明示選択や初期化で
   // 位置を上書きしてよいのは、実際に操作している人に限る。
   const inherit = moved && (action === "save" || moved.index !== current);
+  const stored = parseSave(raw)?.profiles;
   let output = next;
   if (inherit) {
     output = next.slice();
     output[moved.index] = {...next[moved.index],...moved.location};
   } else if (action === "select") {
     // 選択だけで、読込時に計算し直した他の人の世界番号などを書き出さない。
-    const stored = parseSave(raw)?.profiles;
     if (Array.isArray(stored) && stored.length === next.length &&
         stored.every((p,i) => p?.name === next[i].name)) {
-      output = stored;
+      output = stored.slice();
       output[current] = next[current];
     }
   }
-  const json = JSON.stringify({profiles:output,current});
+  // 島の初記録・更新と同じ書き込みで下限を固定する。未プレイとリセット後は
+  // 下限なし。位置の選択や別の人の操作だけで旧記録に移行印を足さない。
+  const playersToSave=output.map((player,i)=>{
+    const prior=stored?.[i];
+    if (player===prior) return player;
+    const unchanged=prior?.growth===undefined && sameSave(JSON.stringify(prior?.records),JSON.stringify(player.records));
+    if (!unchanged && Object.keys(player.records).length) return player;
+    const {growth,...rest}=player;
+    return rest;
+  });
+  const json = JSON.stringify({profiles:playersToSave,current});
   localStorage.setItem(saveKey,json);
   if (inherit) {
     Object.assign(profiles[moved.index],moved.location);
@@ -430,7 +456,7 @@ function rewardTitle(p) {
 }
 // 総合戦は仲間の成長と同じ地図で予告する。コレクションの枠は増やさない。
 function upcomingReward(total) {
-  const prize=milestones.find(p=>total<p.stars);
+  const prize=milestones.find(p=>total<p.stars && !earnedRank(p,total));
   const {min,name}=battles.orrery;
   if (total<min && (!prize || min<prize.stars)) return {stars:min,name};
   return prize;
@@ -454,8 +480,10 @@ function updatePrizes() {
 // ★で変わるアイテムの段階と、練習内の正解数は別々に案内する。
 function timingLabel(prize,total) {
   if (prize.effect==="kiibo") return "いつも一緒";
+  if (prize.effect==="pulse") return "正解するたびに光る";
+  if (prize.watch && prize.rank && prize.rank<companionRank(prize.effect,total)) return "進化前・個別鑑賞のみ";
   // 未解放ならその仲間を迎えた時点、解放済みなら現在の編成で案内する。
-  const at=Math.max(total,prize.stars || 0);
+  const at=earnedRank(prize,total) ? total : Math.max(total,prize.stars || 0);
   const level=boss=>{
     if (prize.watch) return driveLineup(at,boss).find(slot=>slot.partner===prize.effect)?.entryLevel;
     const plan=boss ? bossDrive(bossLength) : practiceDrive;
@@ -465,6 +493,28 @@ function timingLabel(prize,total) {
   if (!normal) return "進化前・個別鑑賞のみ";
   return "通常練習 OD Lv."+normal+"　アリーナ OD Lv."+level(true);
 }
+function rewardArt(effect,rank) {
+  if (effect==="pulse") return window.keyPulse?.art?.(rank) || festivalEmblem(effect);
+  return festivalEmblem(effect);
+}
+function albumEntries(total) {
+  const entries=milestones.map(p=>{
+    const earned=earnedRank(p,total);
+    const name=p.effect==="lion" && p.rank>1 ? "獅子の"+lionPowers[p.rank] : p.name;
+    return {id:p.effect==="crown" ? "dragon" : p.effect,at:p.stars,rank:p.rank,name,
+      art:p.art || "",earned,carried:earned && p.stars>total,timing:timingLabel(p,total)};
+  });
+  const {min,name}=battles.orrery;
+  entries.push({id:"arena",at:min,name,rank:1,art:"",earned:total>=min,carried:false,timing:"アリーナで挑戦"},
+    {id:"triumph",at:maxStars,name:"全島の凱旋",rank:1,art:"assets/star-medal.svg",
+      earned:total===maxStars,carried:false,timing:"全島で★3を獲得"});
+  return entries.sort((a,b)=>a.at-b.at);
+}
+$("#starBook")?.addEventListener("click",()=>{
+  if (!$("#collection").open) return;
+  const total=starCount();
+  window.starAlbum?.({total,entries:albumEntries(total)});
+});
 function drawCollection(total) {
   const list=$("#showcase");
   list.replaceChildren();
@@ -481,7 +531,7 @@ function drawCollection(total) {
     if(item.watch) card.classList.add("companion");
     const art=effect==="kiibo" ? "" : !level ? icon("lock") : prizes.includes(item) ?
       '<canvas width="420" height="254" data-effect="'+current.effect+'"></canvas>' :
-      '<img alt="" src="'+festivalEmblem(effect)+'">';
+      '<img alt="" src="'+rewardArt(effect,level)+'">';
     const lion=effect==="lion";
     const evolution=current!==item || (effect==="kiibo" && level>1);
     const goal=!level ? "解放まで あと★"+(steps[0]-total) :
@@ -489,7 +539,7 @@ function drawCollection(total) {
     card.innerHTML='<div class="rewardArt" aria-hidden="true">'+art+'</div>'+
       '<div class="rewardInfo"><b>'+current.name+'</b>'+
       '<div class="rewardRank"><strong>'+(level ? "Lv."+level : "未解放")+'</strong>'+
-      '<span>'+(lion && level ? "★"+steps[level-1]+"　"+lionPowers[level] : evolution ? "★"+steps[level-1]+"で進化" : steps[0] ? "★"+steps[0]+"で解放" : "はじめから")+'</span></div>'+
+      '<span>'+(steps[level-1]>total ? "旧版で取得済み" : lion && level ? "★"+steps[level-1]+"　"+lionPowers[level] : evolution ? "★"+steps[level-1]+"で進化" : steps[0] ? "★"+steps[0]+"で解放" : "はじめから")+'</span></div>'+
       '<div class="rewardGoal">'+goal+'</div>'+
       (level && next ? '<small>★'+next+' で Lv.'+(level+1)+'</small>' : '')+
       '<div class="rewardTiming">'+timingLabel(current,total)+'</div></div>';
@@ -540,7 +590,7 @@ function drawShows(total) {
   $("#crewImages").replaceChildren();
   if(total<dragonPrize.stars) return;
   // 各種の現役は一枠。過去の全形態も個別に鑑賞できる。
-  const earned=milestones.filter(p=>p.watch && p.stars<=total);
+  const earned=milestones.filter(p=>p.watch && earnedRank(p,total));
   const team=prizes.flatMap(prize=>earned.filter(p=>p.effect===prize.effect &&
     p.rank===companionRank(p.effect,total)));
   const history=earned.filter(p=>!team.includes(p)).reverse();
@@ -556,16 +606,16 @@ function drawShows(total) {
     button.innerHTML='<span>'+cast.map(p=>'<img alt="" src="'+p.art+'">').join("")+'</span>'+title;
     button.onclick=()=>{
       if(!picker.open || !$("#collection").open || !choices.contains(button) ||
-         cast.some(p=>starCount()<p.stars) || $("#cinema[open],.skyStill[open]")) return;
+         cast.some(p=>!earnedRank(p,starCount())) || $("#cinema[open],.skyStill[open]")) return;
       button.focus({preventScroll:true});
       if(prize) {
         const still=$("#"+prize.effect+"Still");
         const caption=prize.effect==="lion" ? lionPowers[prize.rank] :
           former ? "進化前・個別鑑賞" : timingLabel(prize,total);
         const label=still.querySelector(".eyebrow");
-        if (label) label.textContent="★"+prize.stars+"　"+caption;
+        if (label) label.textContent=(prize.stars>total ? "旧版で取得済み" : "★"+prize.stars)+"　"+caption;
         still.querySelector("h2").textContent=prize.effect==="lion" ? title : prize.name;
-        still.querySelector(".close").setAttribute("aria-label",prize.name+"の鑑賞を閉じる");
+        still.querySelector(".close").setAttribute("aria-label",still.querySelector("h2").textContent+"の鑑賞を閉じる");
         still.querySelector("img").src=prize.art;
         still.querySelector("img").alt=prize.name;
         if(!skyShow[prize.watch](prize.rank || 1)) still.showModal();
@@ -853,13 +903,14 @@ function setMapAudio(on) {
 function emitCue(type,details = {}) {
   const count = round?.count ?? 0, lesson = round?.romaji || 0;
   const correct = type === "hit" || type === "finish";
+  const arrival=type==="hit" && details.up ? round.arrival : "";
   const data = {
     level:round?.lv || 1, od:round?.od, count, total:round?.endless ? 0 : round?.sequence.length ?? 0,
     drive:count, beat:count, boss:!!round?.boss, endless:!!round?.endless,
     ...(round?.musicWorld != null ? {world:round.musicWorld} : {}),
     ...(round?.orrery ? {music:"orrery",orrery:true} : {}),
     ...(round?.groups ? {music:round.twin ? "twin" : "amber"} : {}),
-    arrival:type==="hit" && details.up ? round.arrival : "",
+    levels:round?.levels, arrival, arrivalRank:arrival ? companionRank(arrival,round.stars) : 0,
     encore:type==="hit" && !!round?.encore,
     combo:round?.combo ?? 0, bestCombo:round?.bestCombo ?? 0,
     stars:round?.stars ?? starCount(),
@@ -921,11 +972,18 @@ function resetStrike() {
   delete target.dataset.strike;
   target.dataset.power = "0";
 }
+function pulseKey(key) {
+  try {
+    if (key) window.keyPulse?.(key,round.levels.pulse);
+    else window.keyPulse?.();
+  } catch { /* 波紋が描けなくても入力を続ける */ }
+}
 function pauseClock(reason = "pause", now = performance.now()) {
   clearTimeout(hintTimer);
   if (reason === "stop") window.skyMeter?.stop();
   else if (reason !== "next") window.skyMeter?.pause();
   if (reason !== "next") {
+    pulseKey();
     $("#levelUp").classList.remove("hit");
     $("#drive").classList.remove("hit");
     if (round?.romaji) romaji.clearReward();
@@ -996,6 +1054,8 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
     get pair() { return Math.min(this.count,this.sequence.length-1) < this.pairUntil; },
     since:null, questionStart:0, shown:false, missed:false, hint:mode,
   };
+  round.levels ??= recording ? recording.levels ?? growthPlan.legacy(round.stars) :
+    growthPlan.levels(round.stars,profiles[current].growth.floor);
   if (!recording) attempts().set(key,round);
   if (infinite) round.top=$("#map").scrollTop;
   feedback.clearMiss();
@@ -1191,7 +1251,7 @@ function updateMeter(restore = false) {
     round.partner = partner;
     round.entryLevel = entryLevel;
     for (const prize of prizes) {
-      const active = prize.watch ? partner===prize.effect : level>=prize.level && round.stars>=prize.stars;
+      const active = prize.watch ? partner===prize.effect : level>=prize.level && earnedRank(prize,round.stars);
       document.body.classList.toggle(prize.effect,active);
     }
     round.lv = level;
@@ -1264,11 +1324,11 @@ function setUnlock(prize, others = []) {
     const evolved = prize.effect === "crown" || (prize.watch && prize.rank>1);
     const title = prize.effect==="lion" ? (prize.rank===1 ? "新しい仲間" : lionPowers[prize.rank]+"を解放") :
       partner ? "キーボが進化" : evolved ? ({crown:"飛龍",manta:"マンタ",whale:"クジラ"}[prize.effect]+"が進化") : prize.rank > 1 ? "レベルアップ" : "新規解放";
-    if (!partner) $("#unlockArt").src = prize.art || festivalEmblem(prize.effect);
+    if (!partner) $("#unlockArt").src = prize.art || rewardArt(prize.effect,prize.rank);
     $("#unlockLabel").textContent = title+"　条件 ★"+prize.stars;
     $("#unlockName").textContent = prize.name;
     const rank = rewardTitle(prize) === prize.name ? "" : "Lv."+prize.rank+"　／　";
-    const at = partner ? (prize.rank===2 ? "翼を手に入れた！" : "ガラスの翼が輝く！") :
+    const at = partner ? (prize.rank===4 ? "星の冠が輝く！" : prize.rank===2 ? "翼を手に入れた！" : "ガラスの翼が輝く！") :
       (prize.rank>1 && !evolved ? "上限アップ　" : "")+timingLabel(prize,starCount());
     $("#unlockLevel").textContent = rank+at;
   } else {
@@ -1364,7 +1424,7 @@ function complete() {
   challenge.textContent="ボス戦　"+battles[encounter].name;
   challenge.hidden = !bossReady(encounter) || (encounter===mapBattle && hadKeys && key !== "extra-lower-all");
   const total = starCount(), gain = total-before;
-  const passed = milestones.filter(p => before < p.stars && p.stars <= total);
+  const passed = newRewards(before,total);
   // 同時に条件を満たしたときは、新しい演出を主役にして1画面でまとめて祝う。
   const prize = passed.find(p => p.rank === 1) || passed.find(p => p.watch) || passed[0];
   const prizeButton = $("#prizeResult");
@@ -1474,6 +1534,7 @@ function answer(letter,event,acceptedAt) {
       const cap=pressedCap(keys,event)?.dataset.key;
       recordBeat((choices ? choices.includes(cap) : cap===key) ? 1 : Math.max(1,replayCaps.indexOf(cap)),performance.now());
     }
+    pulseKey();
     feedback.miss(event);
     drawHint();
     emitCue("miss");
@@ -1503,7 +1564,9 @@ function answer(letter,event,acceptedAt) {
   round.questionStart = round.time;
   const previous = round.od;
   updateMeter();
-  strikeKey(keys.get(round.twin ? shiftGuide.cap(key) : key),round.lv);
+  const cap=round.twin ? shiftGuide.cap(key) : key;
+  strikeKey(keys.get(cap),round.lv);
+  pulseKey(cap);
   skyShow.pulse();
   drawTarget(strike);
   const target = $("#target");
@@ -1705,7 +1768,7 @@ function passExam(w) {
   catch { return null; }
   profiles[current]=player;
   records=scores;
-  const news=milestones.filter(p=>p.stars>before && p.stars<=total).map(rewardTitle);
+  const news=newRewards(before,total).map(rewardTitle);
   if (before<battles.orrery.min && bossReady("orrery")) news.push(battles.orrery.name);
   return {total,gain:total-before,news};
 }

@@ -36,12 +36,12 @@ async function exercise(ui) {
       const y=(parseFloat(cap.style.top)+parseFloat(cap.style.height)/2)/100;
       check(Math.abs(hit.x/front.width*innerWidth-x)<1 && Math.abs(hit.y/front.height-y)<.001,
         "直前の正解位置 "+n);
-      check(hit.fireworks===(n>=32 ? 3 : 0),"花火の段階 "+n);
+      check(hit.fireworks===(n>=32 ? 2 : 0),"花火の段階 "+n);
     }
-    for(const stars of [0,11,12,35,36,47,48,57]) {
+    for(const stars of [0,11,12,35,36,47,48,57,78,79]) {
       window.dopadaLight("hit",{stars,drive:22,total:24,level:5,key:"F"});
       await frame();
-      check(hit.fireworks===[12,36,48].filter(n=>n<=stars).length,"未解放の残光 ★"+stars);
+      check(hit.fireworks===[12,36,79].filter(n=>n<=stars).length,"未解放の残光 ★"+stars);
     }
   } finally {window.drawFestival=draw;}
   // この検査はWebGLなし。接近中のCSSだけを再現して同じ条件で合成を比べる。
@@ -74,6 +74,7 @@ checkInChrome(async ({send,run,load,seeds,delay})=>{
   const ids=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5).concat(
     "extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
     "romaji-kana","romaji-word","romaji-trio","romaji-recall");
+  seeds[0].growth={v:1,floor:{}};
   seeds[0].records=Object.fromEntries(ids.map(id=>[id,3]));
   for(const [width,height] of [[1194,834],[834,1194],[760,500],[568,320],[390,844]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,mobile:true,deviceScaleFactor:1});

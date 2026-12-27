@@ -126,8 +126,9 @@ function runBattle(ui) {
   const data=ui.data(),recording=data.profiles[0][battles[key].slot];
   check(recording.questions===r.sequence.join("") && recording.typed===actual && recording.events.length===actual.length+r.mistakes,"録画");
   const verify=data=>readBattleReplay(data,maxStars,key);
-  check(verify(recording) && verify({...recording,stars:90}),"現行と旧上限の録画");
-  const legacy={...recording,stars:90,events:Array.from(recording.questions,()=>[100,0])};
+  const {levels,...previous}=recording;
+  check(levels && verify(recording) && verify({...previous,v:1,stars:90}),"現行と旧上限の録画");
+  const legacy={...previous,v:1,stars:90,events:Array.from(recording.questions,()=>[100,0])};
   delete legacy.typed;
   const offset=legacy.questions.indexOf("HU");
   check(offset>=0,"ふの出題");

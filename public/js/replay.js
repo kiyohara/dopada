@@ -22,11 +22,13 @@ function battleReplays(profile,stars) {
 }
 function readBattleReplay(data,total,key="eclipse1") {
   const {min,total:length}=battles[key];
-  if (!data || data.v!==1 || !["always","delay","none"].includes(data.mode) ||
+  if (!data || ![1,2].includes(data.v) || !["always","delay","none"].includes(data.mode) ||
       !Number.isInteger(data.stars) || data.stars<min || data.stars>total ||
       typeof data.questions!=="string" || data.questions.length!==length ||
       !Array.isArray(data.events) || data.events.length>replayLimit) return;
   const {mode,stars,questions,events,typed} = data;
+  const plan=data.v===2 ? growthPlan.code(stars,data.levels) : -1;
+  if (data.v===2 ? plan<0 : data.levels!==undefined) return;
   const actual=typed===undefined ? questions : typed;
   if(typeof actual!=="string" || events.length<actual.length) return;
   let spell;
@@ -63,7 +65,7 @@ function readBattleReplay(data,total,key="eclipse1") {
     previous=code;
   }
   if (count===actual.length && (!spell || (spell.view().done && spell.typed===typed)))
-    return {v:1,mode,stars,questions,events,...(spell ? {typed} : {})};
+    return {v:data.v,mode,stars,questions,events,...(data.v===2 ? {levels:growthPlan.decode(stars,plan)} : {}),...(spell ? {typed} : {})};
 }
 
 function validLegacyDeck(questions) {

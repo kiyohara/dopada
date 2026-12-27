@@ -26,8 +26,8 @@ function strikeKey(cap,lv) {
     cap.animate([{scale:".78",filter:"brightness(1.85)"},{scale:"1.13",offset:.52},{scale:"1"}],
       {duration:245,easing:"ease-out"});
     if (lv >= 3) scatter(ripple,lv === 5 ? 18 : 8,lv === 5 ? 8.6 : 5);
-    if (lv >= 4) {
-      ripple.classList.add("blast");
+    if (lv >= 4) ripple.classList.add("blast");
+    if (lv >= 4 && !window.keyPulse) {
       // 案内の色を残し、光だけを周りのキーに伝える。
       const cx = parseFloat(ripple.style.left), cy = parseFloat(ripple.style.top);
       for (const other of keyboard.querySelectorAll(".key")) {
@@ -372,12 +372,12 @@ function previewPrizes(total) {
   cancelAnimationFrame(prizeFrame);
   // 進化後は進化前のカードがない。並び順に依存せず、解放済みの絵だけを交互に更新。
   const panels = $$("#showcase canvas").filter(panel=>
-    prizes.some(p=>p.effect===panel.dataset.effect && total>=p.stars))
+    itemLevel(panel.dataset.effect,total)>0)
     .map(panel=>({panel,companion:!!panel.closest(".companion"),still:false}));
   const groups = Math.max(1,Math.ceil(panels.length/2));
   let last = -Infinity, group=0;
   function frame(now) {
-    if (!$("#collection").open || $("#showPicker").open || $("#cinema").open || $("dialog[id$=Still][open]")) return;
+    if (!$("#collection").open || $("#starAlbum[open]") || $("#showPicker").open || $("#cinema").open || $("dialog[id$=Still][open]")) return;
     // change 通知より先に低減設定が切り替わった場合も、停止前に全枠をそろえる。
     const still=reduced.matches;
     if (!still && panels.length) prizeFrame = requestAnimationFrame(frame);

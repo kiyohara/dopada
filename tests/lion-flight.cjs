@@ -52,14 +52,14 @@ async function exercise(ui,still) {
   };
   window.skyMeter={start(){},stop(){},pause(){},resume(){},input(){},finish(){},
     frame(info){frames.push({...info,skins});skins=0;}};
-  for(const [n,rank] of [[104,0],[105,1],[107,1],[108,2],[111,3],[114,3],[117,4],[120,4]]) {
+  for(const [n,rank] of [[37,0],[38,1],[64,1],[65,2],[94,2],[95,3],[114,3],[117,4],[120,4]]) {
     check(itemLevel("lion",n)===rank && drivePartners(n).includes("lion")===!!rank,"解放 "+n);
   }
   check(!skyShow.watchLion(5) && !skyShow.watchLion(0),"範囲外の形態");
   const card=document.createElement("canvas").getContext("2d");
   const saved=records;
-  records=Object.fromEntries(Object.keys(saved).slice(0,35).map((key,i)=>[key,i===34?2:3]));
-  check(starCount()===104 && !skyShow.watchLion(1) && !skyShow.preview(card,"lion",0) &&
+  records=Object.fromEntries(Object.keys(saved).slice(0,13).map((key,i)=>[key,i===12?1:3]));
+  check(starCount()===37 && !skyShow.watchLion(1) && !skyShow.preview(card,"lion",0) &&
     !card.canvas.classList.contains("lionStill"),"未解放の獅子");
   records=saved;
   check(skyShow.preview(card,"lion",.5) && card.getImageData(0,0,300,150).data.some((v,i)=>i%4===3 && v),
@@ -110,7 +110,7 @@ async function exercise(ui,still) {
       sky.enter(.32);
       const f=frames.at(-1);
       check(f?.kind===["dragon","whale","manta","lion"][i] &&
-        f.source===(i===3?"model":"glb") && f.rank===(i===3?4:3),"交代 "+n+" "+JSON.stringify(f));
+        f.source===(i===3?"model":"glb") && f.rank===4,"交代 "+n+" "+JSON.stringify(f));
       if(i<3) {
         check(f.skins>0,"原版の骨格描画 "+n);
         roots.add(sky.hero.root);
@@ -173,7 +173,7 @@ async function exercise(ui,still) {
 
 checkInChrome(async({read,run,load,seeds,send})=>{
   const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
-  seeds.splice(0,seeds.length,{name:"Test",world:0,lastIsland:"0-0",records:Object.fromEntries(ids.map(k=>[k,3]))});
+  seeds.splice(0,seeds.length,{name:"Test",growth:{v:1,floor:{}},world:0,lastIsland:"0-0",records:Object.fromEntries(ids.map(k=>[k,3]))});
   for(const [width,height,still] of [[460,321,false],[360,530,true]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:false});
     await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:still?"reduce":"no-preference"}]});

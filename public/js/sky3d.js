@@ -39,14 +39,27 @@ const skyShow = (() => {
     return id==="lion" ? lionFor(ranks.lion) : cast?.get(kindOf(id),ranks[id]);
   }
   const prizeFor=effect=>prizes.find(p=>p.effect===effect);
-  const earned=(effect,total=starCount())=>total>=prizeFor(effect)?.stars;
+  const earned=(effect,total=starCount())=>itemLevel(effect,total)>0;
   let team=[];
   // 個別鑑賞では選んだ形態、練習と集合では開始時点の形態を保つ。
   const ranks={};
   let frame,active=false,elapsed=0,last=0,angle=0,kick=0;
   let quality=1,windowStart=0,frames=0,slow=0,fast=0;
   let scale,mirrorLimit,fireworkLimit,sampledRate,fireTime=0;
+  // 読み込みやカードの描画では鳴らさず、実際に出た技の周回だけを記憶。
+  const waves=new Map();
+  let sounding=false;
+  function quietTide() {
+    if(!sounding) return;
+    sounding=false;
+    try { window.tideSound?.("stop"); } catch { /* 音源の失敗は描画に影響させない */ }
+  }
+  function resetTide() {
+    quietTide();
+    waves.clear();
+  }
   function stop() {
+    resetTide();
     skyBursts.reset();
     cancelAnimationFrame(frame);
     canvas.hidden = true;
@@ -77,7 +90,7 @@ const skyShow = (() => {
     if (typeof buildManta!=="function") return;
     try {
       manta=buildManta(T);
-      if (formLevel("manta",starCount())===3) manta.root.setForm(3);
+      if (formLevel("manta",starCount())>=3) manta.root.setForm(3);
       scene.add(manta.root);
       manta.glide("card",0,1,0,true);
       renderer.render(scene,camera);
@@ -92,7 +105,7 @@ const skyShow = (() => {
     if (typeof buildWhale!=="function" || typeof createWhaleMotion!=="function") return;
     try {
       whale=createWhaleMotion(buildWhale(T));
-      if (formLevel("whale",starCount())===3) whale.root.setForm(3,quality===0);
+      if (formLevel("whale",starCount())>=3) whale.root.setForm(3,quality===0);
       whale.swim("card",0,1,0,true);
       scene.add(whale.root);
       renderer.render(scene,camera);
@@ -139,7 +152,7 @@ const skyShow = (() => {
       camera.position.z=12;
       dragon=buildDragon(T);
       crown=buildDragon(T,"crown");
-      if (formLevel("crown",starCount())===3) crown.root.setForm(3);
+      if (formLevel("crown",starCount())>=3) crown.root.setForm(3);
       disco=buildDisco(T);
       // 最高段階の追加分も形状・シェーダーを共有し、打鍵中は表示だけ切り替える。
       disco.balls.push(disco.balls[0].clone(),disco.balls[0].clone());
@@ -159,8 +172,13 @@ const skyShow = (() => {
       });
       canvas.addEventListener("webglcontextrestored",()=>{
         lost=false;
-        window.skyPreload(round?.stars ?? starCount());
-        if ($("#collection").open) previewPrizes(starCount());
+        const pending=window.skyPreload(round?.stars ?? starCount());
+        if ($("#collection").open) {
+          previewPrizes(starCount());
+          pending?.then(()=>{
+            if ($("#collection").open && !lost && !cinema.open) previewPrizes(starCount());
+          });
+        }
         // 休止中にも編成だけ戻す。resume が非表示・ヘルプ中の描画を抑え、閉じた後に再開する。
         else if (round && !round.finished && !finish.open && (round.lv>=3 || round.partner)) {
           $("#flight").classList.remove("hit");
@@ -195,7 +213,7 @@ const skyShow = (() => {
   }
   function updateSize() {
     lanes=null;
-    if (team.includes("whale") && !stageFor("whale")) whale.root.setForm(ranks.whale,quality===0);
+    if (team.includes("whale") && !stageFor("whale")) whale.root.setForm(Math.min(3,ranks.whale),quality===0);
     document.body.classList.toggle("lightFX",quality===0 && !cinema.open);
     // 個別鑑賞は原版の精細さを優先し、手動の軽量指定だけを例外にする。
     const fine=cinema.open && solo && showStages.has(solo) && $("#quality").value!=="0";
@@ -307,6 +325,7 @@ const skyShow = (() => {
   // 各登場の冒頭で描画元を固定する。後から読み込めても飛行中に差し替えない。
   function switchFlight(id,now,dt) {
     if (id!==lead) {
+      resetTide();
       // 再生では直前のフレームがいつ描かれたかによらず、交代打の接線から出る。
       if (round.playback && !reduced.matches && lead) {
         entryTime=((round.entryAt-replayStart)/1000-arrivalDelay)*flightRate;
@@ -360,6 +379,11 @@ const skyShow = (() => {
   }
   function legacyShow(member,view,count) {
     if (member==="lion") return;
+    // 読込失敗や描画中の退避でも、第三形態を第四形態と取り違えないようにする。
+    if (view==="cinema" && ranks[member]===4) {
+      const label=$("#showLabel");
+      if (label.textContent!=="Lv.3で代替表示") label.textContent="Lv.3で代替表示";
+    }
     if (member==="manta") poseManta(view,swimTime,count>1);
     else if (member==="whale") {
       whale.root.visible=true;
@@ -423,12 +447,17 @@ const skyShow = (() => {
             technique:member==="whale" || member==="manta",
             ...placement(view,i)});
           fire ||= !!result?.fire;
+          if (Number.isInteger(result?.wave) && !departure && waves.get(member)!==result.wave) {
+            waves.set(member,result.wave);
+            sounding=true;
+            try { window.tideSound?.(member,view); } catch { /* 描画を続行 */ }
+          }
         } catch {
           // 単独の演出の失敗はその形態だけ軽量版へ。他の仲間と背景は残す。
           if (member==="lion") clearLion();
           else {
             cast.reject(stage);
-            if (member!=="dragon") companion(member).root.setForm(ranks[member],quality===0);
+            if (member!=="dragon") companion(member).root.setForm(Math.min(3,ranks[member]),quality===0);
           }
           if (member===id) source="fallback";
           if (demo) {
@@ -509,6 +538,7 @@ const skyShow = (() => {
   function loop(now) {
     frame=null;
     // 鑑賞を閉じてから close 通知が届くまでの間も resize が発生する。
+    if (skyPaused() || reduced.matches) quietTide();
     if (!active || skyPaused() || (!cinema.open && (!round || round.finished || finish.open))) return;
     if (sampledRate!==perfLab.rate) {
       sampledRate=perfLab.rate;
@@ -534,6 +564,7 @@ const skyShow = (() => {
   function resume(defer=false) {
     cancelAnimationFrame(frame);
     frame=null;
+    if (skyPaused() || reduced.matches) quietTide();
     if (!active || skyPaused()) return;
     last=frames=slow=fast=0;
     windowStart=performance.now();
@@ -542,7 +573,7 @@ const skyShow = (() => {
     if (defer===true) frame=requestAnimationFrame(loop);
     else loop(windowStart);
   }
-  // 天冠と日輪は同じ飛行経路を使う。成長段階は飛龍の星の表から取得する。
+  // 天冠・日輪・星核は同じ飛行経路を使う。成長段階は飛龍の星の表から取得する。
   const formLevel=(id,total)=>itemLevel(id==="crown" ? "dragon" : id,total);
   function start(level,subject=null,rank=null) {
     const demo=cinema.open;
@@ -573,7 +604,7 @@ const skyShow = (() => {
     }
     for (const id of ["crown","whale","manta"]) if (members.includes(id)) {
       ranks[id]=subject===id && rank ? rank : formLevel(id,total);
-      if (!stageFor(id)) companion(id).root.setForm(ranks[id],quality===0);
+      if (!stageFor(id)) companion(id).root.setForm(Math.min(3,ranks[id]),quality===0);
     }
     ranks.dragon=1;
     if (members.includes("lion")) {
@@ -609,6 +640,18 @@ const skyShow = (() => {
   }
   function preview(ctx,effect,t) {
     if (active || effect==="rainbow" || !earned(effect) || !prepare()) return false;
+    if (["crown","whale","manta"].includes(effect) && formLevel(effect,starCount())===4) {
+      // 第四形態では星核などを持つ原版を使用。未準備なら同段階の静止画へ。
+      const model=cast?.get(kindOf(effect),4);
+      if (!model) return false;
+      const {width:w,height:h}=ctx.canvas;
+      resize(w,h,1);
+      renderer.clear();
+      const time=({crown:3.3,whale:5.05,manta:7.35})[effect]+.29*Math.sin(t*1.4);
+      model.draw({time,aspect:w/h,view:"cinema",quality:0});
+      ctx.drawImage(canvas,0,0,w,h);
+      return true;
+    }
     if (effect==="lion") {
       const model=lionFor(formLevel(effect,starCount()));
       if (!model) return false;
@@ -723,6 +766,7 @@ const skyShow = (() => {
     return false;
   }
   $("#flyAgain").onclick=()=>{
+    resetTide();
     angle=swimTime=kick=fireTime=0;
     elapsed=reduced.matches ? 1.8 : 0;
     resume();
@@ -777,6 +821,6 @@ const skyShow = (() => {
     watchManta:rank=>watch("manta",rank??itemLevel("manta",starCount())),
     watchDragon:()=>watch("dragon"),
     watchWhale:rank=>watch("whale",rank??itemLevel("whale",starCount())),
-    watchCrown:rank=>watch("crown",rank===3 ? 3 : 2)
+    watchCrown:(rank=2)=>rank>=2 && watch("crown",rank)
   };
 })();

@@ -11,7 +11,7 @@ const profiles = totals.map((total,i)=>{
     total-=3;
   }
   for(let n=0;total>0;n++,total-=3) records[Math.floor(n/5)+"-"+n%5]=Math.min(3,total);
-  return {name:"Test"+i,world:0,style:"A",records};
+  return {name:"Test"+i,world:0,style:"A",records,...(totals[i]===23?{growth:{v:1,floor:{}}}:{})};
 });
 
 async function exercise(gl,reduce) {
@@ -87,7 +87,7 @@ async function exercise(gl,reduce) {
     const before=localStorage.getItem("dopada.profiles.v4");
     click(fromResult?"#prizeResult":"#prizes");
     const cards=[...document.querySelectorAll("#showcase > *")];
-    check(cards.map(c=>c.dataset.effect).join(" ")==="kiibo confetti sticks rainbow disco dragon fireworks whale manta lion" &&
+    check(cards.map(c=>c.dataset.effect).join(" ")==="kiibo confetti sticks pulse rainbow disco dragon fireworks whale manta lion" &&
       !get("#showcase button"),"項目の重複・順番と鑑賞の分離");
     if(total>=8) click("#theater");
     for(const [need,effect,lv,name,file] of rewards) {
@@ -95,7 +95,7 @@ async function exercise(gl,reduce) {
       const text=card.textContent.replace(/\s+/g,"");
       const current=effect==="dragon" ? total<24 : effect!=="crown" || unlocked;
       if(current) {
-        check(text.includes(name) && text.includes("★"+need+(effect==="crown"?"で進化":"で解放")) &&
+        check(text.includes(name) && text.includes(effect==="crown"?"旧版で取得済み":"★"+need+"で解放") &&
           card.classList.contains(unlocked?"available":"sealed"),"解放 "+effect);
         if(!unlocked) check(!card.querySelector("canvas,img"),"未解放の画像 "+effect);
       }
@@ -190,7 +190,7 @@ async function exercise(gl,reduce) {
       Object.entries(old[index]).every(([id,n])=>scores[id]===n),"旧記録の変更");
   }
   // 高い記録から低い記録に切り替え、解放した次の練習で初めて登場。
-  for(const [total,score,effect] of [[7,1,"dragon"],[23,1,"crown"]]) {
+  for(const [total,score,effect] of [[7,1,"dragon"],[23,1,"confetti"]]) {
     player(totals.indexOf(total),total);
     const entry=total===7?"0-3":"1-3";
     const selector='#islands [data-stage="'+entry+'"]';
@@ -205,7 +205,8 @@ async function exercise(gl,reduce) {
       if(!retry) {
         check(!cut.hidden && cut.dataset.effect===effect,"新規解放 "+effect);
         click("#unlockCutin");
-        await collection(total+score,true);
+        if(effect==="dragon") await collection(total+score,true);
+        else check(!get("#crownWatch"),"新配分では★24で進化しない");
         click("#again");
       } else {
         check(cut.hidden && !get("#resultPanel").hidden && !get("#prizeResult").classList.contains("discovered"),"同点で再解放");

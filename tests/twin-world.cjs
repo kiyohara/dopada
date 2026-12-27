@@ -86,10 +86,11 @@ checkInChrome(async({read,load,send,delay,key,tap})=>{
     const total=105+3*i;
     assert.equal(await read('starCount()'),total);
     assert.equal(await read('bossReady("orrery")'),total>=114);
-    assert.equal(await read('companionRank("lion",starCount())'),[1,2,3,3,4,4][i]);
-    assert.equal(await read('calls.some(c=>c[2]==="lion")'),i>0);
-    if([105,108,111,117].includes(total)){
-      assert.ok(await read('!cutin.hidden && cutin.dataset.effect==="lion" && !cutin.textContent.includes("undefined")'));
+    assert.equal(await read('companionRank("lion",starCount())'),[3,3,3,3,4,4][i]);
+    assert.equal(await read('calls.some(c=>c[2]==="lion")'),true);
+    const effect=({105:"whale",108:"pulse",111:"manta",117:"lion"})[total];
+    if(effect){
+      assert.ok(await read('!cutin.hidden && cutin.dataset.effect==='+JSON.stringify(effect)+' && !cutin.textContent.includes("undefined")'));
       await read("revealResult()");
     }
     if(total===111) assert.match(await read('nextPrize(111)'),/星蝕の天球儀/);

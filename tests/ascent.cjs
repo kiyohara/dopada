@@ -424,6 +424,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     assert.equal(await selected(),"0-1");
     await tap(island("0-1"));
     await run(ui=>ui.play(null,"0-1",1));
+    await dismissUnlock();
     await delay(400);
     await route(1,"0-2","tap");
     await run(ui=>ui.play(null,"0-2",1));

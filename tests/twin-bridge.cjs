@@ -61,7 +61,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     seeds.push({name:"Test"+seeds.length,style,world,records});
   }
   add("A",()=>1,0); // 旧版で14島クリア後に地上へ戻った記録
-  add("B",i=>i<7?2:1);
+  add("B",i=>i<11?2:1);
   add("C",()=>1);
   // ★が多くても、前提のどの1島が欠けても開かない。後ろの島だけに旧記録がある場合も含む。
   for(let gap=0;gap<previous.length;gap++) add("A",i=>i===gap?0:3);
@@ -84,7 +84,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
       ui.text("#target .current")!=="f" || ui.text("#count")!=="1") throw Error("誤打後も1打目を保持");
   });
   await key("Escape");
-  await run((ui,id)=>{ ui.map(14,id); ui.player(1); ui.map(21,id); ui.click("#start");
+  await run((ui,id)=>{ ui.map(14,id); ui.player(1); ui.map(25,id); ui.click("#start");
     if(!document.querySelector("#continue").hidden) throw Error("他プレイヤーの中断");
   },bridge);
   await key("Escape");
@@ -136,17 +136,17 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   assert.deepEqual((await run(ui=>ui.data())).profiles[0].records,{...seeds[0].records,[bridge]:3});
   await run(ui=>{ui.player(1);ui.click("#start");ui.click("#modes button:nth-child(3)");});
   await run(typePairs,pairs,0,24,false);
-  await celebrate(1,"crown",3);
+  await celebrate(1,"manta",3);
   await load();
   await run((ui,id)=>{
-    ui.map(24,id);
+    ui.map(28,id);
     ui.play("#start",id,2);
     ui.result();
     if(document.querySelector("#finish.twinComplete") || /全15島|英字26/.test(ui.text("#summary")))
       throw Error("再挑戦時の誤祝い");
-    ui.click("#return");ui.map(24,id);
+    ui.click("#return");ui.map(28,id);
   },bridge);
-  console.log("横移動・24打・中断・個人別の初達成・★15と★24・再読込・3難易度 OK");
+  console.log("横移動・24打・中断・個人別の初達成・★15と★26・28・再読込・3難易度 OK");
 
   await run(ui=>{
     ui.player(2);

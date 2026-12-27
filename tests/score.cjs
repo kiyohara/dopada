@@ -18,7 +18,8 @@ for (let i=0;i<200;i++) {
 for(const [stars,expected] of [
   [7,[]],[10,[[2,"dragon"]]],
   [15,[[2,"dragon"],[14,"whale"]]],
-  [24,[[2,"crown"],[14,"whale"]]],
+  [24,[[2,"dragon"],[14,"whale"]]],
+  [28,[[2,"crown"],[10,"whale"],[19,"manta"]]],
   [32,[[2,"crown"],[10,"whale"],[19,"manta"]]]
 ]) {
   const changes=Array.from(driveLineup(stars,true),slot=>[slot.entryLevel,slot.partner]);

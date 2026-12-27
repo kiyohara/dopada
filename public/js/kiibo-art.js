@@ -72,7 +72,22 @@ window.KiiboArt = (() => {
     </g>`;
   }
 
-  function head(glass) {
+  function diadem() {
+    return `<g class="kbo-diadem" stroke-linejoin="round">
+      <ellipse cx="250" cy="57" rx="84" ry="25" fill="url(#kb-amber)" opacity=".5"/>
+      <path d="M165 33L204 54L211 27L230 49L250 8L270 49L289 27L296 54L335 33L309 78Q250 96 191 78Z"
+        fill="url(#kb-gold)" stroke="#fffbd6" stroke-width="3"/>
+      <path d="M172 40L204 54L198 68ZM213 35L230 49L222 63ZM250 15V62L234 51ZM292 59L328 40L303 66Z" fill="#fff6b8"/>
+      <path d="M191 68Q250 85 309 68L305 77Q250 93 195 77Z" fill="#631937"/>
+      <path d="M181 52L202 64L225 54L250 65L275 54L298 64L319 52L305 70Q250 84 195 70Z" fill="url(#kb-prism)"/>
+      <path d="M250 15L261 45L288 49L267 64L273 90L250 76L227 90L233 64L212 49L239 45Z" fill="url(#kb-gold)" stroke="#fffacc" stroke-width="2"/>
+      <path d="M250 32L264 58L250 74L236 58Z" fill="#094690" stroke="white" stroke-width="2"/>
+      <path d="M250 33L252 55L264 58L250 74L245 61L236 58Z" fill="#47fff9"/>
+      ${diamond(250,55,12)}${diamond(192,51,9)}${diamond(310,74,7)}
+    </g>`;
+  }
+
+  function head(glass,crowned) {
     const shell="M89 147C89 99 163 59 250 59S411 99 411 147C411 192 341 216 250 216S89 192 89 147Z";
     const port="M142 142C142 115 189 94 250 94S358 115 358 142C358 166 313 181 250 181S142 166 142 142Z";
     const eyes=[203,297].map(x=>`<g transform="translate(${x} 138)">
@@ -111,7 +126,7 @@ window.KiiboArt = (() => {
         <path class="kbo-smile" opacity="0" fill="none" stroke="#ffe53a" stroke-width="10" stroke-linecap="round"
           d="M191 142Q203 120 215 142M285 142Q297 120 309 142"/>
       </g>
-      ${antenna()}
+      ${antenna()}${crowned ? diadem() : ""}
     </g>`;
   }
 
@@ -254,16 +269,22 @@ window.KiiboArt = (() => {
     </g>`;
   }
 
-  function draw(level) {
+  function draw(rank) {
+    const crowned=rank===4, level=Math.min(3,rank);
     const glass=level===3;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" focusable="false">
-      <defs>${palette(level)}</defs>
+      <defs>${palette(level)}${crowned ? gradient("gold","fffeba ffb12a:27 fff8c2:46 ffcb4e:54 b53408:83 fff3ac",slant) : ""}</defs>
       <g class="kbo-flight">
+        ${crowned ? `<g fill="none" stroke="url(#kb-gold)" transform="rotate(-14 250 230)">
+          <ellipse cx="250" cy="230" rx="204" ry="172" stroke-width="7" stroke-dasharray="106 15 7 15"/>
+          <ellipse cx="250" cy="230" rx="219" ry="188" stroke-width="4" stroke-dasharray="4 14"/>
+          ${diamond(58,167,18)}${diamond(395,352,21)}
+        </g>` : ""}
         <g transform="rotate(${[0,-1,-9,-4][level]} 250 250)">
           ${glass ? '<path d="M104 346C100 319 388 253 409 276" fill="none" stroke="#48ffff" stroke-width="2"/>' : ""}
           ${side(level,true)}${side(level,false)}
           ${torso(level)}${engine(level===2)}
-          ${head(glass)}
+          ${head(glass,crowned)}
         </g>
       </g>
       <g class="kbo-stars" opacity="0">
@@ -274,7 +295,7 @@ window.KiiboArt = (() => {
   }
 
   function create(level) {
-    const rank=level===3 || level===2 ? level : 1;
+    const rank=level===4 || level===3 || level===2 ? level : 1;
     if(!templates.has(rank)) templates.set(rank,draw(rank));
     const host=document.createElement("span");
     host.className="kiiboArt";

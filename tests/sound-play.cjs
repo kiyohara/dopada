@@ -80,7 +80,7 @@ function observe(ui) {
     check(e.tone==="mechanical","初期の打鍵音 "+n);
     check(e.od.power===e.level && e.od.level===+document.body.dataset.od,"ODと曲の区間 "+n);
     if(e.arrival) {
-      const stars={dragon:8,crown:24,whale:15,manta:26,lion:105}[e.arrival];
+      const stars={dragon:8,crown:28,whale:15,manta:26,lion:38}[e.arrival];
       check(e.type==="hit" && e.stars>=stars,"未解放・終了時の登場 "+n);
     }
     return e;

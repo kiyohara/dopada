@@ -7,6 +7,8 @@
   const live = new Set(), bells = new Map();
   const tide = window.dopadaTide;
   const score = window.dopadaScore;
+  const techniques = window.dopadaTideSound;
+  const lionRank = data => data.levels?.lion ?? (Number.isFinite(data.stars) ? itemLevel("lion",data.stars) : 0);
   let titlePending = false;
   const tones = tide?.tones ?? [];
   window.dopadaTones = Object.freeze(["classic",...tones]);
@@ -47,6 +49,7 @@
         return abs(x) < .324 ? x : Math.sign(x)*(.324+.209*tanh((abs(x)-.324)/.209));
       });
       output.connect(audio.destination);
+      techniques?.prepare(audio);
       if (score) {
         backing = audio.createGain();
         backing.connect(output);
@@ -118,6 +121,25 @@
   function stopKind(kind) {
     for (const v of live) if (v.kind === kind) cut(v);
   }
+  // 実際に技が開いた瞬間だけ。登場声とは別に、描画前の予熱では鳴らさない。
+  window.tideSound = (kind,view) => {
+    if (kind === "stop") return stopKind("technique");
+    if (!enabled || !techniques || document.hidden || inFinale || audio?.state !== "running") return;
+    if (view === "practice") {
+      if (!playing) return;
+    } else {
+      // 結果から開いたショーでも地図曲は始めず、開いている間だけ技音を許可する。
+      if (!["show","cinema"].includes(view)) return;
+      if (!onMap && !(finished && document.getElementById("cinema")?.open)) return;
+    }
+    if (kind !== "whale" && kind !== "manta") return;
+    try {
+      const buffer = techniques.get(audio,kind);
+      if ([...live].some(v => v.kind === "technique" && v.node.buffer === buffer && audio.currentTime-v.at < 1.68)) return;
+      stopKind("technique");
+      play(buffer,audio.currentTime,false,1,"technique");
+    } catch { /* 技の音だけ省き、打鍵と伴奏は続ける。 */ }
+  };
   function mapMusic() {
     if (!onMap || inFinale || !enabled || document.hidden || !tide || !open()) return;
     for (const v of live) if (v.kind === "map") return;
@@ -342,15 +364,17 @@
   }
 
   // 仲間は小節途中でも登場する。曲の区間が変わるときも同じ声を一度だけ鳴らす。
-  function companion(t,{arrival,stars,encore},opening) {
+  function companion(t,data,opening) {
+    const {arrival,stars,encore} = data;
     // 通常音と代替音で、録画を含めて映像と同じ編成を使う。
     if (!arrival || !Number.isFinite(stars) || !drivePartners(stars).includes(arrival)) return;
     if (arrival === "lion") {
-      if (!score || stars < 105 || arrival === lastArrival) return;
+      const rank = lionRank(data);
+      if (!score || !rank || (arrival === lastArrival && !encore)) return;
       lastArrival = arrival;
       stopKind("partner");
       const voice = score.get(audio,"lion");
-      const at = max(t,audio.currentTime), eclipse = stars >= 117;
+      const at = max(t,audio.currentTime), eclipse = rank >= 4;
       // 咆哮だけを手前に出す。キー、正誤、コンボの音量は保つ。
       const gain = backing.gain;
       gain.cancelScheduledValues(at);
@@ -863,7 +887,7 @@
     }
     if (playing && (timer == null || (!nextBlock && previous !== level))) begin(t,promotion);
     // 最初の伴奏を予約してから、登場の打鍵より前に一度だけ声を用意する。
-    if (playing && score && data.stars >= 105 && ["start","resume","enable"].includes(type) && warmup == null) {
+    if (playing && score && ["start","resume","enable"].includes(type) && warmup == null && lionRank(data)) {
       warmup = setTimeout(() => {
         warmup = null;
         try { score.get(audio,"lion"); } catch { /* 登場時に再試行 */ }

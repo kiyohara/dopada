@@ -10,9 +10,9 @@ async function exercise(gl,still,light) {
     $("#quality").value=value;
     $("#quality").dispatchEvent(new Event("change"));
   }
-  for(const [stars,cap] of [[4,0],[5,1],[17,1],[18,2],[29,2],[30,3],[41,3],[42,4],[53,4],[54,6],[90,6]]) {
+  for(const [stars,cap] of [[4,0],[5,1],[17,1],[18,2],[32,2],[33,3],[56,3],[57,4],[90,4],[91,6],[120,6]]) {
     for(const [mirrors,limit] of [0,1,2,3,4,6].entries()) {
-      check(mirrorCount(itemLevel("disco",stars),{mirrors})===Math.min(cap,limit),"★上限 "+stars);
+      check(mirrorCount(growthPlan.levels(stars).disco,{mirrors})===Math.min(cap,limit),"★上限 "+stars);
     }
   }
   select(light ? "0" : "1");

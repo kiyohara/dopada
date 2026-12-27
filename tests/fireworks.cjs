@@ -10,6 +10,8 @@ const keys=Array.from({length:10},(_,n)=>Math.floor(n/5)+"-"+n%5).concat(
 const players=[{name:"Test",world:0,records:Object.fromEntries(keys.map(k=>[k,3]))}];
 
 function exercise(gl,reduce) {
+  // 旧録画の3体と最大密度の配置を固定。現行4体の交代は sky-tide と lion-flight で検査。
+  growthPlan.levels=growthPlan.legacy;
   const sky=window.skyTest;
   const check=(ok,msg)=>{if(!ok) throw Error(msg+" "+round?.count)};
   const shots=skyBursts.launches;

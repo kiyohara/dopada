@@ -100,7 +100,7 @@ function install(ui,trio,pool) {
 
 async function exercise({load,run,seeds,delay,key,tap,send}) {
   async function setup(...profiles) {
-    seeds.splice(0,seeds.length,...profiles.map((records,i)=>({name:"Test"+i,records,style:"D",world:2})));
+    seeds.splice(0,seeds.length,...profiles.map((records,i)=>({name:"Test"+i,...(i===0 && (records["romaji-word"]===3 || records["romaji-recall"]===1)?{growth:{v:1,floor:{}}}:{}),records,style:"D",world:2})));
     await load(true);
     await run(install,trio,pool);
   }

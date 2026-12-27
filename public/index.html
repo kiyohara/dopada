@@ -40,6 +40,7 @@
   <script defer src="js/horizon.js"></script>
   <script defer src="js/star-tide.js"></script>
   <script defer src="js/score-twin.js"></script>
+  <script defer src="js/tide-sound.js"></script>
   <script defer src="js/sound.js"></script>
   <script defer src="js/festival.js"></script>
   <script defer src="js/resonance.js"></script>
@@ -48,6 +49,7 @@
   <script defer src="js/story.js"></script>
   <script defer src="js/spelling.js"></script>
   <script defer src="js/romaji.js"></script>
+  <script defer src="js/growth-plan.js"></script>
   <script defer src="js/drive.js"></script>
   <script defer src="js/finale.js"></script>
   <script defer src="js/orrery.js"></script>
@@ -65,6 +67,8 @@
   <link rel="stylesheet" href="css/shift.css">
   <link rel="stylesheet" href="css/group-target.css">
   <link rel="stylesheet" href="css/eclipse-art.css">
+  <link rel="stylesheet" href="css/key-pulse.css">
+  <link rel="stylesheet" href="css/star-album.css">
   <script defer src="js/arena.js"></script>
   <script defer src="js/calculation.js"></script>
   <script defer src="js/celebrate.js"></script>
@@ -79,6 +83,8 @@
   <script defer src="js/group-target.js"></script>
   <script defer src="js/trainer.js"></script>
   <script defer src="js/endless.js"></script>
+  <script defer src="js/key-pulse.js"></script>
+  <script defer src="js/star-album.js"></script>
   <script defer src="js/game.js"></script>
   <script defer src="js/opening.js"></script>
   <script defer src="wasm/glass.wasm.js"></script>
@@ -98,6 +104,7 @@
   <script defer src="js/sky-fire.js"></script>
   <script defer src="js/sky-ocean.js"></script>
   <script defer src="js/sky-tide.js"></script>
+  <script defer src="js/sky-ascend.js"></script>
   <script defer src="js/sky-stage.js"></script>
   <script defer src="js/sky-meter.js"></script>
   <script defer src="js/sky-cast.js"></script>
@@ -262,6 +269,7 @@
     <div id="showcase" tabindex="0" role="list" aria-label="解放と強化・通常練習とアリーナでの発動"></div>
     <p id="starRule"></p>
     <div class="showOptions">
+      <button class="slate" id="starBook" aria-haspopup="dialog">成長図鑑</button>
       <button class="slate" id="theater" hidden aria-haspopup="dialog">3Dショー</button>
       <button class="primary" id="challenge"></button>
     </div>
@@ -403,8 +411,9 @@
       <p>地図をスクロールすると中央の島を選択。横に並ぶ3島は好きな順に挑戦できます。選択中の島を押しても難易度を選べます。★1つでクリア。世界地図や攻略中の世界の最初の島から飛び級に挑戦できます。合格すると、その世界の未クリアの島に★1が付きます。</p>
       <p>正解するとキーから光が飛びます。<b>もう1回</b> は同じキーを続けて入力。ミスでコンボが途切れても、進み具合とレベルは変わりません。</p>
       <p>島の練習は上のバーが満ちると終了。右下のオーバードライブ（OD）が上がるにつれて音と光が強まり、仲間が交代します。キーボは常に同行。</p>
-      <p>★8で飛龍、★15でクジラ、★26でマンタが合流。★24で飛龍、★32でマンタ、★40でクジラが進化。さらに★60で飛龍、★75でクジラ、★90でマンタが Lv.3 に。★105で天輪の獅子が合流し、★108・111・117で強化。</p>
-      <p>飛龍は<b>OD Lv.2</b>で登場。2体ならクジラは通常練習でLv.6、アリーナでLv.14から。3体ならクジラとマンタが通常練習で<b>Lv.5・8 MAX</b>、アリーナで<b>Lv.10・19</b>に登場し、Lv.20でMAX！</p>
+      <p>★8で飛龍、★15でクジラ、★26でマンタ、★38で天輪の獅子が合流。★28で飛龍、★42でクジラ、★50でマンタが進化。★70でキーボに星冠が輝きます。</p>
+      <p>コレクションの「成長図鑑」で、仲間の進化やキーボードの波紋の広がりを確認。手に入れた姿や効果の解放シーンをもう一度楽しめます。</p>
+      <p>飛龍は<b>OD Lv.2</b>で登場。2体ならクジラは通常練習でLv.6、アリーナでLv.14から。3体ならクジラとマンタが通常練習で<b>Lv.5・8 MAX</b>、アリーナで<b>Lv.10・19</b>に登場し、Lv.20でMAX。</p>
       <p>4体なら飛龍、クジラ、マンタ、獅子の順に、通常練習はLv.2・4・6・8、アリーナはLv.2・8・14・19で登場。★114で総合戦「星蝕の天球儀」が開きます。アリーナか第40島の横から挑戦できます。</p>
       <div id="renderSettings">
         <label>3D画質 <select id="quality">

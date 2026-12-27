@@ -32,6 +32,8 @@ checkInChrome(async({read,run,load,seeds,send,tap,key,delay})=>{
       return art(type,d);
     };
     window.beforeRun={profiles:structuredClone(profiles)};
+    // 他のプレイヤーには旧記録の移行印も書き込まない。
+    delete beforeRun.profiles[1].growth;
     window.advance=end=>{
       const n=end-round.count;
       let hits=0;

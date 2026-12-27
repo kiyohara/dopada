@@ -7,10 +7,10 @@ checkInChrome(async({read,load,seeds,run,send})=>{
   const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
   const names=["日輪の飛龍","極光のクジラ","天球のマンタ"];
   const image=["dragon-iii.svg","whale-iii.svg","manta-iii.svg"];
-  const limits=[60,75,90];
+  const limits=[60,75,85];
   const previous=["天冠の飛龍","星海のクジラ","星環のマンタ"];
   await send("Emulation.setDeviceMetricsOverride",{width:834,height:1194,deviceScaleFactor:1,mobile:true});
-  for(const n of [59,60,74,75,89,90]) {
+  for(const n of [59,60,74,75,84,85]) {
     const records=Object.fromEntries(ids.slice(0,Math.ceil(n/3)).map((id,i)=>[id,Math.min(n-i*3,3)]));
     seeds.splice(0,seeds.length,{name:"Test0",records});
     await load(true);
@@ -38,16 +38,16 @@ checkInChrome(async({read,load,seeds,run,send})=>{
       return {titles,team,cards,normal:drivePartners(starCount())};
     });
     const rank=limits.filter(t=>t<=n).length;
-    assert.equal(new Set(out.titles).size,6+rank);
-    assert.equal(out.titles.length,6+rank);
-    assert.equal(out.team.length,3);
+    assert.equal(new Set(out.titles).size,6+rank+(n>=65?2:1));
+    assert.equal(out.titles.length,6+rank+(n>=65?2:1));
+    assert.equal(out.team.length,4);
     assert.deepEqual(out.team.filter(f=>f.endsWith("-iii.svg")).sort(),image.slice(0,rank).sort());
     assert.deepEqual(out.cards,names.map((name,i)=>n>=limits[i] ? name : previous[i]).concat("天輪の獅子"));
-    assert.deepEqual(out.normal,["crown","whale","manta"]);
+    assert.deepEqual(out.normal,["crown","whale","manta","lion"]);
   }
   for(const [i,t] of limits.entries()) {
-    const records=Object.fromEntries(ids.slice(0,t/3-1).map(id=>[id,3]));
-    seeds.splice(0,seeds.length,{name:"Test0",records,lastIsland:ids[t/3-1]});
+    const records=Object.fromEntries(ids.slice(0,Math.ceil(t/3)-1).map((id,j)=>[id,Math.min(3,t-3-3*j)]));
+    seeds.splice(0,seeds.length,{name:"Test0",records,lastIsland:ids[Math.ceil(t/3)-1]});
     await load(true);
     const result=await run(ui=>{
       const signals=[];

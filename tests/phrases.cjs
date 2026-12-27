@@ -128,7 +128,7 @@ async function exercise(ui,number) {
         !!reward.querySelector("img")===(j<6),"直前の絵の残留");
     }
   }
-  check(JSON.stringify(arrivals)===JSON.stringify([[2,"crown"],[5,"whale"],[8,"manta"]]),"主役の登場 "+arrivals);
+  check(JSON.stringify(arrivals)===JSON.stringify([[2,"crown"],[4,"whale"],[6,"manta"],[8,"lion"]]),"主役の登場 "+arrivals);
   check(r.finished && r.od.full && document.querySelector("#finish").open,"完走");
   if(number>=17 && number<=20) {
     const gallery=document.querySelector("#romajiGallery");

@@ -130,7 +130,7 @@ async function exercise(source){
   const before=starts.length;
   cue("miss",{tone:"cat",arrival:"whale",up:true,stars:50});
   check(starts.length===before+1 && !clips.includes(starts.at(-1).buffer),"誤打音");
-  for(const [arrival,stars,level] of [["dragon",8,2],["whale",15,2],["manta",26,3],["crown",24,4]]){
+  for(const [arrival,stars,level] of [["dragon",8,2],["whale",15,2],["manta",26,3],["crown",28,4]]){
     const buffer=get(arrival),n=count(buffer);
     const hit={tone:"mechanical",level,up:true,stars,arrival};
     cue("hit",{...hit,level:1,stars:stars-1});

@@ -196,6 +196,9 @@
       const fade=Math.min(1,age/.14,(end-age)/.55);
       uniforms.strength.value=fade*fade*(3-2*fade)*(play ? .85 : 1)*(quality===0 ? .85 : 1);
       geometry.setDrawRange(0,quality===0?light:geometry.index.count);
+      // 画面外の助走・鑑賞終端・マンタの前周から残る光では鳴らさない。
+      if(age>=(play ? .13 : .02) && age<.8 && time>=start)
+        return Math.floor((time-start)/period);
     }
     return {frame,dispose(){
       scene.remove(mesh);

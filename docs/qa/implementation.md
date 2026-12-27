@@ -51,19 +51,25 @@
 | 無限演習場 | `endless.js` と `game.js` の規定打数、節目ごとの保存・失敗・中断、`trainer.js` の演出を確認 | endless、endless-flow、trainer |
 | 総合戦の入口 | `boss.js` で第40島の表示と★114到達を別々に判定。`map.js` の左右操作とアリーナ直通、挑戦後の位置を確認 | orrery-gate、orrery |
 | ODと仲間 | `drive.js` の昇格境界と編成、`arrival.js` の登場名、`kiibo.js` と `kiibo-art.js` の相棒。録画では記録時の★を使う | drive、drive-flow、combo、od-sync、growth、evolution、arrival、kiibo、kiibo-art |
-| 仲間の原版 | `sky-source.js` で各形態を遅延取得し、`sky-rig.js` で姿勢を復元。取得・復号・骨の移動と、画面に描かれた姿を分けて確認 | sky-source、sky-stage、sky-tide、sky-cast、sky-meter |
+| 仲間の原版 | `sky-source.js` で各形態を遅延取得し、`sky-rig.js` で姿勢を復元。取得・復号・骨の移動と、画面に描かれた姿を分けて確認 | sky-source、sky-stage、sky-ascend、sky-tide、sky-cast、sky-meter |
 | 描画 | `sky3d.js`、`encounter.js`、`lights.js`、`dragon.js`、`manta.js`、`whale.js`、`whale-motion.js` のモデルと動き。`effects.js` の平面描画。練習・鑑賞・録画、画質変更、描画復帰を別に確認 | od-load、dragon、dragon-motion、whale、manta、swimming、flight、swoop、skyline、encounter、mirror-wave、fireworks、collection、companion-forms |
-| 音と光 | `game.js` の `emitCue` から `sound.js`・`star-tide.js`、`resonance.js`・`festival.js` へ。ミュート、休止、再開、最終打、視差低減を切り分ける | sound、sound-play、tone-contract、star-tide、amber-sound、world-sound、resonance、festival、afterglow |
+| 音と光 | `game.js` の `emitCue` から `sound.js`・`star-tide.js`、`resonance.js`・`festival.js` へ。ミュート、休止、再開、最終打、視差低減を切り分ける | sound、tide-sound、sound-play、tone-contract、star-tide、amber-sound、world-sound、resonance、festival、afterglow |
 | 装備・購入 | `dopa.js` の残高・権利・装備、`key-art.js`・`cosmic-art.js` の見た目。無料試用、購入、再選択、閉じたときのフォーカスを確認 | dopa、wallet、key-art、cosmic-art |
 | 記録・初期化 | `game.js` の `makePlayer`・`writeProfiles`。別の人の記録、別タブの進捗と選択位置、保存失敗時の再試行を確認 | profile-conflict、reset |
 | タイトルと地図 | `opening.js`、`map.js`、`game.js`。ロゴで戻り、プレイヤーや公開版QRを開く。アリーナは地図下部 | opening、navigation、stages |
 | 飛び級チャレンジ | `exam.js` と `game.js`。世界ごとの課題、成績と解放、購入時と起動時の音の区別 | exam、score-entry |
-| 仲間の一覧 | `effects.js` と `sky3d.js`。立体表示と軽量時の静止画、個別鑑賞と復帰 | collection、collection-3d |
+| 仲間の一覧 | `effects.js` と `sky3d.js`。立体表示と軽量時の静止画、個別鑑賞と復帰 | collection、collection-3d、growth-plan、star-album、growth-flow |
 | Shift案内 | `shift.js` の大小・配列、`motion.js` の反対側の手。通常の英字は従来どおり | shift |
 | 双光の星域 | `twin-world.js` の出題、`twin-art.css` の解放範囲、`score-twin.js` の選曲 | twin-world、twin-art、score-twin |
 | 天輪の獅子 | `lion.js` と `sky3d.js` の描画、`eclipse-art.js` の六輪と凱旋。画像代替と実描画を区別する | lion、lion-flight |
 | アリーナ | `arena.js` の一覧、`boss.js` の出題・得点・戦いごとの記録、`boss-art.js` の演出。総合戦は orrery.js の固定144打と eclipse-art.js の演出。島の★は変えない | orrery、arena、amber、training、keys、battle、battle-motion、boss、boss-art、boss-flight、romaji-boss、score |
 | 再生・共有 | `replay.js` の記録検証・時刻・再生、`replay-link.js` のリンク形式。旧録画、破損、停止、再生後の画面と保存を確認 | replay、replay-link、replay-share、replay-qr、replay-hand、replay-motion |
+
+### 解放と再演を区別する
+
+- `growth-plan.js` の配分とプレイヤー別の既得段階を照合する。同じ★でも旧記録と新規記録で取得済みが異なる。旧録画の比較には旧配分を使い、再生側のプレイヤーの成長や購入を適用しない。
+- 成長図鑑で取得済みの項目を再演し、前後で★、ドパ、途中の練習と保存先が変わらないことを確認する。新たに得たときの告知とは分けて試す。
+- Lv.4 の立体装飾を本編の個別鑑賞で確認する。クジラの潮とマンタの光は、画素差に加え、吹き出し口や翼端から離れていないかを目視する。
 
 ### 仲間が表示されないとき
 

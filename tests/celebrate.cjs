@@ -64,7 +64,7 @@ function inspect(ui,level,reduced) {
 
 checkInChrome(async({run,load,send,delay,key,tap,seeds})=>{
   seeds.splice(0,seeds.length,...[{},{"0-0":3,"0-1":2},records(16),records(1)].map(
-    (records,i)=>({name:"Test"+i,world:i===2?2:0,records})));
+    (records,i)=>({name:"Test"+i,growth:{v:1,floor:{}},world:i===2?2:0,records})));
   const size=(width,height)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
   const reduce=on=>send("Emulation.setEmulatedMedia",{features:[
     {name:"prefers-reduced-motion",value:on?"reduce":"no-preference"}
@@ -111,7 +111,7 @@ checkInChrome(async({run,load,send,delay,key,tap,seeds})=>{
     if(!document.querySelector("#unlockCutin").hidden) ui.click("#unlockCutin");
     if(!document.querySelector("#romajiGallery:not([hidden]) figure") ||
       !ui.text(".celebrateAccuracy").includes("100%") ||
-      !document.querySelector("#prizeResult").innerText.includes("サイリウム")) throw Error("ことばと新規解放");
+      !document.querySelector("#prizeResult").innerText.includes("星環のマンタ")) throw Error("ことばと新規解放");
   });
   for(const dims of [[834,1194],[1194,834],[390,844],[320,640],[667,375],[812,475],[1024,550],[560,720],[768,1024]]) {
     await size(...dims);

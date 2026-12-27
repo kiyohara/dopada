@@ -79,7 +79,7 @@ async function exercise(ui,still,part) {
     return "匿名の模擬戦 OK";
   }
   await wait(ready); // 起動時、鑑賞や手動の先読みを経由せずに通す
-  check(starCount()===90,"架空の進捗");
+  check(starCount()===91,"架空の進捗");
   if (part==="cinema") {
     openCollection();
     const watch=(k,r)=>k==="dragon"?(r===1?skyShow.watchDragon():skyShow.watchCrown(r)):
@@ -137,7 +137,7 @@ async function exercise(ui,still,part) {
         $("#bossGate").click();
         $("#bossModes button[data-mode=none]").click();
       } else startStage(false,"always");
-      for(const [i,n] of (boss?[8,72,136]:[2,9,16]).entries()) {
+      for(const [i,n] of (boss?[8,56,104]:[2,7,12]).entries()) {
         typeTo(n);
         if (!still && i) check(sky.exit,"退場の欠落");
         if (!still) for(let j=0;j<4 && (sky.exit || sky.entry<.22);j++) sky.tick(125);
@@ -147,12 +147,12 @@ async function exercise(ui,still,part) {
           check(frames.some(f=>f.fire && f.kind==="dragon" && f.source==="glb"),"炎");
         }
         if (i===2) {
-          if (boss) typeTo(144);
+          typeTo(boss?144:16);
           check(sky.balls.length===6 && sky.particles,"練習の背景 "+round.count+" "+sky.balls.length+" "+sky.particles);
         }
       }
       check(!frames.some(f=>f.source==="fallback"),"代替混入");
-      check(requests.join()==="dragon3,whale3,manta3","交代要求 "+requests);
+      check(requests.join()==="dragon3,whale3,manta3,lion2","交代要求 "+requests);
       check(canvas.width*canvas.height<=2100000,"練習画素");
       showMap(0);
       check(!sky.pending && canvas.hidden,"地図復帰");
@@ -163,7 +163,7 @@ async function exercise(ui,still,part) {
       $("#quality").dispatchEvent(new Event("change"));
       // 交代を待たずに次の打鍵が来ても、最後の行き先だけに到達する。
       startStage(false,"always");
-      typeTo(2); sky.tick(100); typeTo(16); sky.enter();
+      typeTo(2); sky.tick(100); typeTo(12); sky.enter();
       verify("manta",3);
       check(latest().quality===0,"軽量の維持");
       guide.showModal();
@@ -179,8 +179,10 @@ async function exercise(ui,still,part) {
       // 現在の進捗と異なる録画の編成を使う。
       const questions=bossQuestions(battle.key);
       await Promise.resolve();
-      await window.skyPreload(59);
+
       startStage(false,"always",false,true,{stars:59,questions,events:questions.map((_,k)=>[100*(k+1),0])});
+      await window.skyPreload(59);
+      await wait(()=>subjects.every(kind=>sky.ready(kind,2)));
       for(const [i,n] of [8,72,136].entries()) {
         for(let k=round.count;k<n;k++) {
           round.playback.index=k+1;
@@ -292,7 +294,7 @@ checkInChrome(async({read,run,seeds,send,load,delay})=>{
     return;
   }
   const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
-  seeds.splice(0,seeds.length,...[90,8].map((total,i)=>({name:"Test"+i,world:0,lastIsland:"0-0",
+  seeds.splice(0,seeds.length,...[91,8].map((total,i)=>({name:"Test"+i,growth:{v:1,floor:{}},world:0,lastIsland:"0-0",
     records:Object.fromEntries(ids.slice(0,Math.ceil(total/3)).map((key,j)=>[key,Math.min(3,total-3*j)]))})));
   const sizes=[[396,278,false]];
   if(part==="practice") sizes.push([366,551,true]);

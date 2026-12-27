@@ -1,0 +1,95 @@
+#starBook {
+  font-size:1em; min-height:44px; height:auto; padding:.6em 1em; border-radius:.62em;
+  background:linear-gradient(140deg,#324587,#1e2855); color:#fff0b3; border:1px solid #ffd384;
+}
+#collection .showOptions { flex:none; gap:.5em }
+@media(min-width:960px) and (min-aspect-ratio:6/5) {
+  #collection #showcase:has(> :nth-child(11)) {
+    grid-template-columns:repeat(6,minmax(0,1fr)); font-size:clamp(13px,min(1.36vw,1.78dvh),18px)
+  }
+  #collection #showcase .rewardRank {flex-wrap:wrap;gap:.25em}
+}
+@media(max-width:680px),(max-height:500px) {
+  #collection .showOptions {gap:.32em}
+  #collection .showOptions button {font-size:13px;padding:.42em .6em}
+}
+.starVolume {
+  width:min(96vw,1120px); max-width:none; height:min(94dvh,1120px); max-height:none;
+  padding:1em; font-size:clamp(14px,1.6vw,19px); border:1px solid #88c9ff; border-radius:1em;
+  background:radial-gradient(ellipse at 80% 0,#333478,transparent 55%),
+    radial-gradient(ellipse at 0 15%,#104369,transparent 60%),#060e24;
+}
+.starVolume::backdrop {background:#02091cdf}
+#starAlbum[open] {display:flex;flex-direction:column;gap:.7em}
+.starVolume :focus-visible {outline:3px solid white;outline-offset:-3px}
+.folioBar,.folioNav {display:flex;gap:.55em;align-items:center}
+.folioBar h2 {font-size:1.42em;margin:0 auto 0 0;letter-spacing:.06em}
+.folioTotal {font-size:1.23em;color:#ffe388}
+.folioClose,.folioTab {
+  min-height:44px; min-width:44px; border:1px solid #779bc6; border-radius:.58em; background:#0d2046;
+}
+.folioClose {font-size:22px}
+.folioTab {padding:.5em 1em;color:#cdedff}
+.folioTab[aria-pressed=true] {background:#a0fff3;color:#102650;box-shadow:0 0 1em #33ffff5c inset}
+.folioTab:disabled {opacity:.6}
+.folioNext {margin-left:auto;color:#ffe8b3;text-align:right}
+.folioList {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.66em; overflow:auto;
+  align-content:start; overscroll-behavior:contain; border-radius:.72em; scroll-padding:.3em;
+}
+.folioCard {
+  position:relative; overflow:hidden; text-align:left; display:grid; grid-template-columns:40% 1fr;
+  border-radius:.72em; border:1px solid #4778a0; align-items:center; min-height:6.65em;
+  background:linear-gradient(115deg,#0a1530,#132952 72%,#14355a);
+}
+button.folioCard:hover {border-color:#a8fff0}
+.folioCard .folioArt {
+  display:grid; place-items:center; height:100%; min-height:0; position:relative;
+  background:radial-gradient(ellipse,#204685,#090f24 76%); clip-path:polygon(0 0,100% 0,89% 100%,0 100%);
+}
+.folioCard .folioArt > * {width:94%;height:94%;object-fit:contain;position:absolute;left:0}
+.folioCard .kiiboArt svg {position:absolute;inset:0}
+.folioCard .folioArt img {width:89%; left:2%}
+.folioInfo {display:flex;flex-direction:column;gap:.28em;padding:.65em .3em}
+.folioInfo small {font-size:.83em;color:#ffe495}
+.folioInfo > span {font-size:.8em;line-height:1.32;color:#b2e3ff;word-break:keep-all;overflow-wrap:anywhere}
+.folioArt.unseen {font-size:1.5em;color:#bce9ff}
+div.folioCard:first-child {border-color:#ffda87}
+#albumReplay {width:100vw;height:100dvh;overflow:hidden;border:0;padding:0;border-radius:0}
+.folioCutin {
+  --burst:#51eaff; width:100%; height:100%; flex-direction:column; position:relative; isolation:isolate;
+  font-size:clamp(14px,min(4vw,3.2dvh),26px); gap:1.4dvh; padding:2dvh 2vw; color:#c0ffff;
+  background:radial-gradient(ellipse at 50% 47%,#164782,transparent 70%),linear-gradient(#050b20,#190f3b);
+}
+.folioCutin[data-effect=dragon],.folioCutin[data-effect=kiibo],.folioCutin[data-effect=lion] {--burst:#ffcf60}
+.folioCutin[data-effect=manta],.folioCutin[data-effect=disco] {--burst:#fb93ff}
+.folioCutin::before {
+  content:""; position:absolute; inset:0; z-index:-1; opacity:.5;
+  background:radial-gradient(ellipse at 50% 44%,var(--burst),transparent 62%),
+    repeating-conic-gradient(from 6deg at 50% 44%,transparent 0deg 8deg,var(--burst) 10deg,transparent 11deg 18deg);
+  mask-image:radial-gradient(ellipse at 50% 44%,black 14%,transparent 70%);
+}
+.folioLabel {color:#ffe687;letter-spacing:.1em}
+.folioCutin .folioArt {width:min(94vw,108dvh);height:min(54dvh,78vw);min-height:0;display:grid;place-items:center}
+.folioCutin .folioArt > * {height:100%;width:100%;object-fit:contain;min-height:0}
+.folioCutin strong {color:white;font-size:clamp(22px,min(8.8vw,6dvh),62px);line-height:1.17;text-shadow:0 .08em .3em #080e31}
+.folioReturn {padding:.55em 1.3em;border:1px solid #bce3ff;border-radius:2em;background:#102146;color:white}
+@media(prefers-reduced-motion:no-preference) {
+  #albumReplay[open] .folioCutin::before {animation:unlockLight .86s ease-out backwards}
+  #albumReplay[open] .folioArt {animation:unlockArt .56s cubic-bezier(.17,.82,.32,1) backwards}
+}
+@media(max-width:960px) {
+  .folioList {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px) {
+  .starVolume {padding:.6em}
+  .folioNav {flex-wrap:wrap}
+  .folioNext {flex:1 0 100%;text-align:center}
+  .folioTab {flex:1;padding:.4em;white-space:nowrap}
+  .folioBar h2 {font-size:1.15em}
+  .folioList {grid-template-columns:1fr}
+}
+@media(max-height:480px) {
+  #starAlbum[open] {padding:.35em .7em;gap:.35em}
+  .folioCutin .folioArt {height:42dvh}
+}

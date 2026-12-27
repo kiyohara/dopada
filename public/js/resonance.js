@@ -222,11 +222,11 @@
     count = data.drive ?? data.count ?? 0;
     total = data.total || 24;
     const stars = data.stars ?? 0;
-    confetti = itemLevel("confetti",stars);
-    sticks = itemLevel("sticks",stars);
+    confetti = data.levels?.confetti ?? itemLevel("confetti",stars);
+    sticks = data.levels?.sticks ?? itemLevel("sticks",stars);
     impact.color = accent;
     impact.power = level;
-    impact.fireworks = Math.min(itemLevel("fireworks",stars),data.od?.fireworks ?? (level===5 ? 3 : 0));
+    impact.fireworks = Math.min(data.levels?.fireworks ?? itemLevel("fireworks",stars),data.od?.fireworks ?? (level===5 ? 3 : 0));
     phase = count*.167%1;
     // キーの相対位置は固定。打鍵の処理中にはレイアウトを読み直さない。
     if (!positions.size) {

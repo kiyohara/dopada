@@ -79,7 +79,7 @@ function pulse(ui) {
     check(document.body.matches(".playing.swoop") && el("#show3d").checkVisibility(),"仲間の表示");
     check(ui.text("#target .current")==="?" && !el(".key.active,.key.base") &&
       !el("#recallHint").checkVisibility(),"想起の答えの先出し");
-    check(document.body.matches(".manta3d") === (count>=8*unit) && !el("#mantaSky").checkVisibility(),"マンタの交代と二重表示");
+    check(document.body.matches(".manta3d") === (count>=6*unit && count<8*unit) && !el("#mantaSky").checkVisibility(),"マンタの交代と二重表示");
     const front=el("#festivalFront");
     advance(80);
     const r=front.getBoundingClientRect();

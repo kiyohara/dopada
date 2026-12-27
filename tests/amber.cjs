@@ -4,7 +4,7 @@ const {checkInChrome}=require("./results.cjs");
 
 checkInChrome(async({seeds,send,run,read,load,key,delay,tap})=>{
   const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
-  const player=n=>({name:"Test"+n,records:Object.fromEntries(ids.slice(0,n).map(k=>[k,3]))});
+  const player=n=>({name:"Test"+n,growth:{v:1,floor:{}},records:Object.fromEntries(ids.slice(0,n).map(k=>[k,3]))});
   const other={...player(29),name:"Test1"};
   seeds.splice(0,seeds.length,player(30),other);
   const size=(width,height)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
@@ -53,6 +53,11 @@ checkInChrome(async({seeds,send,run,read,load,key,delay,tap})=>{
       check(ui.text("#summary").includes("軌道計算室")===(num===32),"解放案内");
       check(!!$("#routes button"),"次の島");
       if(num===34) check(ui.text("#routes").includes("光を束ねる門"),"双光の星域へ");
+      const reward=({31:"ミラーボール",32:"天輪の獅子",33:"鍵盤の波紋",34:"星核の飛龍"})[num];
+      if(reward) {
+        check(!$("#unlockCutin").hidden && ui.text("#unlockName")===reward,"解放 "+num);
+        ui.click("#unlockCutin");
+      }
       ui.click("#return");
       ui.click("#lab");
       check(!!$("#calcGate")===(num>=32),"計算の入口");

@@ -324,7 +324,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await delay(450);
   await key("Escape");
   await start(17,3);
-  await run(()=>lesson.play(17,3,0,48,0,false,51));
+  await run(()=>lesson.play(17,3,0,48,0,false));
   await delay(450);
   await key("Escape");
   await run(ui=>{
@@ -366,7 +366,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
 
   // ことばの初回クリアと同時に★24を越える。解放の後も次の島へ進める。
   const prior=Object.fromEntries([...previous,"romaji-kana"].map((id,i)=>[id,i<6?2:1]));
-  await setup(profile(0,prior));
+  await setup({...profile(0,prior),growth:{v:1,floor:{}}});
   await run(ui=>{ui.map(22,"romaji-word"); ui.play("#start","romaji-word",3);});
   await delay(400);
   await run(ui=>ui.cutin());

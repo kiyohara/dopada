@@ -3,7 +3,7 @@ const {checkInChrome}=require("./results.cjs");
 const {records}=require("./drive-flow.cjs");
 
 checkInChrome(async({seeds,load,run,send,tap,delay,key})=>{
-  seeds.splice(0,seeds.length,{name:"Test0",records:records(20),vowelFirst:true},{name:"Test1",records:{}});
+  seeds.splice(0,seeds.length,{name:"Test0",growth:{v:1,floor:{}},records:records(20),vowelFirst:true},{name:"Test1",records:{}});
   await load(true);
   for(let i=21;i<=30;i++) {
     await run((ui,n)=>{
@@ -21,8 +21,9 @@ checkInChrome(async({seeds,load,run,send,tap,delay,key})=>{
       if(n>=28) check(letters.length===[92,176,222][n-28],"打数");
       for(const c of letters) ui.press(c.toLowerCase());
       check($("#finish").open && ui.data().profiles[0].records[island.id]===3,"完走");
-      if (n===25 || n===30) {
-        check(!$("#unlockCutin").hidden && ui.text("#unlockName")===(n===25?"極光のクジラ":"天球のマンタ"),"進化");
+      const reward=({21:"鍵盤の波紋",22:"天輪の獅子",23:"紙吹雪",24:"星冠のキーボ",25:"極光のクジラ",27:"星空の大花火",28:"サイリウム",29:"天球のマンタ",30:"紙吹雪"})[n];
+      if (reward) {
+        check(!$("#unlockCutin").hidden && ui.text("#unlockName")===reward,"進化");
         ui.click("#unlockCutin");
       }
       check($("#bossFromResult").hidden===(n!==30),"結果の導線");

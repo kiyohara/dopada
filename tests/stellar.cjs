@@ -4,8 +4,8 @@ const assert=require("node:assert/strict");
 const {checkInChrome}=require("./results.cjs");
 
 const levels={
-  dragon:[8,24,60], disco:[5,18,30,42,54], confetti:[0,10,21,33,45,57],
-  sticks:[0,13,27,39,51], fireworks:[12,36,48]
+  dragon:[8,28,60,100], disco:[5,18,33,57,91], confetti:[0,10,24,46,68,88],
+  sticks:[0,13,31,54,82], fireworks:[12,36,79]
 };
 const ids=Array.from({length:10},(_,n)=>Math.floor(n/5)+"-"+n%5)
   .concat("extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
@@ -87,14 +87,14 @@ async function exercise(api) {
   const size=(width,height)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
   async function setup(...totals) {
     seeds.splice(0,seeds.length,...totals.map((total,i)=>({
-      name:"Test"+i,style:"D",world:total>=30?2:total>=15?1:0,records:scores(total)
+      name:"Test"+i,growth:{v:1,floor:{}},style:"D",world:total>=30?2:total>=15?1:0,records:scores(total)
     })));
     await load(true);
   }
   await size(1194,834);
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"no-preference"}]});
   await audio(api);
-  for(const [effect,thresholds] of Object.entries({...levels,manta:[26,32,90],whale:[15,40,75]})) {
+  for(const [effect,thresholds] of Object.entries({...levels,manta:[26,50,85,110],whale:[15,42,75,105]})) {
     const actual=await run((ui,effect)=>Array.from({length:maxStars+1},(_,stars)=>itemLevel(effect,stars)),effect);
     assert.deepEqual(actual,actual.map((_,n)=>thresholds.filter(t=>t<=n).length),effect+"の上限");
   }
@@ -140,15 +140,15 @@ async function rewards({run,load,key,delay},setup) {
     await run((ui,total,levels)=>{
       const el=s=>document.querySelector(s);
       ui.map(total);
-      const next={0:"あと★2虹色キーボード",8:"あと★2紙吹雪Lv.2",23:"あと★1天冠の飛龍Lv.2",
-        24:"あと★2蒼穹のマンタLv.1",31:"あと★1星環のマンタLv.2",32:"あと★1紙吹雪Lv.4",
-        57:"あと★3日輪の飛龍Lv.3",60:"あと★15極光のクジラLv.3"};
+      const next={0:"あと★2虹色キーボード",8:"あと★2紙吹雪Lv.2",23:"あと★1紙吹雪Lv.3",
+        24:"あと★2蒼穹のマンタLv.1",31:"あと★2ミラーボールLv.3",32:"あと★1ミラーボールLv.3",
+        57:"あと★3日輪の飛龍Lv.3",60:"あと★3鍵盤の波紋Lv.5"};
       if(!el("#nextReward").checkVisibility() || !ui.text("#nextReward").includes(next[total]))
         throw Error("地図の次の目標 "+ui.text("#nextReward"));
       if(ui.text("#prizes")!=="★"+total+"コレクション"+next[total]) throw Error("コレクション入口");
       ui.click("#nextReward");
       if(ui.text("#collectionTitle")!=="コレクション" || !ui.text("#starRule").includes("全"+islandCount+"島で最大★"+maxStars) ||
-        el("#showcase").children.length!==10) throw Error("コレクションと★上限");
+        el("#showcase").children.length!==11) throw Error("コレクションと★上限");
       for(const [effect,steps] of Object.entries(levels)) {
         const row='#showcase > [data-effect="'+effect+'"]';
         const n=steps.filter(t=>t<=total).length;
@@ -157,7 +157,7 @@ async function rewards({run,load,key,delay},setup) {
             ui.text(row+" .rewardGoal")!==(n ? "MAX" : "解放まであと★"+(steps[0]-total))))
           throw Error("コレクション ★"+total+" "+effect+" "+el(row)?.textContent);
       }
-      if(!!el("#dragonWatch")!==(total>=8) || !!el("#crownWatch")!==(total>=24))
+      if(!!el("#dragonWatch")!==(total>=8) || !!el("#crownWatch")!==(total>=28))
         throw Error("飛龍の個別鑑賞");
       if(!!el("#mantaWatch")!==(total>=26)) throw Error("マンタの個別鑑賞");
       ui.click("#collection .close");
@@ -166,9 +166,9 @@ async function rewards({run,load,key,delay},setup) {
       for(let i=1;i<=19;i++) {
         ui.press(ui.nextKey());
         const visible=s=>el(s).checkVisibility();
-        if(visible("#mantaSky")!==(i>=16 && total>=26) ||
-          visible("#flight")!==(i>=2 && total>=8 && total<24 && (total<15 || i<12)) ||
-          visible("#crownSky")!==(i>=2 && total>=24 && i<(total>=26?9:12)) || visible("#whaleSky")!==(total>=15 && (total>=26 ? i>=9 && i<16 : i>=12)))
+        if(visible("#mantaSky")!==(total>=26 && (total>=38 ? i>=12 && i<16 : i>=16)) ||
+          visible("#flight")!==(i>=2 && total>=8 && total<28 && (total<15 || i<(total>=26?9:12))) ||
+          visible("#crownSky")!==(i>=2 && total>=28 && i<(total>=38?7:9)) || visible("#whaleSky")!==(total>=15 && (total>=38 ? i>=7 && i<12 : total>=26 ? i>=9 && i<16 : i>=12)))
           throw Error("平面の仲間 ★"+total+" "+i+"打");
       }
       ui.click("#back"); ui.map(total);

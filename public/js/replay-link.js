@@ -19,7 +19,7 @@ const replayLink=(()=>{
   function validate(key,data) {
     const id=integer(battles.indexOf(key),0,battles.length-1);
     const {v,mode,stars,questions,events,typed}=data;
-    check(v===1 && modes.includes(mode));
+    check((v===1 ? data.levels===undefined : v===2 && growthPlan.code(stars,data.levels)>=0) && modes.includes(mode));
     integer(stars,minimum[id],typeof maxStars==="number" ? maxStars : 120);
     check(typeof questions==="string" && questions.length===lengths[id]);
     if(key==="orrery") check(questions===orrery.sequence);
@@ -140,6 +140,11 @@ const replayLink=(()=>{
       const compact=version!==1;
       const bytes=version===3 ? [3,modes.indexOf(mode),stars] : compact ? [2,id+5*(modes.indexOf(mode)+3*kind),stars] :
         [1,id,modes.indexOf(mode),stars,kind];
+      // 4〜6版は1〜3版の圧縮形式に実効段階の番号を1バイトだけ追加。
+      if(data.v===2) {
+        bytes[0]+=3;
+        bytes.push(growthPlan.code(stars,data.levels));
+      }
       const letters=text=>pack(bytes,Array.from(text,c=>alphabet.indexOf(c)),5);
       if(compact && key==="story") {
         bytes.push(integer(story.replayRoutes.indexOf(questions),0,5));
@@ -237,12 +242,15 @@ const replayLink=(()=>{
       }
       return text;
     }
-    const version=integer(read(),1,3), compact=version!==1;
+    const wire=integer(read(),1,6);
+    const version=wire>3 ? wire-3 : wire, compact=version!==1;
     // 第2版は戦い5種を基数としたまま。既存リンクの難度と別綴りを変えない。
     const header=integer(read(),0,version===3 ? 2 : version===2 ? 44 : 4);
     const id=version===3 ? 5 : header%5, key=battles[id];
     const mode=modes[version===3 ? header : version===2 ? Math.floor(header/5)%3 : integer(read(),0,2)];
     const stars=read(),kind=version===3 ? 0 : version===2 ? Math.floor(header/15) : integer(read(),0,2);
+    const levels=wire>3 ? growthPlan.decode(stars,read()) : undefined;
+    check(wire<=3 || levels);
     const letters=n=>values(n,5).map(i=>alphabet[integer(i,0,alphabet.length-1)]).join("");
     let questions;
     if(version===3) questions=orrery.sequence;
@@ -250,7 +258,7 @@ const replayLink=(()=>{
     else if(compact && key==="words")
       questions=values(36,5).map(i=>romaji.replayWords[integer(i,0,17)]).join("");
     else questions=key==="training" ? trainingKeys() : letters(lengths[id]);
-    const data={v:1,mode,stars,questions,events:[]};
+    const data={v:levels?2:1,mode,stars,questions,events:[],...(levels ? {levels} : {})};
     if(kind===1) data.typed=questions;
     if(kind===2) data.typed=compact ? changes(questions) : letters(readInt(lengths[id]*3));
     const count=readInt(maxEvents);
@@ -281,7 +289,7 @@ const replayLink=(()=>{
       check(checksum(body)===new DataView(bytes.buffer).getInt32(body.length,true));
       const result=unpack(body);
       // 再検証し、余分な符号・非最短の整数・埋め草ビットも拒否する。
-      check(encodeVersion(result.key,result.data,body[0])===hash);
+      check(encodeVersion(result.key,result.data,body[0]>3 ? body[0]-3 : body[0])===hash);
       return result;
     } catch {
       return null;

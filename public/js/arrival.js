@@ -23,7 +23,8 @@ window.dopadaArrival=(()=>{
     if(!Number.isFinite(stars) || run.hidden || document.hidden || !drivePartners(stars).includes(arrival)) return;
     // 録画に進化前の指定があれば尊重する。名称と姿はコレクションと共通。
     const prize=prizes.find(p=>p.effect===arrival);
-    const rank=arrivalRank===1 ? 1 : itemLevel(arrival==="crown" ? "dragon" : arrival,stars);
+    const level=itemLevel(arrival==="crown" ? "dragon" : arrival,stars);
+    const rank=Number.isInteger(arrivalRank) && arrivalRank>0 && arrivalRank<=level ? arrivalRank : level;
     const title=companionForm(prize,rank).name;
     const entry=title+count;
     if(entry===previous) return;

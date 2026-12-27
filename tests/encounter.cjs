@@ -10,6 +10,8 @@ const ids=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5)
 const profiles=[{name:"Sky",world:2,records:Object.fromEntries(ids.map(id=>[id,3]))}];
 
 async function exercise(gl,reduce,light) {
+  // 旧録画の3体と最大密度の配置を固定。現行4体の交代は sky-tide と lion-flight で検査。
+  growthPlan.levels=growthPlan.legacy;
   const sky=window.skyTest;
   function check(ok,message) {
     if (!ok) throw Error([innerWidth,innerHeight,round?.romaji,round?.count,message].join(" "));
@@ -154,9 +156,18 @@ for (const [size,gl,reduce,trace] of [["1194,921",true],["834,1281",true],["500,
 }
 
 // 閾値前後で実際に描かれた球・光点と回転を調べる。未解放へ切り替えた場合も含む。
-const totals=[57,4,5,11,12,17,18,23,24,29,30,35,36,41,42,47,48,53,54];
-const saves=totals.map((total,i)=>({name:"Sky"+i,world:0,
-  records:Object.fromEntries(ids.slice(0,Math.ceil(total/3)).map((id,n)=>[id,Math.min(3,total-n*3)]))}));
+const totals=[91,4,5,11,12,17,18,32,33,35,36,56,57,78,79,90];
+const allIds=[
+  "0-0","0-1","0-2","0-3","0-4","1-0","1-1","1-2","1-3","1-4",
+  "extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
+  "romaji-kana","romaji-word","romaji-trio","romaji-recall","romaji-zenith",
+  "voyage-vowels","romaji-phrase","voyage-words","voyage-particles","voyage-sail",
+  "voyage-signal","voyage-echo","story-spray","story-chart","story-bells",
+  "amber-31","amber-32","amber-33","amber-34",
+  "twin-35","twin-36","twin-37","twin-38","twin-39","twin-40"
+];
+const saves=totals.map((total,i)=>({name:"Sky"+i,world:0,growth:{v:1,floor:{}},
+  records:Object.fromEntries(allIds.slice(0,Math.ceil(total/3)).map((id,n)=>[id,Math.min(3,total-n*3)]))}));
 function limits() {
   const sky=window.skyTest;
   $("#quality").value="1";
@@ -164,11 +175,13 @@ function limits() {
   const speeds=[0];
   for (let i=0;i<profiles.length;i++) {
     switchPlayer(i);
+    world=0; // 島数にかかわらず同じ24打の島で比較する。
     showMap(0);
     startStage(false,"none");
+    if(round.sequence.length!==24 || round.romaji) throw Error("先頭の島");
     const stars=round.stars;
     const owned=thresholds=>thresholds.filter(t=>stars>=t).length;
-    const cap=owned([5,18,30,42,54]), fire=owned([12,36,48]);
+    const cap=owned([5,18,33,57,91]), fire=owned([12,36,79]);
     for (let n=1;n<=23;n++) {
       answer(round.sequence[n-1]);
       if (n<11) continue;

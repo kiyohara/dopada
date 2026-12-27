@@ -8,10 +8,13 @@
     const scene = new T.Scene(), camera = new T.PerspectiveCamera(45,1,.01,1000);
     scene.add(rig.root);
     const dragon = kind==="dragon", whale = kind==="whale";
+    // 第四形態も第三形態の骨格・光源・技を保持する。
+    const base=rank===4 ? 3 : rank;
     const stage = (dragon ? window.stageDragon : window.stageOcean)({
-      T,kind,rank,rig,renderer,scene,camera
+      T,kind,rank:base,rig,renderer,scene,camera
     });
-    const tide=!dragon && window.createSkyTide?.({T,kind,rank,rig,scene});
+    const tide=!dragon && window.createSkyTide?.({T,kind,rank:base,rig,scene});
+    const crest=rank===4 && window.createSkyAscend({T,kind,rig,scene});
     const anchor = rig.root.getObjectByName(dragon ? "Thorax" : whale ? "Rostrum" : "Core");
     const point = new T.Vector3();
     const duration = rig.duration;
@@ -80,6 +83,13 @@
           }
           // 縦長ではお題が画面の中ほどに下がるので上空を横切る。
           dy += tall*(.59-.5*point.y*zoom-dy);
+          // 第四形態は接近の冒頭だけ翼端と背の装飾にも余白を残す。
+          if (crest) {
+            const reveal=1-ease((elapsed-1.12)/.82);
+            zoom*=1-(dragon ? .16 : whale ? .12 : .26)*reveal;
+            dy-=(dragon ? .42 : whale ? .15 : .27)*reveal;
+            if (!dragon && !whale) dx*=1-.8*reveal;
+          }
           // 潮柱が上端から切れないよう、登場時に噴気孔の上に余白を確保。
           if (whale && technique && tide) {
             const space=ease((t-3.8)/.75)*(1-ease((t-5.72)/.92));
@@ -105,7 +115,8 @@
       p[8] -= x+dx*sx;
       p[9] -= y+dy*scale;
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-      if (tide) tide.frame(camera,elapsed,view,sx,quality,technique && !still);
+      if (crest) crest.frame(t,quality);
+      const wave=tide && tide.frame(camera,elapsed,view,sx,quality,technique && !still);
 
       // 個体ごとに別のカメラを使うので、色とステンシルを保ち深度だけ初期化。
       const {autoClear,autoClearColor,autoClearDepth,autoClearStencil} = renderer;
@@ -116,12 +127,13 @@
       } finally {
         Object.assign(renderer,{autoClear,autoClearColor,autoClearDepth,autoClearStencil});
       }
-      return {fire};
+      return {fire,wave};
     }
 
     function dispose() {
       if (disposed) return;
       disposed = true;
+      if (crest) crest.dispose();
       if (tide) tide.dispose();
       stage.dispose();
       scene.remove(rig.root);

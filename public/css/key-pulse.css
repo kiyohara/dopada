@@ -1,0 +1,15 @@
+/* 発光はキーの外側。正解の塗りと、次の指の下の記号を残す。 */
+#keyboard {
+  --pulseFront:#adfff4; --pulseEcho:#759aff;
+}
+body[data-keyboard=aurora] #keyboard {--pulseFront:#55ffe1; --pulseEcho:#f58aff}
+body[data-keyboard=bolt] #keyboard {--pulseFront:#ffda46; --pulseEcho:#ad9aff}
+body[data-keyboard=frost] #keyboard {--pulseFront:#94faff; --pulseEcho:#ebfcff}
+body[data-keyboard=plasma] #keyboard {--pulseFront:#ff8a50; --pulseEcho:#ff51af}
+body[data-keyboard=nebula] #keyboard {--pulseFront:#dba5ff; --pulseEcho:#62efff}
+body[data-keyboard=quasar] #keyboard {--pulseFront:#ffe479; --pulseEcho:#82ffff}
+#keyboard .key {
+  outline:clamp(1px,.18rem,3px) solid transparent;
+  outline-offset:.055rem;
+}
+#keyboard .key.mistyped {outline-color:transparent !important}

@@ -13,9 +13,9 @@ checkInChrome(async({seeds,read,run,load,delay,key,send})=>{
     await delay(410);
     await run((ui,a)=>ui.click('#finale [data-action="'+a+'"]'),action);
   };
-  for(const [n,mode,expect,first] of [[89,1,"clear"],[full-3,1,"clear"],[full-3,3,"perfect"],[full-1,3,"perfect"],[full-1,3,"perfect",true],[full-1,1,""],[full,3,""]]) {
+  for(const [n,mode,expect,first] of [[84,1,"clear"],[full-3,1,"clear"],[full-3,3,"perfect"],[full-1,3,"perfect"],[full-1,3,"perfect",true],[full-1,1,""],[full,3,""]]) {
     const records=Object.fromEntries(ids.slice(0,Math.ceil(n/3)).map((id,i)=>[id,Math.min(3,n-i*3)]));
-    if(n===89) Object.assign(records,Object.fromEntries(ids.slice(0,39).map((id,i)=>[id,i<11?3:2])));
+    if(n===84) Object.assign(records,Object.fromEntries(ids.slice(0,39).map((id,i)=>[id,i<6?3:2])));
     if(first) { records[ids[0]]=2; records[ids.at(-1)]=3; }
     seeds.splice(0,seeds.length,{name:"Test0",records,lastIsland:first?ids[0]:ids.at(-1)});
     await load(true);
@@ -48,7 +48,7 @@ checkInChrome(async({seeds,read,run,load,delay,key,send})=>{
         ui.click("#unlockCutin");
       }
       return [starCount(),JSON.stringify(ui.data())];
-    },mode,n===89);
+    },mode,n===84);
     assert.equal(final[0],!expect?n:expect==="clear"?n+1:full);
     assert.equal(await kind(),expect);
     assert.deepEqual(await signals(),expect?[expect]:[]);

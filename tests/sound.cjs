@@ -231,7 +231,7 @@ async function exercise(source) {
     const hit=extra=>sample("hit",{...base,...extra},initial);
     const plain=hit({});
     const arrivals=[];
-    for (const [arrival,stars] of [["dragon",8],["crown",24],["whale",15],["manta",26]]) {
+    for (const [arrival,stars] of [["dragon",8],["crown",28],["whale",15],["manta",26]]) {
       const at=hit({arrival,stars});
       compare(plain,at,true,"登場 "+arrival);
       compare(plain,hit({arrival,stars:stars-1}),false,"未解放 "+arrival);
@@ -240,7 +240,7 @@ async function exercise(source) {
       if (arrival==="manta") for (const n of [31,32]) {
         compare(at,hit({arrival,stars:n}),false,"マンタの代替音 ★"+n);
       }
-      if (arrival==="dragon") compare(plain,hit({arrival,stars:24}),false,"進化後の飛龍");
+      if (arrival==="dragon") compare(plain,hit({arrival,stars:28}),false,"進化後の飛龍");
       arrivals.push(at);
     }
     compare(plain,hit({arrival:undefined}),false,"交代なし");

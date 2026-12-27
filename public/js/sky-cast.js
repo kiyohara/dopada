@@ -53,7 +53,7 @@
       const slot={kind,rank,ready:false};
       slot.wait=new Promise(resolve=>{slot.done=resolve;});
       slots.set(kind,slot);
-      Promise.resolve().then(()=>window.skySource.load(kind,rank)).then(bytes=>{
+      Promise.resolve().then(()=>window.skySource.load(kind,rank===4 ? 3 : rank)).then(bytes=>{
         later(kind,()=>{
           try { warm(slot,bytes); }
           catch { drop(slot); }

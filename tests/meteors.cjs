@@ -55,7 +55,7 @@ function checkManta(ui) {
   ui.click("#modes button:first-child");
   for(let n=1;n<72;n++) {
     ui.press(ui.nextKey());
-    if(visible()!==(n>=48)) throw Error("マンタ代替の出番 "+n);
+    if(visible()!==(n>=36 && n<48)) throw Error("マンタ代替の出番 "+n);
     if(!visible()) continue;
     const r=manta.getBoundingClientRect(), css=getComputedStyle(manta);
     if(!css.backgroundImage.includes("manta.svg") || css.pointerEvents!=="none" ||

@@ -191,7 +191,7 @@
     const gold=kind==="perfect", {stars=gold?islands*3:islands,level}=options;
     if (gold && stars!==islands*3) return false;
     const rank=level ?? itemLevel("kiibo",stars);
-    if(![1,2,3].includes(rank) || !window.KiiboArt) return false;
+    if(![1,2,3,4].includes(rank) || !window.KiiboArt) return false;
     const model=window.KiiboArt.create(rank);
     const dialog=document.createElement("dialog");
     dialog.id="finale";

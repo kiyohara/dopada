@@ -10,19 +10,17 @@ const assert = require("node:assert/strict");
 const prizes = [
   [2,"rainbow","虹色キーボード",2], [5,"disco","ミラーボール",6],
   [8,"dragon","天空の飛龍",2], [12,"fireworks","星空の大花火",8],
-  [15,"whale","天空のクジラ",6], [24,"crown","天冠の飛龍",2],
-  [32,"manta","星環のマンタ",8]
+  [15,"whale","天空のクジラ",6], [28,"crown","天冠の飛龍",2],
+  [26,"manta","蒼穹のマンタ",8]
 ];
 // 既存の初解放を優先し、同じ完走で通過した強化も区別する。
 const upgrades=[
-  [60,"crown","日輪の飛龍",2],[75,"whale","極光のクジラ",5],[90,"manta","天球のマンタ",8],
-  [26,"manta","蒼穹のマンタ",8],[40,"whale","星海のクジラ",5],
-  [6,"kiibo","キーボ"],[20,"kiibo","キーボ"],
-  [10,"confetti","紙吹雪"],[13,"sticks","サイリウム"],[18,"disco","ミラーボール"],
-  [21,"confetti","紙吹雪"],[27,"sticks","サイリウム"],[30,"disco","ミラーボール"],
-  [33,"confetti","紙吹雪"],[36,"fireworks","星空の大花火"],[39,"sticks","サイリウム"],
-  [42,"disco","ミラーボール"],[45,"confetti","紙吹雪"],[48,"fireworks","星空の大花火"],
-  [51,"sticks","サイリウム"],[54,"disco","ミラーボール"],[57,"confetti","紙吹雪"]
+  [60,"crown","日輪の飛龍",2],[75,"whale","極光のクジラ",4],[85,"manta","天球のマンタ",6],
+  [50,"manta","星環のマンタ",6],[42,"whale","星海のクジラ",4],[38,"lion","天輪の獅子",8],
+  ...Object.entries({kiibo:["キーボ",6,20,70],pulse:["鍵盤の波紋",3,22,34,48,63,73,98,108],
+    confetti:["紙吹雪",10,24,46,68,88],sticks:["サイリウム",13,31,54,82],
+    disco:["ミラーボール",18,33,57,91],fireworks:["星空の大花火",36,79]})
+    .flatMap(([effect,[name,...steps]])=>steps.map(step=>[step,effect,name])).sort((a,b)=>a[0]-b[0])
 ];
 const storage="dopada.profiles.v4";
 // 各閾値の直前から、別々のプレイヤーで +1 と +3 を試す。
@@ -36,7 +34,7 @@ const seeds=[0,...startingStars,...startingStars].map((total,i)=>{
     records[n===10?"extra-lower":Math.floor(n/5)+"-"+n%5]=score;
     total-=score;
   }
-  return {name:"Test"+i,world:count>10?2:Number(count>=5),style:"A",records};
+  return {name:"Test"+i,...(count===9?{growth:{v:1,floor:{}}}:{}),world:count>10?2:Number(count>=5),style:"A",records};
 });
 
 // ゲームの変数・関数には触れず、表示、フォーカス、保存データを照合する。
@@ -140,18 +138,18 @@ function harness(storage,prizes,mute) {
     for(const key of ["Label","Name","Level","Hint"]) visible("#unlock"+key);
     if(effect==="kiibo") {
       visible("#kiiboUnlock");
-      const level=threshold===6?2:3;
+      const level=threshold===6?2:threshold===20?3:4;
       check(el("#kiiboUnlock").dataset.level===String(level) && text("#unlockLevel").includes("Lv."+level) &&
-        text("#unlockLabel").includes("条件★"+threshold) && text("#unlockName")===name && art.hidden,"相棒の進化");
+        text("#unlockLabel").includes("条件★"+threshold) && text("#unlockName")===["","","翼のキーボ","ガラスのキーボ","星冠のキーボ"][level] && art.hidden,"相棒の進化");
       return;
     }
     visible("#unlockArt");
     check(text("#unlockName")===name && Number(text("#unlockLabel").match(/条件★(\d+)/)?.[1])===threshold &&
-      (od ? text("#unlockLevel").includes("通常練習ODLv."+od) : text("#unlockLevel").includes("Lv.2")) && text("#unlockHint"),"解放内容 "+effect);
+      (od ? text("#unlockLevel").includes("通常練習ODLv."+od) : text("#unlockLevel").includes("Lv."+(prizes.filter(([t,e])=>t<=threshold && e===effect).length+Number(["sticks","confetti"].includes(effect))))) && text("#unlockHint"),"解放内容 "+effect+" "+threshold+" "+text("#unlockLevel"));
     if(effect==="crown") check(text("#unlockLevel").includes("アリーナODLv.2") && text("#unlockLabel").includes("進化"),"天冠への進化");
-    const file=({60:"dragon-iii",75:"whale-iii",90:"manta-iii"})[threshold] ||
-      (threshold===26?"manta-azure":threshold===40?"whale-crown":({manta:"manta",whale:"whale",dragon:"dragon",crown:"dragon-crown"})[effect] || "unlock-"+effect);
-    const inline=effect==="sticks" || effect==="confetti";
+    const file=({60:"dragon-iii",75:"whale-iii",85:"manta-iii"})[threshold] ||
+      (threshold===26?"manta-azure":threshold===42?"whale-crown":({manta:"manta",whale:"whale",dragon:"dragon",crown:"dragon-crown"})[effect] || "unlock-"+effect);
+    const inline=effect==="sticks" || effect==="confetti" || effect==="pulse";
     const srcOK=inline ? art.currentSrc.startsWith("data:image/svg+xml,") :
       art.currentSrc===new URL("assets/"+file+".svg",location.href).href;
     check(srcOK && art.getAttribute("alt")==="" &&
@@ -187,7 +185,7 @@ function harness(storage,prizes,mute) {
     const next=milestones.find(([threshold])=>threshold>total);
     check(el("#prizeResult").classList.contains("discovered")===!!unlock && (!unlock || info.includes(unlock[2])),
       "新規解放名と一覧導線");
-    if(!unlock && next) check(info.includes(next[2]) && info.includes("あと★"+(next[0]-total)),"次の目標");
+    if(!unlock && next) check(info.includes(next[2]) && info.includes("あと★"+(next[0]-total)),"次の目標 "+info+" 想定 "+next);
     if(Math.max(best,score)===3) {
       const route=!!el("#routes button");
       check(text("#goal").includes("次のステージ")===route &&
@@ -299,7 +297,7 @@ async function journey() {
     ui.map(2,"0-1");
     for(const i of [2,3]) {
       ui.click('#islands [data-stage="0-'+i+'"]');
-      ui.play("#start","0-"+i,1); ui.result("#routes button");
+      ui.play("#start","0-"+i,1); if(i===2) ui.growth(3); ui.result("#routes button");
       if(i===2 && ui.text("#summary")!=="天空城まであと1島") throw Error("残りの島");
       if(i===3 && (!ui.text("#summary").includes("天空城") || ui.text("#summary").includes("あと")))
         throw Error("最終島");
@@ -323,17 +321,17 @@ async function journey() {
   console.log("初回の分岐・世界遷移・体験 OK");
 }
 async function thresholds() {
-  const entries=["0-1","0-2","0-3","1-0","1-0","1-3","extra-lower-all"];
+  const entries=["0-1","0-2","0-3","1-0","1-0","1-4","1-4"];
   const expected=seeds.map(p=>({...p.records}));
   for(const score of [1,3]) {
     for(const [i,[threshold,effect]] of prizes.entries()) {
-      const id=entries[i], n=effect==="manta"?28:24, index=i+1+(score===1?0:prizes.length);
+      const id=entries[i], n=id==="1-4"?30:24, index=i+1+(score===1?0:prizes.length);
       await run((ui,index,before,id,score,n)=>{
         ui.player(index); ui.map(before); ui.play("#start",id,score,n);
       },index,threshold-1,id,score,n);
       if(effect==="manta" && score===3) await run(ui=>{
-        if(!document.querySelector("#unlockMore").checkVisibility() || ui.text("#unlockMore")!=="★33紙吹雪Lv.4")
-          throw Error("マンタと紙吹雪の同時解放");
+        if(!document.querySelector("#unlockMore").checkVisibility() || ui.text("#unlockMore")!=="★28天冠の飛龍Lv.2")
+          throw Error("マンタと飛龍の同時解放");
       });
       await reveal(["tap","Enter","Escape"][i%3],"#routes button");
       if(["dragon","whale","crown","manta"].includes(effect)) await run((ui,effect)=>{
@@ -363,14 +361,14 @@ async function thresholds() {
     }
   }
   await load();
-  await run(ui=>ui.map(34));
+  await run(ui=>ui.map(28));
   const saved=await run(ui=>ui.data());
   for(let i=1;i<seeds.length;i++) {
     assert.deepEqual(saved.profiles[i].records,expected[i],"再起動後の個人別記録 "+i);
   }
   // 最高★1を★3に更新しても、増分は2。既に越えた★2は再通知しない。
   await run(ui=>{
-    ui.player(1); ui.map(2); ui.play("#start","0-1",3); ui.result();
+    ui.player(1); ui.map(2); ui.play("#start","0-1",3); ui.growth(3); ui.result();
     if(!ui.text("#summary").includes("自己ベスト")) throw Error("記録更新");
   });
   await delay(450);
@@ -390,11 +388,11 @@ async function bridgeMilestone() {
   const records={"extra-lower":3,"extra-lower-all":3,"extra-pair":3,"extra-lower-pair":3};
   for(let w=0;w<2;w++) for(let i=0;i<5;i++) records[w+"-"+i]=3;
   const index=seeds.length;
-  seeds.push({name:"Test"+index,world:1,style:"A",records});
+  seeds.push({name:"Test"+index,world:1,style:"A",records,growth:{v:1,floor:{}}});
   await load(true);
   await run((ui,index)=>{
     ui.player(index); ui.map(42,"extra-twin-bridge");
-    ui.play("#start","extra-twin-bridge",3); ui.growth(45); ui.result("#routes button");
+    ui.play("#start","extra-twin-bridge",3); ui.result("#routes button");
     if(!document.querySelector("#finish.twinComplete") || !ui.text("#summary").includes("3段の総復習をクリア") ||
       !ui.text("#summary").includes("星を描く島") || /全\d+島クリア/.test(ui.text("#summary")) || ui.text("#routes")!=="星を描く島") throw Error("橋の初回");
     ui.play("#again","extra-twin-bridge",3); ui.result();

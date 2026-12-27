@@ -4,7 +4,7 @@ const {checkInChrome} = require("./results.cjs");
 
 function density() {
   // 1本は外光・色・芯の3本と持ち手の矩形2つ。前後の合計と振れ幅を調べる。
-  function measure(count,total,compact=false,stars=60,rapid=1) {
+  function measure(count,total,compact=false,stars=90,rapid=1) {
     let lines=0, faces=0, swing=0;
     const steps=total===200 ? [0,8,16,24,32,40,48,56,64,72,80,88,96,104,110,116,122,128,136,144] : [0,2,4,7,9,12,14,16];
     const intensity=(steps.filter(n=>n<=count).length-1)/(steps.length-1);
@@ -34,15 +34,15 @@ function density() {
     }
   }
   let last;
-  for(let stars=0;stars<=60;stars++) {
+  for(let stars=0;stars<=120;stars++) {
     const {rods,flakes,swing}=measure(20,24,false,stars);
     const expected=(limits,values)=>values[limits.filter(n=>stars>=n).length];
-    if (rods!==expected([13,27,39,51],[4,8,16,30,48]) ||
-        flakes!==expected([10,21,33,45,57],[32,64,112,176,256,384]) ||
+    if (rods!==expected([13,31,54,82],[4,8,16,30,48]) ||
+        flakes!==expected([10,24,46,68,88],[32,64,112,176,256,384]) ||
         (last && (rods>last.rods ? swing<=last.swing : swing!==last.swing))) throw Error("上限 ★"+stars);
     last={rods,swing};
   }
-  if (measure(22,24,false,60,0).flakes>=measure(22,24).flakes ||
+  if (measure(22,24,false,90,0).flakes>=measure(22,24).flakes ||
       measure(22,24,true).flakes>42) throw Error("連打の増量・軽量の上限");
   // 棒と紙片を数えた後、前景の波紋・光線と花火の残光だけを独立に照合。
   function traces(fireworks,compact) {
@@ -119,7 +119,7 @@ function lifetime(ui,compact) {
     fn(now);
   };
   const ended=()=>check(!frames.size && front.hidden && back.hidden,"停止後の残留");
-  const hit=n=>light("hit",{count:n,total:24,key:"F",level:5,od:practiceDrive.at(-1),stars:60});
+  const hit=n=>light("hit",{count:n,total:24,key:"F",level:5,od:practiceDrive.at(-1),stars:90});
   document.body.classList.toggle("lightFX",compact);
   el("#quality").value=compact?"0":"1";
   const draw=window.drawFestival;
@@ -155,7 +155,7 @@ function lifetime(ui,compact) {
   document.dispatchEvent(new Event("visibilitychange"));
   ended();
   hit(19); advance(800);
-  light("finish",{level:5,count:24,stars:60});
+  light("finish",{level:5,count:24,stars:90});
   advance(880);
   ended();
 }
@@ -232,7 +232,7 @@ async function play(ui,stage,reduce,confetti=5) {
   check(canvas.hidden && !el("#levelUp.hit") && ui.text("#lv")==="Lv.8MAX" && ui.text("#combo")==="0COMBO","誤打直後");
   for (let n=peak+1;n<=unit*12;n++) ui.press(ui.nextKey());
   check(el("#finish").open && ui.text("#driveSummary").includes("ODLv.8MAX"),"即時結果");
-  if(stage==="romaji-zenith" && confetti===5) ui.growth(54);
+  check(el("#unlockCutin").hidden,"旧記録で取得済みのサイリウムを再通知");
   check(innerWidth===widthAtStart && el("#again").getBoundingClientRect().right<=widthAtStart+1,"結果のタップ位置");
   const gallery=el("#romajiGallery");
   check(gallery.children.length===12,"完成絵の数");

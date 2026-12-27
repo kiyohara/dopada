@@ -40,12 +40,18 @@ function lessonDrive(r) {
 }
 // ★で決まる演出の上限。練習中の正解数による強度とは別に扱う。
 const itemSteps = {
-  kiibo:[0,6,20], rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24,60], whale:[15,40,75], manta:[26,32,90], lion:[105,108,111,117],
-  confetti:[0,10,21,33,45,57], sticks:[0,13,27,39,51], fireworks:[12,36,48],
+  kiibo:[0,6,20,70], rainbow:[2], disco:[5,18,33,57,91], dragon:[8,28,60,100],
+  whale:[15,42,75,105], manta:[26,50,85,110], lion:[38,65,95,117],
+  confetti:[0,10,24,46,68,88], sticks:[0,13,31,54,82], fireworks:[12,36,79],
+  pulse:[3,22,34,48,63,73,98,108],
 };
+// 単独の計算では新配分。本編の初期化後はプレイヤー別の取得済み段階を参照。
+let activeLevels;
 function itemLevel(effect,stars) {
-  if (effect === "crown") return Number(stars >= itemSteps.dragon[1]);
-  return Object.hasOwn(itemSteps,effect) ? itemSteps[effect].filter(n => stars >= n).length : 0;
+  if (effect==="crown") return Number(itemLevel("dragon",stars)>=2);
+  if (!Object.hasOwn(itemSteps,effect)) return 0;
+  const rank=itemSteps[effect].filter(n=>n<=stars).length;
+  return activeLevels ? activeLevels(effect,stars,rank) : rank;
 }
 // 練習と録画は開始時の★で決まる段階と現在のODの小さい方。最終段だけ2球加わる。
 function mirrorCount(limit,od) {

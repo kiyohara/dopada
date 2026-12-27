@@ -89,7 +89,7 @@ checkInChrome(async({load,send,read,run,delay,tap,key})=>{
   for(const [width,height,kind] of [[1194,834,"clear"],[834,1194,"perfect"],[390,844,"clear"],[568,320,"perfect"],[320,568,"clear"],[430,320,"perfect"]]) {
     await size(width,height);
     assert.equal(await read('openStory("'+kind+'")'),true);
-    await check(3);
+    await check(kind==="perfect"?4:3);
     assert.equal(await focus(),"close");
     assert.equal(await read('document.querySelector("#finale").getAnimations({subtree:true}).length'),0);
     assert.equal(await read('document.querySelector("#finale h2").textContent'),kind==="clear"?"全40島クリア！":"全40島で★3！");
@@ -102,7 +102,7 @@ checkInChrome(async({load,send,read,run,delay,tap,key})=>{
   await size(1194,834);
   await read('calls.length=0;openStory("perfect")');
   await delay(6800);
-  await check(3);
+  await check(4);
   assert.equal(await focus(),"close");
   await key("ArrowRight");
   await key("Enter");

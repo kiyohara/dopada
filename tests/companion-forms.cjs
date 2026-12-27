@@ -117,7 +117,7 @@ async function exercise(ui,light,still,exportImage) {
       $("#bossModes button[data-mode=none]").click();
     } else startStage(false,"always");
     check(!!round?.boss===boss && round?.stars===90,"開始");
-    for(const [i,n] of (boss?[8,72,136]:[2,9,16]).entries()) {
+    for(const [i,n] of (boss?[8,56,104]:[2,7,12]).entries()) {
       for(let k=round.count;k<n;k++) {
         answer(round.sequence[k]);
         check(round.count===k+1,"正解の反映 "+k);

@@ -7,7 +7,7 @@ const ids=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5).concat(
 
 checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
   seeds[1].records={};
-  for(const [width,height,total] of [[1194,834,33],[834,1194,17],[390,844,24],[568,320,32],[320,568,10],[768,1024,60],[1194,834,105]]) {
+  for(const [width,height,total] of [[1194,834,33],[834,1194,17],[390,844,24],[568,320,32],[320,568,10],[768,1024,60],[1194,834,105],[834,1194,110]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     const order=total>60 ? await run(()=>worlds.flatMap(w=>w.stages.map(s=>s.id))) : ids;
     seeds[0].records=Object.fromEntries(order.slice(0,Math.ceil(total/3)).map((id,i)=>[id,Math.min(total-i*3,3)]));
@@ -20,12 +20,12 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
         el("#starGoal").getBoundingClientRect().bottom>list.getBoundingClientRect().top ||
         (innerWidth>=768 && list.scrollHeight>list.clientHeight)) throw Error("一覧の表示範囲");
       const timing={confetti:[2,2],sticks:[2,2],rainbow:[2,4],disco:[6,14],dragon:[2,2],
-        fireworks:[8,20],whale:total>=105?[4,8]:total>=26?[5,10]:[6,14],manta:total>=105?[6,14]:[8,19],lion:[8,19]};
-      if(list.children.length!==10 || list.querySelector("button")) throw Error("アイテムと操作の分離");
+        fireworks:[8,20],whale:total>=38?[4,8]:total>=26?[5,10]:[6,14],manta:total>=38?[6,14]:[8,19],lion:[8,19]};
+      if(list.children.length!==11 || list.querySelector("button")) throw Error("アイテムと操作の分離");
       const artwork={
-        dragon:"dragon.svg",crown:total>=60?"dragon-iii.svg":"dragon-crown.svg",
-        whale:total>=75?"whale-iii.svg":total>=40?"whale-crown.svg":"whale.svg",
-        manta:total>=90?"manta-iii.svg":total>=32?"manta.svg":"manta-azure.svg",
+        dragon:"dragon.svg",crown:total>=100?"dragon-iv.svg":total>=60?"dragon-iii.svg":"dragon-crown.svg",
+        whale:total>=105?"whale-iv.svg":total>=75?"whale-iii.svg":total>=40?"whale-crown.svg":"whale.svg",
+        manta:total>=110?"manta-iv.svg":total>=85?"manta-iii.svg":total>=32?"manta.svg":"manta-azure.svg",
         lion:"lion/lion.webp"
       };
       for(const panel of list.querySelectorAll(".companion.available canvas")) {
@@ -37,9 +37,9 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
           throw Error("WebGLなしの形態別の静止画 "+panel.dataset.effect);
       }
       const partner=list.querySelector('[data-effect="kiibo"]');
-      const rank=total>=20?3:total>=6?2:1;
+      const rank=total>=70?4:total>=20?3:total>=6?2:1;
       if(!partner.querySelector(".kiiboArt") || !partner.textContent.includes("Lv."+rank) ||
-         !partner.textContent.includes(rank===1?"はじめから":"★"+(rank===2?6:20)+"で進化")) throw Error("相棒の進化条件");
+         !partner.textContent.includes(rank===1?"はじめから":"★"+(rank===2?6:rank===3?20:70)+"で進化")) throw Error("相棒の進化条件");
       for(const [effect,[normal,arena]] of Object.entries(timing)) {
         const card=list.querySelector('[data-effect="'+effect+'"]');
         card.scrollIntoView({block:"nearest"});
@@ -75,11 +75,10 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       if(total>=26) team.push(total>=32?"manta.svg":"manta-azure.svg");
       if(total>=40) team[0]="whale-crown.svg";
       if(total>=60) team[1]="dragon-iii.svg";
-      if(total>=105) {
-        team[0]="whale-iii.svg";
-        team[2]="manta-iii.svg";
-        team.push("lion.webp");
-      }
+      if(total>=38) team.push("lion.webp");
+      if(total>=75) team[0]=total>=105?"whale-iv.svg":"whale-iii.svg";
+      if(total>=85) team[2]=total>=110?"manta-iv.svg":"manta-iii.svg";
+      if(total>=100) team[1]="dragon-iv.svg";
       if(names.join()!==team.join()) throw Error("集合の代替 "+names);
     },total);
     async function back(selector) {

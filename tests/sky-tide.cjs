@@ -104,12 +104,12 @@ async function relay(ui) {
     for(let n=0;n<10 && (sky.target!==id || sky.exit || sky.entry<.32);n++) sky.tick(100);
     last.clear();
     sky.tick(100);
-    check(last.size===1 && last.has("sky-tide-"+id) && sky.pending===1,"交代 "+id);
+    check(last.size===1 && last.has("sky-tide-"+id) && sky.pending===1,"交代 "+id+" "+round.count+" "+sky.target+" "+[...last]);
   }
-  for(let n=1;n<=16;n++) {
+  for(let n=1;n<=14;n++) {
     answer(round.sequence[round.count]);
-    if(n===9) verify("whale");
-    if(n===16) verify("manta");
+    if(n===7) verify("whale");
+    if(n===12) verify("manta");
   }
   // MAXを維持したまま交代を繰り返す。出題と記録を変えず描画への通知だけ再現。
   for(let n=0;n<4;n++) for(const id of ["whale","manta"]) {
@@ -129,15 +129,15 @@ async function relay(ui) {
   verify("manta");
   showMap(0);
   check(canvas.hidden && !sky.pending,"終了");
-  // 演習では打鍵から実際の交代を通す。★90では3体、MAX後は24規定打ずつ。
+  // 演習では打鍵から実際の交代を通す。★90では4体、MAX後は24規定打ずつ。
   ui.click("#lab");
   ui.click("#endlessEntry");
   check(round?.endless,"演習開始");
-  for(const goal of [36,68,120,144,192,216]) {
+  for(const goal of [28,52,120,144,216,240]) {
     let guard=100;
     while(round.count<goal && --guard) ui.press(round.spell.view().next);
     check(guard && (goal<72 || round.od.full),"OD継続 "+goal);
-    verify([36,120,192].includes(goal)?"whale":"manta");
+    verify([28,120,216].includes(goal)?"whale":"manta");
   }
   check(round.earned===200,"交代と支給");
   ui.click("#back");

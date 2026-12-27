@@ -4,11 +4,11 @@ const {checkInChrome}=require("./results.cjs");
 const {records}=require("./drive-flow.cjs");
 
 checkInChrome(async({load,seeds,run,read,delay})=>{
-  seeds.splice(0,seeds.length,{name:"Test0",records:records(9)},
+  seeds.splice(0,seeds.length,{name:"Test0",growth:{v:1,floor:{}},records:records(9)},
     {name:"Test1",records:records(12),bossBest:{eclipse1:{always:6200}}});
   await load(true);
   await run(ui=>{
-    ui.play("#start","1-4",1,30);ui.click("#return");
+    ui.play("#start","1-4",1,30);ui.growth(28);ui.click("#return");
     ui.click("#lab");
     if(document.querySelector("[data-battle=eclipse1]") || !document.querySelector("[data-battle=keys]").disabled)
       throw Error("10島で新規プレイヤーに開放");

@@ -180,7 +180,7 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   await load();
   await click("#worlds");await click("#examGate");await begin(6);
   assert.equal(await play(),"合格！");
-  assert.match(await read('$("#examChange").textContent'),/★108.*天輪の獅子 Lv\.1.*天輪の獅子 Lv\.2/);
+  assert.match(await read('$("#examChange").textContent'),/★108.*銀河のクジラ Lv\.4.*鍵盤の波紋 Lv\.8/);
   assert.ok(await read('profiles[current].dopa.balance===80 && worlds.slice(0,6).every(w=>w.stages.every(s=>records[s.id]===3))'));
   // 全達成者の地図と別のプレイヤーで対象が混ざらない。
   await read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[

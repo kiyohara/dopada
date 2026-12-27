@@ -39,6 +39,7 @@ checkInChrome(async({send,load,run,read,seeds,delay})=>{
     $("#quality").value=q;
     $("#quality").dispatchEvent(new Event("change"));
   },q);
+  await read("skyPreload(starCount())");
   await read("openCollection()");
   await inspect();
   await quality("0");

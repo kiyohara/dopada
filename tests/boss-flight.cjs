@@ -9,6 +9,8 @@ const ids=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5)
     "romaji-kana","romaji-word","romaji-trio","romaji-recall","romaji-zenith");
 
 async function exercise(gl,reduce,light) {
+  // 旧録画の3体と最大密度の配置を固定。現行4体の交代は sky-tide と lion-flight で検査。
+  growthPlan.levels=growthPlan.legacy;
   const sky=window.skyTest,canvas=$("#show3d"),stars=starCount();
   const check=(ok,msg)=>{if (!ok) throw Error("★"+stars+" "+round?.count+"打 "+msg);};
   const has=name=>document.body.classList.contains(name);

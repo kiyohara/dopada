@@ -4,8 +4,8 @@ const assert = require("node:assert/strict");
 const {checkInChrome} = require("./results.cjs");
 
 const limits = {
-  kiibo:[0,6,20], rainbow:[2], disco:[5,18,30,42,54], dragon:[8,24,60], crown:[24], whale:[15,40,75], manta:[26,32,90],
-  confetti:[0,10,21,33,45,57], sticks:[0,13,27,39,51], fireworks:[12,36,48],
+  kiibo:[0,6,20,70], lion:[38,65,95,117], pulse:[3,22,34,48,63,73,98,108], rainbow:[2], disco:[5,18,33,57,91], dragon:[8,28,60,100], crown:[28], whale:[15,42,75,105], manta:[26,50,85,110],
+  confetti:[0,10,24,46,68,88], sticks:[0,13,31,54,82], fireworks:[12,36,79],
 };
 const ids = Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5).concat(
   "extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
@@ -19,7 +19,7 @@ function player(total,index) {
     records[ids[i]] = Math.min(3,total-(count-i-1));
     total -= records[ids[i]];
   }
-  return {name:"Test"+index,world:count<5 ? 0 : count<10 ? 1 : 2,records};
+  return {name:"Test"+index,growth:{v:1,floor:{}},world:count<5 ? 0 : count<10 ? 1 : 2,records};
 }
 
 // 順番の変更や新しい島の挿入で、旧記録が別の課題へ移らないこと。
@@ -49,10 +49,10 @@ function checkIslandIds() {
 
 function checkGuide(ui,limits) {
   const guide=ui.text("#guide");
-  const {dragon,whale,manta}=limits;
+  const {dragon,whale,manta,lion}=limits;
   const expected=[
-    "★"+dragon[0]+"で飛龍、★"+whale[0]+"でクジラ、★"+manta[0]+"でマンタが合流",
-    "★"+dragon[1]+"で飛龍、★"+manta[1]+"でマンタ、★"+whale[1]+"でクジラが進化",
+    "★"+dragon[0]+"で飛龍、★"+whale[0]+"でクジラ、★"+manta[0]+"でマンタ、★"+lion[0]+"で天輪の獅子が合流",
+    "★"+dragon[1]+"で飛龍、★"+whale[1]+"でクジラ、★"+manta[1]+"でマンタが進化",
   ];
   const levels=(stars,arena)=>driveLineup(stars,arena).map(p=>p.entryLevel);
   const two=levels(whale[0],false), three=levels(manta[0],false);
@@ -60,7 +60,8 @@ function checkGuide(ui,limits) {
   expected.push("飛龍はODLv."+two[0]+"で登場",
     "2体ならクジラは通常練習でLv."+two[1]+"、アリーナでLv."+arenaTwo[1]+"から",
     "3体ならクジラとマンタが通常練習でLv."+three.slice(1).join("・")+"MAX、アリーナでLv."+
-      arenaThree.slice(1).join("・")+"に登場し、Lv."+bossDrive(bossLength).at(-1).level+"でMAX");
+      arenaThree.slice(1).join("・")+"に登場し、Lv."+bossDrive(bossLength).at(-1).level+"でMAX",
+    "4体なら飛龍、クジラ、マンタ、獅子の順に、通常練習はLv."+levels(lion[0],false).join("・")+"、アリーナはLv."+levels(lion[0],true).join("・")+"で登場");
   for(const text of expected) if(!guide.includes(text)) throw Error("遊び方 "+text);
   if(three.at(-1)!==practiceDrive.at(-1).level) throw Error("島のMAX");
 
@@ -82,13 +83,15 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     [7,"dragon","天空の飛龍","紙吹雪","星空の大花火"],
     [9,"fireworks","星空の大花火","紙吹雪","サイリウム"],
     [11,"fireworks","星空の大花火","サイリウム","天空のクジラ"],
-    [17,"disco","ミラーボール","キーボ","紙吹雪"],
-    [23,"manta","蒼穹のマンタ","天冠の飛龍","サイリウム"],
-    [29,"manta","星環のマンタ","ミラーボール","紙吹雪"],
-    [30,"manta","星環のマンタ","紙吹雪","星空の大花火"],
-    [35,"fireworks","星空の大花火","","サイリウム"],
-    [51,"disco","ミラーボール","","紙吹雪"],
-    [54,"confetti","紙吹雪","","日輪の飛龍"],
+    [17,"disco","ミラーボール","キーボ","波紋"],
+    [23,"manta","蒼穹のマンタ","紙吹雪","天冠の飛龍"],
+    [25,"manta","蒼穹のマンタ","天冠の飛龍","サイリウム"],
+    [27,"crown","天冠の飛龍","","サイリウム"],
+    [30,"sticks","サイリウム","ミラーボール","波紋"],
+    [35,"lion","天輪の獅子","星空の大花火","星海のクジラ"],
+    [47,"manta","星環のマンタ","波紋","サイリウム"],
+    [51,"sticks","サイリウム","","ミラーボール"],
+    [54,"disco","ミラーボール","","日輪の飛龍"],
   ];
   seeds.splice(0,seeds.length,...[0,...cases.map(c=>c[0])].map(player));
   const size = (width,height)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
@@ -117,7 +120,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
       if(el("#relics,#badges") || !button.contains(el("#starTotal")) || !button.contains(el("#nextReward")))
         throw Error("合計と目標の集約");
       try {
-        for(let n=0;n<=60;n++) {
+        for(let n=0;n<=maxStars;n++) {
           records={test:n}; updatePrizes();
           const b=button.getBoundingClientRect(), goal=el("#nextReward"), score=el("#starTotal");
           const g=goal.getBoundingClientRect(), a=score.getBoundingClientRect();
@@ -165,10 +168,11 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     assert.equal(info[1],name);
     assert.ok(extra ? info[2].includes(extra) : !info[2]);
     assert.equal(info[4],1);
-    if (effect==="manta") assert.match(info[3],/通常練習ODLv\.8.*アリーナODLv\.19/);
+    if (effect==="manta" && before<38) assert.match(info[3],/通常練習ODLv\.8.*アリーナODLv\.19/);
     if (effect==="crown") assert.match(info[3],/Lv\.2.*通常練習ODLv\.2.*アリーナODLv\.2/);
-    if ([17,35,51].includes(before)) assert.match(info[3],/上限アップ/);
-    if (before===54) assert.match(info[3],/Lv.6/);
+    if (effect==="manta" && before>=38) assert.match(info[3],/通常練習ODLv\.6.*アリーナODLv\.14/);
+    if ([17,30,51].includes(before)) assert.match(info[3],/上限アップ/);
+    if (before===54) assert.match(info[3],/Lv.4/);
     await key("Enter",true);
     await run((ui,total,name,extra,next,limits)=>{
       const info = ui.text("#prizeResult");
@@ -186,7 +190,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
           throw Error("成長と目標 "+effect);
       }
       if (!!document.querySelector("#mantaWatch")!==(total>=26)) throw Error("マンタの鑑賞条件");
-      if (total>=24 && !document.querySelector("#dragonWatch")) throw Error("進化前の鑑賞");
+      if (total>=28 && !document.querySelector("#dragonWatch")) throw Error("進化前の鑑賞");
       ui.click("#collection .close");
       ui.click("#return");
       ui.map(total);
@@ -195,9 +199,10 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
       for (let j=0;j<+document.querySelector("#progress").ariaValueMax;j++) {
         ui.press(ui.nextKey());
         const scale=Number(document.querySelector("#progress").ariaValueMax)/24;
-        if (document.body.matches(".manta")!==(total>=26 && j+1>=16*scale && j+1<24*scale)) throw Error("マンタの交代 "+j);
-        if (j+1===2*scale && document.body.matches(".dragon")!==(total<24)) throw Error("飛龍の交代");
-        if (j+1===2*scale && document.body.matches(".crown")!==(total>=24)) throw Error("進化形の交代");
+        const od=Number(document.body.dataset.od);
+        if (document.body.matches(".manta")!==(total>=26 && j+1<24*scale && (total>=38 ? od>=6 && od<8 : od===8))) throw Error("マンタの交代 "+j);
+        if (od===2 && document.body.matches(".dragon")!==(total<28)) throw Error("飛龍の交代");
+        if (od===2 && document.body.matches(".crown")!==(total>=28)) throw Error("進化形の交代 "+total+" "+j);
       }
       if (window.events.filter(e=>e.type==="unlock").length!==1 || !document.querySelector("#unlockCutin").hidden) throw Error("再解放");
       ui.click("#return");
@@ -215,19 +220,19 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
       throw Error("体験の解放");
     ui.click("#bossReturn"); ui.map(57);
   });
-  // マンタと紙吹雪を別々の挑戦で順に解放する。マンタは強化時にも残る。
+  // サイリウムとミラーボールを別々の挑戦で順に解放する。マンタは強化時にも残る。
   seeds.splice(0,seeds.length,player(30,0));
   await load(true);
   await run(ui=>{
     ui.map(30,"extra-lower");
     ui.click("#start");ui.click("#modes button:nth-child(2)");
     for (let i=0;i<24;i++) ui.press(ui.nextKey());
-    if (ui.text("#unlockName")!=="星環のマンタ" || ui.text("#unlockMore")) throw Error("★32のみ");
+    if (ui.text("#unlockName")!=="サイリウム" || ui.text("#unlockMore")) throw Error("★31のみ");
     ui.click("#unlockCutin");
     if (!ui.text("#prizeResult").includes("あと★1")) throw Error("次の強化まで");
     ui.click("#again");ui.click("#modes button:nth-child(3)");
     for (let i=0;i<24;i++) ui.press(ui.nextKey());
-    if (ui.text("#unlockName")!=="紙吹雪" || ui.text("#unlockMore")) throw Error("★33のみ");
+    if (ui.text("#unlockName")!=="ミラーボール" || ui.text("#unlockMore")) throw Error("★33のみ");
     ui.click("#unlockCutin");ui.click("#prizeResult");
     if (ui.text("#collectionTitle")!=="コレクション" || !ui.text("#starRule").includes("全"+islandCount+"島で最大★"+maxStars))
       throw Error("コレクションと上限");
@@ -235,5 +240,5 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     ui.focus("#mantaWatch");ui.click("#showPicker .close");ui.focus("#theater");
     ui.click("#collection .close");ui.click("#return");ui.map(33,"extra-lower");
   });
-  console.log("★0〜60・マンタの交代・同時解放・飛龍進化・再挑戦・体験・再読込 OK");
+  console.log("★0〜120・マンタの交代・同時解放・飛龍進化・再挑戦・体験・再読込 OK");
 });

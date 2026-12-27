@@ -100,10 +100,11 @@ function inspect(ui,reduced) {
   check(target.width>0 && target.height>0,"お題");
   const separate=(a,b)=>a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top;
   for(const [id,stars,title,rank] of [
-    ["dragon",8,"天空の飛龍"],["crown",24,"天冠の飛龍"],
-    ["crown",60,"日輪の飛龍"],["whale",75,"極光のクジラ"],["manta",90,"天球のマンタ"],
-    ["whale",39,"天空のクジラ"],["whale",40,"星海のクジラ"],
-    ["manta",26,"蒼穹のマンタ"],["manta",32,"星環のマンタ"],["whale",52,"天空のクジラ",1]
+    ["dragon",8,"天空の飛龍"],["crown",28,"天冠の飛龍"],
+    ["crown",60,"日輪の飛龍"],["whale",75,"極光のクジラ"],["manta",85,"天球のマンタ"],
+    ["crown",100,"星核の飛龍"],["whale",105,"銀河のクジラ"],["manta",110,"双極のマンタ"],
+    ["whale",39,"天空のクジラ"],["whale",42,"星海のクジラ"],
+    ["manta",26,"蒼穹のマンタ"],["manta",50,"星環のマンタ"],["whale",52,"天空のクジラ",1]
   ]) {
     trigger(id,stars,true,rank);
     const name=el("#arrivalName");
@@ -160,7 +161,7 @@ checkInChrome(async({run,send,load,seeds,delay})=>{
   const row="RTYUEIWOQP";
   const trainingReplay={v:1,stars:32,mode:"always",questions:(row+[...row].reverse().join("")).repeat(5),
     events:Array.from({length:100},(_,i)=>[i<99 ? 5*i : 60000,0])};
-  seeds.splice(0,seeds.length,{name:"Test",world:0,records:records(20),trainingReplay});
+  seeds.splice(0,seeds.length,{name:"Test",world:0,growth:{v:1,floor:{}},records:records(20),trainingReplay});
   const size=(width,height)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
   await size(520,390);
   await load(true);

@@ -114,7 +114,7 @@ checkInChrome(async({run,send,load,seeds})=>{
     ui.click("#unlockCutin");
     const words=zenith.result("★★★",false);
     ui.click("#return");ui.map(60,"romaji-zenith");
-    if (!ui.text("#nextReward").includes("あと★"+(75-60))) throw Error("★60の地図");
+    if (!ui.text("#nextReward").includes("あと★"+(63-60))) throw Error("★60の地図");
     return words;
   });
   // 別の固定乱数で残りの2語も選ぶ。

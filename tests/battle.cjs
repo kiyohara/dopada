@@ -84,7 +84,7 @@ async function exercise({send,load,run,seeds,read,delay}) {
     check(el("[data-battle=words]").disabled,"飛び地でことば戦が開いた");
     ui.click("#arena .close");
     ui.player(0);
-    ui.play("#start","extra-lower-all",1,28);
+    ui.play("#start","extra-lower-all",1,28);ui.growth(34);
     ui.focus("#routes button");
     bossCheck.start("always","#bossFromResult");
     bossCheck.finish("always",200000,0,8500);
