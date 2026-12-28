@@ -4,17 +4,15 @@
 
 ## 配信範囲と公開判断
 
-v0.21.0 の `public/` は110ファイル。うち `assets/` は44点（SVG 41、PNG 3）。[参照検査](../../scripts/pages.py) で25点を直接参照、18点を完成語から動的に参照し、残り1点が未使用候補だった。SVG の外部リンク・埋め込み画像・スクリプトは検出されなかった。QR の配信用と案内用は同一。試作と画面例は Pages の配信範囲外だが、Git に含めればリポジトリから閲覧できる。
+**v0.26.1 の配信対象は190ファイル。** [素材フォルダ](../../public/assets/)は79点。SVG 67点、PNG 2点、WebP 1点、モデル用 JS 9点で構成する。手やキーボのように描画時に組み立てる形は、この画像点数に含めない。ファイル数は版ごとの点検値であり、追加時の上限ではない。
 
-v0.23.0 の配信対象は計138ファイルを見込む。`assets/` は SVG 50点、QR の PNG 1点、仲間のデータを収めた JS 9点。旧背景の PNG 2点は引き続き配信しない。リリース前に、対象コミットの `public/assets/` に旧背景がなく、[game.css](../../public/css/game.css) の `#cinema` が新しい `cinema-orbit.svg` を読み込めることを確認する。リポジトリの過去の履歴には原本が残る。
-
-v0.24.0 は160ファイル。タイトルの背景とロゴは `opening/`、双光の星域と6島は `twin/` の SVG で、従来分と合わせて54点。天輪の獅子の静止画は [lion.webp](../../public/assets/lion/lion.webp) で、立体表示は [lion.js](../../public/js/lion.js) が担う。QR の PNG 1点と原版モデルの JS 9点は同じものを使う。画像の確認では WebP の色管理情報と、撮影情報や自由記述の有無を区別する。
-
-v0.26.0 の配信対象は190ファイル。うち画像とモデルは SVG 67点、PNG 2点、WebP 1点、モデル用 JS 9点。[共有用の共通画像](../../public/assets/replay-cover.png)は本編のロゴ、初期のキーボ、キーボードと星空を合わせた自作画像。共有先によらず固定で、成績や呼び名は描き込まない。符号の星雲の背景と島、通信塔、共演や冠などの図版もこのゲーム用に作成した。
+- **本編用の素材**　この作品の絵と立体を、ゲーム内の表示に合わせて収録している。画像・モデル単体の再配布、他作品への転用、加工の許諾範囲は一括して確認できていない。同梱の [Three.js r180 の MIT ライセンス](../../vendor/README.md) が対象とするのは描画ライブラリ。更新時は生成物冒頭の許諾文を保つ。
+- **判断を保留する素材**　[旧背景2点](#旧背景の-png)は配信しない。履歴に残る素材や古い試作の掲載歴を、再利用できる根拠にしない。制作元や利用条件に疑いがあれば、組み込む前に確認する。
+- **現行範囲の検査**　[参照検査](../../scripts/pages.py)で直接指定と動的な語の絵を調べる。現行の SVG 67点では、画像・スクリプト・外部文書を埋め込む要素や外部を指す href は検出されなかった。参照が通ることと、来歴や利用条件が確認できることは分けて扱う。
 
 ## 仲間の立体モデル
 
-飛龍、クジラ、マンタはこのゲームのために Blender で造形し、骨、動き、材質とともに GLB で書き出した。飛龍は翼と顎を動かし、クジラは従来の体型に新しい泳ぎを付けた。マンタは左右の翼をしならせる。各3形態をゲーム内で再生するために収録した。モデル単体の転用条件は別途確認する。
+飛龍、クジラ、マンタはこのゲームのために Blender で造形し、骨、動き、材質とともに GLB で書き出した。飛龍は翼と顎を動かし、クジラは従来の体型に新しい泳ぎを付けた。マンタは左右の翼をしならせる。採用した各3形態の GLB を「原版」と呼ぶ。制作中のシーン、試写映像、静止画は配布モデルの照合元にしない。
 
 | 種類 | 配信用 JS（末尾は形態番号） | 原版の容量合計 | 関節数（順に Lv.1〜3） |
 | --- | --- | ---: | --- |
@@ -25,8 +23,19 @@ v0.26.0 の配信対象は190ファイル。うち画像とモデルは SVG 67�
 [配信する9点](../../public/assets/companions/) は各ファイルが GLB 1点を Base64 で保持する。原版計 10,028,028 バイト、JS 計 13,371,044 バイト（転送圧縮前）。[読込処理](../../public/js/sky-source.js) が必要な形態だけを要求する。直接起動でも同じファイルを使えるため、別の GLB や映像は配信しない。
 
 - **内部情報**　9点とも glTF 2.0、生成元は Khronos glTF Blender I/O v5.3.43。外部 URI、画像、追加の自由記述欄は含まない。差し替え時は再度、JSON の全名称と拡張、埋め込みバッファの用途と余白を確認する。
-- **原版との照合**　`node tests/sky-source.cjs` で各 JS の形式を調べ、復号した全バイトの SHA-256 を原版由来の固定値と照合する。原版の更新時は必ず制作側の GLB から期待値を求める。読込中の破損検知にはサイズと簡易チェックサムを使う。
+- **原版との照合**　Chrome を利用できる環境で `node tests/sky-source.cjs` を実行し、各 JS の形式を調べ、復号した全バイトの SHA-256 を原版由来の固定値と照合する。原版の更新時は必ず制作側の GLB から期待値を求める。読込中の破損検知にはサイズと簡易チェックサムを使う。
 - **見た目の照合**　[リグ](../../public/js/sky-rig.js) が復元する骨の動きと、各場面で追加する光、画角、配置は別々に確認する。配信データが一致しても、実機での速度や見え方は保証されない。
+
+### 原版に重ねる演出と別方式の描画
+
+| 対象 | ゲームで使うもの | 変更後に見ること |
+| --- | --- | --- |
+| 飛龍・クジラ・マンタの第4形態 | [読込管理](../../public/js/sky-cast.js)が第3形態を準備し、[追加装飾](../../public/js/sky-ascend.js)が骨や翼端に追従する | 第3形態にも装飾が残っていないか。第4形態のための追加 GLB はない |
+| 読込に間に合わないときの立体 | [飛龍](../../public/js/dragon.js)・[クジラ](../../public/js/whale.js)・[マンタ](../../public/js/manta.js)の軽量モデル | 原版の復元と代替を別々に試し、姿の上限と[代替表示の案内](characters.md#同じ姿を別の場面で使う)を確認する |
+| 天輪の獅子 | [lion.js](../../public/js/lion.js) に Blender から書き出した支点、座標、三角面、色番号を収録。7つの可動部と発光・航跡・咆哮を制御 | 原版9点とは別に検査する。静止画 [lion.webp](../../public/assets/lion/lion.webp) は透過と色管理用の ICC プロファイルを持ち、EXIF・XMP チャンクはない |
+| 相棒と手 | [キーボ](../../public/js/kiibo-art.js) は部位ごとの SVG、[ガラスの手](../../public/js/glass.js) は指の関節から形を計算 | キーボは同時表示する個体の参照先、手は[生成手順](../../hands/README.md)と平面表示を確認する |
+
+原版を更新する場合は、[復元処理](../../public/js/sky-rig.js)で使う節点名、関節、時間と材質を照合する。[飛龍の炎](../../public/js/sky-fire.js)や[潮と光の翼](../../public/js/sky-tide.js)は体の位置に依存する。原版から配信用のデータを作り、[読込側](../../public/js/sky-source.js)のサイズと検査値、[原版由来の期待値](../../tests/sky-source.cjs)を合わせて更新する。配信用のデータから期待値を逆算すると、取り違えを見逃す。
 
 ## 旧背景の PNG
 
@@ -39,24 +48,38 @@ v0.21.0 の原本はともに 1536 × 1024。PNG の `caBX` チャンクに生�
 
 ## ゲーム用の絵
 
-[public/assets/](../../public/assets/) の SVG は各機能の実装とともに収録したベクター図版。図形、色、グラデーションは各ファイルで編集できる。画像の単独配布や別作品への転用に関する一括の許諾は確認できていない。[Three.js の MIT ライセンス](../../vendor/README.md) は描画ライブラリに関するもの。
+以下のファイル名は `public/assets/` を基準にする。[仲間の造形](characters.md)と同じ姿をタイトル・解放・鑑賞で使う。組み立てた名前や CSS の背景も対象にする。
 
-| 用途 | 画像と参照元 | 更新時の照合 |
+| 用途 | 図版 | 参照元と更新時の照合 |
 | --- | --- | --- |
-| 空と島 | [ascent-art.css](../../public/css/ascent-art.css) の `ascent-sky.svg`、`ascent-orbit.svg`、`ascent-islands.svg`、`practice-islands.svg`、`twin-bridge.svg`、`romaji-*-island.svg`。続く [voyage-isles.css](../../public/css/voyage-isles.css) の `voyage-isles.svg`、[amber.css](../../public/css/amber.css) の `amber-world.svg` と `amber-31.svg`〜`amber-34.svg` | 1〜10島と21〜30島は各5列2段、11〜14島は2列2段、15〜20島と31〜34島は個別。各コマを `data-isle` と照合し、縮小時や未解放時も確認する。橋の絵は達成時にも使う。 |
-| 3Dショー | [game.css](../../public/css/game.css) の `#cinema` が `cinema-orbit.svg` を背景に使う | 縦横で中央の仲間の輪郭と再生操作が読み取れるか確認する。 |
-| 完成した語 | [romaji.js](../../public/js/romaji.js) の `art` が綴りを小文字にして `romaji-〈綴り〉.svg` を組み立てる | `illustrated` が対象。2文字の12語と3文字の先頭6語で計18枚。語順の変更時も、先読み・完成時・結果一覧で同じ絵になるか見る。 |
-| 仲間と解放 | [game.js](../../public/js/game.js) の `prizes` 、`evolvedForm` と `finalForm`。飛龍は `dragon.svg` → `dragon-crown.svg` → `dragon-iii.svg`、クジラは `whale.svg` → `whale-crown.svg` → `whale-iii.svg`、マンタは `manta-azure.svg` → `manta.svg` → `manta-iii.svg`。ほかに `unlock-rainbow.svg`、`unlock-disco.svg`、`unlock-fireworks.svg` | 解放時、コレクション、WebGL を使えないときの静止画で、進化段階と名前を合わせる。 |
-| アリーナ | `eclipse.svg` を [index.html](../../public/index.html) と [boss.css](../../public/css/boss.css) で使用 | 入口、戦闘、結果と [幕ごとの演出](../../public/js/boss-art.js) を見比べる。 |
-| 所持数 | [wallet.css](../../public/css/wallet.css) の `star-medal.svg` と `dopa-coin.svg` | 狭い画面でも星とドパを区別できるか確認する。 |
-
-空の2枚は外枠の幅と高さをともに `100%` にして、内側の SVG に `viewBox` を指定している。縦長の地図でも天体がゆがまないか、空の境目にすき間が出ないかを見る。ロゴ、手、相棒、仲間の立体モデルは [コードから描く素材](visuals.md#素材の参照元と更新) も確認する。
+| 起動と所持数 | `opening/logo.svg`、`opening/gate.svg`、`star-medal.svg`、`dopa-coin.svg` | [タイトル](../../public/js/opening.js)と[地図のロゴ](../../public/index.html)は同じ絵。[背景](../../public/css/opening.css)と[所持数](../../public/css/wallet.css)も確認する |
+| 空と星粒 | `ascent-sky.svg`、`ascent-orbit.svg`、`ascent-dust.svg` | [地上側](../../public/css/ascent-art.css)と[軌道・遠景](../../public/css/horizon.css)。縦長でも天体がゆがまず、星粒の密度が境界で急変しないかを見る |
+| 第1〜20島 | `ascent-islands.svg`、`practice-islands.svg`、`twin-bridge.svg`、`romaji-*-island.svg` | [島の割り当て](../../public/css/ascent-art.css)。第1〜10島は5列2段、第11〜14島は2列2段。橋と第16〜20島は個別の絵 |
+| 第21〜34島 | `voyage-isles.svg`、`amber-31.svg`〜`amber-34.svg`、`amber-world.svg` | [第21〜30島](../../public/css/voyage-isles.css)は5列2段。[第31〜34島](../../public/css/amber.css)は島別の4点と世界の絵 |
+| 第35〜46島 | `twin/islands.svg`、`twin/binary.svg`、`symbol-isles.svg`、`symbol-world.svg` | [双光の星域](../../public/css/twin-art.css)と[符号の星雲](../../public/css/symbol-art.css)。各3列2段と世界の絵。`data-isle`、縮尺、世界地図、解放時の成績を照合する |
+| 完成した語 | `romaji-〈綴り〉.svg` | [romaji.js](../../public/js/romaji.js) の `illustrated` は2文字の12語と3文字の先頭6語。小文字の綴りから読み込む18枚と、島用の5枚を区別する |
+| 仲間の静止画 | 飛龍は `dragon`・`dragon-crown`、クジラは `whale`・`whale-crown`、マンタは `manta-azure`・`manta`。第3・4形態は種類名に `-iii`・`-iv`。いずれも SVG | [game.js](../../public/js/game.js) の `prizes`、`evolvedForm`、`finalForm`、`fourthForm` を追う。[共演](../../public/js/sky-ensemble.js)と[完全達成](../../public/js/eclipse-art.js)は第4形態の絵と獅子を使う |
+| 報酬 | `unlock-rainbow.svg`、`unlock-disco.svg`、`unlock-fireworks.svg`、`ensemble-1.svg`、`ensemble-2.svg`、`nova.svg`、`diadem.svg`、`aurora.svg` | [報酬の対応](../../public/js/game.js)から[成長図鑑](../../public/js/star-album.js)を確認する。特別な冠は図鑑で実際のキーボの姿も描く |
+| アリーナ | `eclipse.svg`、`signal.svg` | [戦闘](../../public/js/boss-art.js)、[巨影](../../public/css/boss.css)、[通信塔](../../public/css/symbol-art.css)。[天球儀](../../public/js/eclipse-art.js)と[訓練機](../../public/js/trainer.js)はコードで描く |
+| 鑑賞と終幕 | `cinema-orbit.svg`、`finale-signal.svg` | [ショーの背景](../../public/css/game.css)と[終幕の信号](../../public/js/finale.js)。通信戦の塔の絵とは別 |
 
 ## 画面例と案内用画像
 
-- **画面例**　[media/](media/) の地図・通常練習・日本語練習・飛行・成績の5枚は、架空のデータで撮影した v0.20.0 の説明用 WebP。ゲーム領域だけを収め、文字を目視し、EXIF・XMP などの付加データがないことを確認した。地図の決定キー表示など、撮影後の変更は含まない。
-- **過去の資料**　[試作と計測の記録](../qa/coverage.md) が参照する `prototype-*.png`、`hand-*.png`、[旧図版](../archive/) は当時の表示を比較するために残す。再掲する場合は個別に来歴と掲載条件を確認する。
-- **公開版 QR**　[案内用](../dopada-qr.png) と [ゲーム内](../../public/assets/dopada-qr.png) は同じ公開先を示す同一の画像。公開先の案内に使う。[更新手順](visuals.md#図版を差し替えるとき) に従い、読み取り先と表示を確かめる。
+- **共有カード**　[固定画像](../../public/assets/replay-cover.png) は本編ロゴ、初期のキーボ、星空と光る鍵盤を組み合わせた専用の絵。1200 × 630 の PNG で、チャンクは `IHDR`・`IDAT`・`IEND` のみ。誰のリプレイでも同じ絵を使い、成績や呼び名を描き込まない。変更時は [HTML](../../public/index.html) の画像指定、寸法、代替文も照合する。外部での表示は別途確認する。
+- **画面例**　[media/](media/) の地図・通常練習・日本語練習・飛行・成績の5枚は、架空のデータで撮影した2026年12月の v0.20.0 の説明用 WebP。ゲーム領域だけを収め、EXIF・XMP チャンクはない。地図の決定キー表示など、撮影後の変更は含まない。
+- **過去の資料**　[試作と計測の記録](../qa/coverage.md) が参照する `prototype-*.png`、`hand-*.png`、[旧図版](../archive/) は2026年12月の試作・計測時の表示を比較するために残す。再掲する場合は個別に来歴と掲載条件を確認する。
+- **公開版 QR**　[案内用](../dopada-qr.png) と [ゲーム内](../../public/assets/dopada-qr.png) は同じ公開先を示す同一の画像。688 × 688 の PNG で、EXIF の内容は画像寸法とその参照先。ゲーム内でリプレイごとに作る再生用 QR と区別する。[更新手順](visuals.md#図版を差し替えるとき) に従い、読み取り先と表示を確かめる。
+
+## 過去の配信範囲
+
+2026年12月の各版で `public/` に収録したファイル数。過去の版との比較に使う。現行の追加先は上の表を参照する。
+
+| 版 | ファイル数 | 当時の構成の目印 |
+| --- | ---: | --- |
+| v0.21.0 | 110 | SVG 41点と PNG 3点。旧背景2点を含む |
+| v0.23.0 | 138 | 仲間の原版9点を JS で収録。ショーは専用の軌道背景 |
+| v0.24.0 | 160 | タイトル、双光の星域、天輪の獅子 |
+| v0.26.0 | 190 | 符号の星雲、通信塔、共演と冠、固定の共有画像 |
 
 ## 追加・差し替えの手順
 
