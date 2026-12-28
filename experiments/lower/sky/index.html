@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>星の観測所｜DOPADA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#ebfaff;background:radial-gradient(ellipse at 35% 12%,#18375c,transparent 60%),#030b1c;font:700 clamp(14px,2.1vmin,22px)/1.45 system-ui,sans-serif}
+main{position:relative;display:flex;flex-direction:column;justify-content:space-evenly;gap:.7em;min-height:100dvh;width:min(96%,1120px);margin:auto;padding:1.2em 0}
+header,nav,.status,.row,.task{display:flex;justify-content:space-between;align-items:center;gap:.55em}
+h1{margin:0;font-size:1.34em;letter-spacing:.1em}
+small{font-size:.8em;letter-spacing:.1em;color:#9bbfda}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;padding:.55em .85em;border-radius:.52em;border:1px solid #3e7397;background:#0c213e;min-height:44px}
+button:focus-visible{outline:3px solid #fdd579;outline-offset:2px}
+[aria-pressed=true]{color:#062747;background:linear-gradient(158deg,#c5fff4,#49d9f7);border-color:#dbffff}
+#sky{display:grid;position:relative;place-items:center;isolation:isolate;overflow:hidden;border-radius:1em;border:1px solid #40668e;box-shadow:0 .7em 2em #02091d88;background:linear-gradient(#03092a,#191b51 63%,#397890)}
+#sky svg{width:100%;height:clamp(190px,45dvh,480px);display:block}
+#sky .status{position:absolute;inset:.7em 1em auto;pointer-events:none;font-size:.85em;color:#b5e4ff;letter-spacing:.08em}
+#sky .status strong{color:#fff4ae}
+progress{position:absolute;bottom:0;left:0;width:100%;height:4px;border:0;background:#13213d;appearance:none}
+progress::-webkit-progress-bar{background:#13213d}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#4bccea,#a8ffdf)}
+.link{stroke:#89eaff;stroke-width:2.6;fill:none}
+.star,.link,#wings{opacity:0}
+.star.on,.link.on,.complete #wings{opacity:1}
+.complete .link{stroke:#fff4bf}
+.complete #aura{opacity:.95}
+#halo{transform-origin:500px 198px}
+#legend{position:absolute;bottom:.8em;color:#d8f7ff;text-shadow:0 2px 5px #052043;background:#03163bbd;padding:.28em .85em;border-radius:2em;font-size:.91em}
+.task{justify-content:center;gap:1.1em}
+#target{display:grid;place-items:center;width:1.46em;height:1.46em;padding-bottom:.16em;position:relative;border-radius:.24em;border:2px solid #daffff;background:linear-gradient(145deg,#bcffef,#42edda 60%,#2aa8ce);box-shadow:0 .1em #176a9d,0 0 .5em #34f7ed44;font:800 clamp(42px,7vmin,68px)/1 monospace;color:#061d3a}
+#tip{font-size:1.1em}#message{color:#99d9ff;font-size:.94em}
+#message.bad{color:#ffb397}
+.row{gap:.75%}
+.row button{position:relative;min-width:0;flex:1;display:grid;place-items:center;padding:0 0 .17em;height:clamp(46px,10vh,96px);font:800 clamp(22px,4.5vw,48px) monospace;background:linear-gradient(150deg,#305579,#112449);border-radius:.29em;box-shadow:0 .11em #060e21,inset 0 .04em #abbfd366}
+.row button.next{background:linear-gradient(165deg,#e1ffff,#40ffdc 75%,#2cc4cb);color:#05223b;border-color:#d9fffa;box-shadow:0 .1em #176a9d,0 0 .45em #44e9cd55}
+.next:after,#target:after{content:"";position:absolute;background:currentColor;bottom:6%;width:40%;height:5%;border-radius:2em}
+.row button.error{outline:3px solid #ff976a;outline-offset:-3px}
+footer{text-align:center;color:#a7cce7;font-size:.8em}
+#done{display:flex;align-items:center;justify-content:center;gap:1em}
+[hidden]{display:none!important}
+#eclipse{width:5em;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 43% 52%,#050e25 54%,#ffedd0 56%,#ff8351 58%,#f64b4b77 62%,transparent 70%);box-shadow:0 0 2.2em #e4549754;flex:none}
+#done strong{font-size:1.3em;color:#fff3c0}#done p{margin:.5em 0;color:#c4e0fa}
+#again{background:#ffdf95;color:#182341}
+@media(prefers-reduced-motion:no-preference){
+ .star.on{animation:spark .38s ease-out;transform-box:fill-box;transform-origin:center}
+ .link.on{animation:join .32s ease-out}
+ .complete #wings{animation:rise .66s ease-out}
+ .complete #halo{animation:wave .84s ease-out}
+ @keyframes spark{from{transform:scale(.3)}45%{transform:scale(1.28)}}
+ @keyframes join{from{stroke-dasharray:0 500}to{stroke-dasharray:500 500}}
+ @keyframes rise{from{opacity:0;transform:translateY(12px)}}
+ @keyframes wave{from{transform:scale(.25);opacity:.85}to{transform:scale(2);opacity:0}}
+}
+@media(max-aspect-ratio:4/5){
+ #sky svg{height:36dvh}
+ #figure{transform:translate(-50px,-20px) scale(1.1)}
+ #sky .status{font-size:.93em}
+}
+@media(max-width:630px){
+ header{flex-wrap:wrap;justify-content:center}
+ header>div,nav{display:flex;justify-content:space-between;align-items:center;width:100%}
+ h1{font-size:1.1em}nav button{flex:1;padding:.4em}
+ #done{flex-wrap:wrap;text-align:center;gap:.25em}
+ #eclipse{width:3.2em}
+ #done p{font-size:.9em}
+ .task{gap:.65em}
+ #tip{font-size:1em}
+ #message{font-size:.83em}
+ main{padding:.6em 0}
+ .row button{height:clamp(46px,8vh,64px)}
+}
+@media(max-height:510px){
+ main{padding:.22em 0;gap:.36em;max-width:860px;font-size:12px}
+ header{flex-wrap:nowrap;justify-content:space-between}
+ header>div,nav{width:auto}header small{display:none}nav button{min-height:33px;white-space:nowrap;padding:.35em .65em}
+ #sky svg{height:45vh;min-height:118px}
+ #sky .status{inset:.42em .72em auto}
+ #legend{bottom:.32em;font-size:.85em}
+ #target{font-size:30px}
+ .row button{height:39px;min-height:34px;font-size:23px}
+ #done{flex-wrap:nowrap;text-align:left;gap:.7em}#done p{margin:.1em 0}
+ footer{display:none}
+}
+</style>
+<main>
+<header><div><small>第10島　／　試作</small><h1>星の観測所</h1></div>
+<nav aria-label="最初から試す"><button id="short">最後の10打</button><button id="full">全30打</button></nav></header>
+<section id="sky">
+<svg viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true" id="space">
+<defs>
+ <radialGradient id="nebula"><stop stop-color="#8267d5" stop-opacity=".65"/><stop offset="1" stop-color="#342287" stop-opacity="0"/></radialGradient>
+ <radialGradient id="sun"><stop stop-color="#d4faff"/><stop offset=".1" stop-color="#a8faff" stop-opacity=".8"/><stop offset="1" stop-color="#289dff" stop-opacity="0"/></radialGradient>
+ <linearGradient id="glass" x2=".4" y2="1"><stop stop-color="#fff9c6"/><stop offset=".22" stop-color="#80faff"/><stop offset=".57" stop-color="#447be2"/><stop offset="1" stop-color="#7635c3"/></linearGradient>
+ <linearGradient id="metal"><stop stop-color="#08162d"/><stop offset=".48" stop-color="#193960"/><stop offset=".8" stop-color="#38779a"/><stop offset=".88" stop-color="#8bffef"/><stop offset="1" stop-color="#25496d"/></linearGradient>
+ <g id="observatory">
+  <path fill="#071329" d="M0 17H130L189 118V172H-95V97Z"/>
+  <path fill="url(#metal)" d="M46 92V-6A48 48 0 0 1 142-6V92Z"/>
+  <path stroke="#aae8ff" stroke-width="3" fill="#142344" d="M112-47L214-144L247-109L146-13Z"/>
+  <path fill="url(#metal)" stroke="#3b74a2" stroke-width="2" d="M155-105L228-177L286-112L206-48Z"/>
+  <path fill="#7cfcff" d="M211-160L218-166L273-100L265-94Z"/>
+  <path d="M43 9H149M43 17H149M63 47H118" stroke="#6df7ff" stroke-width="4"/>
+  <path fill="#08132e" d="M5 70L81 42L155 80V122H0Z"/>
+ </g>
+</defs>
+<ellipse fill="url(#nebula)" cx="490" cy="200" rx="680" ry="136" transform="rotate(-17 490 200)"/>
+<g id="dust"></g>
+<circle cx="98" cy="171" r="69" fill="#051435" stroke="#63b3de"/>
+<path d="M38 205Q77 252 146 214Q87 278 38 205" fill="#97d7fa"/>
+<ellipse cx="98" cy="171" rx="112" ry="11" fill="none" stroke="#8bb4eb" transform="rotate(-21 98 171)"/>
+<ellipse cy="782" cx="500" rx="1130" ry="529" fill="none" stroke="#5ab7ff" opacity=".32"/>
+<ellipse cy="786" cx="500" rx="1130" ry="529" fill="none" stroke="#a1f2ff" opacity=".32"/>
+<path d="M-500 420V353L23 305L65 320L133 278L211 325L288 294L531 392L725 309L779 336L884 268L950 302L1304 273V450Z" fill="#102655"/>
+<ellipse cx="500" cy="376" rx="530" ry="118" fill="url(#sun)"/>
+<use href="#observatory" transform="translate(0 354) scale(.68)"/>
+<use href="#observatory" transform="translate(964 358) scale(-.47 .47)"/>
+<g id="figure">
+ <ellipse id="aura" cx="500" cy="196" rx="390" ry="177" opacity=".2" fill="url(#sun)"/>
+ <circle id="halo" cx="500" cy="198" r="165" fill="none" stroke="#fff3ba" stroke-width="2" opacity="0"/>
+ <g id="wings" stroke-linejoin="round">
+  <path fill="url(#glass)" opacity=".81" d="M160 79L337 118L456 194L497 108L570 84L547 184L684 105L840 52L653 250L480 320L456 194Z"/>
+  <path fill="#061c61" opacity=".69" d="M160 79L456 194L417 236L342 226ZM547 184L840 52L638 193L556 222L480 320Z"/>
+  <path fill="#92ebff" d="M456 194L547 184L480 320ZM337 118L160 79L417 236ZM547 184L684 105L840 52Z" opacity=".5"/>
+  <path d="M497 108L570 84L547 184L510 155Z" fill="#fdf1ac"/>
+  <path d="M516 117L548 102L521 129Z" fill="#102442"/>
+  <path d="M480 320L413 350L456 257L480 292L534 350Z" fill="url(#glass)"/>
+  <path fill="none" stroke="#fff3cd" stroke-width="2.5" d="M417 236L456 194L547 184L480 320M650 209L547 184L497 108"/>
+ </g>
+ <g id="paths"></g><g id="stars"></g>
+</g>
+<path d="M-500 372L235 359L418 408L605 401L804 352L1300 386V500H-500Z" fill="#040f27"/>
+<path d="M-250 381L235 369L411 416M611 411L817 362L1240 393" stroke="#57c2f9" stroke-width="3" fill="none"/>
+</svg>
+<div class="status"><span id="count"></span><strong id="lit"></strong></div>
+<div id="legend" role="status"></div>
+<progress max="30" aria-label="島の進み具合"></progress>
+</section>
+<div class="task"><div id="target"></div><div><div id="tip"></div><div id="message"></div></div></div>
+<div class="row" aria-label="上段のキー"></div>
+<section id="done" hidden>
+<div id="eclipse" aria-hidden="true"></div>
+<div><strong>次の脅威　星をのむ巨影</strong><p>第12島「七星の階段」までの12島をクリアすると、<br>アリーナで挑戦できる。</p></div>
+<button id="again">もう一度</button>
+</section>
+<footer>物理キーまたは画面のキーで体験　・　記録なし</footer>
+</main>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), row=$(".row"), sky=$("#sky");
+const letters="qwertyuiop", order="rueiwoqpty";
+const bases="asdffjjkl;",fingers=["小指","薬指","中指","人さし指","人さし指"];
+const points=[[160,79],[337,118],[456,194],[497,108],[570,84],[547,184],[684,105],[840,52],[653,250],[480,320]];
+let sequence,count,short;
+function draw(layer,tag,attrs){
+  const node=document.createElementNS("http://www.w3.org/2000/svg",tag);
+  for(const key in attrs) node.setAttribute(key,attrs[key]);
+  layer.append(node);
+  return node;
+}
+for(let i=1;i<=186;i++){
+  draw($("#dust"),"circle",{cx:(i*i*17+i*77)%1447-190,cy:i*137%358,r:i%11 ? .8 : 1.8,fill:i%3?"#bdf6ff":"#ffdbc5",opacity:.3+i%6*.11});
+}
+points.forEach(([x,y],i)=>{
+  if(i>0){
+    const [a,b]=points[i-1];
+    draw($("#paths"),"path",{class:"link",d:"M"+a+" "+b+"L"+x+" "+y+(i===9?"L456 194":"")});
+  }
+  const group=draw($("#stars"),"g",{transform:"translate("+x+" "+y+")"});
+  draw(group,"circle",{r:6,fill:"#0e2347",stroke:"#94bce3","stroke-width":1.8});
+  const star=draw(group,"g",{class:"star"});
+  draw(star,"circle",{r:44,fill:"url(#sun)"});
+  draw(star,"path",{d:"M0 -23L5 -5L22 0L5 5L0 23L-5 5L-22 0L-5 -5Z",fill:"#fff6a1",stroke:"#fff"});
+});
+for(const c of letters){
+  const key=document.createElement("button");
+  key.textContent=c;key.onclick=()=>press(c);
+  row.append(key);
+}
+function shuffle(){
+  const keys=[...order];
+  for(let i=keys.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [keys[i],keys[j]]=[keys[j],keys[i]];
+  }
+  return keys.join("");
+}
+function start(lastTen){
+  short=lastTen;
+  $("#short").setAttribute("aria-pressed",short);
+  $("#full").setAttribute("aria-pressed",!short);
+  sequence=order+shuffle()+shuffle();
+  count=short?20:0;
+  render();
+}
+function render(){
+  const n=Math.max(0,count-20),done=count===30;
+  sky.classList.toggle("complete",done);
+  $("#count").textContent=count+" / 30 打";
+  $("#lit").textContent="星 "+n+" / 10";
+  $("progress").value=count;
+  $("#legend").textContent=done?"星座完成　光翼の鳥":count<20?"最後の10打で星座が浮かぶ":"一打で、星がひとつ灯る";
+  document.querySelectorAll(".star").forEach((s,i)=>s.classList.toggle("on",i<n));
+  document.querySelectorAll(".link").forEach((s,i)=>s.classList.toggle("on",i+1<n));
+  $(".task").hidden=row.hidden=done;
+  $("#done").hidden=!done;
+  if(done){$("#again").focus({preventScroll:true});return}
+  const key=sequence[count],i=letters.indexOf(key);
+  $("#target").textContent=key;
+  $("#tip").textContent=(i<5?"左":"右")+"の"+fingers[Math.min(i,9-i)];
+  $("#message").className="";
+  $("#message").textContent=key+" を打ったら "+bases[i]+" に指を置くだけ";
+  for(const b of row.children){
+    b.classList.remove("error");
+    b.classList.toggle("next",b.textContent===key);
+  }
+}
+function press(c){
+  if(count===30) return;
+  if(c!==sequence[count]){
+    for(const b of row.children)b.classList.toggle("error",b.textContent===c);
+    $("#message").className="bad";
+    $("#message").textContent="同じ文字をもう一度　"+sequence[count];
+    return;
+  }
+  count++;
+  render();
+}
+$("#full").onclick=()=>start(false);
+$("#short").onclick=()=>start(true);
+$("#again").onclick=()=>start(short);
+document.addEventListener("keydown",e=>{
+  if(e.repeat||e.isComposing||e.ctrlKey||e.metaKey||e.altKey) return;
+  if(e.key==="Escape") return start(short);
+  const c=/^Key[A-Z]$/.test(e.code)?e.code.slice(-1).toLowerCase():e.key.toLowerCase();
+  if(/^[a-z;]$/.test(c)){
+    e.preventDefault();
+    if(row.contains(document.activeElement)) document.activeElement.blur();
+    press(c);
+  }
+});
+// 星座の両翼と上下の余白を、画面の比率にかかわらず残す。
+function frame(){
+  const svg=$("#space"), ratio=svg.clientWidth/svg.clientHeight;
+  const width=Math.max(1000,420*ratio),height=width/ratio;
+  svg.setAttribute("viewBox",[(1000-width)/2,(420-height)/2,width,height].join(" "));
+}
+window.addEventListener("resize",frame);
+frame();
+start(true);
+</script>
+</html>
