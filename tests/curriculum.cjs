@@ -26,7 +26,11 @@ function inspect(ui,[id,groups,keys,n]) {
   const select='#islands [data-stage="'+id+'"]';
   if(el(select).getAttribute("aria-pressed")!=="true") ui.click(select);
   ui.click("#start");
-  if(mixed && !/戻って打つ.*戻すだけ/.test(ui.text("#missionTip"))) throw Error(id+" 難易度の案内");
+  if(mixed) {
+    const tip=ui.text("#missionTip");
+    if(!tip.includes("最初の"+pairs.length/2+"組は元のキーも同じ指で打ちます。") ||
+       !tip.includes("1文字表示に変わったら、指を戻すだけです。")) throw Error(id+" 難易度の案内");
+  }
   ui.click("#modes button:first-child");
   const target=el("#target"), count=()=>+ui.text("#count");
   const check=(ok,msg)=>{if(!ok) throw Error(id+" "+count()+"打後 "+msg);};
