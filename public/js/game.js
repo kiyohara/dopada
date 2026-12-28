@@ -1663,6 +1663,13 @@ window.addEventListener("keydown", event => {
     if (!event.repeat && event.key==="Tab" && round && !round.finished) round.menuReady=event.timeStamp+350;
     return;
   }
+  // 無限演習中は上部にフォーカスを移してもスペースはヒント専用。
+  // 休憩や設定のダイアログでは選択欄やボタンの標準操作を保つ。
+  if (round?.endless && event.key===" " && !$("dialog[open]")) {
+    event.preventDefault();
+    if (!event.repeat) revealLetter();
+    return;
+  }
   if (event.key===" " && event.target.closest?.("header") && event.timeStamp < round?.menuReady) {
     event.preventDefault();
     return;

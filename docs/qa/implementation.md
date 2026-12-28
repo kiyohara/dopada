@@ -49,12 +49,12 @@
 
 | 領域 | 主な実装と確認点 | 関連検査 |
 | --- | --- | --- |
-| 地図・分岐 | `map.js` の島配置と中央選択、`ascent.js` の高度計と移動、`horizon.js` の遠景。解放前の露出、タッチ中の選択、回転、到着とスキップを区別 | opening、ascent、ascent-motion、horizon、nebula、map-scroll、meteors、routes、resume-island、guide-ui、keyboard-flow、island-contract、world-vista |
+| 地図・分岐 | `map.js` の島配置と中央選択、`ascent.js` の高度計と移動、`horizon.js` の遠景。解放前の露出、タッチ中の選択、回転、到着とスキップを区別 | opening、ascent、ascent-motion、horizon、nebula、map-scroll、meteors、routes、resume-island、guide-ui、keyboard-flow、flight-controls、island-contract、world-vista |
 | 英数字・指と入力 | `game.js` の `questions`、`keyboard.js` のキー表示と誤打、`focus.js` のプレイ中メニュー。往復から単打への移行、同字連続、Shift両側を確認 | curriculum、twin-bridge、stages、return-motion、key-feedback、digit-input、group-target、press、focus、hands、hand-layout、hand-rotation、input-cost |
 | 日本語 | `romaji.js` が出題・想起・語の絵、`voyage.js` と `story.js` が文章、`phrases.js` が表示、`spelling.js` が綴りを扱う。単語戦内部の数値21と第21島のIDは別 | romaji、romaji-motion、recall、zenith、chart、arc、voyage、story、phrases、reading-layout、spelling、alternate |
 | 成績・解放 | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回の★、過去最高、純増、複数解放、今回の成績に応じた再挑戦の目標を分ける | results、result-motion、result-goal、celebrate、stellar、progress、intent |
 | 終幕 | `game.js` で完走と全島★3を判定し、`finale.js` で描画。初回・同時達成・再鑑賞・音の停止と復帰を確認 | finale、ending-flow、twin-world |
-| 無限演習場 | `endless.js` と `game.js` の規定打数、節目ごとの保存・失敗・中断、`trainer.js` の演出を確認 | endless、endless-flow、trainer |
+| 無限演習場 | `endless.js` と `game.js` の規定打数、節目ごとの保存・失敗・中断、`trainer.js` の演出を確認 | endless、endless-flow、endless-controls、lower-route、trainer |
 | 総合戦の入口 | `boss.js` で第40島の表示と★114到達を別々に判定。`map.js` の左右操作とアリーナ直通、挑戦後の位置を確認 | orrery-gate、orrery |
 | 通信戦 | 第46島をクリアしてアリーナから挑戦。★114の総合戦と別枠で得点と直近の144打を保存 | replay-signal、course-transfer |
 | 記号と成長 | 第38〜46島の記号・空白、背景・終幕、仲間の交代時の共演 | symbol-course、symbol-art、sky-ensemble |

@@ -129,7 +129,7 @@ const endless=(()=>{
       <p role="status">${saveConflict ? conflictNotice : unpaid ? unpaid+" ドパを保存できませんでした。ブラウザの保存設定を確認してください。" :
         "規定100打ごとに100ドパを獲得します。★とリプレイは残りません。"}</p>
       ${done?"":'<p class="endlessNote">このページを閉じると、続きから再開できません。<br>保存済みのドパは残ります。</p>'}
-      ${done?"":'<label>ヒント <select id="endlessHint"><option value="always">ノーマル</option><option value="delay">ハード</option><option value="none">マスター</option></select></label>'}
+      ${done?"":'<label>ヒント <select id="endlessHint"><option value="always">ノーマル（手動・自動）</option><option value="delay">ハード（自動のみ）</option><option value="none">マスター（なし）</option></select></label>'}
       <div class="endlessActions">${done?'<button class="primary" id="endlessExit">アリーナへ</button>':
         '<button class="primary" id="endlessResume">再開</button><button class="slate" id="endlessSuspend">あとで続ける</button><button class="slate" id="endlessFinish">終了する</button>'}</div>`;
     if (done) $("#endlessExit").onclick=leave;
