@@ -150,8 +150,8 @@ checkInChrome(async({seeds,send,read,run,tap,key,load})=>{
       assert.ok(growth.includes(next) && growth.includes("合計"+goal+"日"),growth);
     } else {
       assert.match(growth,/完成/);
-      assert.match(body,/記録.{0,8}続|日数.{0,8}増/);
     }
+    assert.match(body,/30日[^。\n]*後も[^。\n]*日数の記録は続きます/);
     for(const word of ["島","ボス戦","指ガイド練習","無限演習場","規定100打","星座","流星"])
       assert.ok(body.includes(word),word);
     assert.match(body,/(?:同じ日|同日|1日).{0,4}1回/);
