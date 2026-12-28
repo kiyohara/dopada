@@ -1,0 +1,105 @@
+* { box-sizing:border-box }
+:root {
+  --night:#081322; --plate:#102237; --edge:#2e4a66; --aqua:#72e8dc;
+  --muted:#b4c9dd; --ink:#f4f9ff; --gold:#ffce80;
+  color:var(--ink); background:var(--night); font:16px/1.7 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+body,h1,h2,h3,p { margin:0 }
+.wrap { width:min(1060px,92%); margin:auto }
+header {
+  background:radial-gradient(1px 1px at 60% 30%,#fff9 80%,transparent) 0 0/113px 89px,
+    radial-gradient(1px 1px at 70% 80%,#fff6 80%,transparent) 0 0/73px 107px,
+    radial-gradient(ellipse at 90% 100%,#154967,#172846 45%,#0b1b2e 80%);
+  border-bottom:1px solid var(--edge);
+}
+header .wrap { position:relative; padding:24px 0 0; overflow:hidden }
+header .wrap::after {
+  content:""; position:absolute; width:54%; height:85%; right:-13%; top:39%;
+  border:1px solid #99f5ff55; border-radius:50%; transform:rotate(-26deg);
+  box-shadow:0 0 0 19px #a7ecff08,0 0 0 38px #a7ecff08; pointer-events:none;
+}
+.brand,.intro,.actions,nav,.switch,#orders button,.metrics { display:flex; gap:12px; align-items:center }
+.brand,.intro,.actions { justify-content:space-between }
+.brand,small { font-size:.83rem; letter-spacing:.08em; font-weight:700; color:var(--accent,var(--aqua)) }
+.brand span { color:var(--muted); letter-spacing:0 }
+h1 { font-size:clamp(1.9rem,5vw,2.55rem); margin-top:8px; letter-spacing:.08em }
+h2,h3 { line-height:1.45; text-wrap:balance }
+h2 { font-size:clamp(1.28rem,2.4vw,1.62rem); margin-top:4px }
+h3 { font-size:1.18rem; margin:24px 0 6px }
+p { color:var(--muted) }
+p b,td b { color:var(--aqua) }
+button,select {
+  font:inherit; font-weight:600; color:inherit; border:1px solid var(--edge); background:#122c45;
+  padding:8px 14px; border-radius:10px; min-height:44px; cursor:pointer;
+}
+button:disabled { cursor:default; color:var(--muted); background:#0f1e30 }
+button:enabled:hover,button[aria-pressed=true] { color:var(--aqua); border-color:var(--aqua); background:#133a48 }
+:focus-visible { outline:3px solid var(--gold); outline-offset:2px }
+nav { margin-top:15px; position:relative; z-index:1 }
+nav button { border:none; border-radius:0; background:none; padding-block:12px; border-bottom:3px solid transparent }
+main { padding:28px 0 64px }
+.intro { flex-wrap:wrap; margin-bottom:16px }
+.switch { gap:4px; padding:4px; background:#050f1ec9; border-radius:14px }
+.switch button { background:transparent; border-color:transparent }
+.panel { padding:clamp(16px,2.2vw,26px); background:var(--plate); border:1px solid var(--edge); border-radius:18px }
+.panel>h3:first-child,.panel>small+h3 { margin-top:8px }
+.panel p+p,.panel p+button,.panel h2+strong { display:block; margin-top:12px }
+#paths,.duo,.layout { display:grid; gap:14px; margin:16px 0 }
+#paths { grid-template-columns:repeat(3,1fr) }
+.s23 { --accent:var(--aqua); --tint:#123c48 }
+.s24 { --accent:var(--gold); --tint:#46372e }
+.s25 { --accent:#c2baff; --tint:#2b2b51 }
+#paths button { display:grid; gap:2px; text-align:left; padding:14px 18px; border-radius:14px }
+#paths button:enabled { background:var(--tint); border-color:var(--accent); color:white }
+#paths strong { font-size:1.25rem }
+#paths b { margin-top:6px; color:var(--accent); font-size:.92rem }
+#paths button:disabled:not(.done) :is(small,b) { color:var(--muted) }
+#paths .done { border-color:var(--accent); border-style:dashed }
+.actions strong { color:var(--aqua) }
+#orders { display:grid; gap:8px; margin-top:14px }
+#orders button { background:transparent; text-align:left }
+#orders button>b { width:6em }
+.bar { flex:1; display:flex; gap:4px; color:var(--night); font-size:.94rem; text-align:center }
+.bar span { background:var(--accent); padding:5px 0; border-radius:5px }
+.duo { grid-template-columns:1fr 1fr }
+.tokens,.groups { display:flex; flex-wrap:wrap; gap:5px; margin:12px 0 }
+.tokens b,.groups span { padding:3px 8px; color:var(--accent,var(--ink)); background:var(--tint,#1f3751); border-radius:6px }
+.layout { grid-template-columns: minmax(280px,1fr) minmax(0,2.4fr); align-items:start }
+.layout>div { position:sticky; top:14px }
+#stats { font-size:.88rem }
+#islands { display:grid; gap:6px; max-height:78vh; overflow:auto; padding:6px; margin-top:6px }
+#islands button { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:10px; text-align:left; position:relative; font-size:.94rem; padding:12px }
+#islands i { position:absolute; bottom:0; left:1px; background:var(--aqua); height:3px; border-radius:4px }
+#islands span { color:var(--muted) }
+.metrics { margin-top:16px; gap:6px }
+.metrics div { flex:1; color:var(--muted); font-size:.82rem; text-align:center; background:var(--night); border-radius:8px; padding:8px 0 }
+.metrics b { display:block; font-size:1.35rem; color:var(--aqua) }
+code { font:1rem/1.6 ui-monospace,monospace }
+.input { display:block; padding:12px; overflow-wrap:anywhere; background:var(--night); color:var(--gold); margin:8px 0; border-radius:8px }
+table { width:100%; margin-top:12px; border-collapse:collapse; table-layout:fixed; font-size:.9rem }
+td,th { overflow-wrap:anywhere; padding:8px 3px; text-align:left; border-bottom:1px solid var(--edge) }
+thead { color:var(--muted) }
+th:nth-child(2),th:nth-child(4) { width:27% }
+#guide { max-width:800px; margin:auto }
+#guide .panel { margin:16px 0 }
+@media(max-width:760px) {
+  .layout,.duo { grid-template-columns:1fr }
+  .layout>div { position:static }
+  #islands { max-height:32vh }
+  #paths { grid-template-columns:1fr; gap:8px }
+  #paths button { grid-template-columns:1fr auto; padding:10px }
+  #paths strong { font-size:1.05rem; grid-row:2 }
+  #paths b { margin:0; text-align:right }
+  #paths span { color:var(--muted); font-size:.84rem; text-align:right }
+  #orders button { display:block; padding:8px }
+  .bar { margin-top:5px; font-size:.81rem }
+  .metrics div,table,table code { font-size:.76rem }
+  .actions,nav { gap:4px; font-size:.87rem }
+  .actions button,nav button { padding-inline:6px }
+  .brand { font-size:.73rem; letter-spacing:0 }
+  .intro,.actions { flex-wrap:wrap }
+  main { padding-top:18px }
+  .switch button { padding-inline:10px }
+  #detail { scroll-margin-top:8px }
+}
