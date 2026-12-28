@@ -1,6 +1,20 @@
 # 資料台帳と試作の変遷
 
-対象は v0.20.0 の Git 管理資料。以下の18件は整理前の Markdown の数。新設した案内は移動先として示す。現在の挙動は [実装と検査](implementation.md)、設計上の狙いは [コンセプト](../game/concept.md)、未実装の候補は [構想](../game/roadmap.md) から確認する。
+**初見評価の事前資料には使わない。** 初回観察の扱いは[QA の入口](README.md)と[共通仕様](report.md)を参照。ここでは、どの版の何を根拠にするかを整理する。
+
+## v0.26.1 の確認と更新先
+
+| 調べること | 根拠と更新先 | QA での使い方 |
+| --- | --- | --- |
+| 現行の操作・習得・判定 | ゲーム仕様の正本は [設計](../game/concept.md)・[遊び方](../game/manual.md)・[進行表](../game/progression.md) | 対象版の期待値を決め、[実装と検査](implementation.md)で分岐と再現手段を追う |
+| 表示・音・素材 | [画面と演出](../game/visuals.md)・[仲間](../game/characters.md)・[音](../game/audio.md)・[素材の来歴](../game/assets.md) | [性能](performance.md)と[画面の言葉](language.md)は検証方法。表示例の撮影時点と対象版を区別する |
+| 実績と判断 | [計画の入口](../game/roadmap.md)から[実績](../planning/history.md)・[判断の記録](../planning/decisions.md)へ | 導入時期や変更理由を追う。過去の仕様は該当版との比較に用いる |
+| 方針と具体案 | [開発方針](../development/POLICY.md)・[上位の設計案](../planning/nova.md)・[候補](../planning/backlog.md) | 上位に46島を追加し、専用演出を設け、難度と便益を高める方向は決定済み。名称・配分などの具体案は現行46島の合否に含めない |
+| 資料の整備 | [文書の管理方法](../development/DOCUMENTATION.md)と各分野の正本 | 対象版・根拠・更新先をそろえ、検査が扱う範囲と未検証の範囲を明記する |
+
+仕様と実装の差を見つけたら、対象の版、仕様の節、該当関数、検査の前提、実際に観察した状態を並べる。どちらに合わせるか判断が必要な場合は差を残す。未実施の検査や試作の成功から現行版の合否を推定しない。
+
+以下の18件は **v0.20.0 の再編前** の Markdown に限った件数。現在の全資料数やテストの網羅率を表すものではない。
 
 ## 旧資料18件の行き先
 
@@ -33,7 +47,7 @@
 | --- | --- |
 | 1〜24、221〜234　導入と試作 | [入口](../../README.md)、下記の試作史、[視覚設計と図版](../game/visuals.md) |
 | 25〜67　手の計算・計測ラボ・iPad | [性能QA](performance.md) と [手の生成](../../hands/README.md)。CPU単体、負荷テスト、実プレイ中の計測は別条件 |
-| 68〜141　★、最初の島、ガイド、観察点 | [遊び方](../game/manual.md)、[進行](../game/progression.md)、[初期の検証仮説](../game/roadmap.md)。旧20打体験と現行の指ガイド模擬戦を区別 |
+| 68〜141　★、最初の島、ガイド、観察点 | [遊び方](../game/manual.md)、[進行](../game/progression.md)、[初期の検証仮説](../game/roadmap.md)。旧20打体験と現行の指ガイド練習を区別 |
 | 142〜220　世界、戦い、装備、ヒント、起動 | [進行](../game/progression.md)、[操作と録画](../game/manual.md)、[実装境界](implementation.md)、[配信](../DEPLOYMENT.md) |
 | 235〜289　対象・練習の設計 | [コンセプト](../game/concept.md) と [初期案・将来案](../game/roadmap.md)。最初の10文字や自由選択コースは原案 |
 | 290〜372　演出、装備、記録 | 現行の [音](../game/audio.md)・[造形](../game/visuals.md)・[記録](implementation.md)。フィーバー、持ち込み曲、実績、記録カード等の候補は [構想](../game/roadmap.md) |
@@ -56,9 +70,9 @@
 ### 以前の試遊と比較する場合
 
 - **初回の連打**　[出題処理](../../public/js/game.js) では未クリアの第1島が `f j f j j` で始まる。説明の前に、同じ文字をもう一度打つ合図、OD 最大から完走までの長さ、移動後の現在地が伝わるかを観察する。クリア後の再挑戦では開始順が変わる。
-- **手の動き**　旧体験は `r t y u e i w o q p` とその逆順の20打。今は [指ガイド模擬戦](../../public/js/boss.js) で同じ往復を5周する。折り返しの `p` 連打、`t` と `q` の指の違い、キーを離した後の戻りを比較できる。
-- **配列**　[キーボードの座標](../../public/js/keyboard.js) の基準は [400-SKB073 の正面図と配列図](https://cdn.sanwa.co.jp/support/setsumeisyo/pdf/direct/400-SKB073_ver1-0.pdf#page=2)。2段にまたがる Enter、かな、記号と矢印の位置を比較する。配色や一部の刻印はゲーム用に簡略化している。
-- **描画条件**　旧資料の比較対象は [11インチ iPad Pro 第3世代](https://support.apple.com/ja-jp/108043)（[M1・8コアGPU](https://support.apple.com/ja-jp/111897)）。機種は参考条件で、実測結果や必須要件を示すものではない。[WebGLRenderer の参考資料](https://threejs.org/docs/pages/WebGLRenderer) と同梱版に差があれば、[同梱版](../../vendor/README.md) を基準に挙動を確認する。
+- **手の動き**　旧体験は `r t y u e i w o q p` とその逆順の20打。今は [指ガイド練習](../../public/js/boss.js) で同じ往復を5周する。折り返しの `p` 連打、`t` と `q` の指の違い、キーを離した後の戻りを比較できる。
+- **配列**　[キーボードの座標](../../public/js/keyboard.js) と [Shift の判定](../../public/js/shift.js) を照合する。画面の刻印と物理キーから届く文字、位置を区別する。
+- **描画条件**　[同梱版](../../vendor/README.md)と実際の描画経路を確認する。旧資料にある参考環境から現在の必要条件や実機性能は決められない。
 
 ## 図版・手順・付随ファイル
 
