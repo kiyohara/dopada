@@ -58,17 +58,29 @@ const endless=(()=>{
     if (due<=r.paid || saveConflict) return;
     const player=profiles[current], next=profiles.slice();
     const wallet=dopa.credit(player,due-r.paid);
-    next[current]={...player,dopa:wallet};
+    // 別の練習を挟んだ再試行でも、到達日のみを既存記録に加える。
+    const days=r.pendingDays ? [...new Set([...(player.days || []),...r.pendingDays])] : player.days;
+    next[current]={...player,dopa:wallet,days};
     try {
       if (!writeProfiles(next)) return;
     } catch { return; }
     r.earned+=wallet.balance-(player.dopa?.balance || 0);
     player.dopa=wallet;
+    const grew=days?.length>0 && days.length!==(player.days?.length || 0);
+    player.days=days;
+    r.pendingDays=undefined;
     r.paid=due;
+    if (grew && window.practiceDays) {
+      r.dayStage=practiceDays.stage(player);
+      practiceDays.sync();
+    }
   }
   function advance(r,units) {
     r.hits++;
-    if (Math.floor(r.count/100)>Math.floor((r.count-units)/100)) credit(r);
+    if (Math.floor(r.count/100)>Math.floor((r.count-units)/100)) {
+      r.pendingDays=window.practiceDays?.award({days:r.pendingDays || profiles[current].days},r);
+      credit(r);
+    }
     if (r.lastHit.done) {
       const s=chapter(r.deck);
       r.offset=r.count;

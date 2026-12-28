@@ -1,0 +1,126 @@
+// node tests/practice-days.cjs  使い捨ての保存領域で、日をまたぐ完走・再試行を検査する。
+"use strict";
+const assert=require("node:assert/strict");
+const {checkInChrome}=require("./results.cjs");
+
+checkInChrome(async({seeds,send,read,run,tap,key,load})=>{
+  const days=Array.from({length:30},(_,i)=>20010101+i);
+  seeds.splice(0,seeds.length,{name:"Test",course:2,records:{}},
+    {name:"Guest",course:2,days,records:{}});
+  const saved=()=>read("ui.data().profiles[current].days || []");
+  const date=day=>run((ui,d)=>{
+    const Real=window.clockBase ??= Date;
+    window.Date=class extends Real {
+      constructor(...args) { super(...(args.length ? args : [2000,1,d,0,1])); }
+    };
+  },day);
+  const island=()=>run(ui=>{
+    startStage();
+    for(const letter of round.sequence) ui.press(letter);
+    if(!round.finished) throw Error("島完走");
+  });
+
+  await load(true);
+  assert.deepEqual(await saved(),[]);
+  await run((ui,dates)=>{
+    const {profile,award,stage}=window.practiceDays;
+    const sample=profile([20000229,20000229,20010229,20000001,20010431,0,null,"20000101"]);
+    if(String(sample)!=="20000229") throw Error("日付の検証");
+    for(let n=0;n<=30;n++) {
+      const goals=[1,2,3,5,7,10,14,20,30];
+      if(stage({days:dates.slice(0,n)})!==goals.filter(x=>x<=n).length) throw Error("段階 "+n);
+    }
+    for(const reason of [{playback:{}},{exam:true},{trial:true},{finished:false},{endless:true}]) {
+      if(award({},{sequence:["F"],count:1,finished:true,...reason})) throw Error("対象外の加算");
+    }
+  },days);
+  for(const [width,height] of [[320,650],[430,310],[568,320],[834,1194],[1194,834]]) {
+    await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:false});
+    await run(()=>{
+      const rects=[];
+      for(const node of document.querySelectorAll("header > *")) {
+        const b=node.getBoundingClientRect();
+        if(!b.width) continue;
+        if(b.left< -1 || b.right>innerWidth+1 || b.bottom>$("#map").getBoundingClientRect().top+1 ||
+          rects.some(r=>b.left<r.right-1 && b.right>r.left+1 && b.top<r.bottom-1 && b.bottom>r.top+1))
+          throw Error("操作の重なり "+node.id+" "+innerWidth);
+        rects.push(b);
+      }
+    });
+  }
+  await tap("#practiceDays");
+  assert.ok(await read('$("#dayDetails").open && $("#dayDetails").textContent.includes("合計 0日")'));
+  await key("Escape");
+  assert.ok(await read('!$("#dayDetails").open && !round'));
+  for(const [day,n] of [[28,1],[28,1],[29,2],[28,2]]) {
+    await date(day);
+    await island();
+    assert.equal((await saved()).length,n);
+    await load();
+  }
+  await run(ui=>{
+    switchPlayer(1);
+    if(ui.text("#practiceDays")!=="練習日数30日") throw Error("切替");
+    startStage();
+    if($("#daySky").dataset.stage!=="9" || !$("#daySky i")) throw Error("天の川");
+    round.playback={};
+    delete round.dayStage;
+    practiceDays.sync();
+    if($("#daySky").children.length) throw Error("旧録画に現在の星座");
+    round.dayStage=3;
+    practiceDays.sync();
+    if($("#daySky").dataset.stage!=="3" || $("#daySky i")) throw Error("録画の星座");
+  });
+  await load();
+  await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  await run(ui=>{
+    startStage();
+    if(getComputedStyle($("#daySky i")).animationName!=="none") throw Error("低減");
+    showMap(0);
+    ui.click("#player");ui.click("#resetPlayer");ui.click("#resetConfirm");
+    if(ui.text("#practiceDays")!=="練習日数0日") throw Error("初期化");
+    switchPlayer(0);
+    if(ui.text("#practiceDays")!=="練習日数2日") throw Error("初期化の波及");
+  });
+  await date(27);
+  await run(ui=>{
+    battle.showMenu("training");
+    ui.click("#bossModes button");
+    for(const letter of round.sequence) ui.press(letter);
+    if(!round.finished) throw Error("指ガイド完走");
+  });
+  assert.deepEqual(await saved(),[20000228,20000229,20000227]);
+  await load();
+  await date(26);
+  await tap("#lab");
+  await tap("#endlessEntry");
+  const advance=n=>run((ui,n)=>{
+    for(let i=0;round.count<n && i<300;i++) ui.press(round.spell.view().next);
+    if(round.count<n) throw Error("無限入力");
+  },n);
+  await advance(99);
+  assert.equal((await saved()).length,3);
+  await read('window.put=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error("full")};true');
+  await advance(100);
+  assert.equal(await read("profiles[current].days.length"),3);
+  await date(25);
+  await read("Storage.prototype.setItem=window.put;true");
+  await tap("#back");
+  assert.deepEqual(await saved(),[20000228,20000229,20000227,20000226]);
+  await tap("#endlessResume");
+  await advance(200);
+  assert.deepEqual(await saved(),[20000228,20000229,20000227,20000226,20000225]);
+  assert.equal(await read('$("#daySky").dataset.stage'),"4");
+  // 競合したとき、他の画面が保存した練習日を上書きしない。
+  await load();
+  await date(24);
+  await run(ui=>{
+    const other=ui.data();
+    other.profiles[current].days.push(20000223);
+    localStorage.setItem(saveKey,JSON.stringify(other));
+  });
+  await island();
+  assert.ok(await read("saveConflict && profiles[current].days.length===5"));
+  assert.equal((await saved()).at(-1),20000223);
+  console.log("練習日数・星座・中断と保存再試行 OK");
+});

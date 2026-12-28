@@ -225,10 +225,13 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   assert.ok((await text("#record")).endsWith("ミス"+mistakes+"回"+await text("#record .starTip")),"除外キーとミス数");
   assert.equal(await run(ui=>ui.data().profiles[0].records["0-0"]),2);
   before.local["dopada.profiles.v4"].profiles[0].style="D";
+  before.local["dopada.profiles.v4"].profiles[0].days=[
+    await read("((d)=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate())(new Date())")
+  ];
   before.local["dopada.profiles.v4"].profiles[0].dopa={
     balance:Math.round(24+24*24/(24+mistakes)+21),owned:[],keyboard:"default",partner:"default"
   };
-  assert.deepEqual(await stored(),before,"旧ガイド設定と完走報酬だけを更新");
+  assert.deepEqual(await stored(),before,"旧ガイド設定と完走報酬・練習日だけを更新");
   await delay(450);
   await tap("#again");
   await tap("#modes button:first-child");

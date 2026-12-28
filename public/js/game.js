@@ -213,6 +213,7 @@ function makePlayer(name, data, old) {
       worlds[data.world].stages.some(s=>s.id===lastIsland)) region=data.world;
   return { name, records, lastIsland, course:revised || relearn ? 2 : undefined,
     relearn:relearn || data?.relearn===true || undefined,
+    days:window.practiceDays ? practiceDays.profile(data?.days) : data?.days,
     dopa:data?.dopa ? dopa.wallet(data.dopa) : undefined, vowelFirst:data?.vowelFirst===true || undefined, newRoute:data?.newRoute===true || undefined, bossBest:bossRecords(data?.bossBest),
     ...battleReplays(data,maxStars), world:firstVisit ? 2 : region, style:"D" };
 }
@@ -733,6 +734,7 @@ function choose(i,w = world,center = true) {
 }
 function showMap(i, opened = [], from = null) {
   dopa.sync();
+  window.practiceDays?.sync();
   const returning = !!round;
   playMenu.hide();
   kiibo.stop();
@@ -1089,6 +1091,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   $("#run").hidden = $("#back").hidden = false;
   playMenu.hide();
   document.body.classList.add("playing","hologram");
+  window.practiceDays?.sync();
   $("#back").lastChild.textContent = infinite ? " 休憩・終了" : boss ? " 中断" : " マップ";
   document.body.classList.toggle("bossBattle",boss);
   document.body.classList.toggle("endless",infinite);
@@ -1437,7 +1440,8 @@ function complete() {
   // 獲得額とクリア記録は一度の書き込みで確定する。
   const player=profiles[current], amount=dopa.reward(round);
   const updated=profiles.slice();
-  updated[current]={...player,world:onRoute(0) ? world : player.world,dopa:dopa.credit(player,amount)};
+  const days=window.practiceDays?.award(player,round) ?? player.days;
+  updated[current]={...player,world:onRoute(0) ? world : player.world,dopa:dopa.credit(player,amount),days};
   let credited=false;
   try {
     if (writeProfiles(updated)) {

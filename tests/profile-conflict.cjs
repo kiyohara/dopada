@@ -151,6 +151,7 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
         assert.equal(saved.profiles[0].dopa.balance,72);
         delete saved.profiles[0].dopa;
         moved.profiles[0].records["0-0"]=2; // ヒント前に全打正解
+        moved.profiles[0].days=[await read("((d)=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate())(new Date())")];
         assert.deepEqual(saved,moved,"完走で別タブの位置を巻き戻した");
       }
       assert.deepEqual(await run(ui=>ui.data().profiles[1]),moved.profiles[1]);
@@ -320,6 +321,7 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
     await wait('!document.hidden && window.ui.data().profiles[0].records["0-0"]===1');
     fresh.profiles[0].lastIsland="0-0";
     fresh.profiles[0].records["0-0"]=1;
+    fresh.profiles[0].days=[await read("((d)=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate())(new Date())")];
     fresh.profiles[0].dopa={balance:72,owned:[],keyboard:"default",partner:"default"};
     await run(ui=>{
       if (ui.text("#count")!=="3") throw Error("練習の続き");

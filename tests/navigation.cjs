@@ -19,7 +19,7 @@ checkInChrome(async({send,read,run,load,seeds,key,tap,delay})=>{
         !el("#brief #lab") || ui.text("#nickname")!==profiles[current].name)
         throw Error("地図の入口と表示名");
       const rects=[];
-      for(const s of ["#brand","#nickname","#sound","#help","#prizes","#wallet","#worlds","#lab","#examHere","#start"]) {
+      for(const s of ["#brand","#nickname","#sound","#help","#prizes","#wallet","#practiceDays","#worlds","#lab","#examHere","#start"]) {
         const b=el(s),r=b.getBoundingClientRect();
         const fail=msg=>{throw Error(width+"px "+s+" "+msg+" "+JSON.stringify(r))};
         if(r.left<-.5 || r.top<-.5 || r.right>innerWidth+.5 || r.bottom>innerHeight+.5 || !r.width) fail("表示範囲");

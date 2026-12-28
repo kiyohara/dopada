@@ -258,19 +258,22 @@ function createBossBattle() {
     const amount=dopa.reward(round);
     const updated=profiles.slice();
     const bossBest=improved ? {...player.bossBest,[bossKey]:{...player.bossBest?.[bossKey],[training?"always":hint]:points}} : player.bossBest;
+    // 録画を外して再試行するときも、同じ完走で日数を再計算しない。
+    const days=window.practiceDays?.award(player,round) ?? player.days;
+    const saveResult=improved || amount || days!==player.days;
     let failure="", warning=recording ? "" : "今回のリプレイは記録できませんでした。";
     function commit(data) {
-      updated[current]={...player,bossBest,[slot]:data};
+      updated[current]={...player,bossBest,days,[slot]:data};
       if (amount) updated[current].dopa=dopa.credit(player,amount);
       if (!writeProfiles(updated)) { failure=conflictNotice; return; }
       Object.assign(player,updated[current]);
     }
     try {
-      if (recording || improved || amount) commit(recording || player[slot]);
+      if (recording || saveResult) commit(recording || player[slot]);
     } catch {
       // 容量不足でも、新しい自己ベストだけなら残せることがある。
       warning="今回のリプレイを保存できませんでした。";
-      if (improved || amount) {
+      if (saveResult) {
         try { commit(player[slot]); }
         catch { failure="保存できませんでした。前の記録はそのままです。"; }
       }
