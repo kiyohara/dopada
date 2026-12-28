@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>星の航路を試す ｜ DOPADA</title>
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0; min-height: 100vh; color: #f4f8ff; background: #070e20;
+      font: 1rem/1.6 system-ui, "Hiragino Sans", sans-serif; color-scheme: dark;
+    }
+    main { max-width: 66rem; padding: clamp(1rem, 4vw, 3rem); margin: auto }
+    header {
+      position: relative; isolation: isolate; overflow: hidden; border-radius: 1.5rem;
+      padding: clamp(1.3rem, 4vw, 2.6rem); background: linear-gradient(110deg,#11264e,#272357);
+    }
+    header svg { position: absolute; right: 0; top: 0; height: 100%; width: 60%; z-index: -2 }
+    header::after {
+      content: ""; position: absolute; inset: 0; z-index: -1;
+      background: linear-gradient(90deg,#12274f 40%,transparent 75%);
+    }
+    p, h1, h2 { margin: 0 }
+    .label { display: flex; align-items: center; gap: .9rem; font-size: .82rem; color: #a5ffed }
+    .label b { font: 900 1.06rem/1 system-ui; letter-spacing: .16em; color: white }
+    .label span { padding-inline-start: .9rem; border-left: 1px solid #7399cd }
+    h1 { font-size: clamp(1.75rem,4vw,2.6rem); margin: .65rem 0 .3rem; letter-spacing: .045em }
+    header p:last-child { color: #dde9ff; max-width: 54%; text-wrap: pretty }
+    h2 { margin: 1.5rem 0 .75rem; font-size: 1rem; color: #b9cde8; letter-spacing: .08em }
+    nav { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .85rem }
+    a {
+      display: grid; grid-template-columns: 3.4rem 1fr auto; gap: 1rem; align-items: center;
+      color: inherit; padding: 1.16rem; border-radius: 1.1rem; border: 1px solid #314664;
+      background: linear-gradient(110deg,#172846,#0e1a32); text-decoration: none;
+    }
+    a:first-child { grid-column: 1/-1; background: linear-gradient(110deg,#153c4e,#152347) }
+    a:hover, a:active { border-color: var(--light) }
+    a:focus-visible, summary:focus-visible { outline: .2rem solid #fff59f; outline-offset: .18rem }
+    a::after { content: "›"; color: var(--light); font-size: 1.6rem }
+    a svg {
+      width: 100%; stroke: var(--light); fill: none; stroke-width: 1.8;
+      stroke-linejoin: round; stroke-linecap: round; background: #07132b; border-radius: 30%;
+    }
+    strong { display: block; font-size: 1.15rem; line-height: 1.4; margin-bottom: .25rem }
+    small, details { font-size: .94rem; color: #c4d7f1 }
+    small { display: block; text-wrap: balance }
+    small b { white-space: nowrap; font-weight: inherit }
+    details { margin-top: 1.1rem }
+    summary { cursor: pointer; width: fit-content; padding: .75rem 0; color: #a4f1ff }
+    details p { margin: .25rem 0 .6rem; max-width: 46em }
+    @media (min-width: 46.01rem) and (max-height: 46rem) {
+      main { padding-block: 1rem }
+      header { padding-block: 1rem }
+      h1 { font-size: 2rem; margin-top: .25rem }
+      h2, details { margin-top: .75rem }
+      a { padding-block: .75rem }
+    }
+    @media (max-width: 46rem) {
+      nav { grid-template-columns: minmax(0,1fr); gap: .65rem }
+      a { grid-template-columns: 2.8rem 1fr auto; gap: .7rem; padding: .9rem }
+      header svg { height: 7rem; width: 56% }
+      header::after { background: linear-gradient(90deg,#12274f 38%,transparent),linear-gradient(0deg,#12274f 48%,transparent 85%) }
+      header p:last-child { max-width: none }
+      h1 { text-shadow: 0 2px 8px #07132b }
+    }
+  </style>
+</head>
+<body>
+  <!-- ローカル確認用。点検済みの各区画の index.html と必要な素材だけを
+       空の作業用フォルダに同じ相対配置で集め、新しいブラウザプロファイルで開く。
+       本編は別プロファイルで public/index.html を開く。配信する場合は別ポートに分け、
+       試作は確認したファイルだけを許可する。リポジトリのルートは配信しない。 -->
+  <main>
+    <header>
+      <svg viewBox="0 0 520 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <radialGradient id="sky" cx=".7" cy=".6" r=".7">
+            <stop stop-color="#7442a2"/><stop offset="1" stop-color="#101941"/>
+          </radialGradient>
+          <radialGradient id="planet" cx=".3" cy=".1" r=".87">
+            <stop stop-color="#cafff4"/><stop offset=".24" stop-color="#57e1ee"/>
+            <stop offset=".59" stop-color="#4574ce"/><stop offset=".88" stop-color="#31246f"/>
+            <stop offset="1" stop-color="#211b55"/>
+          </radialGradient>
+          <pattern id="dust" width="109" height="74" patternUnits="userSpaceOnUse">
+            <path fill="#def8ff" d="M13 5h2v2h-2zM70 37h1v1h-1zM93 22h2v2h-2zM38 60h1v1h-1z"/>
+          </pattern>
+        </defs>
+        <path fill="url(#sky)" d="M0 0h520v220H0z"/>
+        <path fill="url(#dust)" d="M0 0h520v220H0z"/>
+        <g transform="translate(349 107) rotate(-19)">
+          <ellipse rx="174" ry="28" stroke="#abbbff" stroke-width="2" fill="none"/>
+          <circle r="76" fill="url(#planet)" stroke="#a9e5ff"/>
+          <path d="M-174 0a174 28 0 0 0 348 0" stroke="#bdeaff" stroke-width="2" fill="none"/>
+          <path d="M-147 3a147 18 0 0 0 294 0" stroke="#ffdaae" stroke-width="5" fill="none"/>
+          <circle cx="-124" cy="20" r="5" fill="#fff5cc"/>
+        </g>
+        <path fill="#fff4c9" d="M229 27l2 9 9 2-9 2-2 9-2-9-9-2 9-2zM472 130l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>
+        <path fill="#142454" d="M0 220l118-48 84 22 66-16 92 28 91-32 37 5 32-17v58z"/>
+        <path fill="#0a1532" d="M0 220l163-8 84-21 99 24 76-11 98-23v39z"/>
+      </svg>
+      <p class="label"><b>DOPADA</b><span>試作室</span></p>
+      <h1>星の航路を試す</h1>
+      <p>気になる試作から、好きな順に。<br>ブラウザの「戻る」で一覧へ。</p>
+    </header>
+    <h2 id="rooms">5つの試作</h2>
+    <nav aria-labelledby="rooms">
+      <a href="combo/index.html" style="--light:#73ffee">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 26v-4m5 10V16m5 21V11m6 19V18m6 16V14m5 14v-8m5 6v-4"/></svg>
+        <span><strong>コンボの音</strong><small>連続正解の節目と、ミスの次の一音を聴き比べる。</small></span>
+      </a>
+      <a href="home/index.html" style="--light:#95ceff">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="14" width="16" height="20" rx="4"/><rect x="26" y="14" width="16" height="20" rx="4"/><path d="M11 26v-8h6m-6 4h5m20-4v6a3 3 0 0 1-6 0M11 30h6m14 0h6"/></svg>
+        <span><strong>指の出発点</strong><small>F と J の目印から、指を伸ばして戻すまで。</small></span>
+      </a>
+      <a href="result/index.html" style="--light:#ffce87">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 38v-9q0-7-12-11v-6m12 17q0-7 12-11v-6M7 16l5-5 5 5m14 0 5-5 5 5"/><circle cx="24" cy="37" r="4" fill="#07132b"/></svg>
+        <span><strong>成績と次の島</strong><small>今回の手応えを振り返り、進む先を選ぶ。</small></span>
+      </a>
+      <a href="sky/index.html" style="--light:#d4adff">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 29l10-15 8 12 10-8m-10 8 6 10"/><g fill="#07132b"><circle cx="10" cy="29" r="3"/><circle cx="20" cy="14" r="3"/><circle cx="28" cy="26" r="3"/><circle cx="38" cy="18" r="2"/><circle cx="34" cy="36" r="2"/></g></svg>
+        <span><strong>星の観測所</strong><small>上段のキーで星を結ぶ、最後の<b>10打。</b></small></span>
+      </a>
+      <a href="course/index.html" style="--light:#99f4aa">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16"/><path d="M32 13l-5 14-11 8 5-14zM21 21l6 6"/></svg>
+        <span><strong>46島の航路</strong><small>島をたどり、練習の順番と分かれ道を見比べる。</small></span>
+      </a>
+    </nav>
+    <details>
+      <summary>本編と比べるときは</summary>
+      <p>音量を小さくしてから試聴します。試作の音や画面には、本編に採用する前の案もあります。</p>
+      <p>本編は通常の試遊入口から開きます。普段の記録を使わずに試すには、新しいプライベートウインドウか、試遊専用のブラウザプロファイルを使います。タブを分けるだけでは記録を共有する場合があります。</p>
+    </details>
+  </main>
+</body>
+</html>
