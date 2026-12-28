@@ -8,12 +8,14 @@ function observe(ui) {
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   const blocks=[], events=[], costs=[], ticks=[], timers=new Set(), live=new Set();
   let audio, peak=0, starts=0, maxLive=0, outputs=0;
+  const rates=[];
   // BufferSource は独自の start を持つ。連打で明示的に切られた音源も除外する。
   for(const proto of [OscillatorNode.prototype,AudioBufferSourceNode.prototype]) {
     const {start,disconnect}=proto;
     proto.start=function(...args) {
       const result=start.apply(this,args);
       starts++;
+      if(this.buffer?.sampleRate===32000) rates.push(this.playbackRate.value);
       if(this.buffer?.sampleRate===24000) blocks.push(this.buffer.length);
       live.add(this);
       maxLive=Math.max(maxLive,live.size);
@@ -74,10 +76,15 @@ function observe(ui) {
   };
   function hit(n) {
     const before=events.length;
+    const previous=rates.length;
     ui.press(ui.nextKey());
     const e=events[before];
     check(e?.count===n && e.type===(n===e.total?"finish":"hit"),"打鍵 "+n);
-    check(e.tone==="mechanical","初期の打鍵音 "+n);
+    check(e.tone==="wood","初期の打鍵音 "+n);
+    if(document.querySelector("#sound").ariaPressed==="true"){
+      const step=[3,7,12,16,40,100].filter(boundary=>e.combo>=boundary).length;
+      check(rates.length===previous+1 && Math.abs(rates.at(-1)-2**(step/12))<1e-6,"連続正解の音程 "+n);
+    } else check(rates.length===previous,"消音中の打鍵 "+n);
     check(e.od.power===e.level && e.od.level===+document.body.dataset.od,"ODと曲の区間 "+n);
     if(e.arrival) {
       const stars={dragon:8,crown:28,whale:15,manta:26,lion:38}[e.arrival];
@@ -91,7 +98,7 @@ function observe(ui) {
     ui.press(ui.nextKey()==="v"?"z":"v");
     check(!event("miss").arrival,"誤打で登場");
     check(ui.text("#count")===n,"誤打で進行");
-    if(audio) check(starts>before,"誤打音なし");
+    if(audio) check(starts>before && rates.at(-1)===1,"誤打の基準音なし");
   }
   // 音声時計を基準に短い窓で集計。描画が一時的に遅れても欠落分を無音扱いしない。
   async function sample(seconds) {

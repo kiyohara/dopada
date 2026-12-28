@@ -75,7 +75,14 @@ assert.equal(new Set(expected).size,expected.length,"打鍵音の重複");
 assert.deepEqual([...win.dopadaTones].sort(),expected,"再生できる打鍵音");
 assert.deepEqual([...ids].sort(),expected,"打鍵音商品と音源の過不足");
 assert.deepEqual(previews.map(b=>b.dataset.preview).sort(),expected,"試聴の過不足");
-assert.equal(dopa.tone(),"mechanical");
+assert.equal(dopa.tone(),"wood");
+assert.deepEqual(Object.fromEntries(items.map(b=>[b.dataset.item,Number(b.dataset.cost)])),
+  {wood:0,mechanical:0,classic:0,pulse:60,blade:120,cat:90});
+for(const id of ids){
+  const restored=dopa.wallet({balance:5,owned:["pulse","cat","blade"],tone:id});
+  assert.equal(dopa.outfit({dopa:restored}).tone,id,"保存済みの音色 "+id);
+}
+assert.equal(dopa.outfit({dopa:{tone:"unknown"}}).tone,"wood");
 const waves = [];
 for (const item of items) {
   const id = item.dataset.item;

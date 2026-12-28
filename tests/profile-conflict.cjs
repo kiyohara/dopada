@@ -189,7 +189,10 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
       } else {
         await run(ui=>{ui.click("#wallet");ui.click("[data-item=classic]");ui.click("[data-item=mechanical]");});
         assert.equal(await run(ui=>ui.data().profiles[0].lastIsland),"0-2");
+        assert.equal(await run(ui=>ui.data().profiles[0].dopa.tone),"mechanical");
+        await run(ui=>ui.click("[data-item=wood]"));
         assert.equal(await run(ui=>ui.data().profiles[0].dopa.tone),undefined);
+        assert.equal(await run(ui=>ui.data().profiles[0].lastIsland),"0-2");
       }
       await read("peer.close()");
     }

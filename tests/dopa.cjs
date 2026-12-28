@@ -69,17 +69,17 @@ checkInChrome(async({seeds,send,run,load,key})=>{
     ui.click("[data-preview=pulse]");
     check(!sounds.length,"初回OFF");
     ui.click("#shopSound");
-    const ids=["mechanical","classic","pulse","blade","cat"];
+    const ids=["wood","mechanical","classic","pulse","blade","cat"];
     for(const id of ids) ui.click("[data-preview="+id+"]");
     check(sounds.filter(e=>e.type==="preview").map(e=>e.tone).join()===ids.join() &&
-      JSON.stringify(ui.data())===before && dopa.tone()==="mechanical","全種の無料試聴");
+      JSON.stringify(ui.data())===before && dopa.tone()==="wood","全種の無料試聴");
     const set=Storage.prototype.setItem;
     try {
       Storage.prototype.setItem=()=>{throw Error("quota");};
       ui.click("[data-item=blade]");ui.click("#purchaseConfirm");
-      check(dopa.tone()==="mechanical" && profiles[0].dopa.balance===270,"購入保存失敗");
+      check(dopa.tone()==="wood" && profiles[0].dopa.balance===270,"購入保存失敗");
     } finally {Storage.prototype.setItem=set;}
-    for(const [id,left] of [["classic",270],["pulse",210],["blade",90],["cat",0],["mechanical",0],["pulse",0]]) {
+    for(const [id,left] of [["classic",270],["pulse",210],["blade",90],["cat",0],["mechanical",0],["wood",0],["pulse",0]]) {
       ui.click("[data-item="+id+"]");
       if(document.querySelector("#purchase[open]")) ui.click("#purchaseConfirm");
       check(dopa.tone()===id && ui.data().profiles[0].dopa.balance===left,"音色と残高 "+id);
@@ -89,14 +89,16 @@ checkInChrome(async({seeds,send,run,load,key})=>{
   await run(ui=>{
     if(dopa.tone()!=="pulse") throw Error("選択音の復元");
     ui.player(1);
-    if(dopa.tone()!=="mechanical" || ui.data().profiles[1].dopa) throw Error("音色の混入");
+    if(dopa.tone()!=="wood" || ui.data().profiles[1].dopa) throw Error("音色の混入");
     ui.player(0);
     const tones=[], audio=window.dopadaSound;
-    window.dopadaSound=(type,data)=>{if(["hit","finish"].includes(type)) tones.push(data.tone); audio(type,data);};
+    window.dopadaSound=(type,data)=>{if(["hit","finish"].includes(type)) tones.push(data); audio(type,data);};
     ui.play("#start","0-0",1);
-    if(tones.length!==24 || tones.some(t=>t!=="pulse")) throw Error("最終打を含めた音の適用");
+    // 1打目のあとで誤打。次の正解を1として最終打まで数える。
+    if(tones.length!==24 || tones.some((t,i)=>t.tone!=="pulse" || t.combo!==(i||1)))
+      throw Error("最終打を含めた音とコンボの適用");
   });
-  console.log("打鍵音5種の試聴・購入・再選択・復元・プレイヤー分離 OK");
+  console.log("打鍵音6種の試聴・購入・再選択・復元・プレイヤー分離 OK");
   seeds[0]={name:"Test0",records:{},dopa:{balance:61680,owned:["aurora"],keyboard:"aurora"}};
   await load(true);
   await run(ui=>{

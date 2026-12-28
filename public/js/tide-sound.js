@@ -132,8 +132,10 @@ window.dopadaTideSound=(()=>{
   function clip(ctx,id){
     if(clips.has(id)) return clips.get(id);
     const data=window.dopadaSamples;
-    if(!data || !Object.hasOwn(data,id)) return;
-    const bytes=atob(data[id]);
+    if(!data || !Object.hasOwn(data,id) || typeof data[id]!=="string") return;
+    let bytes;
+    try { bytes=atob(data[id]); } catch { return; }
+    if(!bytes.length || bytes.length%4) return;
     const hz=["dragon","whale","manta","lion"].includes(id) ? rate : 32000;
     const buffer=ctx.createBuffer(2,bytes.length/4,hz);
     for(let c=0;c<2;c++){

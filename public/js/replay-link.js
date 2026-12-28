@@ -19,20 +19,28 @@ const replayLink=(()=>{
   // 通信上の順序は店の陳列順から独立。既存の番号を並べ替えない。
   const keyboards=["default","aurora","bolt","frost","plasma","nebula","quasar"];
   const partners=["default","sun","lilac","ember","prism","orbit","quasar"];
-  const tones=["mechanical","classic","pulse","blade","cat"];
+  const legacyTones=["mechanical","classic","pulse","blade","cat"];
+  const woodStart=7*7*5*10;
   const calls=Object.freeze(["匿名","青い彗星","星の渡り鳥","光の航海士","銀河のしずく","月の探検家","流星の翼"]);
-  // 7 × 7 × 5 × 10 通り。所持品・日付・累計日数は受け取らない。
+  // 旧5音の基数を変えず、木の粒は最後に鍵盤・相棒・外周の490通りを追加。
   function outfitCode({outfit,dayStage}) {
     if(!outfit || typeof outfit!=="object" || Array.isArray(outfit) ||
        Object.keys(outfit).length!==3 || !["keyboard","partner","tone"].every(k=>Object.hasOwn(outfit,k)) ||
        !Number.isInteger(dayStage) || dayStage<0 || dayStage>9) return -1;
-    const k=keyboards.indexOf(outfit.keyboard), p=partners.indexOf(outfit.partner), t=tones.indexOf(outfit.tone);
-    return k<0 || p<0 || t<0 ? -1 : ((k*7+p)*5+t)*10+dayStage;
+    const k=keyboards.indexOf(outfit.keyboard), p=partners.indexOf(outfit.partner);
+    if(k<0 || p<0) return -1;
+    const pair=k*7+p;
+    if(outfit.tone==="wood") return woodStart+pair*10+dayStage;
+    const t=legacyTones.indexOf(outfit.tone);
+    return t<0 ? -1 : (pair*5+t)*10+dayStage;
   }
   function unpackOutfit(code) {
-    integer(code,0,2449);
+    integer(code,0,woodStart+7*7*10-1);
+    const wood=code>=woodStart;
+    const pair=wood ? Math.floor((code-woodStart)/10) : Math.floor(code/50);
     return {dayStage:code%10,outfit:{
-      keyboard:keyboards[Math.floor(code/350)],partner:partners[Math.floor(code/50)%7],tone:tones[Math.floor(code/10)%5]
+      keyboard:keyboards[Math.floor(pair/7)],partner:partners[pair%7],
+      tone:wood ? "wood" : legacyTones[Math.floor(code/10)%5]
     }};
   }
   function validate(key,data) {

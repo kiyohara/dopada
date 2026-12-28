@@ -70,5 +70,30 @@ checkInChrome(async({seeds,send,run,read,load,key,tap,delay})=>{
   });
   for(let n=0;n<40 && await read("misses.length<2");n++) await delay(50);
   assert.deepEqual(await read("misses"),["cat","cat"]);
+  delete seeds[0].dopa;
+  await load(true);
+  await run(ui=>{
+    window.notes=[];
+    window.dopadaSound=(type,data)=>{
+      if(["hit","miss","finish"].includes(type)) notes.push([type,data.combo,data.tone]);
+    };
+    ui.click("#lab");ui.click("[data-battle=training]");ui.click("#bossModes button");
+    for(let i=0;i<100;i++){
+      if(i===7) ui.press("v");
+      ui.press(ui.nextKey());
+    }
+    const saved=ui.data().profiles[0].trainingReplay;
+    if(replayLink.decode(replayLink.encode("training",saved)).data.outfit.tone!=="wood")
+      throw Error("標準音の録画と共有");
+    profiles[current].dopa=dopa.wallet({tone:"classic"});
+    ui.click("#bossResult .watchReplay");
+  });
+  const expected=[];
+  for(let n=1;n<=100;n++){
+    if(n===8) expected.push(["miss",0,"wood"]);
+    expected.push([n===100?"finish":"hit",n<=7?n:n-7,"wood"]);
+  }
+  for(let n=0;n<100 && await read("notes.length<202");n++) await delay(50);
+  assert.deepEqual(await read("notes"),expected.concat(expected),"録画でも誤打の直後から最終打まで同じ音色とコンボ");
   console.log("初回の残高案内・タップと連打・試聴時の記録保護 OK");
 });

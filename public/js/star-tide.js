@@ -202,7 +202,7 @@ window.dopadaTide=(()=>{
     return balance(cat,.045,.183);
   }
   // メカニカルと光剣は乱数列を共有するため、合成順も音色の一部。
-  const keyMakers={mechanical:mechanicalKey,pulse:pulseKey,blade:bladeKey,cat:catKey};
+  const keyMakers={mechanical:mechanicalKey,pulse:pulseKey,blade:bladeKey,cat:catKey,wood:mechanicalKey};
   const tones=Object.freeze(Object.keys(keyMakers));
 
   // 数字の航路「琥珀の機関星」。160 BPM、16分音符単位で譜面を進める。
@@ -594,6 +594,8 @@ window.dopadaTide=(()=>{
         if(isKey){
           v*=.87*exp(-3*t);
           switch(data.tone){
+            case "wood":
+              v=.9*low;break;
             case "mechanical":
               v+=.101*ping(318,65)+.067*ping(1570,136)+.17*tap(7);
               if(t>.046) v+=.043*sin(685*(t-.046))*exp(-110*(t-.046));

@@ -11,6 +11,7 @@
   const lionRank = data => data.levels?.lion ?? (Number.isFinite(data.stars) ? itemLevel("lion",data.stars) : 0);
   let titlePending = false;
   const tones = tide?.tones ?? [];
+  const comboSteps = [3,7,12,16,40,100];
   window.dopadaTones = Object.freeze(["classic",...tones]);
   let warnedTone = false;
   let onMap = false, lastArrival, lastVoice;
@@ -96,17 +97,19 @@
     lastVoice = null;
   }
 
-  function play(buffer, at, bg = false, volume = 1, kind = "", offset = 0) {
+  function play(buffer, at, bg = false, volume = 1, kind = "", offset = 0, speed = 1) {
     // 連打時は伴奏を残し、先に発音した打鍵の余韻を譲る。
     if (live.size >= 24) cut([...live].find(v => !v.bg && (!v.kind || v.kind === "key")) ||
       [...live].find(v => !v.bg) || live.values().next().value);
     const node = audio.createBufferSource();
     node.buffer = buffer;
+    if (speed !== 1 && node.playbackRate) node.playbackRate.value = speed;
     node.loop = kind === "map" || kind === "night";
     const bus = bg && kind !== "map" && backing ? backing : output;
+    let gain;
     if (volume === 1 && !node.loop) node.connect(bus);
     else {
-      const gain = audio.createGain();
+      gain = audio.createGain();
       gain.gain.value = volume;
       if (node.loop) {
         gain.gain.setValueAtTime(0,at);
@@ -118,11 +121,12 @@
       }
       node.connect(gain).connect(bus);
     }
-    const v = {node, at, bg, kind};
+    const v = {node, at, bg, kind, gain:gain?.gain, end:at+buffer.duration/speed};
     live.add(v);
     node.onended = () => live.delete(v);
     node.start(at,offset);
-    if (!node.loop) node.stop(at+buffer.duration);
+    if (!node.loop) node.stop(v.end);
+    return v;
   }
 
   function stopKind(kind) {
@@ -725,20 +729,34 @@
         buffer = tide.color(audio,buffer,stem,{note:n,frequency,up},final,rapid);
       bells.set(key,buffer);
     }
-    play(buffer,t,false,g,kind);
+    play(buffer,t,false,g,kind,0,color.speed);
+  }
+  function fadeBlade(t) {
+    for (const v of live) {
+      if (!v.blade || v.end <= t+.074) continue;
+      v.end = t+.074;
+      v.gain.setValueAtTime(v.gain.value,t);
+      v.gain.linearRampToValueAtTime(0,v.end);
+      v.node.stop(v.end);
+    }
   }
   function keySound(t,data,gain,preview=false) {
     const id = data.tone ?? "classic";
+    // 録画でも各打の連続正解数だけを参照し、試聴と誤打は基準音にする。
+    const combo = preview || data.miss || !Number.isInteger(data.combo) ? 0 : data.combo;
+    const speed = 2**(comboSteps.filter(n => combo >= n).length/12);
+    fadeBlade(t);
     if (window.dopadaTones.includes(id)) {
       const clip = techniques?.clip?.(audio,id+(data.miss ? "Soft" : ""));
       if (clip) {
-        // 単打・連打・最終打・試聴で同じ波形。音量もODや間隔に依存させない。
-        play(clip,t,false,.76,preview ? "preview" : "key");
+        const voice = play(clip,t,false,.76,preview ? "preview" : "key",0,speed);
+        voice.blade = id === "blade";
         return;
       }
     }
+    if (data.miss) return stamp(t,52,.112,0,.087,true,preview ? "preview" : "",{stem:"miss"});
     const final = !preview && finished, rapid = !preview && !final && gain < 1;
-    const pitch = [81,79,86,81,76,79,81,86][((data.count || 1)-1)%8];
+    const pitch = data.tone == null ? [81,79,86,81,76,79,81,86][((data.count || 1)-1)%8] : 81;
     // 区間内の昇格では拍を戻さず、打鍵の高音を少しずつ前に出す。
     const presence = .8+.2*(data.od?.intensity ?? 1);
     if (tones.includes(data.tone)) {
@@ -747,14 +765,14 @@
       if (kind === "key" && keys.length >= 3) cut(keys[0]);
       const volume = amber && !preview ? .82*gain : .76*gain*presence;
       const variant = final ? "final" : rapid ? "rapid" : "";
-      play(tide.get(audio,data.tone,variant),t,false,volume,kind);
+      play(tide.get(audio,data.tone,variant),t,false,volume,kind,0,speed);
     } else {
       if (data.tone != null && data.tone !== "classic" && !warnedTone) {
         warnedTone = true;
         console.warn("指定の打鍵音を読み込めないため、クラシックで再生します。");
       }
       const kind = preview ? "preview" : "";
-      const color = {stem:"key",final,rapid};
+      const color = {stem:"key",final,rapid,speed};
       stamp(t,pitch,.262*gain*presence,0,.148,false,kind,color);
       stamp(t,62,.125*gain,0,.115,true,kind,color);
     }

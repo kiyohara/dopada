@@ -210,16 +210,22 @@ console.log("通信戦と総合戦の分離・3難度・★138・未解放・不
 const equipped={...zero,v:4,levels:plain(game.api.growthPlan.levels(zero.stars)),dayStage:0,
   outfit:{keyboard:"default",partner:"default",tone:"mechanical"}};
 const known=new Set();
+let oldCode=0,woodCode=2450;
 for(const keyboard of ["default","aurora","bolt","frost","plasma","nebula","quasar"])
   for(const partner of ["default","sun","lilac","ember","prism","orbit","quasar"])
-    for(const tone of ["mechanical","classic","pulse","blade","cat"])
+    for(const tone of ["mechanical","classic","pulse","blade","cat","wood"])
       for(let dayStage=0;dayStage<=9;dayStage++) {
         const data={...equipped,dayStage,outfit:{keyboard,partner,tone}};
         const hash=link.encode("training",data);
         assert.deepEqual(plain(link.decode(hash)),{key:"training",data});
+        const expected=tone==="wood"?woodCode++:oldCode++;
+        assert.equal(Buffer.from(hash.slice(prefix.length),"base64url").readUInt16LE(4),expected);
+        assert.equal(link.outfitCode(data),expected);
         known.add(hash);
       }
-assert.equal(known.size,2450);
+assert.equal(oldCode,2450);
+assert.equal(woodCode,2940);
+assert.equal(known.size,2940);
 const anonymous=roundTrip("training",equipped);
 assert.equal(link.encode("training",{...equipped,call:2,days:[4],balance:77}),anonymous);
 for(const [key,example] of [...examples,["training",equipped]]) {
@@ -240,5 +246,9 @@ const raw=Buffer.from(anonymous.slice(prefix.length),"base64url").subarray(0,-4)
 assert.equal(raw[0],11);
 for(const call of [0,link.calls.length,255])
   assert.equal(link.decode(frame([139,...raw.slice(1,6),call,...raw.slice(6)])),null);
-assert.equal(link.decode(frame([...raw.slice(0,4),146,9,...raw.slice(6)])),null);
-console.log("装備・外周2450通り、旧版の匿名共有、候補外・不正値の拒否 OK");
+for(const code of [2449,2450,2939,2940,65535]){
+  const decoded=link.decode(frame([...raw.slice(0,4),code&255,code>>8,...raw.slice(6)]));
+  if(code>=2940) assert.equal(decoded,null);
+  else assert.equal(decoded.data.outfit.tone,code===2449?"cat":"wood");
+}
+console.log("装備・外周の旧2450通りと木の粒490通り、旧版の匿名共有、候補外・不正値の拒否 OK");

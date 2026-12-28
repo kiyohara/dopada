@@ -2,9 +2,9 @@
 
 // ★は消費しない。ドパの入出金はプレイヤーの記録と一緒に保存する。
 const dopa = (() => {
-  const defaultTone="mechanical";
+  const defaultTone="wood";
   const goods = {
-    tone:[[defaultTone,"メカニカル",0],["classic","クラシック",0],["pulse","パルス",60],["blade","光剣",120],["cat","猫",90]],
+    tone:[[defaultTone,"木の粒",0],["mechanical","メカニカル",0],["classic","クラシック",0],["pulse","パルス",60],["blade","光剣",120],["cat","猫",90]],
     keyboard:[["default","標準",0],["aurora","オーロラ",60],["bolt","稲妻",160],
       ["frost","氷晶",480],["plasma","プラズマ",3500],["nebula","星雲",15000]],
     partner:[["default","標準",0],["sun","太陽風",90],["lilac","紫星雲",200],
@@ -55,7 +55,8 @@ const dopa = (() => {
     return ["鍵盤 "+title("keyboard",keyboard),"キーボ "+title("partner",partner),"打鍵音 "+title("tone",tone)];
   }
   // 視聴者の財布や店の選択を更新せず、再生中の表示と音だけを切り替える。
-  function wearRecording(look=outfit({})) {
+  // 装備を記録していなかった録画は当時の標準を使う。
+  function wearRecording(look={keyboard:"default",partner:"default",tone:"mechanical"}) {
     const skin=document.body.dataset;
     const {keyboard,partner}=skin;
     skin.keyboard=look.keyboard;

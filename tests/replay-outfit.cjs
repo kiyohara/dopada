@@ -17,6 +17,22 @@ checkInChrome(async({seeds,load,send,read,run,delay})=>{
   assert.equal(recording.v,4);
   assert.deepEqual(recording.outfit,outfit);
   assert.equal(recording.dayStage,0);
+  for(const v of [1,2,3]){
+    const old={...recording,v};
+    delete old.outfit;
+    delete old.dayStage;
+    if(v===1) delete old.levels;
+    seed.trainingReplay=old;
+    delete seed.dopa;
+    await load(true);
+    assert.equal(await read("dopa.tone()"),"wood");
+    await run(ui=>{
+      ui.click("#lab");ui.click("[data-battle=training]");ui.click("#bossMenu .watchReplay");
+    });
+    assert.equal(await read("dopa.tone()"),"mechanical","旧録画 v"+v);
+    await read("replay.stop()");
+    assert.equal(await read("dopa.tone()"),"wood");
+  }
   // 別の装備と段階の視聴者。録画の速度はテスト用に固定する。
   seed.dopa={keyboard:"bolt",partner:"sun",tone:"blade",owned:["bolt","sun","blade"],balance:555};
   seed.trainingReplay={...recording,dayStage:9,events:recording.events.map(([,code],i)=>[150+6*i,code])};
@@ -77,7 +93,7 @@ checkInChrome(async({seeds,load,send,read,run,delay})=>{
   for(let n=0;n<30 && !await read("recordedTones.length");n++) await delay(20);
   assert(await read("recordedTones.length && recordedTones.every(t=>t==='cat')"));
   await read("replay.stop()");
-  assert.equal(await read("dopa.tone()"),"mechanical");
+  assert.equal(await read("dopa.tone()"),"wood");
   if(await read("!!window.practiceDays")) assert.equal(await read('$("#daySky").dataset.stage'),"0");
   assert.equal(await read("localStorage.getItem(saveKey)"),stored);
   console.log("収録時の装備・匿名と候補・QR消去・別装備での再生と終了・紹介・共有受信・保存不変 OK");

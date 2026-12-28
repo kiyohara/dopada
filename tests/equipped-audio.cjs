@@ -9,7 +9,7 @@ checkInChrome(async({seeds,read,load,run,tap})=>{
   await load(true,{mute:false});
   await run(()=>{
     const proto=AudioBufferSourceNode.prototype;
-    const {connect,start,disconnect}=proto;
+    const {connect,start,stop,disconnect}=proto;
     const wire=GainNode.prototype.connect;
     GainNode.prototype.connect=function(dest){
       this.targetBus=dest;
@@ -22,11 +22,16 @@ checkInChrome(async({seeds,read,load,run,tap})=>{
     };
     proto.start=function(at,offset=0){
       const result=start.apply(this,arguments);
+      this.began=at;
       test.ctx=this.context;
       test.events.push({node:this,offset});
       test.live.add(this);
       this.addEventListener("ended",()=>test.live.delete(this),{once:true});
       return result;
+    };
+    proto.stop=function(at){
+      this.until=at;
+      return stop.apply(this,arguments);
     };
     proto.disconnect=function(){
       test.live.delete(this);
@@ -45,23 +50,47 @@ checkInChrome(async({seeds,read,load,run,tap})=>{
     const loops=()=>[...live].filter(n=>n.loop);
     const late={world:7,music:"twin"};
     cue("stop");
-    for(const tone of ["cat","mechanical","blade","classic","pulse"]){
+    const tones=["blade","cat","classic","mechanical","pulse","wood"];
+    check([...dopadaTones].sort().join()===tones.join(),"打鍵音の一覧");
+    const bank=window.dopadaSamples;
+    try {
+      window.dopadaSamples={wood:"!!!",woodSoft:"QQ=="};
+      check(!clip("wood") && !clip("woodSoft"),"壊れた正誤音を記憶しない");
+      cue("preview",{tone:"wood"});
+      check(events.at(-1).node.buffer===dopadaTide.get(ctx,"wood"),"木の粒の代替音");
+      cue("stop");
+    } finally { window.dopadaSamples=bank; }
+    for(const tone of tones){
       const normal=clip(tone),soft=clip(tone+"Soft");
       const power=b=>b.getChannelData(0).reduce((s,x)=>s+x*x,0);
       check(normal.sampleRate===32000 && power(normal)>0 && power(soft)>0 &&
         soft.length>normal.length,tone+" 正誤の波形");
-      function one(type,options={},expected=normal){
+      const length={wood:3390,mechanical:3840,blade:39840}[tone];
+      if(length) check(normal.length===length,tone+" 正解の長さ");
+      function one(type,options={},expected=normal,step=0){
         const at=events.length;
         cue(type,{tone,...options});
         const nodes=events.slice(at).map(e=>e.node).filter(n=>n.buffer.sampleRate===32000);
         const n=nodes[0];
-        check(nodes.length===1 && n.buffer===expected && n.playbackRate.value===1 &&
-          n.detune.value===0 && Math.abs(n.bus.gain.value-.76)<.001,type+" "+tone);
+        const speed=2**(step/12);
+        check(nodes.length===1 && n.buffer===expected && Math.abs(n.playbackRate.value-speed)<1e-6 &&
+          Math.abs(n.until-n.began-expected.duration/speed)<1e-6 &&
+          n.detune.value===0 && Math.abs(n.bus.gain.value-.76)<.001,type+" "+tone+" "+options.combo);
+        return n;
       }
-      one("preview");one("preview",{miss:true},soft);
+      one("preview",{combo:100});one("preview",{miss:true,combo:100},soft);
       cue("start",{world:6});
-      for(let i=1;i<=12;i++) one("hit",{count:i,combo:i,od:{level:i,intensity:i/12}});
-      one("miss",{},soft);one("hit");one("finish");
+      let prev;
+      for(const [step,end] of [2,6,11,15,39,99,200].entries()){
+        const first=[1,3,7,12,16,40,100][step];
+        for(const i of [first,end]){
+          const n=one("hit",{count:i,combo:i,od:{level:4,intensity:.5}},normal,step);
+          if(tone==="blade" && prev) check(prev.until<=n.began+.074001,"光剣の余韻");
+          prev=n;
+        }
+      }
+      one("miss",{combo:100},soft);one("hit",{combo:1,count:201});
+      one("finish",{combo:100},normal,6);
       cue("stop");check(live.size===0,"停止");
     }
     cue("start",late);
@@ -120,6 +149,6 @@ checkInChrome(async({seeds,read,load,run,tap})=>{
     check(!loops().some(node=>node.buffer===track),"地図で停止");
     ui.click("#start");ui.click("#continue");
     check(round.count===1 && await position()>=.24,"地図から同じ一打と再生位置に復帰");
-    return "装備5種・試聴・誤打・復帰・連打・全登場声・第7/8世界・通信戦 OK";
+    return "装備6種・試聴・全音程・誤打・復帰・連打・全登場声・第7/8世界・通信戦 OK";
   }));
 });
