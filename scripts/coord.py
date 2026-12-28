@@ -53,17 +53,23 @@ def options():
         p.add_argument("--role", required=True, choices=store.ROLES)
         if name == "inbox":
             p.add_argument("--need", type=str.upper, choices=delivery.NEEDS)
-            p.add_argument("--expand", action="store_true", help="参考情報も全件展開")
+            view = p.add_mutually_exclusive_group()
+            view.add_argument("--expand", action="store_true", help="参考情報も全件展開")
+            view.add_argument("--latest", action="store_true", help="通常の参考通知を課題別にまとめて最新を表示")
         if name == "respond":
             p.add_argument("id", type=int)
             reply = p.add_mutually_exclusive_group(required=True)
             reply.add_argument("--accept", action="store_true", help="確認した依頼を受諾")
+            reply.add_argument("--confirm-accept", action="store_true", help="指定した依頼1件を確認して受諾")
             reply.add_argument("--result", type=int, help="結果を記録したイベント番号")
         if name == "ack":
             p.add_argument("ids", nargs="+", type=int)
         if name in ("record", "task"):
-            p.add_argument("--to", action="append", metavar="担当:分類",
-                           help="複数指定可。all は記録者以外の全員。分類は " + ", ".join(delivery.NEEDS))
+            routes = p.add_mutually_exclusive_group()
+            if name == "task":
+                routes.add_argument("--team", action="store_true", help="代表と変更前後の主担当・編集者・組み込み担当だけに FYI")
+            routes.add_argument("--to", action="append", metavar="担当:分類",
+                                help="複数指定可。all は記録者以外の全員。分類は " + ", ".join(delivery.NEEDS))
             p.add_argument("--title", required=name == "record")
             p.add_argument("--actor", choices=store.ACTORS, default="chief")
             p.add_argument("--ref", default="", help="関連する資料、コミット、依頼ID")
@@ -121,7 +127,7 @@ def report(db, args):
     if args.command == "decisions":
         rows = db.execute(store.ACTIVE + " ORDER BY id")
     elif args.command == "inbox":
-        lines = list(delivery.render(store.inbox(db, args.role), store.display, args.need, args.expand))
+        lines = list(delivery.render(store.inbox(db, args.role), store.display, args.need, args.expand, args.latest))
         for line in lines:
             print(line)
         return
@@ -153,7 +159,12 @@ def audit(db, home, args):
     if not last:
         print("初回または会話変更。引継ぎを確認してください")
     elif changed:
-        print("共有漏れ候補" if event == last["event"] else "更新あり。報告と変更を照合してください")
+        if event != last["event"]:
+            print("更新あり。報告と変更を照合してください")
+        elif head and head == last.get("head"):
+            print("共有漏れ候補（ターンのみ更新、HEAD・報告は同じ）。相談だけか、未コミットの作業や共有すべき決定があるか確認してください")
+        else:
+            print("共有漏れ候補（HEAD 変更または未確認、報告は同じ）。差分と会話を確認してください")
     elif args.turn:
         print("変更なし")
     if args.mark:
@@ -202,6 +213,9 @@ def change(db, args):
     if args.command == "review-action":
         return reviews.act(db, args, store.now())
     if args.command == "respond":
+        if args.confirm_accept:
+            # The same transaction rolls the receipt back if the request is invalid.
+            store.acknowledge(db, args.role, [args.id])
         return delivery.respond(db, args.role, args.id, args.result, store.now())
     if args.command == "ack":
         store.acknowledge(db, args.role, args.ids)
@@ -214,7 +228,7 @@ def change(db, args):
         due = "" if args.due == "none" else args.due
         event = store.task(db, args.role, args.code, args.state, args.title, owner,
                            due, args.actor, args.ref, issue=args.issue, unlink=args.unlink, to=args.to,
-                           edits=args.edit, integrator=args.integrator, clear=args.clear_plan)
+                           edits=args.edit, integrator=args.integrator, clear=args.clear_plan, team=args.team)
     else:
         event = store.record(db, args.role, args.type, args.title, args.body, args.priority,
                              args.actor, args.ref, args.replaces, to=args.to)

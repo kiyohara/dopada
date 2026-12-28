@@ -114,18 +114,26 @@ def counts(rows):
     return " / ".join(f"{key} {counts[key]}" for key in NEEDS if counts[key]) or "0"
 
 
-def render(rows, display, need=None, expand=False):
+def render(rows, display, need=None, expand=False, latest=False):
+    tasks = defaultdict(list)
     digest = defaultdict(list)
     for row in rows:
         if need and row["need"] != need:
+            continue
+        if latest and row["task_code"] and row["need"] == "FYI" and row["priority"] == "normal":
+            tasks[row["task_code"]].append(row)
             continue
         if not expand and not need and row["need"] == "FYI" and row["priority"] == "normal":
             digest[row["kind"]].append(row)
             continue
         successor = f' （後続 #{row["successor"]} を参照）' if row["successor"] else ""
         yield f'[{row["need"]}・{state(row)}] {display(row)}{successor}'
+    for code, items in sorted(tasks.items(), key=lambda pair: -pair[1][-1]["id"]):
+        yield f'[FYI・課題 {code} 未確認の参考{len(items)}件中の最新] {display(items[-1])}'
+    if tasks:
+        yield "経緯・現在の状態は history --task 課題ID で確認"
     if digest:
         yield f'FYI 参考 {sum(map(len, digest.values()))}件（--need FYI で展開）'
         for kind, items in digest.items():
-            latest = items[-1]
-            yield f'  {kind} {len(items)}件　最新 #{latest["id"]} {latest["title"]}'
+            last = items[-1]
+            yield f'  {kind} {len(items)}件　最新 #{last["id"]} {last["title"]}'

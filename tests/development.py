@@ -134,6 +134,42 @@ class Overview(unittest.TestCase):
             self.assertIn(f"重複候補 {path}", text)
         self.assertNotIn("moved.js", text)
 
+    def test_overview_separates_branch_history_and_current_work(self):
+        with store.database(self.path, "rw") as db:
+            store.task(db, "main", "A", "running", "準備", owner="main", edits=[("main", "plan.js")])
+            store.record(db, "main", "completed", "旧案", ref="123abcd")
+        roots = {role: self.home for role in preview.ROLES}
+        def inspect(root, role, main):
+            tree = changes.Tree(role, role, "a"*40)
+            if role == "performance":
+                tree.ahead, tree.behind = 1, 3
+                tree.committed = {"past.js", "active.js", "plan.js"}
+                tree.upstream = {"past.js"}
+            if role == "game-design":
+                tree.behind = 2
+                tree.local = {"active.js", "clash.js"}
+                tree.unresolved = {"clash.js"}
+            return tree
+        def read(root, command, *args):
+            if command == "merge-base":
+                raise subprocess.CalledProcessError(1, [])
+            return {"rev-parse":"a"*40, "rev-list":"0 0", "tag":""}[command]
+        with patch.object(changes, "inspect", inspect), patch.object(changes, "read", read):
+            short, full = ("\n".join(overview.report(self.home, roots, 7, now=self.now, details=flag))
+                           for flag in (False, True))
+        for part in ("未解消 game-design", "重複候補 active.js", "重複候補 plan.js",
+                     "手元に変更あり", "分岐・統合の照合候補 3件"):
+            self.assertIn(part, short)
+            self.assertIn(part, full)
+        for part in ("main 未包含", "重複候補 past.js", "3コミット遅れ"):
+            self.assertNotIn(part, short)
+            self.assertIn(part, full)
+        history = []
+        with patch.object(changes, "read", side_effect=subprocess.CalledProcessError(128, [])):
+            rows = [dict(ref="123abcd", id=1, role="main")]
+            self.assertIn("包含未確認", next(changes.integration(ROOT, "main", rows, history=history)))
+        self.assertEqual(history, [])
+
     def test_audit_and_containment_are_read_only(self):
         tree = changes.Tree("performance", "perf", "b" * 40, ahead=1)
         cursor = self.home / "cursor-performance.json"

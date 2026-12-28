@@ -166,7 +166,8 @@ def online(branches, groups, attention):
     return remote, status
 
 
-def report(home, roots, days, github=False, now=None):
+def report(home, roots, days, github=False, now=None, *, details=False):
+    history = []
     now = now or datetime.now(timezone.utc)
     attention, active, unknown, trees = [], [], [], []
     try:
@@ -183,8 +184,10 @@ def report(home, roots, days, github=False, now=None):
         trees.append(tree)
         if role == "main" and tree.branch != "main":
             attention.append("統合用の作業場所で main 以外を使用中")
-        if tree.behind and (tree.ahead or tree.local):
-            attention.append(f"{role} main から{tree.behind}コミット遅れ、作業中の差分あり")
+        if tree.behind and tree.local:
+            attention.append(f"{role} main から{tree.behind}コミット遅れ、手元に変更あり")
+        elif tree.behind and tree.ahead:
+            history.append(f"{role} main から{tree.behind}コミット遅れ、独自コミットあり")
         if data:
             note = changes.audit(roots[role], home, tree, main, data["reported"].get(role, 0))
             if note:
@@ -193,7 +196,7 @@ def report(home, roots, days, github=False, now=None):
         unknown.append("main 未確認")
     elif data:
         try:
-            attention.extend(changes.integration(roots["main"], main, data["reports"]))
+            attention.extend(changes.integration(roots["main"], main, data["reports"], history=history))
         except (OSError, subprocess.SubprocessError):
             unknown.append("完了報告の統合未確認")
     branches = {t.branch: (t.role, t.head) for t in trees if t.branch}
@@ -211,7 +214,7 @@ def report(home, roots, days, github=False, now=None):
                         attention.append(f"停滞候補 PR #{pr} {row['lens']} 回答待ち{age}日")
             if reviews.needs_attention(rows):
                 attention.append(f"PR #{pr} 独立レビュー要確認  未解決 {len(reviews.unresolved(rows))}件")
-    attention.extend(changes.conflicts(trees, assignments))
+    attention.extend(changes.conflicts(trees, assignments, history=history))
     yield f"DOPADA  代表用一覧  停滞の目安 {days}日"
     yield f"■ 判断・確認候補 {len(attention)}件" + (f" / 未確認 {len(unknown)}件" if unknown else "")
     for text in attention + unknown:
@@ -237,6 +240,11 @@ def report(home, roots, days, github=False, now=None):
             ids = [f"#{r['id']}" for r in rows if r["need"] == "ACK" and role == "orchestrator"]
             note = ("  確認 " + " ".join(ids[:6]) + (" …" if len(ids) > 6 else "")) if ids else ""
             yield f"  {role}  {delivery.counts(rows)}{note}"
+    if history:
+        yield f"■ 分岐・統合の照合候補 {len(history)}件（未判定、--details で詳細）"
+        if details:
+            for text in history:
+                yield "  " + text
     yield "■ 作業場所  対 main"
     for t in trees:
         yield (f"  {t.role} {changes.label(t.branch or 'detached')}@{t.head[:8]}  +{t.ahead}/-{t.behind}  "

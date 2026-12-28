@@ -28,8 +28,8 @@ python3 scripts/coord.py history --role performance --limit 10
 python3 scripts/coord.py decisions
 python3 scripts/coord.py record --role game-design --type feedback --actor user --title "指の案内を見分けにくい" --body "観察した状況と次の確認点"
 python3 scripts/coord.py record --role main --type decision --actor user --priority important --title "合意した内容" --ref "関連コミットや資料"
-python3 scripts/coord.py task --role main EXAMPLE-1 --state deferred --title "後で検討すること"
-python3 scripts/coord.py task --role main EXAMPLE-1 --state running --owner performance
+python3 scripts/coord.py task --role main EXAMPLE-1 --team --state deferred --title "後で検討すること"
+python3 scripts/coord.py task --role main EXAMPLE-1 --team --state running --owner performance
 python3 scripts/coord.py delta
 python3 scripts/coord.py ack --role orchestrator 1 3
 ```
@@ -50,29 +50,35 @@ python3 scripts/coord.py ack --role orchestrator 1 3
 | DECISION | 選択や判断を返す | 同上 |
 | BLOCKED | 止まっている作業の障害を解消する | 同上 |
 
-- 宛先を省略すると、記録者以外の全員に共有する。決定・撤回・障害の報告、重要・緊急の記録は ACK、それ以外は FYI。課題の担当指定だけでは作業依頼を作らない。
+- **通常の課題更新は `task --team`**。代表、変更前後の主担当・編集者・組み込み担当のうち現在登録中の人に FYI を届ける。自分と重複を除き、宛先が空なら保存しない。作業依頼や判断待ちは `--team` を外して `--to` で相手と分類を明示する。成果の `record` も依頼元と受け渡し先だけを指定する。
+- `--team` も宛先も省略すると、記録者以外の全員に共有する。決定・撤回・障害の報告、重要・緊急の記録は ACK、それ以外は FYI。課題の担当指定だけでは作業依頼を作らない。
 - 指定した場合はその宛先だけが対象。`all:FYI` と個別の指定を併用すると、個別指定が順序によらず優先される。登録時点の役割に展開し、後から追加された役割には遡及しない。自分、未登録の担当、同じ宛先の重複はエラー。
 - `--type` は記録した事実、`--priority` は緊急度、`--to` は相手に望む行動。判断を求める提案は `--type proposal --to orchestrator:DECISION` とする。判断が確定したら別途 `--type decision` で共有する。障害も、解消を依頼する相手を明示して BLOCKED を使う。
 - 受信箱では緊急度、その中で BLOCKED・DECISION・ACTION・ACK・FYI の順に表示する。通常の FYI は種類ごとの件数と最新の題名にまとめる。要約や件数を見ただけで一括確認しない。後続の決定・撤回が表示されたら有効な決定も照合する。
 
-例として、素材の完成を全員に知らせ、組み込みを1名に依頼し、代表に確認を求める。以下の番号は架空の例。実際に返された記録番号に置き換える。
+`inbox --role game-design --latest` では、通常の課題 FYI だけを課題ごとにまとめ、届いた未確認分の最新を表示する。依頼と ACK は個別に残る。自分宛てでない後続更新や確認済みの履歴を含めて調べるには `history --task EXAMPLE-1`、指定した記録の宛先は `delivery 101` で確認する。表示しても確認位置は進まない。
+
+例として、素材の組み込みを1名に依頼し、代表に確認を求める。以下の番号は架空の例。実際に返された記録番号に置き換える。
 
 ```sh
 python3 scripts/coord.py record --role graphic-design --type completed --title "島の素材が完成" \
   --body "地図に組み込み、選択状態の表示を確認する" \
-  --to all:FYI --to game-design:ACTION --to orchestrator:ACK
+  --to game-design:ACTION --to orchestrator:ACK
 python3 scripts/coord.py inbox --role game-design
 python3 scripts/coord.py inbox --role game-design --need ACTION
 python3 scripts/coord.py inbox --role game-design --expand
 python3 scripts/coord.py delivery 101
-python3 scripts/coord.py ack --role game-design 101
-python3 scripts/coord.py respond --role game-design 101 --accept
+python3 scripts/coord.py respond --role game-design 101 --confirm-accept
 python3 scripts/coord.py record --role game-design --type completed --title "島を組み込み選択状態を確認" --to graphic-design:ACK --to orchestrator:FYI
 python3 scripts/coord.py respond --role game-design 101 --result 102
 python3 scripts/coord.py delivery 101
 ```
 
-`ack` は宛先本人による確認。依頼は確認後も残る。引き受けたら `--accept` を使う。すぐ回答できる場合は確認から直接 `--result` に進める。依頼より後に自分が記録した根拠の番号を指定する。依頼元にも結果が届く宛先を選ぶ。担当変更や対応できない場合も、理由と引継ぎ先を明示し、必要に応じて別の依頼を作る。受信箱の処理と課題の状態は独立している。課題の完了や承認は別に記録する。
+`--confirm-accept` は内容を確認して引き受ける依頼1件だけに使う。確認と受諾をまとめて保存し、自分宛ての未完の依頼でなければ両方とも更新しない。すでに受諾した依頼も対象外。他の有効な依頼との取り違えを防ぐため、先に `delivery` で内容を読む。自動保存だけ失敗した場合は反映状況を確認し、`backup` だけをやり直す。
+
+従来の手順も使える。`ack` は宛先本人による確認。依頼は確認後も残る。引き受けたら `--accept` を使う。すぐ回答できる場合は確認から直接 `--result` に進める。依頼より後に自分が記録した根拠の番号を指定する。依頼元にも結果が届く宛先を選ぶ。担当変更や対応できない場合も、理由と引継ぎ先を明示し、必要に応じて別の依頼を作る。受信箱の処理と課題の状態は独立している。課題の完了や承認は別に記録する。
+
+旧 worktree と併用する場合も共有DBの形式は同じ。新オプションのない作業場所では `--to` で必要な全員を指定し、`ack` と `respond --accept` を順に実行する。履歴の照会は共通で、移行や過去の通知の書き換えは不要。
 
 ### 要約後に決定が変わったとき
 
@@ -90,7 +96,7 @@ python3 scripts/coord.py audit --role game-design --turn "$TURN"
 python3 scripts/coord.py audit --role game-design --turn "$TURN" --mark
 ```
 
-前回からターンまたは HEAD が進み、報告が増えていない場合は「共有漏れ候補」。報告が増えた場合も重要な決定が抜けていないか照合する。初回や登録変更時は引継ぎから確認する。中断中、未確認、作業中のターンでは確認位置を進めない。会話の自動巡回は行わない。チェックポイントは端末内にだけ保存する。
+前回からターンまたは HEAD が進み、報告が増えていない場合は「共有漏れ候補」。「ターンのみ更新」は相談だけだった可能性もある。前回以降の結論、未コミットの作業、引き継ぐ判断の有無を照合する。相談の内容は機械判定しない。報告が増えた場合も重要な決定が抜けていないか照合する。初回や登録変更時は引継ぎから確認する。中断中、未確認、作業中のターンでは確認位置を進めない。会話の自動巡回は行わない。チェックポイントは端末内にだけ保存する。
 
 ## 初回の準備
 

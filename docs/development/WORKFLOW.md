@@ -35,9 +35,9 @@ python3 scripts/coord.py history --task OPS-001
 以下は架空の例。実際の操作では対象の ID を照合する。
 
 ```sh
-python3 scripts/coord.py task --role main EXAMPLE-1 --state deferred --title "一覧表示の差を確認する" --ref "次の表示変更時に再検討"
-python3 scripts/coord.py task --role main EXAMPLE-1 --state open --owner main
-python3 scripts/coord.py task --role main EXAMPLE-1 --owner none --due none --ref "担当を再検討"
+python3 scripts/coord.py task --role main EXAMPLE-1 --team --state deferred --title "一覧表示の差を確認する" --ref "次の表示変更時に再検討"
+python3 scripts/coord.py task --role main EXAMPLE-1 --team --state open --owner main
+python3 scripts/coord.py task --role main EXAMPLE-1 --team --owner none --due none --ref "担当を再検討"
 ```
 
 新規作成には ID、件名、状態が必要。同じ ID を指定すると更新される。省略した件名・状態・担当・期限は維持する。担当や期限を解除するには `none` を指定する。`--ref` はその更新の根拠として履歴に残す。
@@ -45,11 +45,11 @@ python3 scripts/coord.py task --role main EXAMPLE-1 --owner none --due none --re
 ## 既存の GitHub Issue に引き渡す
 
 ```sh
-python3 scripts/coord.py task --role main EXAMPLE-1 --issue "$ISSUE_URL"
+python3 scripts/coord.py task --role main EXAMPLE-1 --team --issue "$ISSUE_URL"
 python3 scripts/coord.py tasks --state linked
 python3 scripts/coord.py tasks --state linked --github
 # 誤登録を直す場合やローカル管理に戻す場合
-python3 scripts/coord.py task --role main EXAMPLE-1 --unlink --state open --ref "移管を取り消し"
+python3 scripts/coord.py task --role main EXAMPLE-1 --team --unlink --state open --ref "移管を取り消し"
 ```
 
 - 既存課題に対し、確認済みの本リポジトリの Issue URL を指定する。末尾は正の番号のみ。別リポジトリ、クエリ・フラグメント付き URL、別課題で使用中の URL を拒否する。登録はオフラインで行い、指す先の実在や内容は照会しない。リンクを変更する場合は先に解除する。

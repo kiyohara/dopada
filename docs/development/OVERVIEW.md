@@ -4,6 +4,7 @@
 
 ```sh
 python3 scripts/status.py --overview
+python3 scripts/status.py --overview --details
 python3 scripts/status.py --overview --stale-days 14
 python3 scripts/status.py --overview --github
 ```
@@ -15,7 +16,7 @@ python3 scripts/status.py --overview --github
 以下は架空の課題で、グラフィックデザインが素材を作り、ゲームデザインが組み込む例。
 
 ```sh
-python3 scripts/coord.py task --role orchestrator MAP-01 --state open --owner game-design \
+python3 scripts/coord.py task --role orchestrator MAP-01 --team --state open --owner game-design \
   --title "地図に島を追加する" \
   --edit graphic-design public/assets/island.svg \
   --edit game-design public/js/map.js \
@@ -30,6 +31,8 @@ python3 scripts/coord.py history --task MAP-01
 - 未着手、進行中、確認待ちが計画の照合対象。保留と完了は除外する。GitHub に引き渡した課題は `--github` で OPEN を確認した場合だけ照合する。予定があって状態不明なら照合保留と表示する。既存の記録から分担を推測しない。
 
 ## 表示をどう読むか
+
+先に「判断・確認候補」で、未解消のパス、手元の変更や編集予定に関わる重複、判断待ちや未確認を読む。「分岐・統合の照合候補」は、手元に変更のない分岐の遅れ、予定にも手元にもないパス同士の重複、main に含まれない完了報告の件数。`--details` で内訳を確認する。古い分岐を完了扱いせず、統合前には必ず両方の欄を確認する。包含の照合に失敗した場合は判断側に残る。
 
 | 表示 | 代表の確認 |
 | --- | --- |

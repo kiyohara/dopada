@@ -63,7 +63,7 @@ python3 scripts/coord.py audit --role "$role" --turn "$turn"
 
 ## 削除（役割の廃止）
 
-1. 代表は新規の依頼を止める。対象の会話、worktree、ブランチ、登録名を照合し、実行中の仕事・一時担当を回収する。`briefing` と `history --role "$role"` に加え、`inbox --role "$role" --expand` から未完の仕事と引継ぎ先を確認する。残っている依頼は後任宛てに記録し、旧担当が引継ぎ結果を残す。例として `python3 scripts/coord.py task --role main "$code" --state review --owner "$next"` で担当を移す。決定と保留理由、次の判断、関連コミットを残す。
+1. 代表は新規の依頼を止める。対象の会話、worktree、ブランチ、登録名を照合し、実行中の仕事・一時担当を回収する。`briefing` と `history --role "$role"` に加え、`inbox --role "$role" --expand` から未完の仕事と引継ぎ先を確認する。残っている依頼は後任宛てに記録し、旧担当が引継ぎ結果を残す。例として `python3 scripts/coord.py task --role main "$code" --team --state review --owner "$next"` で担当を移す。決定と保留理由、次の判断、関連コミットを残す。
 2. `git -C "$tree" status --short --ignored`、`git -C "$tree" log --oneline main..HEAD`、未 push の履歴、PR、作業中の原画・生成物を確認する。必要な成果を引き渡し、`python3 scripts/coord.py backup` を実行する。DB バックアップにはソースや素材は入らない。引継ぎが済まなければここで止める。
 3. 対象の配信を終了する。一括配信中は起動担当と再起動を調整する。登録名が一覧にある間に端末の紐付けを外す。以下は `role`、`tree`、`thread` が照合済みの専用担当に限る。値が一致しなければ中止する。
 

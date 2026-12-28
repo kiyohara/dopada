@@ -310,6 +310,113 @@ class Coordination(unittest.TestCase):
             self.assertEqual(list(store.inbox(db, "future-chief")), [])
             self.assertEqual(db.execute("SELECT count(*) FROM receipts").fetchone()[0], 0)
 
+    def test_team_workflow(self):
+        # Same task, contributor and integrator. Count writes, not read-only checks.
+        for compact in (False, True):
+            folder = self.root / ("team" if compact else "broadcast")
+            self.cli("init", home=folder)
+            who = ("--role", "game-design")
+            operations = [
+                ("task", "--role", "orchestrator", "MAP", "--title", "航路", "--state", "open",
+                 "--owner", "game-design", "--integrator", "main", "--to", "game-design:ACTION"),
+            ]
+            if not compact:
+                operations.append(("ack", *who, "1"))
+            operations.append(("respond", *who, "1", "--confirm-accept" if compact else "--accept"))
+            for state in ("running", "review"):
+                operations.append(("task", *who, "MAP", "--state", state, *(["--team"] if compact else [])))
+            operations.extend([
+                ("record", *who, "--type", "completed", "--title", "照合済み",
+                 "--to", "orchestrator:FYI", "--to", "main:FYI"),
+                ("respond", *who, "1", "--result", "4"),
+            ])
+            for op in operations:
+                self.cli(*op, home=folder)
+            self.assertEqual(len(operations), 6 if compact else 7)
+            with store.database(folder / backup.DB) as db:
+                store.check(db)
+                counts = dict(db.execute("SELECT need,count(*) FROM deliveries GROUP BY need"))
+                self.assertEqual(counts, {"ACTION": 1, "FYI": 6 if compact else 12})
+                self.assertEqual(db.execute("SELECT count(*) FROM receipts").fetchone()[0], 1)
+                self.assertEqual(db.execute("SELECT result FROM deliveries WHERE accepted IS NOT NULL").fetchone()[0], 4)
+                self.assertEqual(len(list(store.inbox(db, "performance"))), 0 if compact else 2)
+                saved = store.export(db)
+            latest = max((folder / "backups").glob("auto-*"))
+            self.assertEqual(backup.verify(latest), saved)
+            self.assertEqual(backup.verify(latest, True), saved)
+
+    def test_team_transition_and_empty_audience(self):
+        task = ("task", "--role", "orchestrator", "A", "--team")
+        self.cli(*task, "--title", "地図", "--state", "open", fail=True)
+        self.cli(*task, "--title", "地図", "--state", "open", "--owner", "main", "--to", "main:ACK", fail=True)
+        self.cli(*task, "--title", "地図", "--state", "open", "--owner", "game-design",
+                 "--edit", "performance", "map.js", "--integrator", "main")
+        self.cli(*task, "--owner", "graphic-design", "--edit", "graphic-design", "art.js",
+                 "--integrator", "performance")
+        self.cli(*task, "--clear-plan", "--owner", "none")
+        with store.database(self.home / backup.DB) as db:
+            def recipients(event):
+                return {r[0] for r in db.execute("SELECT recipient FROM deliveries WHERE event=?", (event,))}
+            self.assertEqual(recipients(1), {"game-design", "performance", "main"})
+            self.assertEqual(recipients(2), recipients(1) | {"graphic-design"})
+            self.assertEqual(recipients(3), {"graphic-design", "performance"})
+            self.assertIsNone(plans.get(db, 3))
+
+    def test_latest_keeps_requests_and_history(self):
+        task = ("task", "--role", "main", "A")
+        self.cli(*task, "--title", "依頼", "--state", "open", "--to", "game-design:ACTION")
+        self.cli(*task, "--title", "旧題", "--state", "running", "--owner", "game-design", "--team")
+        self.cli("task", "--role", "main", "B", "--title", "別件", "--state", "open")
+        self.cli(*task, "--title", "新題", "--state", "review", "--team")
+        self.cli(*task, "--title", "確認", "--to", "game-design:ACK")
+        self.record("重要", "--priority", "important", "--to", "game-design:FYI")
+        inbox = ("inbox", "--role", "game-design")
+        before = (self.home / backup.DB).read_bytes()
+        text = self.cli(*inbox, "--latest")
+        for part in ("依頼", "別件", "新題", "ACK・未確認", "重要", "2件中の最新", "history --task"):
+            self.assertIn(part, text)
+        self.assertNotIn("旧題", text)
+        self.assertIn("旧題", self.cli("history", "--task", "A"))
+        self.assertIn("旧題", self.cli(*inbox, "--need", "FYI"))
+        self.assertNotIn("新題", self.cli(*inbox, "--latest", "--need", "ACTION"))
+        self.assertEqual((self.home / backup.DB).read_bytes(), before)
+
+    def test_confirm_accept_is_atomic(self):
+        who = ("--role", "game-design")
+        self.record("依頼", "--to", "game-design:ACTION", "--to", "performance:ACK")
+        self.record("参考", "--to", "game-design:FYI")
+        for role, event in [("performance", "1"), ("game-design", "2"), ("main", "1"), ("game-design", "9")]:
+            self.cli("respond", "--role", role, event, "--confirm-accept", fail=True)
+        with store.database(self.home / backup.DB) as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM receipts").fetchone()[0], 0)
+        reply = ("respond", *who, "1", "--confirm-accept")
+        self.cli(*reply, "--result", "2", fail=True)
+        self.cli(*reply)
+        self.cli(*reply, fail=True)
+        self.assertIn("ACTION・受諾済み", self.cli("inbox", *who))
+        self.assertIn("performance ACK 未確認", self.cli("delivery", "1"))
+        self.cli("record", *who, "--type", "completed", "--title", "確認済み", "--to", "main:FYI")
+        self.cli("respond", *who, "1", "--result", "3")
+        self.cli(*reply, fail=True)
+        self.assertIn("対応済み → #3", self.cli("delivery", "1"))
+
+    def test_turn_only_audit_requires_manual_check(self):
+        cursor = self.home / "cursor-main.json"
+        cursor.write_text(json.dumps(dict(head="a"*40, thread="local", event=0, turn="first")))
+        before = cursor.read_bytes()
+        from contextlib import redirect_stdout
+        from io import StringIO
+        args = SimpleNamespace(role="main", turn="second", mark=False)
+        output = StringIO()
+        with store.database(self.home / backup.DB) as db, redirect_stdout(output), \
+             patch.object(coord, "worktrees", return_value={"main": self.root}), \
+             patch.object(coord, "git", side_effect=["local", "a"*40, "local", "b"*40]):
+            coord.audit(db, self.home, args)
+            coord.audit(db, self.home, args)
+        self.assertIn("共有漏れ候補（ターンのみ更新", output.getvalue())
+        self.assertIn("共有漏れ候補（HEAD 変更", output.getvalue())
+        self.assertEqual(cursor.read_bytes(), before)
+
     def test_confirm_accept_and_result_are_distinct(self):
         self.cli("task", "--role", "main", "ART", "--title", "素材確認", "--state", "open",
                  "--to", "game-design:ACTION", "--to", "graphic-design:ACK")

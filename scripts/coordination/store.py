@@ -136,7 +136,7 @@ def record(db, role, kind, title, body="", priority="normal", actor="chief", ref
 
 
 def task(db, role, code, state, title=None, owner=None, due=None, actor="chief", ref="",
-         *, issue=None, unlink=False, to=None, edits=None, integrator=None, clear=False):
+         *, issue=None, unlink=False, to=None, edits=None, integrator=None, clear=False, team=False):
     old = db.execute("SELECT tasks.*, title FROM tasks JOIN events ON events.id=tasks.event WHERE code=?",
                      (code,)).fetchone()
     if not old and (not code.strip() or not title or not state or issue is not None or unlink):
@@ -177,6 +177,21 @@ def task(db, role, code, state, title=None, owner=None, due=None, actor="chief",
             body += f" 組み込み {target if target and target != 'none' else '未定'}"
     elif clear:
         body += " 編集予定を解除"
+    if team:
+        if to is not None:
+            raise ValueError("--team と --to は併用できません")
+        recipients = {"orchestrator", owner}
+        if old:
+            recipients.add(old["owner"])
+        previous_plan = plans.get(db, old["event"]) if old else None
+        for assignment in (previous_plan, plan):
+            if assignment:
+                lead, paths = assignment
+                recipients.add(lead)
+                recipients.update(editor for editor, _ in paths)
+        to = [f"{r}:FYI" for r in ROLES if r in recipients and r != role]
+        if not to:
+            raise ValueError("関係者に送れる宛先がありません。--to で指定してください")
     event = record(db, role, "task", title, body, actor=actor, ref=ref, task_code=code, to=to)
     if plan:
         plans.save(db, event, plan)

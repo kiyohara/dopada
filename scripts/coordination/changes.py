@@ -55,13 +55,15 @@ def inspect(root, role, main):
     return tree
 
 
-def conflicts(trees, assignments):
+def conflicts(trees, assignments, *, history=None):
+    active = set()
     edits = defaultdict(lambda: defaultdict(set))
 
     def add(path, role, source):
         edits[unicodedata.normalize("NFC", path)][role].add(source)
 
     for path, role, code in assignments:
+        active.add(unicodedata.normalize("NFC", path))
         add(path, role, f"予定 {code}")
     for tree in trees:
         for path in sorted(tree.unresolved):
@@ -69,6 +71,7 @@ def conflicts(trees, assignments):
         for path in tree.committed:
             add(path, tree.role, "ブランチ差分")
         for path in tree.local:
+            active.add(unicodedata.normalize("NFC", path))
             add(path, tree.role, "手元")
     for tree in trees:
         for path in tree.upstream:
@@ -79,7 +82,11 @@ def conflicts(trees, assignments):
         if len(owners) > 1:
             details = " / ".join(f"{role}（{', '.join(sorted(sources))}）"
                                  for role, sources in sorted(owners.items()))
-            yield f"重複候補 {label(path)}  {details}"
+            note = f"重複候補 {label(path)}  {details}"
+            if history is not None and path not in active:
+                history.append(note)
+            else:
+                yield note
 
 
 def release(root, main):
@@ -94,7 +101,7 @@ def release(root, main):
     return f"最大版タグ {tag}  以後 {count}コミット / public/ 差分 {public}ファイル"
 
 
-def integration(root, main, reports):
+def integration(root, main, reports, *, history=None):
     # Only an explicit leading commit reference is evidence. A squash may change the ID.
     checked = set()
     for row in reports:
@@ -108,7 +115,11 @@ def integration(root, main, reports):
             read(root, "merge-base", "--is-ancestor", commit, main)
         except subprocess.CalledProcessError as error:
             note = "main 未包含" if error.returncode == 1 else "包含未確認"
-            yield f"統合確認 #{row['id']} {row['role']} {sha[:8]}  {note}"
+            text = f"統合確認 #{row['id']} {row['role']} {sha[:8]}  {note}"
+            if error.returncode == 1 and history is not None:
+                history.append(text)
+            else:
+                yield text
 
 
 def audit(root, home, tree, main, reported):

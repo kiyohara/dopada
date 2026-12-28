@@ -44,13 +44,16 @@ def main():
     parser.add_argument("--sessions", action="store_true", help="端末内でのみ使うセッションIDと作業場所も表示")
     parser.add_argument("--github", action="store_true", help="gh で Issue・PR・CI を確認。--overview では直近の Pages 配信も照会")
     parser.add_argument("--overview", action="store_true", help="代表用の判断待ち・停滞・競合候補を表示")
+    parser.add_argument("--details", action="store_true", help="--overview で分岐・統合の候補も全件表示")
     parser.add_argument("--stale-days", type=int, help="停滞候補にする日数。既定7日")
     args = parser.parse_args()
+    if args.details and not args.overview:
+        parser.error("--details は --overview と一緒に指定してください")
     if args.stale_days is not None and (not args.overview or args.stale_days < 1):
         parser.error("--stale-days は --overview と一緒に1以上を指定してください")
     roots = worktrees()
     if args.overview:
-        for line in overview.report(DEFAULT_HOME, roots, args.stale_days or 7, args.github):
+        for line in overview.report(DEFAULT_HOME, roots, args.stale_days or 7, args.github, details=args.details):
             print(line)
     else:
         standard(roots, args.github)
