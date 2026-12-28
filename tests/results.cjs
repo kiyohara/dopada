@@ -188,8 +188,8 @@ function harness(storage,prizes,mute) {
     if(!unlock && next) check(info.includes(next[2]) && info.includes("あと★"+(next[0]-total)),"次の目標 "+info+" 想定 "+next);
     if(Math.max(best,score)===3) {
       const route=!!el("#routes button");
-      check(text("#goal").includes("次のステージ")===route &&
-        (route || text("#goal").includes("マップ")),"選べる行動と目標");
+      check(text("#goal").includes("次の島")===route &&
+        (route || text("#goal").includes("地図")),"選べる行動と目標");
     }
     if(!gain) check(!/自己ベスト更新|記録更新/.test(text("#resultPanel")),"更新なしの誤祝い");
     if(score<best) check(!/★3達成/.test(text("#resultPanel")),"過去の記録で誤祝い");

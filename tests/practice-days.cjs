@@ -122,5 +122,50 @@ checkInChrome(async({seeds,send,read,run,tap,key,load})=>{
   await island();
   assert.ok(await read("saveConflict && profiles[current].days.length===5"));
   assert.equal((await saved()).at(-1),20000223);
+  // 日数の名前・次の節目・達成後の記録を、画面から開き直して検査する。
+  for(const [n,now,next,width,height] of [
+    [0,"","星の起源",320,568],[1,"星の起源","星の雫",834,1194],
+    [2,"星の雫","三つ星",568,320],[29,"金の星座","天の川",1194,834],
+    [30,"天の川","",320,568],[31,"天の川","",430,310]
+  ]) {
+    seeds.splice(0,seeds.length,{name:"Test",course:2,records:{},days:Array.from({length:n},(_,i)=>20010101+i)});
+    await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+    await load(true);
+    const before=await saved();
+    await tap("#practiceDays");
+    const [total,growth,body]=await run(()=>{
+      const d=$("#dayDetails"), close=d.querySelector(".close"), b=close.getBoundingClientRect();
+      if(!d.open || !close.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)) ||
+        d.scrollWidth>d.clientWidth+1 || d.getBoundingClientRect().bottom>innerHeight+1)
+        throw Error("日数の幅と閉じる操作 "+innerWidth);
+      const result=[d.querySelector("strong").innerText,d.querySelector(".dayGrowth").innerText,d.innerText];
+      d.scrollTop=d.scrollHeight;
+      if(d.lastElementChild.getBoundingClientRect().bottom>d.getBoundingClientRect().bottom+1)
+        throw Error("日数の説明の末尾");
+      return result;
+    });
+    assert.equal(total.replace(/\s+/g,""),"合計"+n+"日"+now);
+    if(next) {
+      assert.ok(growth.includes(next) && growth.includes((n+1)+"日"),growth);
+    } else {
+      assert.match(growth,/完成/);
+      assert.match(body,/記録.{0,8}続|日数.{0,8}増/);
+    }
+    for(const word of ["島","ボス戦","指ガイド練習","無限演習場","規定100打","星座","流星"])
+      assert.ok(body.includes(word),word);
+    assert.match(body,/(?:同じ日|同日|1日).{0,4}1回/);
+    assert.match(body,/(?:連続|毎日).{0,10}(?:不要|必要.{0,2}ありません)/);
+    assert.match(body,/両側|左右/);
+    assert.doesNotMatch(body,/よ[。！]|しよう|目指そう|星のたね|星のしずく/);
+    await key("Escape");
+    assert.deepEqual(await saved(),before);
+    if(n===30) {
+      await date(15);
+      await island();
+      assert.equal((await saved()).length,31);
+      await load();
+      assert.equal(await read('$("#practiceDays b").textContent'),"31日");
+    }
+  }
   console.log("練習日数・星座・中断と保存再試行 OK");
 });

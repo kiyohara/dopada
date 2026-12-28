@@ -16,7 +16,7 @@ function fullBattle(ui) {
       check(word.length===3 && (!i || word===next) && word!==words.at(-1),"予告 "+i);
       words.push(word);
       check(prompt.startsWith(words.length+"/36"),"問数 "+i);
-      next=prompt.split("つぎ")[1];
+      next=prompt.split("次は")[1];
       check(i===210 ? !next && prompt.endsWith("最後のことば") : next?.length===3,"次の語 "+i);
     }
     check(word===words.at(-1) && ui.text("#romajiReading .current")===word[Math.floor(i%6/2)],"文字位置 "+i);

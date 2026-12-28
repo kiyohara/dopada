@@ -52,6 +52,7 @@
 | 総合戦の入口 | `boss.js` で第40島の表示と★114到達を別々に判定。`map.js` の左右操作とアリーナ直通、挑戦後の位置を確認 | orrery-gate、orrery |
 | 通信戦 | 第46島をクリアしてアリーナから挑戦。★114の総合戦と別枠で得点と直近の144打を保存 | replay-signal、course-transfer |
 | 記号と成長 | 第38〜46島の記号・空白、背景・終幕、仲間の交代時の共演 | symbol-course、symbol-art、sky-ensemble |
+| 画面の言葉 | [文体の照合表](language.md)で状態ごとに確認。自動検査で表示条件や語尾の再発を調べ、自然さは実画面で判断する | interface-language、practice-days |
 | 練習日数 | 日付の重複を防ぎ、記録の競合時には保存結果を確認する | practice-days、profile-conflict |
 | 共有する外観 | 共有用の呼び名、録画した装備、外周の段階と旧版再生。画像は共通の1枚 | replay-outfit、replay-share |
 | ODと仲間 | `drive.js` の昇格境界と編成、`arrival.js` の登場名、`kiibo.js` と `kiibo-art.js` の相棒。録画では記録時の★を使う | drive、drive-flow、combo、od-sync、growth、evolution、arrival、kiibo、kiibo-art |

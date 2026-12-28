@@ -184,7 +184,7 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
       const before=await run(layout);
       await run((ui,name)=>{
         ui.press("z");ui.press("z");
-        if(name==="words" && (!ui.text("#message").includes("つぎ") ||
+        if(name==="words" && (!ui.text("#message").includes("次は") ||
            document.querySelector(".key.active,.key.base") || ui.text("#target .current")!=="?"))
           throw Error("次の語・非開示");
       },name);

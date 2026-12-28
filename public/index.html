@@ -157,7 +157,7 @@
   <div id="particles" aria-hidden="true"></div>
   <header>
     <button id="brand" type="button" aria-label="タイトルへ戻る" aria-haspopup="dialog"><img src="assets/opening/logo.svg" alt="DOPADA"></button>
-    <button id="back" class="slate" hidden><span>‹</span> マップ</button>
+    <button id="back" class="slate" hidden><span>‹</span> 地図</button>
     <button id="worlds" class="slate" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.7"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="5" ry="10"/><path d="M2 12H22"/></svg>世界地図</button>
     <button id="lab" class="slate" aria-haspopup="dialog">アリーナ</button>
     <button id="player" type="button" hidden></button>
@@ -177,7 +177,7 @@
     <button id="sound" class="square" aria-label="音" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#muteIcon"/></svg></button>
     <button id="help" class="square" aria-label="遊び方" aria-haspopup="dialog">?</button>
   </header>
-  <main id="world" aria-label="ステージ選択">
+  <main id="world" aria-label="島を選ぶ">
     <div id="map" role="region" aria-label="空の地図" tabindex="-1">
       <div id="journey">
         <div class="ascentSky" aria-hidden="true"></div>
@@ -229,7 +229,7 @@
     <div class="status">
       <div><div class="eyebrow" id="level"></div><h2 id="location"></h2></div>
       <span id="remaining" aria-hidden="true"></span>
-      <div id="progress" role="progressbar" aria-label="ステージの進み具合" aria-valuemin="0">
+      <div id="progress" role="progressbar" aria-label="練習の進み具合" aria-valuemin="0">
         <span hidden><span id="count"></span><span id="max"></span></span>
         <i aria-hidden="true"></i>
       </div>
@@ -302,7 +302,7 @@
       <div class="toneList"></div>
     </section>
     <p id="shopStatus" role="status"></p>
-    <small>島やボス戦をクリアしてドパを獲得。打数・正確さ・最高コンボで増加します。</small>
+    <small>島やボス戦をクリアするとドパが手に入ります。打数・正確さ・最高コンボで獲得額が決まります。</small>
   </dialog>
   <dialog id="showPicker" aria-labelledby="pickerTitle">
     <button class="square close" aria-label="コレクションへ戻る">×</button>
@@ -313,7 +313,7 @@
     </div>
     <p>仲間を選択</p>
     <div id="showChoices"></div>
-    <small>3Dが使えないときは、イラストで楽しめます。</small>
+    <small>3Dを表示できない場合はイラストに切り替わります。</small>
   </dialog>
   <dialog id="crewStill" class="skyStill" aria-labelledby="crewTitle">
     <button class="square close" aria-label="集合の鑑賞を閉じる">×</button>
@@ -361,7 +361,7 @@
     <div class="eyebrow">PLAYERS</div>
     <h2 id="playerTitle">プレイヤーを選ぶ</h2>
     <div id="profiles"></div>
-    <p>新しい名前で冒険を開始。今の記録は残ります。</p>
+    <p>プレイヤーを追加しても今の記録は残ります。</p>
     <form id="addPlayer">
       <input id="newName" aria-label="新しいプレイヤーの名前" required maxlength="10" placeholder="ニックネーム" autocomplete="off">
       <button class="primary">追加して遊ぶ</button>
@@ -369,9 +369,9 @@
     <button type="button" id="resetPlayer" aria-haspopup="dialog">最初からやり直す</button>
   </dialog>
   <dialog id="resetDialog" aria-labelledby="resetTitle" aria-describedby="resetWarning">
-    <h2 id="resetTitle">最初からやり直す？</h2>
+    <h2 id="resetTitle">このプレイヤーの記録を消しますか？</h2>
     <strong id="resetTarget"></strong>
-    <p id="resetWarning">このプレイヤーの★・練習日数・ボス戦・指ガイド練習の記録とリプレイ・コレクション・ドパ・購入した外観・島の進み具合と練習の続きがすべて消えます。名前は残ります。<b>消した記録は元に戻せません。</b></p>
+    <p id="resetWarning">島の進み具合、★、練習日数、成績、リプレイ、練習の続きが消えます。コレクション、ドパ、購入品も消えます。名前とほかのプレイヤーの記録は残ります。<b>消した記録は元に戻せません。</b></p>
     <p id="resetError" role="alert" hidden></p>
     <div class="options">
       <button type="button" id="resetCancel" autofocus>取り消し</button>
@@ -379,10 +379,10 @@
     </div>
   </dialog>
   <dialog id="restartPrompt" aria-labelledby="restartTitle" aria-describedby="restartNotice">
-    <h2 id="restartTitle">最初から始めますか？</h2>
+    <h2 id="restartTitle">練習の続きを上書きしますか？</h2>
     <p id="restartNotice"></p>
     <div class="options">
-      <button id="keepAttempt" autofocus>取り消す</button>
+      <button id="keepAttempt" autofocus>取り消し</button>
       <button id="replaceAttempt">上書きして開始</button>
     </div>
   </dialog>
@@ -412,26 +412,26 @@
     <h2 id="guideTitle">遊び方 <small id="buildVersion">v0.26.0</small></h2>
     <div id="guideBody" tabindex="0" autofocus role="region" aria-labelledby="guideTitle">
       <p>地図の左上のロゴでタイトルに戻ります。プレイヤーの管理と公開版のQRコードはタイトルから、アリーナは地図下部から開きます。</p>
-      <p>地図で島を選び、<b>Enter</b> か「挑戦する」で難易度を選びます。矢印で金色の枠を動かし、<b>Enter</b> で決定します。</p>
+      <p>地図で島を選び、<b>Enter</b> で難易度を開きます。矢印キーで金色の枠を動かし、<b>Enter</b> で決定します。</p>
       <p>練習中のメニューは <b>Tab</b> キー、空いている場所のタップ、マウスの移動で開けます。打ち始めると閉じます。</p>
       <label id="layoutHelp" hidden><input type="checkbox"> 文章を大きく表示</label>
-      <p id="romajiHelp" hidden>ローマ字は英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。</p>
+      <p id="romajiHelp" hidden>ローマ字は英字を左から順に打ちます。かなの刻印は使いません。変換や確定のためにスペースや Enter を押す必要はありません。</p>
       <h3>キーと指</h3>
-      <p>左の人さし指を <b>f</b>、右を <b>j</b> に置きます。2文字のお題や、数字・英字・記号のキー列は、左から順に強調された文字を入力します。</p>
-      <p><b>戻って打つ</b> ときは、同じ指で2文字目も入力。<b>戻すだけ</b> に変わったら、お題の1文字だけを打ち、指は元の位置へ。</p>
-      <p>双光の星域では大文字と小文字を区別します。大文字は反対の手の小指で Shift を押しながら入力。記号の案内は上部の JIS・US で配列を切り替えられます。小文字に Shift は不要。キーに × が出たら、同じお題をもう一度。</p>
+      <p>左の人さし指を <b>f</b>、右を <b>j</b> に置きます。英字・数字・記号は左から順に、光っている文字を入力します。</p>
+      <p><b>戻って打つ</b> ときは同じ指で2文字目も打ちます。<b>戻すだけ</b> のときは1文字だけ打ち、元のキーに指を置きます。</p>
+      <p>第35島からは大文字と小文字を区別します。大文字は反対の手の小指で Shift を押しながら打ちます。記号の案内は上部の JIS・US で切り替えます。× は打ち間違えたキーです。光っている文字から続けます。</p>
       <p>光る指が次のキーまで案内します。アリーナの「指ガイド練習」ではヒントのタイミングを変更できます。</p>
-      <p>「無限演習場」は長文を好きなだけ打つ練習です。規定100打ごとに100ドパを保存して続行。「休憩・終了」か Esc で休憩。★やリプレイは残りません。</p>
+      <p>「無限演習場」では長文を繰り返し練習できます。規定100打ごとに100ドパが加算されます。「休憩・終了」か Esc で休憩できます。★やリプレイは残りません。</p>
       <h3>島と仲間</h3>
-      <p>地図をスクロールすると中央の島を選択。横に並ぶ3島は好きな順に挑戦できます。選択中の島を押しても難易度を選べます。★1つでクリア。世界地図や攻略中の世界の最初の島から飛び級に挑戦できます。合格すると、その世界の未クリアの島に★1が付きます。</p>
-      <p>第38島からは記号を一つずつ練習。第45島以降で「␣」が出たらスペースを1回押します。文字のまとまりの間は何も打ちません。</p>
-      <p>正解するとキーから光が飛びます。<b>もう1回</b> は同じキーを続けて入力。ミスでコンボが途切れても、進み具合とレベルは変わりません。</p>
-      <p>島の練習は上のバーが満ちると終了。右下のオーバードライブ（OD）が上がるにつれて音と光が強まり、仲間が交代します。キーボは常に同行。</p>
+      <p>地図のスクロールが止まると中央の島が選ばれます。横に並ぶ3島は好きな順に挑戦できます。選択中の島を押しても難易度を選べます。★1つでクリアです。世界地図や攻略中の世界の最初の島から飛び級に挑戦できます。合格すると、その世界の未クリアの島に★1が付きます。</p>
+      <p>第38島からは記号を練習します。第45島以降は「␣」が出たときだけスペースを1回押します。お題の区切りに入力は不要です。</p>
+      <p>正解するとキーから光が飛びます。<b>もう1回</b> と出たら同じキーを続けて打ちます。ミスでコンボが途切れても、進み具合とレベルは変わりません。</p>
+      <p>上のバーが満ちると島の練習は終了です。右下のオーバードライブ（OD）が上がるにつれて音と光が強まり、仲間が交代します。キーボはいつもそばで案内します。</p>
       <p>★8で飛龍、★15でクジラ、★26でマンタ、★38で天輪の獅子が合流。★28で飛龍、★42でクジラ、★50でマンタが進化。★70でキーボに星冠が輝きます。</p>
-      <p>コレクションの「成長図鑑」で、仲間の進化やキーボードの波紋の広がりを確認。手に入れた姿や効果の解放シーンをもう一度楽しめます。</p>
+      <p>コレクションの「成長図鑑」で、仲間の進化やキーボードの波紋の広がりを確認できます。手に入れた姿や効果を選ぶと、解放シーンをもう一度見られます。</p>
       <p>飛龍は<b>OD Lv.2</b>で登場。2体ならクジラは通常練習でLv.6、アリーナでLv.14から。3体ならクジラとマンタが通常練習で<b>Lv.5・8 MAX</b>、アリーナで<b>Lv.10・19</b>に登場し、Lv.20でMAX。</p>
       <p>4体なら飛龍、クジラ、マンタ、獅子の順に、通常練習はLv.2・4・6・8、アリーナはLv.2・8・14・19で登場。★114で総合戦「星蝕の天球儀」が開きます。アリーナか第40島の横から挑戦できます。</p>
-      <p>第46島のクリアでアリーナに「星雲の通信塔」が出現します。挑戦は自由。全46島で★3を集めると、★138の特別な終幕が開きます。</p>
+      <p>第46島のクリアでアリーナに「星雲の通信塔」が出現します。挑戦は自由です。全46島で★3を集めると、★138の特別な終幕が開きます。</p>
       <div id="renderSettings">
         <label>3D画質 <select id="quality">
           <option value="auto">自動</option><option value="0">軽量</option><option value="1">標準</option><option value="2">高</option>
@@ -567,9 +567,9 @@
   </template>
   <dialog id="replayShare" class="bossDialog" aria-labelledby="linkTitle">
     <h2 id="linkTitle">プレイ記録を共有</h2>
-    <p>リプレイを別の端末で見るためのリンクを作成します。自動で送信されません。</p>
-    <p>直近の1戦の出題、正解・誤打のキーと打鍵間隔、中断、難易度、★、進化、装備、外周の見た目を含みます。選んだ場合だけコールサインも共有します。登録した名前・残高・日付・日数は含みません。</p>
-    <p>リンクやQRを見た人は誰でも再生できます。長いリンクは途中で切れる場合があります。同じ版に接続できる相手に全文を渡し、新しいタブで開いてもらってください。</p>
+    <p>別の端末で再生できるリンクを作ります。作成だけでは送信されません。</p>
+    <p>直近の1戦の出題、正解・誤打のキーと打鍵間隔、中断、難易度、★、進化、装備、外周の見た目を含みます。初期設定は匿名です。コールサインは選んだ場合だけ表示されます。登録した名前・残高・日付・日数は含みません。</p>
+    <p>リンクやQRを見た人は誰でも再生できます。長いリンクは途中で切れる場合があります。再生には同じ版を使い、リンクの全文を新しいタブで開きます。</p>
     <button id="makeLink" class="slate">リンクを作成</button>
     <textarea id="linkText" aria-label="リプレイのリンク" readonly spellcheck="false" hidden></textarea>
     <div id="linkActions" hidden>
@@ -594,7 +594,7 @@
     <button id="stopReplay" aria-label="リプレイを停止して戻る">■ 停止</button>
   </div>
   <dialog id="eraseReplay" class="bossDialog" aria-labelledby="eraseTitle" aria-describedby="eraseNotice">
-    <h2 id="eraseTitle">リプレイを削除？</h2>
+    <h2 id="eraseTitle">リプレイを削除しますか？</h2>
     <p id="eraseNotice"></p>
     <div class="options">
       <button class="slate" id="eraseCancel" autofocus>取り消し</button>
@@ -606,7 +606,7 @@
     <div class="eyebrow">DOPADA　/　ARENA</div>
     <h2 id="arenaTitle">アリーナ</h2>
     <div id="arenaList"></div>
-    <p>ボス戦はベストと直近の完走を保存。★はそのまま。</p>
+    <p>ベストと直近の完走を記録します。★は変わりません。</p>
   </dialog>
   <dialog id="calculation" aria-labelledby="calcTitle">
     <button class="square close" aria-label="アリーナに戻る">×</button>
@@ -623,18 +623,18 @@
     <div class="eyebrow">BOSS　/　200打</div>
     <h2 id="bossTitle">星をのむ巨影</h2>
     <label id="layoutStory" hidden><input type="checkbox"> 文章を大きく表示</label>
-    <p>3段の英字26キーと ; で全200打。残り打数は進捗バーの横に表示。OD昇格と完走で星座を奪還。時間制限なし。島の★はそのまま。</p>
+    <p>英字26キーと ; で全200打。残り打数は進捗バーの横に表示されます。ODが上がると星座を取り戻せます。時間制限はなく、島の★は変わりません。</p>
     <button class="primary" id="bossContinue" hidden></button>
     <div id="bossModes"></div>
     <div class="keyNav"><kbd>矢印</kbd> 選択　<kbd>Enter</kbd> 決定　<kbd>Esc</kbd> 戻る<wbr>　<span><kbd>Tab</kbd> 練習中のメニュー</span></div>
-    <p>難易度を選ぶと最初からスタート。正確さと速さで最大10,000点。途中で中断したり、ヘルプや別の画面を開いたりすると参考点になります。</p>
+    <p>難易度を選ぶと最初から始まります。正確さと速さで最大10,000点。中断したり、遊び方や別の画面を開いたりすると参考点になり、ベストは更新されません。</p>
   </dialog>
   <dialog id="bossBreak" class="bossDialog" aria-labelledby="breakTitle">
     <div class="eyebrow">星をのむ巨影</div>
     <h2 id="breakTitle"></h2>
     <p id="breakInfo"></p>
     <div class="options">
-      <button class="slate" id="bossLeave">マップへ</button>
+      <button class="slate" id="bossLeave">地図へ</button>
       <button class="primary" id="bossResume">再開</button>
     </div>
   </dialog>
@@ -647,7 +647,7 @@
     <p id="bossReason" hidden></p>
     <p id="bossTip"></p>
     <div class="options">
-      <button class="slate" id="bossReturn">マップへ</button>
+      <button class="slate" id="bossReturn">地図へ</button>
       <button class="primary" id="bossAgain">もう一度</button>
     </div>
   </dialog>
@@ -680,7 +680,7 @@
         <div id="routes"></div>
         <button id="bossFromResult" aria-haspopup="dialog" hidden>ボス戦　星をのむ巨影</button>
         <div class="options">
-          <button id="return" class="slate">マップへ</button>
+          <button id="return" class="slate">地図へ</button>
           <button id="again" class="slate">もう1回</button>
         </div>
       </section>

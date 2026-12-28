@@ -201,6 +201,28 @@ class Handoff(unittest.TestCase):
 
 
 class Skills(unittest.TestCase):
+    def test_language_review_after_first_look(self):
+        folder = ROOT / ".claude/skills"
+        checklist = "docs/qa/language.md"
+        table = (ROOT / checklist).read_text()
+        for scope in ("ui", "concept", "all"):
+            text = (folder / ("dopada-qa-" + scope) / "SKILL.md").read_text()
+            self.assertIn("対象画面・状態・根拠・修正例", text)
+            if scope == "all":
+                self.assertIn("ui と concept", text)
+                self.assertIn("事前にはチェック項目や例を渡さない", text)
+            else:
+                self.assertIn(checklist, text)
+            if scope == "ui":
+                before, after = text.split("## 答え合わせと提出")
+                self.assertNotIn(checklist, before)
+                self.assertIn("初回記録を固定した後に限り", after)
+        for marker in ("星の起源", "星の雫", "規定100打", "30日後"):
+            self.assertIn(marker, table)
+            for entry in ("ui", "all"):
+                self.assertNotIn(marker, (folder / ("dopada-qa-" + entry) / "SKILL.md").read_text())
+            self.assertNotIn(marker, (ROOT / "docs/qa/report.md").read_text())
+
     def test_discovery(self):
         for name in (*qa.SCOPES, "all", "triage"):
             platform = ".agents" if name == "triage" else ".claude"

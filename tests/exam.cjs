@@ -104,7 +104,7 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
       assert.ok(await read('!$("#examNext") && !$("#examChain") && $("#exam").textContent.includes("全46島")'));
       break;
     }
-    assert.ok(await read('$("#examNext").textContent==="次のワールドへ" && $("#examChain").textContent==="次の飛び級に挑戦"'));
+    assert.ok(await read('$("#examNext").textContent==="次の世界へ" && $("#examChain").textContent==="次の飛び級に挑戦"'));
     await delay(410);
     if(i===0){
       await key("Enter");

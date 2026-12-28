@@ -79,6 +79,10 @@
 | [depth](../../experiments/depth/) | `P.txt`・`Q.txt`・`R.txt`、`sequences.csv`、`results.csv` | `verify.py` で固定内容、`test_depth.py` と `score.py` で採点を確認 |
 | [anchor](../../experiments/anchor/) | `brief.py`、`fixture/` の5ファイル、`answers.csv`、一時生成物の除外設定 | `test_score.py` と `score.py` で集計を確認。事前計画と結果を併読 |
 
+## 現行画面の文体
+
+[文体の照合表](language.md)を参照。旧版の図版や原案の台詞は歴史資料として残す。初見の記録を固定する前に、この台帳や照合表を読ませない。
+
 ## 点検をやり直すとき
 
 `git ls-files '*.md'` で管理対象を列挙し、追加資料の入口と相対リンクを確認する。図版やテンプレートは拡張子が異なるので、`git ls-files docs .github experiments hands vendor scripts tests` でも照合する。Markdown の移動時は参照元のディレクトリからパスと見出しを解決する。ルート README はプレビューの公開範囲検査やレビュー依頼生成のテストにも使われるため、[基本検査](../DEPLOYMENT.md#リリース手順) を再実行する。
