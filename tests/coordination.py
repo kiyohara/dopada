@@ -336,7 +336,7 @@ class Coordination(unittest.TestCase):
             with store.database(folder / backup.DB) as db:
                 store.check(db)
                 counts = dict(db.execute("SELECT need,count(*) FROM deliveries GROUP BY need"))
-                self.assertEqual(counts, {"ACTION": 1, "FYI": 6 if compact else 12})
+                self.assertEqual(counts, {"ACTION": 1, "FYI": 6 if compact else 2 * (len(store.ROLES) - 1) + 2})
                 self.assertEqual(db.execute("SELECT count(*) FROM receipts").fetchone()[0], 1)
                 self.assertEqual(db.execute("SELECT result FROM deliveries WHERE accepted IS NOT NULL").fetchone()[0], 4)
                 self.assertEqual(len(list(store.inbox(db, "performance"))), 0 if compact else 2)
