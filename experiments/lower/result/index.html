@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>天空の試練 ｜ 成績と行き先の比較</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.route:has(> :nth-child(4)){grid-template-columns:repeat(4,1fr)}
+@media(max-width:620px){.route:has(> :nth-child(4)){grid-template-columns:repeat(2,1fr)}}
+:root{color-scheme:dark;--ice:#74ffeb;--sun:#ffdc75;--dim:#acc6e0;--line:#3c5a81}
+body{margin:0;min-height:100vh;color:#f5fbff;background:
+ radial-gradient(ellipse at 15% 15%,#0c446d,transparent 55%),
+ radial-gradient(ellipse at 90% 30%,#302957,transparent 60%),#050f23;
+ font:600 clamp(15px,1.7vw,18px)/1.55 system-ui,sans-serif}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;
+ background:radial-gradient(circle at 10px 24px,#beefff80 1px,transparent 1.5px) 0 0/127px 83px,
+ radial-gradient(circle at 88px 41px,#dad4ff70 1px,transparent 1.6px) 0 0/223px 139px;z-index:-1}
+main,header,footer{width:min(94%,960px);margin:auto}
+header,nav,.row,.controls,.bottom{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.row,.bottom{justify-content:space-between}
+header{padding:1.1em 0}
+nav{gap:4px;background:#071530;border:1px solid var(--line);border-radius:14px;padding:3px}
+button{border:1px solid var(--line);border-radius:12px;background:#102744;color:inherit;font:inherit;
+ padding:.5em .95em;min-height:44px;cursor:pointer;touch-action:manipulation}
+nav button{border:0;background:none;font-size:.88em}
+button[aria-pressed=true],.primary{color:#06182f;background:var(--ice)}
+button:focus-visible{outline:3px solid white;outline-offset:3px}
+button:hover{border-color:var(--ice);filter:brightness(1.15)}
+button:active{transform:translateY(2px)}
+main{border:1px solid #6ec8d89c;border-radius:24px;overflow:hidden;background:#071731ec;box-shadow:0 18px 60px #0005}
+.panel{padding:clamp(16px,3.4vw,36px)}
+small,footer,p{color:var(--dim);font-size:.9em}
+h1,h2,p{margin:0}
+h1{font-size:clamp(23px,3.3vw,34px)}
+h2{font-size:1.16em}
+.tag{font-size:.78em;font-weight:800;letter-spacing:.13em;color:var(--ice)}
+.hero{display:grid;grid-template-columns:1fr auto;background:linear-gradient(105deg,#15436a99,#28346866);border-bottom:1px solid var(--line);align-items:center;gap:1em}
+.stats{display:flex;align-items:center;gap:1em;flex-wrap:wrap}
+.stats>div+div{border-left:1px solid #6992af;padding-left:1em}
+.stat{font-size:clamp(28px,4.4vw,49px);color:var(--ice);display:block;line-height:1.2;font-variant-numeric:tabular-nums}
+.gold{color:var(--sun)}
+.route{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:1em 0}
+.tile{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:.23em;
+ background:radial-gradient(ellipse at 50% 28%,#1e4e73,#0b2241 87%);border-radius:18px;padding:.9em .2em}
+.tile.done{background:#091b32}
+.art{display:block;width:min(80%,160px);aspect-ratio:3/2;background:url(../../../public/assets/ascent-islands.svg) 0 0/500% 200% no-repeat}
+kbd{display:inline-block;background:#dcf8ff;color:#0b2748;box-shadow:0 3px #639fbd;min-width:1.72em;border-radius:.32em;
+ font:800 1.1em/1.6 ui-monospace,monospace;text-align:center}
+.album{padding:.85em 1em;border-radius:14px;background:linear-gradient(95deg,#242754,#121d40);border:1px solid #655f9b}
+.bottom{margin-top:1em}
+footer{font-size:.82em;padding:1em 0 2em;text-align:center}
+footer .controls{justify-content:center;margin-bottom:.7em;gap:6px}
+footer button{font-size:.94em}
+.play{text-align:center;min-height:350px}
+.play h1{margin:.6em auto}
+.play .controls{justify-content:center;margin:.9em auto}
+.play button small{display:block;color:inherit}
+#key{display:grid;place-items:center;margin:.25em auto .35em;width:1.45em;height:1.45em;
+ font:800 clamp(54px,12vw,100px)/1 ui-monospace,monospace;color:white;border-radius:.25em;
+ background:linear-gradient(140deg,#2679a6,#172557);border:2px solid var(--ice);box-shadow:0 8px #10436a,0 0 40px #53d9ff2e}
+#key.wrong{border-color:#ff9d95;box-shadow:0 6px #bc4754}
+progress{width:min(95%,490px);height:14px;accent-color:var(--ice)}
+.keys button{min-width:52px;font:800 22px monospace;padding:.5em}
+#note{min-height:1.6em}
+@media(min-width:791px) and (max-height:920px){
+ header{padding:.5em 0}
+ .panel{padding:18px 26px}
+ .hero{gap:.5em}
+ .tile{padding:.55em .2em}
+ .art{width:min(80%,135px)}
+ .album{padding:.55em .85em}
+ .route,.bottom{margin:.68em 0 0}
+ .route{margin-bottom:.68em}
+}
+@media(max-width:790px){
+ .hero{grid-template-columns:1fr;gap:.7em}
+ .stats{justify-content:space-around;gap:.4em}
+ .stats>div+div{padding-left:.6em}
+ .stats small{font-size:.81em}
+ .route{gap:6px}
+ .tile{font-size:clamp(13px,3.4vw,17px)}
+ .tile small{font-size:.91em}
+ header{padding:.75em 0}
+}
+@media(max-width:490px){
+ header{justify-content:center}
+ .stats{justify-content:flex-start;gap:1em}
+ .route{margin:.65em 0}
+ .tile{padding:.6em 0}
+ .art{width:100%}
+ .bottom>*{flex:auto}
+ .panel{padding:14px}
+ .album{font-size:.91em}
+ .keys{gap:6px}
+ .keys button{min-width:44px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .stat{animation:shine .4s ease-out}
+ @keyframes shine{from{opacity:.6;transform:translateY(4px)}}
+}
+</style>
+<header>
+  <b class="tag">DOPADA　／　結果の比較</b>
+  <nav aria-label="同じ成績で切り替え">
+    <button data-view="a">A　数字で見る</button>
+    <button data-view="b">B　理由と次のキー</button>
+  </nav>
+</header>
+<main></main>
+<footer>
+  <div class="controls" id="examples">
+    <span>成績の例</span>
+    <button data-sample="0">初完走</button><button data-sample="1">★を更新</button>
+    <button data-sample="2">最高を維持</button><button data-sample="3">3島を完走</button>
+  </div>
+  天空の試練だけの比較用です。島を選ぶと実際に打てます。<br>
+  矢印で選択、Enter で決定、Esc で戻る。本編の記録は読み書きしません。
+</footer>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const main=$("main");
+const islands=[
+  ["はじまりの島","fj","人さし指"],["風の森","dk","中指"],["紅蓮の塔","sl","薬指"],
+  ["氷晶の峰","a;","小指"],["天空城","gh","中段の総合"]
+];
+const levels=["ノーマル","ハード","マスター"];
+const effects=[[2,"虹色キーボード"],[3,"鍵盤の波紋"],[5,"ミラーボール"],[6,"翼のキーボ"],
+  [8,"天空の飛龍"],[10,"紙吹雪 Lv.2"],[12,"星空の大花火"],[13,"サイリウム Lv.2"],[15,"天空のクジラ"]];
+const sum=scores=>scores.reduce((a,b)=>a+b,0);
+const branchCount=scores=>scores.slice(1,4).filter(Boolean).length;
+const caps=keys=>[...keys].map(c=>"<kbd>"+c+"</kbd>").join(" ");
+let view="b",best,last,run,choice,timer,guard=0;
+function sample(i){
+  const [scores,isle,mode,miss,clean]=[
+    [[0,0,0,0,0],0,0,0,0],[[1,0,0,0,0],0,1,1,19],
+    [[3,1,0,0,0],0,0,0,0],[[1,1,1,0,0],3,0,2,0]
+  ][i];
+  best=scores;
+  finish({isle,mode,miss,clean,n:24,elapsed:24000});
+}
+function finish(r){
+  const {isle,mode,n,miss,clean,elapsed}=r;
+  const accuracy=n/(n+miss);
+  const score=mode===2 && accuracy>=.9 && elapsed<=2000*n ? 3 : clean>=n*.6 ? 2 : 1;
+  last={...r,score,accuracy,prior:best.slice()};
+  best[isle]=Math.max(best[isle],score);
+  results();
+}
+function render(html){
+  clearTimeout(timer);
+  main.innerHTML=html;
+  $("#examples").hidden=!!run;
+  $("nav").hidden=!!run;
+  if (!run) (main.querySelector(".tile:not(.done)") || main.querySelector("button"))?.focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+function tile(i,detail){
+  const [name,keys,finger]=islands[i];
+  return '<button class="tile '+(best[i]?"done":"")+'" data-isle="'+i+'">'+
+    '<span class="art" style="background-position:'+i*25+'% 0"></span><b>'+name+'</b>'+
+    (detail?'<span>'+caps(keys)+'</span><small>'+finger+'</small>':"")+
+    '<small class="gold">'+(best[i]?"最高 ★"+best[i]:"未クリア")+'</small></button>';
+}
+function results(){
+  choice=null;
+  run=null;
+  const {isle,mode,miss,n,accuracy,score,prior,clean,elapsed}=last;
+  const before=sum(prior),total=sum(best),count=branchCount(best),detail=view==="b";
+  const newItems=effects.filter(([price])=>price>before && price<=total).map(([,name])=>name);
+  const next=effects.find(([price])=>price>total);
+  const gained=best[isle]-prior[isle];
+  const cause=mode===0?"ノーマルは完走で★1。"+(best[isle]===1?"★2にはハードで挑戦。":""):mode===1?
+    "ヒント前の一発正解 "+clean+" / "+n+"打（★2は"+Math.ceil(.6*n)+"打から）":
+    "ヒントなし・平均 "+(Math.ceil(elapsed/n/10)/100).toFixed(2)+"秒（★3は90%以上・平均2秒以内）";
+  const route=best[4]?"天空の試練を踏破。本編では次の世界へ。":
+    count===3?"3島を完走。天空城へ進めます。":"3島はどこからでも。残り"+(3-count)+"島の完走で天空城へ。";
+  const options=[1,2,3,...(count===3?[4]:[])];
+  for(const el of document.querySelectorAll("[data-view]")) el.setAttribute("aria-pressed",String(el.dataset.view===view));
+  render(`
+  <div class="panel hero">
+    <div><span class="tag">WORLD 01　／　${levels[mode]}</span><h1>${islands[isle][0]}　完走</h1>
+    <p>${n}打　ミス ${miss}回${detail && !miss?"　全問一発正解！":""}</p></div>
+    <div class="stats">
+      <div><small>今回の正確さ</small><b class="stat">${Math.floor(accuracy*100)}%</b></div>
+      <div><small>今回の星</small><b class="stat gold">★${score}</b></div>
+      <div><small>この島の最高</small><b class="stat gold">★${best[isle]}</b></div>
+    </div>
+    ${detail?'<div style="grid-column:1/-1">'+cause+'　'+(gained?"合計に ＋★"+gained:"最高記録はそのまま")+'</div>':""}
+  </div>
+  <div class="panel">
+    <div class="row"><h2>次の行き先</h2><b class="tag">分岐　${count} / 3 島</b></div>
+    <p>${detail?route:"天空の試練　"+best.filter(Boolean).length+" / 5 島クリア"}</p>
+    <div class="route">${options.map(i=>tile(i,detail)).join("")}</div>
+    <div class="album">
+      <div class="row"><b class="gold">コレクション　合計 ★${total}</b>
+      <span>${next?"次は ★"+next[0]+"　"+next[1]:"この世界で集められる星をすべて獲得"}</span></div>
+      ${newItems.length?"<b>解放　"+newItems.join("・")+"</b>":""}
+      ${detail?"<p>各島の最高★を合計。演出が増えます。島は完走で開きます。</p>":""}
+    </div>
+    <div class="bottom">
+      ${isle?'<button data-isle="0">はじまりの島へ</button>':""}
+      <button class="primary" data-isle="${isle}">${best[isle]<3?"★"+(best[isle]+1)+" に挑戦":"もう1回"}　${islands[isle][0]}</button>
+    </div>
+  </div>`);
+}
+function select(i){
+  choice=i;
+  render(`<div class="panel play"><span class="tag">WORLD 01　／　難易度</span>
+    <h1>${islands[i][0]}</h1>
+    <p>${i===4?"g・h から f・j に戻って打ち、その後は中段10キー。32打":"左右の"+islands[i][2]+"で "+islands[i][1].split("").join(" と ")+" を練習。24打"}</p>
+    <div class="controls">${levels.map((name,index)=>`<button data-mode="${index}">
+      ${name}<small>${["完走で ★1","ヒント前の一発正解が6割以上で ★2","正確さ90%以上・平均2秒以内で ★3"][index]}</small></button>`).join("")}</div>
+    <button data-back>成績へ戻る</button></div>`);
+}
+function start(mode){
+  const keys=islands[choice][1];
+  const sequence=choice===4?"gfhjgfhjdksla;ghfjahlsg;jdkfdlks":
+    [..."010110010101100110100101"].map(i=>keys[i]).join("");
+  run={isle:choice,mode,sequence,n:sequence.length,pos:0,miss:0,clean:0,failed:false,start:performance.now()};
+  render(`<div class="panel play"><span class="tag">${levels[mode]}　／　${islands[choice][0]}</span>
+    <h1 id="counter"></h1><progress max="${run.n}" value="0"></progress>
+    <div id="key"></div><p id="note" role="status"></p>
+    <div class="keys controls">${[...new Set(sequence)].map(k=>'<button data-key="'+k+'">'+k+'</button>').join("")}</div>
+    <p>光る文字を物理キーかタップで入力</p>
+    <button data-back>中断して成績へ戻る</button></div>`);
+  draw();
+}
+function draw(){
+  clearTimeout(timer);
+  run.since=performance.now();
+  const k=run.sequence[run.pos];
+  $("#counter").textContent=(run.pos+1)+" / "+run.n;
+  $("progress").value=run.pos;
+  $("#key").classList.remove("wrong");
+  $("#key").textContent=k;
+  const finger=["左小指","左薬指","左中指","左人さし指","左人さし指","右人さし指","右人さし指","右中指","右薬指","右小指"]["asdfghjkl;".indexOf(k)];
+  const hint=()=>$("#note").textContent=finger;
+  $("#note").textContent=run.mode===2?"ヒントなし":"";
+  if(run.mode===0) hint();
+  if(run.mode===1) timer=setTimeout(hint,2000);
+  run.finger=finger;
+}
+function type(key){
+  const r=run,now=performance.now();
+  clearTimeout(timer);
+  if(key!==r.sequence[r.pos]){
+    r.miss++;
+    r.failed=true;
+    $("#key").classList.add("wrong");
+    $("#note").textContent="×　同じ文字をもう一度"+(r.mode===1?"　"+r.finger:"");
+    return;
+  }
+  if(!r.failed && (r.mode===2 || r.mode===1 && now-r.since<2000)) r.clean++;
+  r.failed=false;
+  if(++r.pos<r.n) return draw();
+  guard=now+350;
+  finish({...r,elapsed:now-r.start});
+}
+document.addEventListener("click",event=>{
+  const b=event.target.closest("button");
+  if(!b) return;
+  const d=b.dataset;
+  if(d.key) type(d.key);
+  else if(d.mode) start(+d.mode);
+  else if(d.isle) select(+d.isle);
+  else if(d.sample) sample(+d.sample);
+  else if(d.view){view=d.view;results();}
+  else if(b.hasAttribute("data-back")) results();
+});
+document.addEventListener("keydown",event=>{
+  if(event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
+  const key=event.key;
+  if(event.repeat || (performance.now()<guard && ["Enter"," ","Escape"].includes(key))){
+    event.preventDefault();
+    return;
+  }
+  if(key==="Escape" && choice!=null){
+    event.preventDefault();
+    results();
+  } else if(run && key.length===1 && key!==" "){
+    event.preventDefault();
+    type(key.toLowerCase());
+  } else if(key.startsWith("Arrow")){
+    event.preventDefault();
+    const buttons=[...main.querySelectorAll("button")];
+    const index=buttons.indexOf(document.activeElement);
+    const step=key==="ArrowLeft"||key==="ArrowUp"?-1:1;
+    buttons[index<0?0:(index+step+buttons.length)%buttons.length].focus();
+  }
+});
+sample(0);
+</script>
+</html>
