@@ -38,7 +38,29 @@ const dopa = (() => {
     next.balance=Math.min(Number.MAX_SAFE_INTEGER,next.balance+amount);
     return next;
   }
-  function tone() { return profiles[current].dopa?.tone || defaultTone; }
+  let playbackTone;
+  function tone() { return playbackTone ?? profiles[current].dopa?.tone ?? defaultTone; }
+  function outfit(player) {
+    const {keyboard,partner,tone=defaultTone}=wallet(player.dopa);
+    return {keyboard,partner,tone};
+  }
+  function describe({keyboard,partner,tone}) {
+    const title=(group,id)=>[...goods[group],...goods.set].find(row=>row[0]===id)[1];
+    return ["鍵盤 "+title("keyboard",keyboard),"キーボ "+title("partner",partner),"打鍵音 "+title("tone",tone)];
+  }
+  // 視聴者の財布や店の選択を更新せず、再生中の表示と音だけを切り替える。
+  function wearRecording(look=outfit({})) {
+    const skin=document.body.dataset;
+    const {keyboard,partner}=skin;
+    skin.keyboard=look.keyboard;
+    skin.partner=look.partner;
+    playbackTone=look.tone;
+    return ()=>{
+      playbackTone=undefined;
+      if(keyboard===undefined) delete skin.keyboard; else skin.keyboard=keyboard;
+      if(partner===undefined) delete skin.partner; else skin.partner=partner;
+    };
+  }
   const switcher=document.getElementById("shopSound");
   function soundState(enabled) {
     switcher.setAttribute("aria-pressed",enabled);
@@ -195,5 +217,5 @@ const dopa = (() => {
     dialog.showModal();
     dialog.querySelector(".close").focus({preventScroll:true});
   };
-  return {wallet,reward,credit,sync,tone,soundState};
+  return {wallet,reward,credit,sync,tone,soundState,outfit,describe,wearRecording};
 })();

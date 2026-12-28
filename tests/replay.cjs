@@ -53,7 +53,7 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
     check(!document.querySelector("#bossResult .watchReplay").hidden,"結果の再生");
     return record;
   });
-  assert.deepEqual(Object.keys(first).sort(),["events","levels","mode","questions","stars","v"]);
+  assert.deepEqual(Object.keys(first).sort(),["dayStage","events","levels","mode","outfit","questions","stars","v"]);
   assert.equal(first.events.length,204);
   assert.equal(first.events[0][0],400);
   assert.deepEqual(first.events[1],[500,23]); // 誤打した V の位置を保存
@@ -63,7 +63,7 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
   assert.ok(!JSON.stringify(first).includes("Test") && !JSON.stringify(first).includes("語"));
   assert.equal(first.mode,"none");
   assert.equal(first.stars,20);
-  assert.equal(first.v,3);
+  assert.equal(first.v,4);
   assert.deepEqual(first.levels,await read("growthPlan.levels(20)"));
   const finished=await snapshot();
   const score=await read('ui.text("#bossStats")');
@@ -81,6 +81,8 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
   const legacy=structuredClone(first);
   legacy.v=1;
   delete legacy.levels;
+  delete legacy.outfit;
+  delete legacy.dayStage;
   legacy.events[42][1]=-1;
   seeds[0].bossReplay=legacy;
   seeds[0].bossBest={eclipse1:{always:7500}};

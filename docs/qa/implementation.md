@@ -1,6 +1,6 @@
 # 実装から挙動を確かめる
 
-基準版は DOPADA v0.24.0。総合戦の地図入口と終幕の整理、無限演習場はその後の開発版で追加。開発版の検証では対象コミットを併記する。[資料台帳](coverage.md) の再編前の履歴や[画面例](../game/visuals.md)は v0.20.0 当時のもの。初見のUI評価は、仕様やマニュアルを読んでいない独立したセッションで先に行う。このページは観察後に、操作を再現して原因を調べるための索引である。
+基準版は DOPADA v0.26.0。開発版の検証では対象コミットを併記する。[資料台帳](coverage.md) の再編前の履歴や[画面例](../game/visuals.md)は v0.20.0 当時のもの。初見のUI評価は、仕様やマニュアルを読んでいない独立したセッションで先に行う。このページは観察後に、操作を再現して原因を調べるための索引である。
 
 [ルート](../../README.md) · [操作](../game/manual.md) · [進行表](../game/progression.md) · [計測](performance.md) · [資料台帳](coverage.md)
 
@@ -53,6 +53,7 @@
 | 通信戦 | 第46島をクリアしてアリーナから挑戦。★114の総合戦と別枠で得点と直近の144打を保存 | replay-signal、course-transfer |
 | 記号と成長 | 第38〜46島の記号・空白、背景・終幕、仲間の交代時の共演 | symbol-course、symbol-art、sky-ensemble |
 | 練習日数 | 日付の重複を防ぎ、記録の競合時には保存結果を確認する | practice-days、profile-conflict |
+| 共有する外観 | 共有用の呼び名、録画した装備、外周の段階と旧版再生。画像は共通の1枚 | replay-outfit、replay-share |
 | ODと仲間 | `drive.js` の昇格境界と編成、`arrival.js` の登場名、`kiibo.js` と `kiibo-art.js` の相棒。録画では記録時の★を使う | drive、drive-flow、combo、od-sync、growth、evolution、arrival、kiibo、kiibo-art |
 | 仲間の原版 | `sky-source.js` で各形態を遅延取得し、`sky-rig.js` で姿勢を復元。取得・復号・骨の移動と、画面に描かれた姿を分けて確認 | sky-source、sky-stage、sky-ascend、sky-tide、sky-cast、sky-meter |
 | 描画 | `sky3d.js`、`encounter.js`、`lights.js`、`dragon.js`、`manta.js`、`whale.js`、`whale-motion.js` のモデルと動き。`effects.js` の平面描画。練習・鑑賞・録画、画質変更、描画復帰を別に確認 | od-load、dragon、dragon-motion、whale、manta、swimming、flight、swoop、skyline、encounter、mirror-wave、fireworks、collection、companion-forms |

@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1f38">
   <title>DOPADA ｜ 飛龍と光の大空</title>
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DOPADA ｜ 飛龍と光の大空">
+  <meta property="og:description" content="光るキーボードで星の航路を進む、タッチタイピングの冒険。">
+  <meta property="og:url" content="https://kiyohara.github.io/dopada/">
+  <meta property="og:image" content="https://kiyohara.github.io/dopada/assets/replay-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="DOPADA　星空を旅するキーボと光るキーボード">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://kiyohara.github.io/dopada/assets/replay-cover.png">
+  <meta name="twitter:image:alt" content="DOPADA　星空を旅するキーボと光るキーボード">
   <link rel="stylesheet" href="css/game.css">
   <link rel="stylesheet" href="css/ascent-art.css">
   <link rel="stylesheet" href="css/voyage-isles.css">
@@ -398,7 +409,7 @@
   </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <div class="eyebrow">FIELD GUIDE</div>
-    <h2 id="guideTitle">遊び方 <small id="buildVersion">v0.25.0</small></h2>
+    <h2 id="guideTitle">遊び方 <small id="buildVersion">v0.26.0</small></h2>
     <div id="guideBody" tabindex="0" autofocus role="region" aria-labelledby="guideTitle">
       <p>地図の左上のロゴでタイトルに戻ります。プレイヤーの管理と公開版のQRコードはタイトルから、アリーナは地図下部から開きます。</p>
       <p>地図で島を選び、<b>Enter</b> か「挑戦する」で難易度を選びます。矢印で金色の枠を動かし、<b>Enter</b> で決定します。</p>
@@ -557,7 +568,7 @@
   <dialog id="replayShare" class="bossDialog" aria-labelledby="linkTitle">
     <h2 id="linkTitle">プレイ記録を共有</h2>
     <p>リプレイを別の端末で見るためのリンクを作成します。自動で送信されません。</p>
-    <p>直近の1戦の出題、正解・誤打のキーと打鍵間隔、中断、難易度、★を含みます。名前や残高は含みません。</p>
+    <p>直近の1戦の出題、正解・誤打のキーと打鍵間隔、中断、難易度、★、進化、装備、外周の見た目を含みます。選んだ場合だけコールサインも共有します。登録した名前・残高・日付・日数は含みません。</p>
     <p>リンクやQRを見た人は誰でも再生できます。長いリンクは途中で切れる場合があります。同じ版に接続できる相手に全文を渡し、新しいタブで開いてもらってください。</p>
     <button id="makeLink" class="slate">リンクを作成</button>
     <textarea id="linkText" aria-label="リプレイのリンク" readonly spellcheck="false" hidden></textarea>

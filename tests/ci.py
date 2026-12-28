@@ -25,6 +25,25 @@ class Assets(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, f"js/.* → assets/{image}.svg"):
                     pages.references(subset)
 
+    def test_public_preview(self):
+        files = pages.site_files()
+        image = "assets/replay-cover.png"
+        self.assertIn(image, pages.references(files))
+        self.assertEqual(files[image].read_bytes()[:24], bytes.fromhex(
+            "89504e470d0a1a0a0000000d49484452000004b000000276"))
+        with self.assertRaisesRegex(SystemExit, "index.html → assets/replay-cover.png"):
+            pages.references({k: v for k, v in files.items() if k != image})
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "index.html")
+            html = files["index.html"].read_text()
+            for target in ("", "?x=1", "#replay=abc"):
+                bad = html.replace(pages.URL + image, pages.URL + image + target, 1)
+                if not target:
+                    bad = html.replace(pages.URL + image, "", 1)
+                path.write_text(bad)
+                with self.assertRaisesRegex(SystemExit, "共有画像"):
+                    pages.references({"index.html": path})
+
     def test_relative_paths_and_candidates(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()

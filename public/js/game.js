@@ -1063,6 +1063,8 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   round = previous || {
     // 中断から再開するときも練習開始時の世界の曲を使う。
     musicWorld:boss || trial || infinite ? null : world,
+    // 再生では視聴者の進み具合を参照しない。段階のない旧録画は初期表示。
+    dayStage:recording ? recording.dayStage ?? 0 : window.practiceDays?.stage(profiles[current]) ?? 0,
     ...(infinite ? {endless:true,name:s.name,deck:s.deck,offset:0,hits:0,paid:0,earned:0} : {}),
     boss, orrery:boss && key==="orrery", signal:boss && key==="signal",
     focus:s.focus, firsts:{}, twin:!!s.twin, groups:s.groups, readings:s.readings, combo:0, bestCombo:0, ratedCombo:0, ratedBest:0,

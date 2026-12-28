@@ -8,7 +8,7 @@ const game={URL,location,atob,btoa,$:()=>null};
 const source=["phrases","voyage","story","romaji","spelling","growth-plan","drive","orrery","boss","replay","replay-link"]
   .map(file=>fs.readFileSync(require.resolve("../public/js/"+file+".js"),"utf8")).join("\n");
 // 製品の公開APIを増やさず、従来の出力と短縮版を同じ入力で比較する。
-vm.runInNewContext(source.replace("return {encode,decode,url};","return {encode,decode,url,encodeVersion};")+"\nconst romaji=createRomaji();this.api={growthPlan,romaji,story,replayLink,replayCaps};",game);
+vm.runInNewContext(source.replace("return {encode,decode,url,","return {encode,decode,url,encodeVersion,")+"\nconst romaji=createRomaji();this.api={growthPlan,romaji,story,replayLink,replayCaps};",game);
 const {romaji,story,replayLink:link,replayCaps}=game.api;
 const prefix="#replay=";
 const plain=obj=>JSON.parse(JSON.stringify(obj));
@@ -205,3 +205,40 @@ for(const mode of ["always","delay","none"]) {
   }
 }
 console.log("通信戦と総合戦の分離・3難度・★138・未解放・不正な問題の拒否 OK");
+
+// 登録した組み合わせだけを2バイトで復元。候補名は保存用の録画に含めない。
+const equipped={...zero,v:4,levels:plain(game.api.growthPlan.levels(zero.stars)),dayStage:0,
+  outfit:{keyboard:"default",partner:"default",tone:"mechanical"}};
+const known=new Set();
+for(const keyboard of ["default","aurora","bolt","frost","plasma","nebula","quasar"])
+  for(const partner of ["default","sun","lilac","ember","prism","orbit","quasar"])
+    for(const tone of ["mechanical","classic","pulse","blade","cat"])
+      for(let dayStage=0;dayStage<=9;dayStage++) {
+        const data={...equipped,dayStage,outfit:{keyboard,partner,tone}};
+        const hash=link.encode("training",data);
+        assert.deepEqual(plain(link.decode(hash)),{key:"training",data});
+        known.add(hash);
+      }
+assert.equal(known.size,2450);
+const anonymous=roundTrip("training",equipped);
+assert.equal(link.encode("training",{...equipped,call:2,days:[4],balance:77}),anonymous);
+for(const [key,example] of [...examples,["training",equipped]]) {
+  for(const call of [0,1,link.calls.length-1]){
+    const hash=link.encode(key,example,call);
+    assert.deepEqual(plain(link.decode(hash)),{key,data:example,...(call?{call}:{})});
+    assert.ok(hash.length<=link.encode(key,example).length+2);
+  }
+}
+for(const call of [null,-1,1.1,link.calls.length,"Test"]) assert.equal(link.encode("training",equipped,call),null);
+for(const patch of [{dayStage:10},{dayStage:-1},{dayStage:2.5},{outfit:null},{v:3},
+    ...[{keyboard:"?"},{tone:"?"},{partner:"?"},{name:"Test"}].map(v=>({outfit:{...equipped.outfit,...v}}))]){
+  const bad={...equipped,...patch};
+  assert.equal(link.encode("training",bad),null);
+  assert.equal(game.readBattleReplay(bad,138,"training"),undefined);
+}
+const raw=Buffer.from(anonymous.slice(prefix.length),"base64url").subarray(0,-4);
+assert.equal(raw[0],11);
+for(const call of [0,link.calls.length,255])
+  assert.equal(link.decode(frame([139,...raw.slice(1,6),call,...raw.slice(6)])),null);
+assert.equal(link.decode(frame([...raw.slice(0,4),146,9,...raw.slice(6)])),null);
+console.log("装備・外周2450通り、旧版の匿名共有、候補外・不正値の拒否 OK");

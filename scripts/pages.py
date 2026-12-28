@@ -1,5 +1,6 @@
 """public/ の参照先と JavaScript を検査する。--verify で公開版の内容も照合する。"""
 import argparse
+from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
@@ -36,6 +37,24 @@ def script_assets(path):
         yield from json.loads(subprocess.check_output(["node", probe, path]))
 
 
+class PreviewImages(HTMLParser):
+    """リンクカードの画像も配信対象と照合。録画情報や任意の外部URLは許さない。"""
+
+    def __init__(self):
+        super().__init__()
+        self.images = {}
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "meta":
+            return
+        properties = dict(attrs)
+        name = properties.get("property") or properties.get("name")
+        if name in {"og:image", "twitter:image"}:
+            if name in self.images:
+                raise SystemExit("共有画像の重複 " + name)
+            self.images[name] = properties.get("content")
+
+
 def references(files):
     root = files["index.html"].parent
     used = set()
@@ -43,6 +62,14 @@ def references(files):
         if path.suffix in {".html", ".css"}:
             text = path.read_text(encoding="utf-8")
             links = re.findall(r"""\b(?:src|href)\s*=\s*["']([^"']+)["']""", text)
+            if name == "index.html":
+                parser = PreviewImages()
+                parser.feed(text)
+                if parser.images:
+                    cover = "assets/replay-cover.png"
+                    if parser.images != {"og:image": URL + cover, "twitter:image": URL + cover}:
+                        raise SystemExit("共有画像は公開版の固定画像だけを指定してください")
+                    links.append(cover)
             links += re.findall(r"url\(([^)]+)\)", text)
             base = path.parent
         elif name.startswith("js/") and path.suffix == ".js":

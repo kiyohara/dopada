@@ -60,3 +60,19 @@
   #bossMenu::before {height:10dvh}
   #bossMenu p:last-of-type {font-size:.84em;margin-bottom:0}
 }
+
+.replayCall {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
+  gap:.4em; margin:.65em 0; font-size:.95em;
+}
+#replayCall {
+  font:inherit; font-size:max(16px,1em); color:var(--mint); min-height:44px;
+  background:#0b233d; border:1px solid #54c6cc; border-radius:.55em; padding:0 .65em;
+}
+.replayLook {display:flex; flex-wrap:wrap; gap:.2em 1em}
+.replayLook,#replayViewer #viewerNotice {
+  white-space:pre-line; padding:.6em .85em; border-radius:.72em;
+  border-left:3px solid var(--mint); background:#16425580; color:#ddfcff;
+  line-height:1.65; font-variant-numeric:tabular-nums;
+}
+.replayActions small {white-space:pre-line}

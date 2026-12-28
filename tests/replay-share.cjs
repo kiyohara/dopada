@@ -192,7 +192,7 @@ server.listen(0,"127.0.0.1",()=>{
       if(!$("#bossResult .replayActions").innerText.includes("プレイ記録") ||
           $("#bossResult .shareReplay").innerText!=="共有") throw Error("記録の区画");
       const details=$("#replayShare").innerText;
-      if(!["打鍵","誤打","名前","残高","誰でも","長いリンク","新しいタブ"].every(word=>details.includes(word)))
+      if(!["打鍵","誤打","名前","残高","日付","日数","装備","外周","コールサイン","誰でも","長いリンク","新しいタブ"].every(word=>details.includes(word)))
         throw Error("作成前の共有範囲と注意");
       ui.click("#makeLink");
       const url=$("#linkText").value;

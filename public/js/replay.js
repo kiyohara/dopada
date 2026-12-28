@@ -22,10 +22,11 @@ function battleReplays(profile,stars) {
 }
 function readBattleReplay(data,total,key="eclipse1") {
   const {min,total:length}=battles[key];
-  if (!data || ![1,2,3].includes(data.v) || !["always","delay","none"].includes(data.mode) ||
+  if (!data || ![1,2,3,4].includes(data.v) || !["always","delay","none"].includes(data.mode) ||
       !Number.isInteger(data.stars) || data.stars<min || data.stars>Math.min(total,data.v<3?120:138) ||
       typeof data.questions!=="string" || data.questions.length!==length ||
       !Array.isArray(data.events) || data.events.length>replayLimit) return;
+  if(data.v===4 ? replayLink.outfitCode(data)<0 : data.outfit!==undefined || data.dayStage!==undefined) return;
   const {mode,stars,questions,events,typed} = data;
   const plan=data.v>=2 ? growthPlan.code(stars,data.levels) : -1;
   if (data.v===1 ? data.levels!==undefined : data.v===2 ? plan<0 : plan!==0) return;
@@ -67,7 +68,9 @@ function readBattleReplay(data,total,key="eclipse1") {
     previous=code;
   }
   if (count===actual.length && (!spell || (spell.view().done && spell.typed===typed)))
-    return {v:data.v,mode,stars,questions,events,...(data.v>=2 ? {levels:growthPlan.decode(stars,plan)} : {}),...(spell ? {typed} : {})};
+    return {v:data.v,mode,stars,questions,events,
+      ...(data.v===4 ? {outfit:{...data.outfit},dayStage:data.dayStage} : {}),
+      ...(data.v>=2 ? {levels:growthPlan.decode(stars,plan)} : {}),...(spell ? {typed} : {})};
 }
 
 function validLegacyDeck(questions) {
@@ -94,6 +97,27 @@ function createBattleReplay() {
   const share=$("#replayShare"), field=$("#linkText"), copy=$("#copyLink"), make=$("#makeLink");
   const notice=$("#linkStatus"), viewer=$("#replayViewer"), viewPlay=$("#viewerPlay");
   const actions=$("#linkActions"), send=$("#shareLink"), showQR=$("#showLinkQR"), qr=$("#linkQR");
+  const label=document.createElement("label"), call=document.createElement("select");
+  const scope=document.createElement("div");
+  label.className="replayCall";
+  label.append("コールサイン（任意）",call);
+  call.id="replayCall";
+  replayLink.calls.forEach((name,i)=>call.add(new Option(name,String(i))));
+  scope.className="replayLook";
+  make.before(scope,label);
+  // 呼び名は作成時の選択だけ。変更したら直前のリンクとQRを破棄する。
+  call.onchange=()=>resetLink(false);
+  function appearance(data) {
+    if(!data.outfit) return ["装備の記録がないため、標準の見た目とメカニカル音で再生します。"];
+    const frame=data.dayStage ? data.dayStage+"段階" : "なし";
+    return [...dopa.describe(data.outfit),"外周 "+frame];
+  }
+  function introduction(data,run) {
+    const hits=(data.typed ?? data.questions).length;
+    const mode=battle.key==="training" ? "指ガイド練習" : modes[data.mode].title;
+    return "★"+data.stars+"　"+mode+"　正解 "+hits+"打　ミス "+run.mistakes+
+      "回　最高コンボ "+run.bestCombo+"\n"+appearance(data).join("　");
+  }
   let operation=0,sharing=0;
   function clearQR() {
     qr.hidden=true;
@@ -101,7 +125,8 @@ function createBattleReplay() {
     showQR.setAttribute("aria-expanded","false");
     showQR.textContent="再生用QR";
   }
-  function resetLink() {
+  function resetLink(clearCall=true) {
+    if(clearCall) call.selectedIndex=0;
     sharing=0;
     operation++;
     actions.hidden=send.hidden=true;
@@ -213,6 +238,7 @@ function createBattleReplay() {
     const data=parsed && readBattleReplay(parsed.data,maxStars,parsed.key);
     if (data) {
       battle.useRecording(parsed.key);
+      $("#viewerTitle").textContent=parsed.call ? "リプレイ　"+replayLink.calls[parsed.call] : "匿名リプレイ";
       $("#viewerNotice").textContent=battles[parsed.key].name+"　記録やドパに影響しません。";
       const withSound=$("#viewerSound");
       for (const option of [withSound,viewPlay]) {
@@ -260,13 +286,20 @@ function createBattleReplay() {
     box.querySelector(".shareReplay").onclick=()=>{
       if (!dialog.open || session || !fresh(dialog)) return;
       resetLink();
+      const saved=profiles[current][slot()];
+      if(!saved) return;
+      scope.replaceChildren(...["★"+saved.stars,...appearance(saved)].map(text=>{
+        const item=document.createElement("span");
+        item.textContent=text;
+        return item;
+      }));
       make.onclick=()=>{
         if (!share.open || !dialog.open || !fresh(dialog)) {
           notice.textContent=conflictNotice;
           return;
         }
         const data=readBattleReplay(profiles[current][slot()],maxStars,battle.key);
-        const link=data && replayLink.url(battle.key,data);
+        const link=data && replayLink.url(battle.key,data,call.selectedIndex);
         if (!link) {
           notice.textContent=location.protocol==="file:" ? "配信版で開くとリンクを作成できます。" : "この録画はリンクにできません。";
           return;
@@ -326,7 +359,7 @@ function createBattleReplay() {
   function begin(dialog,play,data) {
     // 旧版の予約休憩は実働時間を含まない。再生用の列だけから外す。
     data={...data,events:data.events.filter(([,code])=>code!==restMark)};
-    session={dialog,play,previous:round,data,index:0};
+    session={dialog,play,previous:round,data,index:0,restore:dopa.wearRecording(data.outfit)};
     dialog.close();
     bar.hidden=false;
     status.textContent="再生中";
@@ -373,7 +406,8 @@ function createBattleReplay() {
   }
   function stop() {
     if (!session) return;
-    const {dialog,previous,play,timer}=session;
+    const {dialog,previous,play,timer,restore,data}=session;
+    const summary=round?.finished ? introduction(data,round) : "";
     session=null;
     clearTimeout(timer);
     bar.hidden=true;
@@ -389,8 +423,12 @@ function createBattleReplay() {
     $("#particles").replaceChildren();
     if (round.twin) shiftGuide.reset();
     if (round.romaji && dialog===menu) romaji.reset();
+    restore();
     round=previous;
+    if (dialog!==menu) window.practiceDays?.sync();
     if (dialog===viewer) {
+      if(summary) $("#viewerNotice").textContent=battles[battle.key].name+"　再生完了\n"+summary+
+        "\n共有用の表示です。本人や成績の証明にはなりません。";
       soundOnly("disable");
       $("#run").hidden=true;
       document.body.classList.remove("playing","hologram","romaji","recall","reading");
@@ -408,10 +446,10 @@ function createBattleReplay() {
       $("#message").textContent=$("#finger").textContent="";
       // スコアと祝奏は再確定せず、元の結果に星座だけを戻す。
       if(round.orrery) window.eclipseArt?.("finish",{count:round.sequence.length,stars:round.stars,playback:true});
-      else window.bossArt?.("finish",{count:round.sequence.length});
+      else window.bossArt?.("finish",{count:round.sequence.length,signal:round.signal});
       result.showModal();
     }
-    refresh(dialog);
+    refresh(dialog,summary ? "匿名　"+summary : "");
     (play.hidden ? dialog.querySelector(dialog===menu ? "#bossModes button" : "#bossReturn") : play).focus({preventScroll:true});
   }
   $("#stopReplay").onclick=stop;

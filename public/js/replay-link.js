@@ -16,10 +16,30 @@ const replayLink=(()=>{
     return n;
   }
 
+  // 通信上の順序は店の陳列順から独立。既存の番号を並べ替えない。
+  const keyboards=["default","aurora","bolt","frost","plasma","nebula","quasar"];
+  const partners=["default","sun","lilac","ember","prism","orbit","quasar"];
+  const tones=["mechanical","classic","pulse","blade","cat"];
+  const calls=Object.freeze(["匿名","青い彗星","星の渡り鳥","光の航海士","銀河のしずく","月の探検家","流星の翼"]);
+  // 7 × 7 × 5 × 10 通り。所持品・日付・累計日数は受け取らない。
+  function outfitCode({outfit,dayStage}) {
+    if(!outfit || typeof outfit!=="object" || Array.isArray(outfit) ||
+       Object.keys(outfit).length!==3 || !["keyboard","partner","tone"].every(k=>Object.hasOwn(outfit,k)) ||
+       !Number.isInteger(dayStage) || dayStage<0 || dayStage>9) return -1;
+    const k=keyboards.indexOf(outfit.keyboard), p=partners.indexOf(outfit.partner), t=tones.indexOf(outfit.tone);
+    return k<0 || p<0 || t<0 ? -1 : ((k*7+p)*5+t)*10+dayStage;
+  }
+  function unpackOutfit(code) {
+    integer(code,0,2449);
+    return {dayStage:code%10,outfit:{
+      keyboard:keyboards[Math.floor(code/350)],partner:partners[Math.floor(code/50)%7],tone:tones[Math.floor(code/10)%5]
+    }};
+  }
   function validate(key,data) {
     const id=integer(battles.indexOf(key),0,battles.length-1);
     const {v,mode,stars,questions,events,typed}=data;
-    check([1,2,3].includes(v) && modes.includes(mode));
+    check([1,2,3,4].includes(v) && modes.includes(mode));
+    check(v===4 ? outfitCode(data)>=0 : data.outfit===undefined && data.dayStage===undefined);
     integer(stars,minimum[id],v<3?120:138);
     if(v===1) check(data.levels===undefined);
     else {
@@ -136,7 +156,7 @@ const replayLink=(()=>{
     }
   }
 
-  function encodeVersion(key,data,version) {
+  function encodeVersion(key,data,version,call=0) {
     try {
       const id=validate(key,data);
       const {mode,stars,questions,events,typed}=data;
@@ -151,6 +171,15 @@ const replayLink=(()=>{
       if(data.v>=2) {
         bytes[0]+=3*(data.v-1);
         bytes.push(growthPlan.code(stars,data.levels));
+      }
+      // 10〜12版は見た目と打鍵音の2バイト。任意の呼び名は共有時だけ付ける。
+      if(data.v===4) {
+        const code=outfitCode(data);
+        bytes.push(code&255,code>>8);
+      }
+      if(integer(call,0,calls.length-1)) {
+        bytes[0]|=128;
+        bytes.push(call);
       }
       const letters=text=>pack(bytes,Array.from(text,c=>alphabet.indexOf(c)),5);
       if(compact && key==="story") {
@@ -198,11 +227,11 @@ const replayLink=(()=>{
     }
   }
 
-  function encode(key,data) {
-    if(key==="orrery" || key==="signal") return encodeVersion(key,data,3);
-    const legacy=encodeVersion(key,data,1);
+  function encode(key,data,call=0) {
+    if(key==="orrery" || key==="signal") return encodeVersion(key,data,3,call);
+    const legacy=encodeVersion(key,data,1,call);
     if(!legacy) return null;
-    const compact=encodeVersion(key,data,2);
+    const compact=encodeVersion(key,data,2,call);
     return compact && compact.length<legacy.length ? compact : legacy;
   }
 
@@ -249,7 +278,7 @@ const replayLink=(()=>{
       }
       return text;
     }
-    const wire=integer(read(),1,9), v=Math.ceil(wire/3);
+    const tag=read(), wire=integer(tag&127,1,12), v=Math.ceil(wire/3);
     const version=(wire-1)%3+1, compact=version!==1;
     // 第2版は戦い5種を基数としたまま。既存リンクの難度と別綴りを変えない。
     const header=integer(read(),0,version===3 ? (v>=3?5:2) : version===2 ? 44 : 4);
@@ -258,6 +287,8 @@ const replayLink=(()=>{
     const stars=read(),kind=version===3 ? 0 : version===2 ? Math.floor(header/15) : integer(read(),0,2);
     const levels=wire>3 ? growthPlan.decode(stars,read()) : undefined;
     check(wire<=3 || levels);
+    const look=v===4 ? unpackOutfit(read()+256*read()) : {};
+    const call=tag&128 ? integer(read(),1,calls.length-1) : 0;
     const letters=n=>values(n,5).map(i=>alphabet[integer(i,0,alphabet.length-1)]).join("");
     let questions;
     if(version===3) questions=key==="signal" ? signalSequence : orrery.sequence;
@@ -265,7 +296,7 @@ const replayLink=(()=>{
     else if(compact && key==="words")
       questions=values(36,5).map(i=>romaji.replayWords[integer(i,0,17)]).join("");
     else questions=key==="training" ? trainingKeys() : letters(lengths[id]);
-    const data={v,mode,stars,questions,events:[],...(levels ? {levels} : {})};
+    const data={v,mode,stars,questions,events:[],...look,...(levels ? {levels} : {})};
     if(kind===1) data.typed=questions;
     if(kind===2) data.typed=compact ? changes(questions) : letters(readInt(lengths[id]*3));
     const count=readInt(maxEvents);
@@ -283,7 +314,7 @@ const replayLink=(()=>{
       if(pos<count) data.events[pos++][1]=read()-2;
     }
     check(offset===bytes.length);
-    return {key,data};
+    return call ? {key,data,call} : {key,data};
   }
   function decode(hash) {
     try {
@@ -296,14 +327,14 @@ const replayLink=(()=>{
       check(checksum(body)===new DataView(bytes.buffer).getInt32(body.length,true));
       const result=unpack(body);
       // 再検証し、余分な符号・非最短の整数・埋め草ビットも拒否する。
-      check(encodeVersion(result.key,result.data,(body[0]-1)%3+1)===hash);
+      check(encodeVersion(result.key,result.data,((body[0]&127)-1)%3+1,result.call)===hash);
       return result;
     } catch {
       return null;
     }
   }
-  function url(key,data) {
-    const hash=encode(key,data);
+  function url(key,data,call=0) {
+    const hash=encode(key,data,call);
     if(!hash || typeof location==="undefined") return null;
     const page=new URL(location.href);
     if(page.protocol!=="https:" && page.protocol!=="http:") return null;
@@ -311,5 +342,5 @@ const replayLink=(()=>{
     page.hash=hash;
     return page.href;
   }
-  return {encode,decode,url};
+  return {encode,decode,url,calls,outfitCode};
 })();
