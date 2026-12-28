@@ -13,6 +13,41 @@ const kiibo = (() => {
   const play=document.getElementById("kiiboPlay"), unlock=document.getElementById("kiiboUnlock");
   const message=document.getElementById("message");
   const timers=new Map();
+  // 一打の反応は声援や大技と別に管理。速打ちでも同時に動かすのは一つ。
+  const gestures=[
+    [".kbo-head","translateY(17px) rotate(5deg)"],
+    [".kbo-right .kbo-wing","rotate(-23deg)"],
+    [".kbo-stars","rotate(14deg) scale(.88)"],
+    [".kbo-diadem","translateY(-12px) scale(1.1)"],
+  ];
+  const quiet=matchMedia("(prefers-reduced-motion: reduce)");
+  let glint, gesture;
+  function settle() {
+    clearTimeout(glint);
+    gesture?.cancel();
+    gesture=null;
+    delete play.dataset.beat;
+  }
+  quiet.addEventListener("change",settle);
+  function beat(data) {
+    settle();
+    const model=play.firstElementChild;
+    if (!model) return;
+    if (["miss","hint"].includes(model.dataset.motion)) idle(play);
+    const peak=data.od.full && data.up;
+    const strong=peak || data.combo>0 && data.combo%10===0;
+    play.dataset.beat=peak ? "boost" : strong ? "cheer" : "tap";
+    glint=setTimeout(settle,strong ? 460 : 180);
+    if (strong || quiet.matches || document.body.classList.contains("lightFX") ||
+        document.getElementById("quality")?.value==="0" ||
+        ["spin","boost","cheer"].includes(model.dataset.motion)) return;
+    const [part,transform]=gestures[Number(play.dataset.level)-1];
+    const node=model.querySelector(part);
+    if (!node?.animate) return;
+    const apex={transform,offset:.32};
+    if (part===".kbo-stars") apex.opacity=1;
+    gesture=node.animate([{},apex,{}],{duration:170,easing:"ease-out"});
+  }
   let departure, flight, hesitation, spark, voice, guide, free=false, misses=0, last=-Infinity;
   function idle(host) {
     clearTimeout(timers.get(host));
@@ -87,6 +122,7 @@ const kiibo = (() => {
     misses=0;
   }
   function stop() {
+    settle();
     clearTimeout(hesitation);
     clearTimeout(spark);
     silence();
@@ -132,6 +168,9 @@ const kiibo = (() => {
       departure=null;
       tell("hello",type==="start" ? "出発準備、完了！" : "ここから再開！");
     } else if (type==="miss") {
+      settle();
+      clearTimeout(spark);
+      play.classList.remove("pulse");
       if (voice?.motion!=="miss") silence();
       misses++;
       if (misses===2) tell("miss","ひと呼吸。",true);
@@ -139,6 +178,7 @@ const kiibo = (() => {
     } else {
       if (misses || voice?.motion==="hint") silence();
       misses=0;
+      beat(data);
       if (data.key==="K") {
         clearTimeout(spark);
         play.classList.remove("pulse");

@@ -55,3 +55,35 @@
 @media(prefers-reduced-motion:reduce) {
   #kiiboPlay.pulse::after {animation:none}
 }
+
+/* 本体の背後、正方形の内側だけに灯る。胸のKの反射は前面に残す。 */
+:is(#kiiboPlay,#kiiboWin) {--orbit:#73ffcc;--arc:24deg}
+:is(#kiiboPlay,#kiiboWin)[data-level="2"] {--orbit:#62dfff;--arc:44deg}
+:is(#kiiboPlay,#kiiboWin)[data-level="3"] {--orbit:#c4a2ff;--arc:72deg}
+:is(#kiiboPlay,#kiiboWin)[data-level="4"] {--orbit:#ffda69;--arc:84deg}
+:is(#kiiboPlay,#kiiboWin)[data-regalia="true"] {--orbit:#ff9ad9}
+#kiiboPlay .kbo-diadem {transform-origin:250px 55px}
+#kiiboPlay::before,#kiiboWin::before {
+  content:""; position:absolute; inset:5%; border-radius:50%; z-index:-1;
+  background:radial-gradient(circle,var(--orbit) 15%,transparent 72%);
+  opacity:0; transition:opacity .16s ease-out;
+}
+#kiiboPlay[data-beat]::before {opacity:.78;transition:none}
+#kiiboPlay:is([data-beat="cheer"],[data-beat="boost"])::before,
+#kiiboWin::before {
+  background:repeating-conic-gradient(from -25deg,var(--orbit) 0 var(--arc),transparent var(--arc) 90deg);
+  -webkit-mask:radial-gradient(circle,transparent 56%,black 58% 62%,transparent 64%);
+  mask:radial-gradient(circle,transparent 56%,black 58% 62%,transparent 64%);
+  opacity:1;
+}
+#kiiboPlay[data-beat="boost"]::before,#kiiboWin::before {inset:0}
+@media (prefers-reduced-motion:no-preference) {
+  #kiiboPlay:is([data-beat="cheer"],[data-beat="boost"])::before,
+  #kiiboWin:has(> [data-motion="win"])::before {animation:buddyOrbit .44s ease-out}
+  @keyframes buddyOrbit {from{transform:scale(.68) rotate(-60deg)}}
+}
+@media (prefers-reduced-motion:reduce) {
+  #kiiboPlay::before {transition:none}
+  #kiiboPlay[data-beat="tap"]::before {opacity:.55}
+}
+body.lightFX #kiiboPlay[data-beat]::before {animation:none}
