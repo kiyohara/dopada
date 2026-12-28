@@ -19,7 +19,7 @@ DOPADA は物理キーボードを使うタッチタイピングゲームです�
 | 始め方、ヒント、再挑戦、録画の扱い | [操作マニュアル](docs/game/manual.md) |
 | 次に開く島、練習内容、★と報酬 | [進行と解放条件](docs/game/progression.md) |
 | 誰のどんな練習を助けるか | [ゲームの考え方](docs/game/concept.md) |
-| 画面の見方と演出の意図 | [ビジュアル](docs/game/visuals.md) · [サウンド](docs/game/audio.md) |
+| 画面の見方と演出の意図 | [ビジュアル](docs/game/visuals.md) · [仲間の姿と動き](docs/game/characters.md) · [サウンド](docs/game/audio.md) |
 | 今の航路と上位の構想、試作の位置づけ | [計画の入口](docs/game/roadmap.md) |
 
 ## 開発と検証
