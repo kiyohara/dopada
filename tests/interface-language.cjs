@@ -72,6 +72,12 @@ checkInChrome(async({load,seeds,read,run,tap,key,send,delay})=>{
     return out;
   });
   assert.equal(tips.length,46);
+  const last=tips.find(([id])=>id==="symbol-46");
+  assert.match(last[2],/大文字・数字・記号.*半角スペース/);
+  assert.doesNotMatch(last[2],/小文字/);
+  const signal=await read('questions(symbolStages.at(-1)).join("")');
+  for(const chars of [/[A-Z]/,/[0-9]/,/[@:]/,/ /]) assert.match(signal,chars);
+  assert.doesNotMatch(signal,/[a-z]/);
   for(const [id,...lines] of tips) for(const text of lines) inspect(id,text);
   seeds.splice(0,seeds.length,{name:"Test",course:2,lastIsland:"0-0",records:{}});
   await load(true,{opening:true});

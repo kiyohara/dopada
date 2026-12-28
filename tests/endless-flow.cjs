@@ -78,7 +78,9 @@ checkInChrome(async({read,run,load,seeds,send,tap,key,delay})=>{
   assert.ok(report[3]>0 && report[3]===report[4]);
   assert.equal(report[5],20);
   await key("Escape");
-  assert.ok(await read('$(".endlessNote").textContent.includes("このページを開いている間だけ")'));
+  const note=await read('$(".endlessNote").textContent');
+  assert.match(note,/ページを閉じると.*再開できません/);
+  assert.match(note,/保存済みのドパは残ります/);
   await tap("#endlessFinish");
   await tap("#endlessExit");
   await run(ui=>{

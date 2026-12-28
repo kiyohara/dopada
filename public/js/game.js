@@ -1043,7 +1043,7 @@ function updateRomajiHelp() {
     "下線のかなをローマ字で入力します。"+(round.hint === "none" ? "マスターはヒントなし。" :
     (round.boss || round.endless) && round.hint==="delay" ? "ハードでは2秒後かミスしたときに次の英字が表示されます。" :
     "次の英字は2秒後かミスしたときに表示されます。ヒントボタンかスペースキーでも確認できます。") :
-    "英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。";
+    "英字を左から順に打ちます。かなの刻印は使いません。指は元のキーに置くだけです。変換や確定のためにスペースや Enter を押す必要はありません。";
 }
 
 function startStage(trial = false, mode = "always", resume = false, boss = false, recording = null, infinite = false) {

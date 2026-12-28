@@ -274,6 +274,9 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await setup(profile(0,both));
   await start(16,2);
   await tap("#help");
+  const help=await run(()=>document.querySelector("#guide[open] #romajiHelp:not([hidden])").innerText);
+  assert.match(help,/英字を左から順に.*指は元のキーに置くだけ/);
+  assert.match(help,/変換や確定.*スペースや Enter .*必要はありません/);
   await delay(2150);
   await key("Escape");
   await delay(80);
