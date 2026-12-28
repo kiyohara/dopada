@@ -152,7 +152,7 @@ const kiibo = (() => {
     }
     hesitation=setTimeout(()=>{
       if (round?.since!=null && !round.finished && !round.playback && !document.hidden)
-        tell("hint","一打ずつ、確実に");
+        tell("hint","準備はできてる！");
     },3600);
   }
   function evolve(level) {

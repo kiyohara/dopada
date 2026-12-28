@@ -4,7 +4,7 @@
 window.starAlbum = (() => {
   const book=document.getElementById("starBook");
   const collection=document.getElementById("collection");
-  const waves=["","一輪の光","隣のキーへ","上下の段へ","三つ先まで","二重の波紋","左右に広がる","追いかける光","全鍵に伝播"];
+  const waves=["","一輪の光","隣のキーへ","上下の段へ","三つ先まで","二重の波紋","左右に広がる","追いかける光","すべてのキーに広がる"];
   let album, scene, list, pages, total, entries;
 
   function el(tag,cls,text) {
@@ -113,7 +113,7 @@ window.starAlbum = (() => {
     list.replaceChildren(...cards);
     list.scrollTop=0;
     list.tabIndex=owned ? -1 : 0;
-    list.setAttribute("aria-label",owned ? "取得済みの解放を再演" : "これからの目標");
+    list.setAttribute("aria-label",owned ? "解放済みの演出をもう一度見る" : "これからの目標");
     for (const [i,page] of pages.entries()) {
       const count=i ? entries.filter(p=>!p.earned).length : entries.filter(p=>p.earned).length;
       page.textContent=(i ? "この先" : "取得済み")+"　"+count;
@@ -187,7 +187,7 @@ window.starAlbum = (() => {
     const next=entries.find(p=>!p.earned);
     const nav=album.querySelector(".folioNav");
     nav.querySelector(".folioNext")?.remove();
-    nav.append(el("span","folioNext",next ? "次は "+next.name+"　あと ★"+(next.at-total) : "すべて取得！"));
+    nav.append(el("span","folioNext",next ? "次は "+next.name+"　あと ★"+(next.at-total) : "すべて解放！"));
     show(true);
     album.showModal();
     pages[0].focus({preventScroll:true});

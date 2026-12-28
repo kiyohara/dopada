@@ -89,7 +89,7 @@ function createExams() {
         ${w>=6?"<br>「"+focusLabel(focus(w).join(""))+"」を各1回以上、一発正解":""}</p>
       <p>未クリアの${missing}島に★1ずつ。${w===worlds.length-1?"全島クリア！":"次の世界へ進めます。"}<br>
         仲間やアリーナの解放にも反映します。<br>
-        最高★と練習の続きはそのまま。ドパは増えません。</p>
+        各島の最高★と練習の続きは残ります。ドパは増えません。</p>
       <div class="examActions"><button data-exam="${w}">${n}打に挑戦</button>${back()}</div>`);
     el("[data-exam]").onclick=()=>begin(w,parts,n);
     el("#examBack").onclick=leave;
@@ -100,7 +100,7 @@ function createExams() {
     run={w,parts,n,pending:new Set(focus(w)),missed:false,index:0,offset:0,miss:0,start:null};
     render(worlds[w].name,`<div id="examCount" tabindex="-1"></div><progress max="${n}" value="0"></progress>
       <section><strong></strong><div id="examKeys"></div><small></small></section>
-      <p>${w>=6?"大文字はShiftと一緒に。":""}最初の打鍵で開始。${w===7?"␣ はスペース。":"空白・確定は不要です。"}中断すると最初からです。</p>
+      <p>${w>=6?"大文字は Shift と一緒に打ちます。":""}最初の一打から時間を計ります。${w===7?"␣ はスペース。":"スペースや Enter は不要です。"}中断すると次回は最初からです。</p>
       <button>中断する</button>`);
     el("button").onclick=preview;
     nextPart();
@@ -123,7 +123,7 @@ function createExams() {
       b.textContent=r.w>=6 ? focusLabel(key) : key.toLowerCase();
       return b;
     }));
-    el("small").textContent=error?"同じ位置から打ち直し":
+    el("small").textContent=error?"同じ位置の文字を打ち直します":
       v?.choices.length>1?"次は "+v.choices.join(" または ").toLowerCase():"光ったキーを入力";
   }
   function finishExam(r,ms){
@@ -138,8 +138,8 @@ function createExams() {
       render(title,`${stats}<p id="examChange"></p><div class="examActions">
         ${saveConflict?"":'<button id="examRetry">再挑戦</button>'}${back()}</div>`);
       el("#examChange").textContent=!pass ? (r.pending.size ?
-        "「"+focusLabel([...r.pending].join(""))+"」を各1回以上、一発正解しよう。" : rate<.9?"ミスを"+Math.floor(r.n/9)+"回以内に。":"平均2秒以内を目指そう。") :
-        saveConflict?conflictNotice:"記録は変わっていません。保存先を確認してください。";
+        "「"+focusLabel([...r.pending].join(""))+"」は、それぞれ1回以上の一発正解が必要です。" : rate<.9?"合格ラインはミス"+Math.floor(r.n/9)+"回以内です。":"合格には1打平均2秒以内が必要です。") :
+        saveConflict?conflictNotice:"記録は変わっていません。ブラウザの保存設定を確認してください。";
       if(el("#examRetry")) el("#examRetry").onclick=()=>begin(r.w,r.parts,r.n);
       el("#examBack").onclick=leave;
       return;
@@ -152,7 +152,7 @@ function createExams() {
       <section><strong id="examChange"></strong></section>
       <p>${done?"全"+islandCount+"島クリア！":next>=0?"次は「"+worlds[next].name+"」":""}</p>
       <div class="examActions">${next>=0?
-        '<button id="examNext">次のワールドへ</button><button id="examChain">次の飛び級に挑戦</button>'+back():
+        '<button id="examNext">次の世界へ</button><button id="examChain">次の飛び級に挑戦</button>'+back():
         '<button id="examMap">地図へ</button>'}</div>`);
     el("#examChange").textContent="合計 ★"+change.total+"（＋"+change.gain+"）　"+
       (change.news.length?change.news.join(" ・ "):"未クリアの島で★1を獲得");

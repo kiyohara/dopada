@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   const goals=[1,2,3,5,7,10,14,20,30];
-  const names=["星のたね","星のしずく","三つ星","流星の道","双子の流星","星の翼","銀の星座","金の星座","天の川"];
+  const names=["星の起源","星の雫","三つ星","流星の道","双子の流星","星の翼","銀の星座","金の星座","天の川"];
   const key=d=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
   function profile(raw) {
     if(!Array.isArray(raw)) return;
@@ -35,8 +35,9 @@
     <strong></strong>
     <div class="dayChart" aria-hidden="true"></div>
     <p class="dayGrowth"></p>
-    <p>島・ボス戦・指ガイド練習のどれかを完走すると、1日増えるよ。無限演習場では規定100打が目印。何度遊んでも、同じ日は1回だけ数えるよ。</p>
-    <p>練習する日が増えると、プレイ中の空の両側に星座や流星が広がるよ。</p>`;
+    <p>島の練習・ボス戦・指ガイド練習のいずれかを完走すると、1日分を記録します。無限演習場では規定100打で1日分です。</p>
+    <p>同じ日は1回だけ数えます。毎日続ける必要はありません。</p>
+    <p>練習日数が増えると、画面の両側に星座や流星が広がります。30日で天の川が完成した後も、日数の記録は続きます。</p>`;
   const sky=document.createElement("div");
   sky.id="daySky";
   sky.setAttribute("aria-hidden","true");
@@ -78,7 +79,7 @@
     dialog.querySelector("strong").textContent="合計 "+total+"日"+(rank?"　"+names[rank-1]:"");
     dialog.querySelector(".dayChart").innerHTML=rank ? chart(rank) : "";
     dialog.querySelector(".dayGrowth").textContent=rank<goals.length ?
-      "次は"+goals[rank]+"日で「"+names[rank]+"」" : "天の川が完成！ これからも日数は増えるよ。";
+      "次は合計"+goals[rank]+"日で「"+names[rank]+"」" : "30日達成　天の川が完成！";
     const saved=round?.dayStage;
     decorate(Number.isInteger(saved) && saved>=0 && saved<=goals.length ? saved : round?.playback ? 0 : rank);
   }

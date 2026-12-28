@@ -180,7 +180,7 @@ window.KeyArt = (() => {
       if (friend) stage.append(friend);
     }
     const label=span("itemCaption");
-    label.textContent=(won ? "手に入れた！" : "無料おためし")+"　"+name;
+    label.textContent=(won ? "手に入れた！" : "無料お試し")+"　"+name;
     panel.onclick=clearShop;
     panel.append(stage,label);
     shop.append(panel);

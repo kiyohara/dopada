@@ -52,7 +52,7 @@ const calculation = (() => {
     const wallet=dopa.credit(s.player,amount);
     next[current]={...s.player,dopa:wallet};
     try {
-      if (!writeProfiles(next)) return "記録が変わりました。再読み込みしてください";
+      if (!writeProfiles(next)) return "別の画面で記録が変わりました。ページを読み直してください";
     } catch {
       return "ドパを保存できませんでした";
     }
@@ -69,7 +69,7 @@ const calculation = (() => {
       s.combo=0;
       dialog.classList.add("wrong");
       pilot.firstChild.dataset.motion="miss";
-      note.textContent="もう一度、同じ桁から";
+      note.textContent="同じ桁をもう一度入力";
       return;
     }
     dialog.classList.remove("wrong");

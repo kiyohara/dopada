@@ -196,7 +196,7 @@
     const dialog=document.createElement("dialog");
     dialog.id="finale";
     dialog.dataset.kind=kind;
-    dialog.setAttribute("aria-label",gold?"全島で星を三つ獲得":"全"+islands+"島クリア");
+    dialog.setAttribute("aria-label",gold?"すべての島で星を三つずつ獲得":"全"+islands+"島クリア");
     dialog.innerHTML=`
       <div class="finaleStage" aria-hidden="true">
         <canvas></canvas><div class="finalePartner"></div>
@@ -223,8 +223,8 @@
       [regions+"つの世界","キーボに光が集まる","緑の空から、符号の星雲まで。"],
       gold?[islands+"島 × ★3","天頂に集う星","三つずつ集めた星が、ひとつの冠に。"]:
            [islands+"の島","夜明けの航路","ひとつずつ結んだ光が、道になった。"],
-      gold?["完全達成　★"+islands*3,"全"+islands+"島で★3！","星の旅は続く。アリーナで通信戦へ。"]:
-           ["全"+regions+"世界　踏破","全"+islands+"島クリア！","島を巡り、全島★3で星の冠へ。"]
+      gold?["完全達成　★"+islands*3,"全"+islands+"島で★3！","星の旅は続く。次はアリーナの通信戦へ。"]:
+           ["全"+regions+"世界　踏破","全"+islands+"島クリア！","すべての島で★3を集めると、星の冠が輝く。"]
     ];
     const motion=matchMedia("(prefers-reduced-motion: reduce)");
     const events=new AbortController(), {signal}=events;

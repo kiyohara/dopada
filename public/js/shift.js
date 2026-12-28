@@ -90,7 +90,7 @@ window.shiftGuide=(()=>{
     for (const key of shifts) key.classList.toggle("needShift",visible && key.dataset.side===modifier);
     if (!visible) {
       $("#finger").textContent=round.hint==="delay" ? "ヒント待機中" : "ヒントなし";
-      $("#message").textContent="お題の通りに入力しよう";
+      $("#message").textContent="お題と同じ文字を入力";
       return renderMotion("A");
     }
     if (to==="Space") {

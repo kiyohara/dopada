@@ -150,7 +150,7 @@ const dopa = (() => {
           if (listen.disabled || !dialog.open || document.hidden) return;
           const status=document.getElementById("shopStatus");
           if (switcher.getAttribute("aria-pressed")!=="true") {
-            status.textContent="音 OFF　試聴するには「音 OFF」を押して ON に切り替えてください。";
+            status.textContent="試聴するには「音 OFF」を押して音をオンにします。";
             return;
           }
           soundOnly("preview",{tone:id});
@@ -162,7 +162,7 @@ const dopa = (() => {
         const card=document.createElement("span"), trial=document.createElement("button");
         card.className="shopCard";
         trial.dataset.try=id;
-        trial.textContent=group==="partner" ? "無料試着" : "無料で打つ";
+        trial.textContent=group==="partner" ? "無料試着" : "無料で試す";
         trial.setAttribute("aria-label",name+"を無料で試す");
         trial.setAttribute("aria-haspopup","dialog");
         trial.onclick=()=>{
@@ -198,14 +198,14 @@ const dopa = (() => {
         try {
           if (!writeProfiles(updated)) {status.textContent=conflictNotice;return;}
         } catch {
-          status.textContent="保存できません。ドパは消費していません。";
+          status.textContent="保存できませんでした。装備も残高も変わっていません。";
           return;
         }
         player.dopa=next;
         sync();
         if (cost) soundOnly("purchase");
         if (cost) window.CosmicArt?.acquired({group,id,name,level:itemLevel("kiibo",starCount()),saved:true});
-        status.textContent=name+"を装備"+(cost ? "　−"+cost+" ドパ" : "");
+        status.textContent=name+"を装備しました"+(cost ? "　−"+cost+" ドパ" : "");
       }
       b.onclick=event=>equip(false,event);
     }
@@ -213,7 +213,7 @@ const dopa = (() => {
   document.getElementById("wallet").onclick=event=>{
     event.currentTarget.focus({preventScroll:true});
     sync();
-    document.getElementById("shopStatus").textContent="お試しは無料。購入済みのアイテムは何度でも装備できます。";
+    document.getElementById("shopStatus").textContent="お試しは無料です。購入済みのアイテムは何度でも装備できます。";
     dialog.showModal();
     dialog.querySelector(".close").focus({preventScroll:true});
   };

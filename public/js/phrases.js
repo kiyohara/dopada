@@ -5,7 +5,7 @@ const phrases = (() => {
   const bridge = {
     id:"romaji-phrase", number:22, name:"ことばの星路",
     practice:"短い文", example:"こねこも なかま",
-    tip:"下線のかなを左から順に入力。文節ごとに進みます。空白や Enter は不要です。",
+    tip:"下線のかなを左から順に打つと、次の文節に進みます。空白や Enter は不要です。",
     readings:["ここは みせ","はこは ここ","なかみは こねこ",
       "こねこも なかま","かごは ここ","なかみは こま"],
   };

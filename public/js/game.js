@@ -23,7 +23,7 @@ const ruins = [
     steps:["WS","OL","WS","OL","WS","OL","WS","OL"], solo:"WOOWOWWO" },
   { id:"1-3", name:"時計の塔", symbol:"ice", intro:"小指で q・p から a・; に戻って打つ。",
     steps:["QA","P;","QA","P;","QA","P;","QA","P;"], solo:"QPPQPQQP" },
-  { id:"1-4", name:"星の観測所", keys:"RUEIWOQPTY", intro:"上段の全10キーを1文字ずつ。30文字で夜空に星を取り戻せ！", symbol:"crown" },
+  { id:"1-4", name:"星の観測所", keys:"RUEIWOQPTY", intro:"上段の10キーを1文字ずつ。30打で夜空に星が戻ります。", symbol:"crown" },
 ];
 
 const home = "ASDFJKL;";
@@ -41,10 +41,10 @@ const orbit = [
   { id:"extra-lower-all", example:"cd　xs　za　vf　mj　bf　nj", name:"七星の階段", practice:"下段7キー", symbol:"summit",
     steps:["CD","XS","ZA","VF","MJ","BF","NJ"], solo:"ZXCVBNMMCNXVZB" },
   { id:"extra-pair", example:"fj　dk　ki　so　te", name:"月影の灯台", practice:"中段・上段の2文字", symbol:"gem",
-    tip:"中段と上段を行き来して、左から1文字ずつ入力。ミスしたらその文字から再開。",
+    tip:"中段と上段を行き来しながら、左から1文字ずつ入力します。ミスした文字だけ打ち直せます。",
     steps:["FJ","DK","KI","SO","TE","FF","RU","SL","HI","WE","JA","GG"] },
   { id:"extra-lower-pair", example:"vm　ne　mo　na　ku", name:"流星の滝", practice:"下段も使う2文字", symbol:"flame",
-    tip:"下段からほかの段へ。同じ文字が続いたら、指をいったん離してもう1回。",
+    tip:"下段からほかの段へ。同じ文字が続いたら、指をいったん離してもう一度打ちます。",
     steps:["VM","NE","MO","NA","KU","VV","ZA","BI","XE","CO","NY","MJ"] },
   { id:bridgeId, example:"gf　hj　gh　ru　ne　za", name:"双子星の橋", symbol:"crown",
     tip:"左右の人さし指で g と h を打つ。後半は上・中・下の3段で総仕上げ。",
@@ -59,16 +59,16 @@ const worlds = [
 const chapters = Object.values(romaji.lessons).filter(s => s.romaji==="phrase");
 const amber = [
   {id:"amber-31", number:31, name:"双星の発射台", practice:"中央の数字", example:"56　47",
-    tip:"数字段の 4・5 は左、6・7 は右の人さし指。打ったら f・j に戻そう。",
+    tip:"4・5 は左、6・7 は右の人さし指で打ちます。打ったら左は f、右は j に戻します。",
     groups:["56","65","47","74","4567","7654","5467","6754"]},
   {id:"amber-32", number:32, name:"両翼の回廊", practice:"左右の数字", example:"12　90　38",
     tip:"両手の小指・薬指・中指で、数字段の両端へ。0 は右の小指。",
     groups:["12","90","38","83","1209","0932","1289","3081"]},
   {id:"amber-33", number:33, name:"光の数列", practice:"数字段の往復", example:"12345　09876",
-    tip:"数字段を左右に横断。下線の数字を打つたびに、指をホームに戻そう。",
+    tip:"数字の列を左右に移動します。下線の数字を打つたびに、指を元の位置に戻します。",
     groups:["12345","67890","09876","54321","2468","1357"]},
   {id:"amber-34", number:34, name:"銀河の通信局", practice:"英字と数字", example:"star5　m2n3",
-    tip:"英字と数字を組み合わせて通信しよう。スペースや Enter は不要。",
+    tip:"英字と数字で通信文を打ちます。スペースや Enter は不要です。",
     groups:["a1","j7","f4","k8","star5","nova6","m2n3","sky90"]},
 ];
 for (const [index,name] of ["銀河の庭","星雲の彼方","琥珀の機関星","双光の星域","符号の星雲"].entries()) {
@@ -220,7 +220,7 @@ function makePlayer(name, data, old) {
 let lastSave = readRaw(saveKey);
 const saved = parseSave(lastSave);
 let saveConflict = false;
-const conflictNotice = "別の画面で記録が変わり、保存を停止しました。ページを読み直してください。";
+const conflictNotice = "別の画面で記録が変わったため、保存を停止しました。ページを読み直してください。";
 const profiles = Array.isArray(saved?.profiles) ? saved.profiles
   .filter(p => typeof p?.name === "string").map(p => makePlayer(p.name,p)) : [];
 if (!profiles.length) profiles.push(makePlayer("プレイヤー1",read("dopada.worlds.v3"),read("dopada.sky.v1")));
@@ -680,7 +680,7 @@ function openCollection() {
   button.hidden = finish.open || !replay;
   if (replay) {
     const {w,i,best} = replay;
-    button.textContent = worlds[w].stages[i].name+"で ★"+(best+1)+" をねらう ≫";
+    button.textContent = worlds[w].stages[i].name+"で ★"+(best+1)+" に挑戦 ≫";
     button.onclick = () => {
       collection.close();
       world = w;
@@ -722,7 +722,7 @@ function choose(i,w = world,center = true) {
   $("#best").textContent = stars(records[id()] || 0);
   $("#desc").textContent = s.example ? (s.practice || "キー例")+"　"+s.example : s.intro;
   if (profiles[current].relearn && !center) {
-    $("#desc").textContent="旧38〜40島は再挑戦。残った★で演出を再計算";
+    $("#desc").textContent="第38〜40島が新しくなり、旧3島の★を除いて合計を再計算しました。";
   }
   const start = $("#start");
   const text = attempts().has(id()) ? "つづきから" : won(i) ? "再挑戦" : "挑戦する";
@@ -770,8 +770,8 @@ function showMap(i, opened = [], from = null) {
   $("#bossFromResult").hidden = true;
   choose(i,world,false);
   if (!from && opened.length && !stage().example) {
-    $("#desc").textContent = opened.length === 3 ? "新たな航路が開通。3つの島を好きな順に攻略。" :
-      "新たな航路が開通。上の島へ。";
+    $("#desc").textContent = opened.length === 3 ? "新しい航路が開きました。3つの島はどこからでも挑戦できます。" :
+      "新しい航路が開きました。次は上の島へ。";
   }
   window.syncAltitude(selectCentralIsland);
   updateRegions();
@@ -884,9 +884,9 @@ function pickMode(retryIndex) {
   const key = id(), goalIndex = records[key] || 0;
   $("#mission").textContent = s.name+"　/　最高 "+stars(goalIndex);
   $("#missionTip").textContent = s.solo ?
-    "最初の"+s.steps.length+"組は同じ指で戻って打つ。その後は1文字ずつ入力し、指を戻すだけ。" :
-    s.tip || "★1つでクリア。各島の最高記録を保存します。";
-  if (s.focus) $("#missionTip").textContent+=" ★2・3は「"+focusLabel(s.focus)+"」を各2回、ヒント前に一発正解。";
+    "最初の"+s.steps.length+"組は元のキーも同じ指で打ちます。1文字表示に変わったら、指を戻すだけです。" :
+    s.tip || "★1でクリア。島ごとに最高記録を保存します。";
+  if (s.focus) $("#missionTip").textContent+=" ★2・3の追加条件は、ヒント前に「"+focusLabel(s.focus)+"」を各2回、一発で打つことです。";
   const resume = $("#continue"), previous = attempts().get(key);
   resume.hidden = !previous;
   if (previous) {
@@ -1040,9 +1040,9 @@ document.addEventListener("visibilitychange", () => {
 
 function updateRomajiHelp() {
   $("#romajiHelp").textContent = round.recall ?
-    "下線のかなをローマ字で入力。"+(round.hint === "none" ? "マスターはヒントなし。" :
-    (round.boss || round.endless) && round.hint==="delay" ? "ハードは2秒後かミスしたときに、次の英字が見えます。" :
-    "2秒後かミスしたときに、次の英字が見えます。ヒントボタンかスペースキーでも確認できます。") :
+    "下線のかなをローマ字で入力します。"+(round.hint === "none" ? "マスターはヒントなし。" :
+    (round.boss || round.endless) && round.hint==="delay" ? "ハードでは2秒後かミスしたときに次の英字が表示されます。" :
+    "次の英字は2秒後かミスしたときに表示されます。ヒントボタンかスペースキーでも確認できます。") :
     "英字を左から順に入力。かなの刻印は使いません。指を戻すときはキーに置くだけ。スペースや Enter は不要です。";
 }
 
@@ -1094,7 +1094,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   playMenu.hide();
   document.body.classList.add("playing","hologram");
   window.practiceDays?.sync();
-  $("#back").lastChild.textContent = infinite ? " 休憩・終了" : boss ? " 中断" : " マップ";
+  $("#back").lastChild.textContent = infinite ? " 休憩・終了" : boss ? " 中断" : " 地図";
   document.body.classList.toggle("bossBattle",boss);
   document.body.classList.toggle("endless",infinite);
   document.body.classList.toggle("romaji",!!round.romaji);
@@ -1223,7 +1223,7 @@ function drawHint() {
     round.count === round.sequence.length-1 ? "ラスト 1 文字！" : "指は元の位置に置いたまま打つ";
   if (round.romaji===21) {
     const i=Math.floor(round.count/6), next=round.readings[i+1];
-    $("#message").textContent=(i+1)+" / "+round.readings.length+"　"+(next ? "つぎ　"+next : "最後のことば");
+    $("#message").textContent=(i+1)+" / "+round.readings.length+"　"+(next ? "次は　"+next : "最後のことば");
   }
   const again = visible && previous === key;
   const cue = $("#repeatCue");
@@ -1519,7 +1519,7 @@ function complete() {
   $("#summary").hidden = !changes.length;
   const tip = starTip(round,score);
   $("#goal").textContent = best<3 ? tip :
-    choices.length ? "次のステージへ進むか、もう一度練習" : "もう一度練習するか、マップへ";
+    choices.length ? "次の島に進むか、この島で再挑戦できます。" : "この島で再挑戦するか、地図に戻れます。";
   for (const {i,w} of choices) {
     const b = document.createElement("button");
     const destination = worlds[w].stages[i];

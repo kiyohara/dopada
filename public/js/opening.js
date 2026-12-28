@@ -40,8 +40,8 @@
     find("#openingPlayer b").textContent=profiles[current].name;
     find("#openingPlayer small").textContent="★ "+total;
     find("#openingHint").textContent=total ?
-      "Enter またはタップで、冒険の続きを。" :
-      "キーボードをつないで、光るキーを打とう。";
+      "Enter またはタップで、冒険の続きへ。" :
+      "キーボードをつないで、最初の島へ。";
     const ships=[];
     for (const effect of ["dragon","whale","manta","lion"]) {
       const level=companionRank(effect,total);

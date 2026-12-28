@@ -14,21 +14,21 @@ const signalSequence=signalGroups.join("");
 // 同じ相手でも構成を変えた版とは自己ベストを分ける。
 const battles = {
   training:{name:"指ガイド練習",total:100,slot:"trainingReplay",min:0,
-    detail:"上段10キーを往復 × 5",guide:"上段を往復して指の動きを確認。Tabでヒントを切り替えられます。"},
+    detail:"上段10キーを往復 × 5",guide:"上段とホームを往復します。Tab でメニューを開くと、ヒントを切り替えられます。"},
   keys:{name:"星をのむ巨影",total:200,slot:"keysReplay",min:12,
-    detail:"3段の英字とセミコロン",lock:"七星の階段までの12島をクリア",guide:"3段の英字26キーと ; に挑戦。進捗バーの横で残り打数を確認。OD昇格で星座を奪還。"},
+    detail:"3段の英字とセミコロン",lock:"七星の階段までの12島をクリア",guide:"3段の英字26キーと ; を打ちます。OD が上がると星座が戻ります。"},
   words:{name:"星詠みの幻影",total:216,slot:"wordsReplay",min:20,
     detail:"ひらがな3文字 × 36問",lock:"星環の頂までの20島をクリア",
-    guide:"下線のかなをローマ字で入力。3文字ずつ36問、スペースや Enter は不要。"},
+    guide:"3文字のことばが36問。下線のかなをローマ字で打ちます。スペースや Enter は不要です。"},
   story:{name:"星を隠す夜の影",total:431,slot:"storyReplay",min:30,
     detail:"長文の物語を読み解く",lock:"星鈴の門までの30島をクリア",
-    guide:"物語をローマ字で入力。下線のかなを順に追って、夜の影を退けよう。"},
+    guide:"下線のかなをローマ字で打つと物語が進みます。最後の一打で夜の影を退けます。"},
   orrery:{name:"星蝕の天球儀",total:144,slot:"orreryReplay",min:114,music:"orrery",
     detail:"六輪の総合戦",lock:"合計★114で解放",
-    guide:"中段・上段・下段・左右・ことば・数字の順に各24打。輪を越えてもODは続きます。最後の数字はキーボード上部の数字列で。"},
+    guide:"中段・上段・下段・左右・ことば・数字の順に各24打。輪を越えても OD は続きます。数字は上の数字列で打ちます。"},
   signal:{name:"星雲の通信塔",total:144,slot:"signalReplay",min:46,music:"signal",
-    twin:true,groups:signalGroups,steps:signalGroups,detail:"大小・記号・空白の通信戦",lock:"第46島をクリア",
-    guide:"英数入力で通信文を送ろう。大文字はShiftと一緒に。記号は配列に合わせてShiftを使い、␣はスペースキーで入力。"},
+    twin:true,groups:signalGroups,steps:signalGroups,detail:"英字・記号・空白の通信戦",lock:"第46島をクリア",
+    guide:"通信文を英数で入力します。大文字は Shift と一緒に打ちます。記号の位置は配列によって変わります。␣ はスペースです。"},
   eclipse1:{name:"星をのむ巨影・旧戦",total:200,slot:"bossReplay",min:10,
     detail:"中段と上段の総合戦",lock:"星の観測所までの10島をクリア",guide:"中段と上段を1文字ずつ。"},
 };
@@ -141,23 +141,23 @@ function createBossBattle() {
     layoutControl("#layoutStory",key==="story" ? "phrase" : key==="words" ? 21 : null);
     menu.classList.toggle("wordBattle",key==="words" || key==="story");
     $("#bossTitle").textContent=name;
-    $("#bossClear").textContent=key==="signal" ? "通信成功！ 星雲の向こうに届いた！" : key==="orrery" ? "六輪を制し、星蝕を晴らした！" : "5つの星座を取り戻した！";
+    $("#bossClear").textContent=key==="signal" ? "通信成功！ 星雲の向こうに信号が届いた。" : key==="orrery" ? "六輪を制し、星蝕を晴らした！" : "5つの星座を取り戻した！";
     $("#bossBreak .eyebrow").textContent=name;
     $("#bossResult .eyebrow").textContent=name+"　/　"+total+"打";
     $("#bossMenu .eyebrow").textContent=(training ? "TRAINING" : "BOSS")+"　/　"+total+"打";
-    $("#bossMenu p").textContent=guide+" 時間制限なし。島の★はそのまま。";
-    $("#bossMenu p:last-of-type").textContent="正確さと速さで最大10,000点。中断・ヘルプ・画面移動をすると参考点になります。";
+    $("#bossMenu p").textContent=guide+" 時間制限はなく、島の★は変わりません。";
+    $("#bossMenu p:last-of-type").textContent="正確さと速さで最大10,000点。中断するか、ヘルプや別の画面を開くと参考点になります。";
     const pending = attempts().get(bossKey);
     const resume = $("#bossContinue");
     resume.hidden = !pending;
     resume.textContent = pending ? "つづきから　"+modes[pending.hint].title+"　"+pending.count+" / "+total+(pending.reason ? "　参考点" : "") : "";
-    const labels = {always:"いつも指ガイド",delay:"2秒後かミスでヒント",none:"ヒントなし"};
-    if (key==="words" || key==="story") labels.always="いつでもヒント可";
+    const labels = {always:"常に指ガイド",delay:"2秒後かミスでヒント",none:"ヒントなし"};
+    if (key==="words" || key==="story") labels.always="必要なときにヒント";
     $("#bossModes").replaceChildren(...Object.entries(modes).slice(0,training?1:3).map(([mode,m])=>{
       const button = document.createElement("button");
       button.dataset.mode = mode;
       button.innerHTML = "<strong>"+m.title+"</strong><span>"+labels[mode]+"</span><small>"+record(mode)+"</small>";
-      if(training) button.innerHTML="<strong>最初から</strong><span>ヒント切替自由</span><small>"+record(mode)+"</small>";
+      if(training) button.innerHTML="<strong>最初から</strong><span>ヒントは変更可能</span><small>"+record(mode)+"</small>";
       button.onclick = () => confirmRestart(key,mode,menu,()=>enter(mode,false));
       return button;
     }));
@@ -208,7 +208,7 @@ function createBossBattle() {
     setSky(0,false);
     if (round.playback || guide.open) return;
     $("#breakTitle").textContent = "一時停止";
-    $("#breakInfo").textContent = round.count+" / "+round.sequence.length+"　計時を止めています。"+
+    $("#breakInfo").textContent = round.count+" / "+round.sequence.length+"打　タイムの計測を止めています。"+
       round.reason+"ため、今回は参考点です。";
     intermission.showModal();
     $("#bossResume").focus();
@@ -295,12 +295,12 @@ function createBossBattle() {
     const note = $("#bossReason");
     result.classList.toggle("reference",!!reason);
     note.hidden = !reason && !failure;
-    note.textContent = failure || (reason ? "参考点　"+reason+"ため、自己ベストには残りません。" : "");
+    note.textContent = failure || (reason ? "参考点　"+reason+"ため、自己ベストには反映されません。" : "");
     const gain = mistakes ? bossScore(mistakes-1,time,total)-points : 0;
     const tip = gain ? "同じ速さでミスを1回減らすと ＋"+gain+"点！" :
-      mistakes ? "次の目標はミスを減らすこと。" : bonus<1 ? "ミスなし！ 次は少しだけ速く。" : "速さも正確さも満点！";
+      mistakes ? "次の目標はミスを1回減らすことです。" : bonus<1 ? "ミスなし！ 正確さは満点です。" : "速さも正確さも満点！";
     $("#bossTip").replaceChildren(tip,document.createElement("br"),
-      "目標タイム　"+total/2+"秒以内で速さ満点。");
+      "目標タイム　"+total/2+"秒以内で速さの評価が満点になります。");
     emitCue("finish");
     document.body.classList.remove("bossBattle");
     kiibo.celebrate($("#bossResult .eyebrow"),starCount());

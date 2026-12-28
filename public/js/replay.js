@@ -151,7 +151,7 @@ function createBattleReplay() {
     const request=++operation;
     sharing=request;
     send.disabled=true;
-    notice.textContent="共有先を選択してください。";
+    notice.textContent="共有先を選んでください。";
     let message;
     try {
       // ユーザー操作中にURLだけを渡す。共有先への到達は判定できない。
@@ -175,7 +175,7 @@ function createBattleReplay() {
     }
     try {
       if(!replayQR.draw(qr,field.value)) {
-        notice.textContent="リンクが長いためQRを表示できません。リンク全文をコピーしてください。";
+        notice.textContent="リンクが長いため、QRコードを表示できません。リンク全体をコピーしてください。";
       } else {
         qr.hidden=false;
         showQR.textContent="QRを閉じる";
@@ -185,7 +185,7 @@ function createBattleReplay() {
       }
     } catch {
       clearQR();
-      notice.textContent="QRを表示できません。リンク全文をコピーしてください。";
+      notice.textContent="QRコードを表示できません。リンク全体をコピーしてください。";
     }
   };
   // LANのHTTPではClipboard APIが使えない。選択した全文をクリック中に同期コピーする。
@@ -228,7 +228,7 @@ function createBattleReplay() {
     if (!current()) return;
     if (!ok) select();
     notice.textContent=ok ? "リンクをコピーしました。" :
-      "自動コピーできません。選択したリンク全文を長押し、または ⌘C / Ctrl+C で手動コピーしてください。";
+      "自動コピーできません。手動でコピーするには、選択中のリンクを長押しするか、⌘C または Ctrl+C を押してください。";
   };
   function receive() {
     const parsed=replayLink.decode(location.hash);
@@ -239,7 +239,7 @@ function createBattleReplay() {
     if (data) {
       battle.useRecording(parsed.key);
       $("#viewerTitle").textContent=parsed.call ? "リプレイ　"+replayLink.calls[parsed.call] : "匿名リプレイ";
-      $("#viewerNotice").textContent=battles[parsed.key].name+"　記録やドパに影響しません。";
+      $("#viewerNotice").textContent=battles[parsed.key].name+"　再生しても記録やドパは変わりません。";
       const withSound=$("#viewerSound");
       for (const option of [withSound,viewPlay]) {
         option.hidden=false;
@@ -249,7 +249,7 @@ function createBattleReplay() {
           begin(viewer,option,data);
         };
       }
-    } else $("#viewerNotice").textContent="リンクが破損しているか、対応していない形式です。";
+    } else $("#viewerNotice").textContent="リンクが不完全か、対応していない形式です。リンク全体を確認してください。";
     $("#viewerBack").onclick=()=>location.reload();
     viewer.oncancel=event=>{event.preventDefault();location.reload();};
     viewer.showModal();
@@ -272,7 +272,7 @@ function createBattleReplay() {
     box.querySelector(".shareReplay").hidden=box.querySelector(".watchReplay").hidden=box.querySelector(".eraseReplay").hidden=!data;
     box.querySelector("small").textContent=notice || (data ?
       (battle.key==="training"?"指ガイド練習":modes[data.mode].title)+"　"+(data.events.at(-1)[0]/1000).toFixed(1)+"秒　端末内の直近1戦" :
-      dialog===menu ? "完走すると、この端末に直近1戦のリプレイを保存します。" : "リプレイはありません。");
+      dialog===menu ? "種目ごとに、最後に完走した1戦のリプレイをこの端末に保存します。" : "リプレイはありません。");
   }
   function fresh(dialog) {
     if (!saveConflict && currentRecording()) return true;
@@ -301,14 +301,14 @@ function createBattleReplay() {
         const data=readBattleReplay(profiles[current][slot()],maxStars,battle.key);
         const link=data && replayLink.url(battle.key,data,call.selectedIndex);
         if (!link) {
-          notice.textContent=location.protocol==="file:" ? "配信版で開くとリンクを作成できます。" : "この録画はリンクにできません。";
+          notice.textContent=location.protocol==="file:" ? "配信版で開くとリンクを作成できます。" : "このリプレイの共有リンクは作成できません。";
           return;
         }
         field.value=link;
         make.hidden=true;
         actions.hidden=field.hidden=copy.hidden=false;
         send.hidden=!window.isSecureContext || typeof navigator.share!=="function";
-        notice.textContent="渡す方法を選んでください。";
+        notice.textContent="共有方法を選んでください。";
         copy.focus();
       };
       share.showModal();
@@ -322,7 +322,7 @@ function createBattleReplay() {
     box.querySelector(".eraseReplay").onclick=event=>{
       if (!dialog.open || !profiles[current][slot()] || !fresh(dialog)) return;
       deleting={dialog,player:profiles[current]};
-      $("#eraseNotice").textContent="このプレイヤーの「"+battles[battle.key].name+"」の直近1戦だけを消します。元には戻せません。自己ベストと★は残ります。";
+      $("#eraseNotice").textContent="このプレイヤーの「"+battles[battle.key].name+"」のリプレイだけを削除します。削除は取り消せません。自己ベストと★は残ります。";
       guardRepeat(event,$("#eraseConfirm"));
       confirm.showModal();
       $("#eraseCancel").focus();
@@ -428,7 +428,7 @@ function createBattleReplay() {
     if (dialog!==menu) window.practiceDays?.sync();
     if (dialog===viewer) {
       if(summary) $("#viewerNotice").textContent=battles[battle.key].name+"　再生完了\n"+summary+
-        "\n共有用の表示です。本人や成績の証明にはなりません。";
+        "\nこのリプレイは本人や成績を証明するものではありません。";
       soundOnly("disable");
       $("#run").hidden=true;
       document.body.classList.remove("playing","hologram","romaji","recall","reading");

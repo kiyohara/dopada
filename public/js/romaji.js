@@ -11,11 +11,11 @@ function createRomaji() {
     "こねぎ","みなみ","なかみ","はかま","こはく","こくご"];
   const illustrated = new Set([...words,...trio.slice(0,6)]);
   const steps = list => list.flatMap(word => Array.from(word,c => spellings[c]));
-  const recallTip = "かなを見て英字で入力。2秒後・ミス・ヒントボタンで今の1打を表示。マスターはヒントなし。";
+  const recallTip = "下線のかなをローマ字で入力します。ヒントは2秒後かミスしたときに表示。ボタンでも確認できます。マスターはヒントなしです。";
   const lastDraw = new WeakMap();
   const lessons = {
     16:{id:"romaji-kana", romaji:16, name:"星を描く島", practice:"ひらがな", example:"か ka　ね ne　ぎ gi",
-      tip:"英字2つで、ひらがな1文字。左から順に入力し、指は元のキーに置くだけ。", readings:Object.keys(spellings), steps:Object.values(spellings)},
+      tip:"英字2つでひらがな1文字になります。左から順に打ち、元のキーには指を置くだけです。", readings:Object.keys(spellings), steps:Object.values(spellings)},
     17:{id:"romaji-word", romaji:17, name:"ことばの星都", practice:"ひらがな2文字", example:"ねこ neko　はな hana",
       tip:"2文字のことばを12語。下線のかなを英字で入力。空白や Enter は不要です。", readings:words, steps:steps(words)},
     18:{id:"romaji-trio", romaji:18, name:"星結びの庭", practice:"ひらがな3文字", example:"こねこ koneko　はなみ hanami",
