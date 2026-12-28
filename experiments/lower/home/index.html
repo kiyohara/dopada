@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>指の発着台｜DOPADA</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#eefcff;background:radial-gradient(ellipse at 13% 10%,#13648166,transparent 46%),radial-gradient(ellipse at 84% 76%,#45338666,transparent 50%),#040f24;font:700 clamp(14px,2.2vmin,22px)/1.5 system-ui,sans-serif}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(1px 1px at 10px 10px,#a1efff80,transparent) 0 0/51px 39px;pointer-events:none}
+main{position:relative;width:min(94%,1060px);margin:auto;min-height:100dvh;padding:3vh 0;display:flex;flex-direction:column;justify-content:space-evenly;gap:1em}
+header,nav,footer,.radio,.line,.deck{display:flex;align-items:center;justify-content:space-between;gap:.55em}
+header{border-bottom:1px solid #4784a6;padding-bottom:.65em}
+h1{margin:0;font-size:1.2em;letter-spacing:.1em}
+small{color:#acd2eb;font-size:.8em}
+button{background:#0f2945;border:1px solid #347895;border-radius:.65em;color:inherit;cursor:pointer;font:inherit;padding:.5em .9em;min-height:44px;touch-action:manipulation}
+button:focus-visible{outline:3px solid #ffd357;outline-offset:3px}
+nav button{flex:1;display:flex;justify-content:center;align-items:center;gap:.5em;color:#b3d1e8}
+nav i{font:800 italic 1.12em monospace;color:#80d9ff}
+[aria-current=step],#again{background:linear-gradient(145deg,#a7ffdf,#42deec);border-color:#caffef;color:#041c3c;box-shadow:0 0 1.1em #39ffc722}
+[aria-current=step] i{color:#135564}
+.radio{justify-content:center;text-align:left;min-height:5.5em}
+.radio svg{width:5.5em;flex-shrink:0}
+.radio strong{font-size:1.35em}
+#tip{color:#a6e8ff}
+.line{justify-content:center;gap:1em;min-height:5.8em}
+.line b{position:relative;display:grid;place-items:center;font:800 3.55em/1.2 ui-monospace,monospace;width:1.45em;height:1.45em;padding-bottom:.16em;border-radius:.26em;background:linear-gradient(145deg,#386287,#102947 70%);border:2px solid #739ec8;box-shadow:0 .1em #05142a,inset 0 .04em #fff9}
+.line .now,.deck .now{border-color:white;color:#06213a;background:linear-gradient(#dcffff,#5cffd4 64%,#25cbbb);box-shadow:0 .1em #1784a1,0 0 .46em #5affce66}
+.now:after{content:"";position:absolute;bottom:7%;width:38%;height:5%;left:31%;background:currentColor;border-radius:1em}
+.line .done{color:#7fe8d7;background:#112d45}
+.done:after{content:"✓";position:absolute;font:.36em system-ui;top:.1em;right:.2em}
+#return{border:2px dashed #ffdc8f;color:#ffdc8f;padding:.5em .85em;border-radius:.65em;font-size:1.1em;text-align:center}
+.line em{font-style:normal;color:#98c4e1}
+#pad{padding:1em 1.6% 1.5em;background:linear-gradient(145deg,#163954dd,#0f1a3bdd);border:1px solid #497a9a;border-radius:1em;box-shadow:inset 0 1px #abffff77,0 10px 35px #02061466}
+.deck{gap:.6%;margin:0}
+.deck button{flex:1;position:relative;min-width:0;padding:0 0 .18em;aspect-ratio:1;font:800 clamp(17px,4.1vw,42px) monospace;border-radius:.28em;box-shadow:0 .13em #041227,inset 0 .05em #d3f5ff88;background:linear-gradient(#345875,#183250);color:#c4dffa}
+.deck .base{border-color:#ffcd73;color:#ffdb91}
+.deck .base:before{content:"";position:absolute;left:31%;bottom:12%;width:38%;height:7%;border-radius:.2em;background:#ffe899;box-shadow:0 .06em .04em #352413,inset 0 .025em white}
+.deck .base.now{color:#06213a}
+.deck .base.now:after{top:4%;left:40%;width:20%}
+.deck .wrong{outline:3px solid #ff9581;outline-offset:-3px;color:#ffd9cd}
+#hands{position:relative;height:clamp(52px,11vh,100px);margin-top:.6em}
+#hands span{position:absolute;top:0;left:var(--at);transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:.84em;color:#ffdd92}
+#hands span:before{display:block;content:"";margin:0 auto .4em;width:clamp(16px,3vw,34px);height:clamp(25px,6vh,54px);border-radius:60% 60% 25% 25%;border:2px solid #92c6ff;background:linear-gradient(110deg,#99edff77,#104f8b66 50%,#88faff99);box-shadow:inset .2em .15em .3em #a7ffff4a}
+#hands .active:before{background:linear-gradient(110deg,#efffff,#2ccdac 65%,#b5ffe1);box-shadow:0 0 1em #54edd4;border-color:#ccfff3}
+#note{text-align:center;color:#a9d9f2;font-size:.92em}
+#note.error{color:#ffba9a}
+@media(prefers-reduced-motion:no-preference){
+ #hands span{transition:left .22s ease-out}
+ .ack #bot{animation:nod .3s ease-out;transform-origin:center}
+ @keyframes nod{40%{transform:translateY(5px) rotate(6deg)}}
+}
+@media(max-width:560px){
+ nav button{padding:.4em .1em;font-size:.91em;gap:.23em}
+ .radio svg{width:4em}.radio strong{font-size:1.14em}
+ .deck button{min-height:42px}
+ .line{gap:.55em}.line b{font-size:2.9em}
+ #hands span{font-size:.77em}
+ main{padding:1vh 0;gap:.55em}
+ #hands span b{display:none}
+ footer{flex-wrap:wrap}.radio{min-height:6em}
+}
+@media(max-height:510px){
+ main{padding:.22em 0;gap:.2em;max-width:760px;font-size:13px}
+ nav button{min-height:36px}
+ #pad #hands{height:3.15em}
+ header{display:none}nav button{padding:.2em}.radio{min-height:3.6em}.radio svg{width:3.6em}
+ .line{min-height:3.8em}.line b{font-size:2.25em}
+ #pad{padding:.45em 1.6%}#hands{height:3.45em}
+ .deck button{aspect-ratio:auto;height:46px;font-size:24px}
+ #hands span:before{height:19px;width:16px}
+ footer button{padding:.2em .6em;min-height:36px}
+}
+</style>
+<main>
+<header><h1>指の発着台</h1><small>運指ガイド　／　試作</small></header>
+<nav aria-label="試す場面"><button><i>01</i> 突起を探す</button><button><i>02</i> ２打</button><button><i>03</i> １打</button></nav>
+<div class="radio">
+<svg viewBox="0 0 120 118" aria-hidden="true">
+<defs>
+ <linearGradient id="shell" x2=".25" y2="1"><stop stop-color="white"/><stop offset=".5" stop-color="#c7eeff"/><stop offset="1" stop-color="#698fc4"/></linearGradient>
+ <linearGradient id="face" x2="0" y2="1"><stop stop-color="#36577e"/><stop offset=".6" stop-color="#071534"/></linearGradient>
+</defs>
+<path d="M53 87Q51 101 60 115Q69 103 67 87" fill="#ff795f"/>
+<g id="bot" fill="url(#shell)">
+<rect x="32" y="47" width="56" height="49" rx="21"/>
+<ellipse cx="24" cy="75" rx="10" ry="14"/><ellipse cx="96" cy="75" rx="10" ry="14"/>
+<rect x="45" y="63" width="30" height="26" rx="6" fill="#8dffdc"/>
+<text x="60" y="83" text-anchor="middle" fill="#163958" font-size="21">K</text>
+<path d="M31 24L20 7" stroke="#0e1935" stroke-width="5"/><circle cx="20" cy="7" r="6" fill="#42608a"/>
+<rect x="10" y="14" width="100" height="51" rx="25"/>
+<rect x="17" y="22" width="86" height="36" rx="18" fill="url(#face)"/>
+<path d="M26 31Q50 21 93 30" stroke="#96deff" opacity=".6" fill="none" stroke-width="2"/>
+<path d="M43 36v9m34-9v9" stroke="#ffe465" stroke-width="9" stroke-linecap="round"/>
+</g></svg>
+<div aria-live="polite"><strong id="title"></strong><div id="tip"></div></div>
+</div>
+<div class="line" id="prompt"></div>
+<div id="pad">
+<div class="deck" aria-label="中段のキー"></div>
+<div id="hands" aria-hidden="true"><span>左<b> 人さし指</b></span><span>右<b> 人さし指</b></span></div>
+<div id="note" role="status"></div>
+</div>
+<footer><small>物理キーまたは画面のキーで体験　・　記録なし</small><button id="reset">最初から</button></footer>
+</main>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const deck=$(".deck"),keys="asdfghjkl;",tabs=[...document.querySelectorAll("nav button")];
+const drills=["f","j","gf","hj","g","h"];
+let step=0,pos=0,glow;
+for(const letter of keys){
+  const b=document.createElement("button");
+  b.textContent=letter;
+  if("fj".includes(letter)) b.className="base";
+  b.onclick=()=>press(letter);
+  deck.append(b);
+}
+function start(index){
+  step=index;pos=0;render();
+}
+tabs.forEach((b,i)=>b.onclick=()=>start(i*2));
+$("#reset").onclick=()=>start(0);
+function render(){
+  const pair=step===2||step===3, single=step>=4, end=step===drills.length;
+  const task=drills[step]||"",current=task[pos];
+  tabs.forEach((b,i)=>b.setAttribute("aria-current",i===Math.floor(step/2)?"step":"false"));
+  const left="fg".includes(current),hand=left?"左":"右",base=left?"f":"j";
+  $("#title").textContent=end?"発着テスト完了":step<2?"f と j の突起に人さし指を置く":
+    pair?"２打　戻った先でも打つ":"１打　戻った先には置くだけ";
+  $("#tip").textContent=end?"２打は戻って打つ。１打は戻って休む。":
+    step<2?hand+"の人さし指で "+current+" を１回":pair?
+    (pos?"同じ指で "+base+" に戻って打つ":hand+"の人さし指で "+task[0]+" → "+task[1]+" の順に打つ"):
+    hand+"の人さし指で "+current+" を１回";
+  const line=$("#prompt");
+  line.replaceChildren();
+  if(end){
+    const b=document.createElement("button");
+    b.id="again";b.textContent="もう一度";b.onclick=()=>start(0);
+    line.append(b);
+  }
+  for(const [i,c] of [...task].entries()){
+    if(i) line.insertAdjacentHTML("beforeend","<em>→</em>");
+    const tile=document.createElement("b");
+    tile.className=i===pos?"now":i<pos?"done":"";
+    tile.textContent=c;line.append(tile);
+  }
+  if(single&&!end) line.insertAdjacentHTML("beforeend",'<em>→</em><span id="return">'+base+' に置くだけ</span>');
+  for(const key of deck.children){
+    key.classList.remove("wrong");
+    key.classList.toggle("now",key.textContent===current);
+  }
+  [...$("#hands").children].forEach((finger,i)=>{
+    const active=!end && Number(!left)===i;
+    finger.classList.toggle("active",active);
+    const key=active?current:"fj"[i];
+    finger.style.setProperty("--at",keys.indexOf(key)*10+5+"%");
+  });
+  $("#note").className="";
+  $("#note").textContent=end?"指は f と j の突起の上へ":step<2?"金色の短い線が突起の目印":
+    pair?"四角いキーは両方打つ":"四角いキーだけ打つ。点線は指の置き場所";
+}
+function press(key){
+  if(step===drills.length) return;
+  const task=drills[step];
+  if(key!==task[pos]){
+    render();
+    deck.children[keys.indexOf(key)]?.classList.add("wrong");
+    $("#note").className="error";
+    $("#note").textContent=step>=4 && "fj".includes(key)?"f と j は押さずに、指を置くだけ":"下線のある "+task[pos]+" を打つ";
+    return;
+  }
+  clearTimeout(glow);
+  $(".radio").classList.add("ack");
+  glow=setTimeout(()=>$(".radio").classList.remove("ack"),300);
+  if(++pos===task.length){pos=0;step++}
+  render();
+}
+document.addEventListener("keydown",event=>{
+  if(event.isComposing || event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+  if(event.key==="Escape") return start(0);
+  const c=/^Key[A-Z]$/.test(event.code)?event.code.slice(-1).toLowerCase():event.key.toLowerCase();
+  if(/^[a-z;]$/.test(c)){
+    event.preventDefault();
+    if(deck.contains(document.activeElement)) document.activeElement.blur();
+    press(c);
+  }
+});
+render();
+</script>
+</html>
