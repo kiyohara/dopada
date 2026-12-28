@@ -14,7 +14,7 @@ const signalSequence=signalGroups.join("");
 // 同じ相手でも構成を変えた版とは自己ベストを分ける。
 const battles = {
   training:{name:"指ガイド練習",total:100,slot:"trainingReplay",min:0,
-    detail:"上段10キーを往復 × 5",guide:"上段とホームを往復します。Tab でメニューを開くと、ヒントを切り替えられます。"},
+    detail:"上段10キーを往復 × 5",guide:"上段のキーを打ち、ホームには指を戻すだけです。Tab でメニューを開くと、ヒントを切り替えられます。"},
   keys:{name:"星をのむ巨影",total:200,slot:"keysReplay",min:12,
     detail:"3段の英字とセミコロン",lock:"七星の階段までの12島をクリア",guide:"3段の英字26キーと ; を打ちます。OD が上がると星座が戻ります。"},
   words:{name:"星詠みの幻影",total:216,slot:"wordsReplay",min:20,

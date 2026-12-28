@@ -123,10 +123,11 @@ checkInChrome(async({seeds,send,read,run,tap,key,load})=>{
   assert.ok(await read("saveConflict && profiles[current].days.length===5"));
   assert.equal((await saved()).at(-1),20000223);
   // 日数の名前・次の節目・達成後の記録を、画面から開き直して検査する。
-  for(const [n,now,next,width,height] of [
-    [0,"","星の起源",320,568],[1,"星の起源","星の雫",834,1194],
-    [2,"星の雫","三つ星",568,320],[29,"金の星座","天の川",1194,834],
-    [30,"天の川","",320,568],[31,"天の川","",430,310]
+  for(const [n,now,next,goal,width,height] of [
+    [0,"","星の起源",1,320,568],[1,"星の起源","星の雫",2,834,1194],
+    [2,"星の雫","三つ星",3,568,320],[3,"三つ星","流星の道",5,320,568],
+    [21,"金の星座","天の川",30,834,1194],[29,"金の星座","天の川",30,1194,834],
+    [30,"天の川","",null,320,568],[31,"天の川","",null,430,310]
   ]) {
     seeds.splice(0,seeds.length,{name:"Test",course:2,records:{},days:Array.from({length:n},(_,i)=>20010101+i)});
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
@@ -146,7 +147,7 @@ checkInChrome(async({seeds,send,read,run,tap,key,load})=>{
     });
     assert.equal(total.replace(/\s+/g,""),"合計"+n+"日"+now);
     if(next) {
-      assert.ok(growth.includes(next) && growth.includes((n+1)+"日"),growth);
+      assert.ok(growth.includes(next) && growth.includes("合計"+goal+"日"),growth);
     } else {
       assert.match(growth,/完成/);
       assert.match(body,/記録.{0,8}続|日数.{0,8}増/);
