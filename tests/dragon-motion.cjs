@@ -4,12 +4,12 @@
 const {browser,watchInChrome}=require("./whale.cjs");
 const chrome=process.argv[2] || process.env.CHROME_BIN ||
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const profiles=[7,15,24,8].map((stars,index)=>{
+const profiles=[7,15,28,8].map((stars,index)=>{
   const records={};
   for (let i=0;stars>0;i++,stars-=3) records[Math.floor(i/5)+"-"+i%5]=Math.min(3,stars);
   return {name:"Test"+index,style:"ABCD"[index],world:0,records};
 });
-// 初回の橋へ進める旧記録。合計★24で通常の編隊と同じ条件にする。
+// 初回の橋へ進める旧記録。合計★24で進化前の飛龍とクジラが登場する。
 const bridgeScores=Object.fromEntries(Array.from({length:10},(_,i)=>[Math.floor(i/5)+"-"+i%5,2]));
 for (const id of ["lower","lower-all","pair","lower-pair"]) bridgeScores["extra-"+id]=1;
 profiles.push({name:"Bridge",style:"A",world:2,records:bridgeScores});
@@ -82,7 +82,7 @@ async function exercise(gl,reduce,trace) {
   $("#collection").close();
 
   if (!gl) {
-    practice(2,17);
+    practice(2,12);
     check(canvas.hidden && !sky.pending && !document.body.classList.contains("whale3d"),"非対応時の停止");
     check(!$("#flight").checkVisibility(),"進化前の飛龍が残留");
     for (const id of ["whaleSky","crownSky"]) {
@@ -157,7 +157,7 @@ async function exercise(gl,reduce,trace) {
   }
   if (trace) {
     const report=[innerWidth+"×"+innerHeight+" 最大幅・幅比・中心の移動範囲・最接近時刻"];
-    const pair="whale crown";
+    const pair="dragon whale";
     function path(label,cast,steps,ms) {
       const samples=[],times=[],startClock=sky.clock;
       const solo=cinema.open && !cast.includes(" ");
@@ -225,9 +225,13 @@ async function exercise(gl,reduce,trace) {
       path(w===1 ? "上段単打" : "下段単打","whale",10,150);
       showMap(0);
     }
-    openCollection();
+    switchPlayer(2);showMap(0);openCollection();
     $("#theater").click();
     for (const id of ["dragon","crown","whale","theater"]) {
+      if(id==="theater") {
+        $("#collection").close();
+        switchPlayer(4);showMap(0);openCollection();$("#theater").click();
+      }
       $("#"+(id==="theater" ? "allWatch" : id+"Watch")).click();
       const show=id==="theater";
       path(id,show ? pair : id,show ? 32 : 31,show ? 150 : 250);

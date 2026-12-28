@@ -7,7 +7,7 @@ const chrome=process.argv[2] || process.env.CHROME_BIN ||
 const ids=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5)
   .concat("extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
     "romaji-kana","romaji-word","romaji-trio","romaji-recall","romaji-zenith");
-const profiles=[25,32,60].map((total,i)=>({name:"Sky"+i,world:0,records:
+const profiles=[25,33,37].map((total,i)=>({name:"Sky"+i,world:0,records:
   Object.fromEntries(ids.slice(0,Math.ceil(total/3)).map((id,n)=>[id,Math.min(3,total-n*3)]))}));
 
 async function exercise(gl,reduce,light) {
@@ -40,13 +40,13 @@ async function exercise(gl,reduce,light) {
   showMap(0);
   startStage(false,"always");
   typeTo(11);
-  check(!has("manta") && (!gl || sky.cast==="crown") && !$("#mantaSky").checkVisibility(),"先出し");
+  check(!has("manta") && (!gl || sky.cast==="dragon") && !$("#mantaSky").checkVisibility(),"先出し");
   typeTo(12);
   if (gl) sky.enter();
   if (gl) check(sky.cast==="whale" && sky.balls.length===1,"従来の出番");
   showMap(0);
   practice(1);
-  check(round.stars===32,"解放境界");
+  check(round.stars===33,"天冠・鏡球3個とマンタ");
   typeTo(1);
   check(!has("manta") && !sky.cast && canvas.hidden,"1打目");
   typeTo(2);
@@ -61,6 +61,9 @@ async function exercise(gl,reduce,light) {
     check(sky.cast==="manta" && !sky.trails && !sky.breath && sky.balls.length===3,"滑空と鏡球");
     check(sky.calls<=32 && sky.triangles<=32000 && canvas.width*canvas.height<=2110000,"進入時の負荷上限");
     const {body,ring}=sky.hero;
+    check(!ring.visible && !ring.parent,"星環は★50まで未解放");
+    // 星環の通過と単体の描画負荷は同じ滑空姿勢の第2形態で計測する。
+    sky.hero.setForm(2);
     const phase=()=>body.material.uniforms.phase.value;
     const z=body.position.z, size=body.scale.x, start=phase();
     for(let i=0;i<4;i++) sky.tick(150);
@@ -80,6 +83,7 @@ async function exercise(gl,reduce,light) {
     sky.render();
     ctx.drawImage(canvas,0,0);
     ring.visible=true;
+    sky.hero.setForm(1);
     for(const o of others) o.visible=true;
     sky.render();
     const pixels=ctx.getImageData(0,0,image.width,image.height).data;
@@ -109,7 +113,7 @@ async function exercise(gl,reduce,light) {
   showMap(0);
   openCollection();
   const live=gl && !reduce && !light;
-  check(starCount()===60 && !!$("#mantaWatch") && !!$("canvas.mantaStill")!==live,"全解放と一覧");
+  check(starCount()===37 && !!$("#mantaWatch") && !!$("canvas.mantaStill")!==live,"全解放と一覧");
   const card=$("#showcase canvas[data-effect=manta]");
   const rgba=card.getContext("2d").getImageData(0,0,card.width,card.height).data;
   check(rgba.some((v,i)=>i%4===3 && v>100)===live &&
@@ -138,7 +142,7 @@ async function exercise(gl,reduce,light) {
   $("#collection").close();
   practice(0);
   typeTo(10);
-  check((!gl || sky.cast==="crown") && !has("manta") && sky.pending===Number(gl && !reduce) && !skyShow.watchManta(),"別プレイヤーへの残留");
+  check((!gl || sky.cast==="dragon") && !has("manta") && sky.pending===Number(gl && !reduce) && !skyShow.watchManta(),"別プレイヤーへの残留");
   document.body.dataset.flight=encodeURIComponent([innerWidth,innerHeight,reduce?"静止":light?"軽量":"通常",detail,"OK"].join(" "));
 }
 browser(chrome,false,exercise,profiles,false,{size:"500,931"});

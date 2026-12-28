@@ -84,7 +84,7 @@ checkInChrome(async({read,run,send,load})=>{
       eclipseArt("hit",{count:24});
       if($(".orrerySeals").getAnimations({subtree:true}).length) throw Error("低減");
       eclipseArt("stop");
-      if(!playFinale("perfect",{stars:120})) throw Error("凱旋を開けない");
+      if(!playFinale("perfect",{stars:138})) throw Error("凱旋を開けない");
       if(!$(".triumphWing")) throw Error("凱旋への接続");
       mountTriumph($(".finaleStage"));
     });
@@ -99,6 +99,6 @@ checkInChrome(async({read,run,send,load})=>{
     }));
     assert.ok(!await read('!!$(".triumphWing")'));
   }
-  assert.ok(await read(`!playFinale("perfect",{stars:102}) && !$("#finale") && !$(".triumphWing")`));
+  assert.ok(await read(`!playFinale("perfect",{stars:120}) && !playFinale("perfect",{stars:102}) && !$("#finale") && !$(".triumphWing")`));
   console.log("獅子4段階・低画質・静止・資源解放・6輪・休憩と再生・凱旋と★不足 OK");
 },true);

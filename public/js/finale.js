@@ -5,7 +5,7 @@
   const clamp=n=>Math.max(0,Math.min(1,n)), ease=n=>.5-.5*Math.cos(Math.PI*clamp(n));
   const colors=["#69ffb7","#ff7643","#ffe768","#47dbff","#cf8eff","#ffb637"];
   function painter(canvas,partner,gold,islands) {
-    const lights=[...colors,"#82ffe4"];
+    const lights=[...colors,"#82ffe4","#fff1a3"];
     const c=canvas.getContext("2d"), paths=new Map();
 
     function shape(d,fill,stroke,width=1){
@@ -177,7 +177,7 @@
 
       const launch=ease((t-1.76)/1.44);
       partner.style.width=(288-125*launch)*scale+"px";
-      // 横長なら翼の右、縦長なら頭上を広めに使い、六つの光と重ねない。
+      // 横長なら翼の右、縦長なら頭上を広めに使い、八つの光と重ねない。
       const x=launch*Math.min(300*scale,w/2-101*scale);
       const y=-launch*Math.min(218*scale,h/2-105*scale)+(28*(1-ease(t))-30*Math.sin(launch*Math.PI))*scale;
       partner.style.transform="translate(-50%,-50%) translate("+x+"px,"+y+"px) rotate("+(-12*launch)+"deg)";
@@ -187,12 +187,12 @@
   // 解放判定・記録・音は呼び出し元で管理。背後の結果や一覧は開いたままにする。
   window.playFinale=function(kind,options={}) {
     if(!["clear","perfect"].includes(kind) || !options || document.getElementById("finale")) return false;
-    const islands=40, regions=7;
+    const islands=46, regions=8;
     const gold=kind==="perfect", {stars=gold?islands*3:islands,level}=options;
     if (gold && stars!==islands*3) return false;
     const rank=level ?? itemLevel("kiibo",stars);
     if(![1,2,3,4].includes(rank) || !window.KiiboArt) return false;
-    const model=window.KiiboArt.create(rank);
+    const model=window.KiiboArt.create(rank,stars>=132);
     const dialog=document.createElement("dialog");
     dialog.id="finale";
     dialog.dataset.kind=kind;
@@ -220,10 +220,10 @@
     }
     const draw=painter(canvas,partner,gold,islands);
     const captions=[
-      [regions+"つの世界","キーボに光が集まる","緑の空から、遠い銀河の果てまで。"],
+      [regions+"つの世界","キーボに光が集まる","緑の空から、符号の星雲まで。"],
       gold?[islands+"島 × ★3","天頂に集う星","三つずつ集めた星が、ひとつの冠に。"]:
            [islands+"の島","夜明けの航路","ひとつずつ結んだ光が、道になった。"],
-      gold?["完全達成　★"+islands*3,"全"+islands+"島で★3！","アリーナで「星蝕の天球儀」に挑戦。"]:
+      gold?["完全達成　★"+islands*3,"全"+islands+"島で★3！","星の旅は続く。アリーナで通信戦へ。"]:
            ["全"+regions+"世界　踏破","全"+islands+"島クリア！","島を巡り、全島★3で星の冠へ。"]
     ];
     const motion=matchMedia("(prefers-reduced-motion: reduce)");
@@ -244,7 +244,7 @@
       find(".finaleSignal").hidden=part!==2;
       if(part===2) {
         const hint=document.createElement("span");
-        hint.textContent="キーボが次の星域からの信号を受信！";
+        hint.textContent="星雲の通信塔から信号が届いた！";
         find("p").append(hint);
       }
     }

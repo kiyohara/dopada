@@ -4,7 +4,7 @@ const {checkInChrome}=require("./results.cjs");
 
 checkInChrome(async({read,load,send,delay,key,tap})=>{
   const seed=async(n,stars)=>{
-    await read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[{name:"A",records:
+    await read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[{name:"A",course:2,records:
       Object.fromEntries(worlds.flatMap(w=>w.stages).slice(0,${n}).map(s=>[s.id,${stars}]))}]}))`);
     await load();
   };
@@ -19,14 +19,14 @@ checkInChrome(async({read,load,send,delay,key,tap})=>{
   assert.equal(await read('unlocked(0,6)'),false);
   await seed(34,3);
   assert.deepEqual(await read('[starCount(),maxStars,id(),journeyComplete(),$("#finale")===null]'),
-    [102,120,"twin-35",false,true]);
+    [102,138,"twin-35",false,true]);
   await tap("#prizes");
   await tap("#theater");
   assert.ok(await read('$("#endingChoices").hidden && $("#watchPerfect").hidden && $("#watchClear").hidden'));
   assert.ok(await read('$("#watchPerfect").click();$("#watchClear").click();!$("#finale")'));
   await seed(34,1);
   const expected=["FFJJDDKKSSLLAAGGHHFKDJSLAJ","fFjJdDkKsSlLaAgGhHjJFjJfDkKd",
-    "SkyMoonStarBlueSunMarsNovaOrbit","aA!J?k.l,Go!Sky?Sun.Air,Hi!",'@22@(8)(9)"A""B"7+B(Go)@1!','Sky7!A1-B2Go(3)"OK"Sun9?V2.0End!'];
+    "SkyMoonStarBlueSunMarsNovaOrbit",".,.,a.b,1.2,Hi,No.Go,Sky.","!?!?a!b?Go!OK?Hi!Why?Up!Fly?","-/-/A-B/3-212/257-54/8A-1B/2"];
   for(let i=0;i<6;i++){
     await size(...[[1194,834],[834,1194],[390,844],[568,320],[320,568],[1024,768]][i]);
     await read("choose("+i+",6)");
@@ -62,9 +62,11 @@ checkInChrome(async({read,load,send,delay,key,tap})=>{
       await delay(70);
     }
   }
-  assert.equal(await read('round.ending??$("#finale")?.dataset.kind'),"clear");
+  assert.ok(await read('!round.ending&&!$("#finale")&&unlocked(0,7)'));
   await seed(40,3);
-  assert.deepEqual(await read('[starCount(),journeyComplete(),id()]'),[120,true,"twin-40"]);
+  assert.deepEqual(await read('[starCount(),journeyComplete(),id()]'),[120,false,"symbol-41"]);
+  await seed(46,3);
+  assert.ok(await read("starCount()===138&&journeyComplete()"));
   await click("#prizes");await click("#theater");await click("#watchPerfect");
   assert.equal(await read('$("#finale").dataset.kind'),"perfect");
   // 34島の全★から、6島をマスターで初回クリアして解放の境目を一つずつ確認。
@@ -88,16 +90,16 @@ checkInChrome(async({read,load,send,delay,key,tap})=>{
     assert.equal(await read('bossReady("orrery")'),total>=114);
     assert.equal(await read('companionRank("lion",starCount())'),[3,3,3,3,4,4][i]);
     assert.equal(await read('calls.some(c=>c[2]==="lion")'),true);
-    const effect=({105:"whale",108:"pulse",111:"manta",117:"lion"})[total];
+    const effect=({105:"whale",108:"pulse",111:"manta",117:"lion",120:"ensemble"})[total];
     if(effect){
       assert.ok(await read('!cutin.hidden && cutin.dataset.effect==='+JSON.stringify(effect)+' && !cutin.textContent.includes("undefined")'));
       await read("revealResult()");
     }
     if(total===111) assert.match(await read('nextPrize(111)'),/星蝕の天球儀/);
-    if(total===114 || total===120) assert.ok(await read('!$("#bossFromResult").hidden && $("#bossFromResult").dataset.encounter==="orrery"'));
+    if(total===114) assert.ok(await read('!$("#bossFromResult").hidden && $("#bossFromResult").dataset.encounter==="orrery"'));
     if(total<120) await read("returnToMap()");
   }
-  assert.equal(await read('calls.filter(c=>c[0]==="triumph").length'),1);
+  assert.equal(await read('calls.filter(c=>c[0]==="triumph").length'),0);
   await load();
   await click("#prizes");await click("#theater");
   assert.equal(await read("new Set($$('#showChoices button[id^=lion]').map(b=>b.id)).size"),4);
@@ -123,12 +125,12 @@ checkInChrome(async({read,load,send,delay,key,tap})=>{
   assert.equal(await read('calls.filter(c=>c.join()==="art,finish,144").length'),1);
   console.log("獅子4段階・総合戦と数字段・凱旋 OK");
   // 同じ文字でも JIS の + は ;、US の + は = の上。- では Shift を離す。
-  for(const [island,symbol] of [[4,"+"],[5,"-"]]) for(const us of [false,true]) {
-    await seed(40,3);
-    await read("choose("+island+",6)");
+  for(const [island,zone,symbol] of [[2,7,"+"],[5,6,"-"]]) for(const us of [false,true]) {
+    await seed(46,3);
+    await read("choose("+island+","+zone+")");
     await click("#start");await click("#modes button:first-child");
     if(us) await click("#shiftLayout");
-    const prefix=expected[island].split(symbol)[0];
+    const prefix="";
     for(const k of prefix) await press(k,/[a-z]/i.test(k)?"Key"+k.toUpperCase():/[0-9]/.test(k)?"Digit"+k:"Digit2",/[A-Z!?()"]/.test(k)||us&&k==="@"?8:0);
     await press("+","NumpadAdd");
     await press("1","Numpad1");

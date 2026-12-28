@@ -346,7 +346,6 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   const expected=await run(ui=>ui.data());
   expected.profiles[0].records["extra-pair"]=3;
   expected.profiles[0].world=2;
-  expected.profiles[0].growth=await read("profiles[0].growth");
   expected.profiles[0].dopa.balance+=Math.round(24+24*24/26+23);
   assert.equal(await text("#target"),"fj");
   await correct();

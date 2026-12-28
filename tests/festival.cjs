@@ -34,7 +34,7 @@ function density() {
     }
   }
   let last;
-  for(let stars=0;stars<=120;stars++) {
+  for(let stars=0;stars<=138;stars++) {
     const {rods,flakes,swing}=measure(20,24,false,stars);
     const expected=(limits,values)=>values[limits.filter(n=>stars>=n).length];
     if (rods!==expected([13,31,54,82],[4,8,16,30,48]) ||
@@ -247,13 +247,10 @@ async function play(ui,stage,reduce,confetti=5) {
 checkInChrome(async ({send,run,load,seeds})=>{
   await run(density);
   await run(batons);
-  const ids=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5).concat(
-    "extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
-    "romaji-kana","romaji-word");
-  seeds[0].records=Object.fromEntries(ids.map(id=>[id,3]));
-  // 紙吹雪とサイリウムのレベルが異なる記録でも引数の順を検査する。
+  // ★90で紙吹雪・棒・花火は最大。★84では紙吹雪だけが一段下がる。
+  const ids=await run(()=>worlds.flatMap(w=>w.stages.map(s=>s.id)));
+  seeds[0].records=Object.fromEntries(ids.slice(0,30).map(id=>[id,3]));
   await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:1,mobile:true});
-  seeds[0].records["romaji-trio"]=seeds[0].records["romaji-recall"]=3;
   await load(true);
   await run(play,"romaji-recall",false,6);
   for(const compact of [false,true]) {
@@ -266,8 +263,8 @@ checkInChrome(async ({send,run,load,seeds})=>{
     await run(lifetime,compact);
   }
   console.log("単打・連打・長さと太さ・減衰・軽量・停止 OK");
-  delete seeds[0].records["romaji-trio"];
-  delete seeds[0].records["romaji-recall"];
+  delete seeds[0].records[ids[29]];
+  delete seeds[0].records[ids[28]];
   for(const [width,height,reduce] of [[1194,834,false],[834,1194,false],[568,320,true],[320,568,true],[844,390,false],[390,844,true]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:reduce?"reduce":"no-preference"}]});

@@ -9,20 +9,20 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
   const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
   const open=async stars=>{
     const records=Object.fromEntries(ids.slice(0,Math.ceil(stars/3)).map((id,i)=>[id,Math.min(3,stars-i*3)]));
-    seeds.splice(0,seeds.length,{name:"Test",records});
+    seeds.splice(0,seeds.length,{name:"Test",records,course:2});
     await load(true);
     await tap("#prizes");
     await tap("#starBook");
   };
   for (const [width,height] of [[1194,834],[834,1194],[390,844],[568,320],[320,568]]) {
     await size(width,height);
-    await open(120);
+    await open(138);
     const before=await read("JSON.stringify(ui.data())");
     await run(async ui=>{
       ui.focus(".folioTab");
       const cards=$$(".folioCard");
-      if (cards.length!==50 || !cards.every(c=>c.matches("button")) ||
-          +cards[0].querySelector("small").textContent.match(/\d+/)[0]!==120) throw Error("全段階の再演");
+      if (cards.length!==55 || !cards.every(c=>c.matches("button")) ||
+          +cards[0].querySelector("small").textContent.match(/\d+/)[0]!==138) throw Error("全段階の再演");
       for (const el of [$("#collection"),$("#starAlbum"),$(".folioList"),...cards]) {
         if (el.scrollWidth>el.clientWidth+1) throw Error("横幅超過 "+el.className);
       }
@@ -62,7 +62,7 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
   await size(834,1194);
   await open(32);
   await run(()=>{
-    if (!$('.folioCard[data-item="manta"][data-rank="2"]')?.textContent.includes("引き継ぎ"))
+    if ($('.folioCard[data-item="manta"][data-rank="2"]'))
       throw Error("旧記録のマンタ");
   });
   await open(0);
@@ -72,22 +72,20 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
   await key("ArrowRight");
   await key("Enter");
   await run(()=>{
-    if ($$(".folioCard").length!==47 || $(".folioCard button,button.folioCard,.folioList img,.folioList svg") ||
+    if ($$(".folioCard").length!==52 || $(".folioCard button,button.folioCard,.folioList img,.folioList svg") ||
         !$(".folioCard").textContent.includes("虹色")) throw Error("未解放の絵と再演を隠す");
     $("#starAlbum").close();
   });
   await delay(60);
+  await open(132);
   await run(()=>{
-    starAlbum({total:32,entries:[
-      {id:"manta",rank:2,name:"星環のマンタ",at:50,earned:true,carried:true,art:"assets/manta.svg"},
-      {id:"manta",rank:3,name:"天球のマンタ",at:85,earned:false}
-    ]});
-    if (!$(".folioCard").textContent.includes("引き継ぎ") || !$(".folioNext").textContent.includes("★53"))
-      throw Error("維持した段階を再請求");
+    if (!$('.folioCard[data-item="diadem"] .kbo-regalia') || $('.folioCard[data-item="kiibo"] .kbo-regalia'))
+      throw Error("特別な冠の段階");
   });
   await motion("reduce");
   await tap(".folioCard");
   await run(()=>{if ($("#albumReplay").getAnimations({subtree:true}).length) throw Error("低減時の再演");});
+  await open(0);
   await motion("no-preference");
   await load(true);
   await run(ui=>{

@@ -9,8 +9,10 @@ function createExams() {
     "あおい:A.O.I うみ:U.MI こねこも:KO.NE.KO.MO なかま:NA.KA.MA ふねは:HU.NE.HA しまへ:SI.MA.HE そらを:SO.RA.WO ほしを:HO.SI.WO たよりに:TA.YO.RI.NI",
     "あいぼうが:A.I.BO.U.GA ぴかぴか:PI.KA.PI.KA しんごうが:SI.NN.GO.U.GA ひかった:HI.KA.T.TA きょだいな:KYO.DA.I.NA くしゃみ:KU.SYA.MI みっつの:MI.T.TU.NO すずが:SU.ZU.GA",
     "56477465 12903821 0987654321 13579 24680 STAR5 M2N3 ORBIT7 3A8K9S 1J0F",
-    'FFJJ fFjJ sSlL Sky Moon Star aA! Hi? @2 (8) "A" 7@B Sky7! Go(3) "OK" Sun9? V2.0 End!',
+    "FFJJ fFjJ sSlL Sky Moon Star Hi, No. Go! OK? 3-2 12/25 Fly, Sun. Up! Air? A-1 B/2",
+    'Q1(2) "A" 2+3=5 @team 12:30 Go␣1 (7) "OK!" 4+5=9 @sky 09:15 Hi␣Q A-B/C Yes, No.',
   ];
+  const focus=w=>[...new Set(worlds[w].stages.map(s=>s.focus || "").join(""))];
   const gate=document.createElement("button"), dialog=document.createElement("dialog");
   gate.id="examGate";
   gate.innerHTML='飛び級<span>チャレンジ</span>';
@@ -72,6 +74,7 @@ function createExams() {
     const w=target();
     if(w<0) return leave();
     const parts=courses[w].split(" ").map(part=>{
+      if (w>=6) return {keys:part.replaceAll("␣"," ")};
       const [label,steps]=part.split(":");
       return steps ? {label,steps:steps.split("."),keys:steps.replaceAll(".","")} : {keys:label};
     });
@@ -82,7 +85,8 @@ function createExams() {
         <i aria-hidden="true" class="isleArt" data-isle="${id(0,w)}"></i>
         <div>${scope(w)}<span>合格で ★＋${missing}</span></div>
       </section>
-      <p class="examRule"><span>合格条件</span> <span>正確さ90%以上・平均2秒以内</span></p>
+      <p class="examRule"><span>合格条件</span> <span>正確さ90%以上・平均2秒以内</span>
+        ${w>=6?"<br>「"+focusLabel(focus(w).join(""))+"」を各1回以上、一発正解":""}</p>
       <p>未クリアの${missing}島に★1ずつ。${w===worlds.length-1?"全島クリア！":"次の世界へ進めます。"}<br>
         仲間やアリーナの解放にも反映します。<br>
         最高★と練習の続きはそのまま。ドパは増えません。</p>
@@ -93,10 +97,10 @@ function createExams() {
   function begin(w,parts,n) {
     if(w!==target()) return preview();
     guard=0;
-    run={w,parts,n,index:0,offset:0,miss:0,start:null};
+    run={w,parts,n,pending:new Set(focus(w)),missed:false,index:0,offset:0,miss:0,start:null};
     render(worlds[w].name,`<div id="examCount" tabindex="-1"></div><progress max="${n}" value="0"></progress>
       <section><strong></strong><div id="examKeys"></div><small></small></section>
-      <p>${w===6?"大文字はShiftと一緒に。":""}最初の打鍵で開始。空白・確定は不要です。中断すると最初からです。</p>
+      <p>${w>=6?"大文字はShiftと一緒に。":""}最初の打鍵で開始。${w===7?"␣ はスペース。":"空白・確定は不要です。"}中断すると最初からです。</p>
       <button>中断する</button>`);
     el("button").onclick=preview;
     nextPart();
@@ -116,7 +120,7 @@ function createExams() {
     el("#examKeys").replaceChildren(...[...(v?.keys||p.keys)].map((key,i)=>{
       const b=document.createElement("b"), pos=v?.index??r.pos;
       b.className=i<pos?"done":i>pos?"":error?"miss":"active";
-      b.textContent=r.w===6 ? key : key.toLowerCase();
+      b.textContent=r.w>=6 ? focusLabel(key) : key.toLowerCase();
       return b;
     }));
     el("small").textContent=error?"同じ位置から打ち直し":
@@ -125,7 +129,7 @@ function createExams() {
   function finishExam(r,ms){
     run=null;
     guard=performance.now()+400;
-    const rate=r.n/(r.n+r.miss), pass=rate>=.9 && ms<=2000*r.n;
+    const rate=r.n/(r.n+r.miss), pass=rate>=.9 && ms<=2000*r.n && !r.pending.size;
     const change=pass && passExam(r.w);
     const title=!pass?"もう一歩":change?"合格！":"合格　保存できませんでした";
     const stats=`${scope(r.w)}
@@ -133,7 +137,8 @@ function createExams() {
     if(!change){
       render(title,`${stats}<p id="examChange"></p><div class="examActions">
         ${saveConflict?"":'<button id="examRetry">再挑戦</button>'}${back()}</div>`);
-      el("#examChange").textContent=!pass ? (rate<.9?"ミスを"+Math.floor(r.n/9)+"回以内に。":"平均2秒以内を目指そう。") :
+      el("#examChange").textContent=!pass ? (r.pending.size ?
+        "「"+focusLabel([...r.pending].join(""))+"」を各1回以上、一発正解しよう。" : rate<.9?"ミスを"+Math.floor(r.n/9)+"回以内に。":"平均2秒以内を目指そう。") :
         saveConflict?conflictNotice:"記録は変わっていません。保存先を確認してください。";
       if(el("#examRetry")) el("#examRetry").onclick=()=>begin(r.w,r.parts,r.n);
       el("#examBack").onclick=leave;
@@ -189,15 +194,17 @@ function createExams() {
     }
     if(!run||e.key.length!==1||document.hidden) return;
     e.preventDefault();
-    if(e.key===" ") return;
+    if(e.key===" " && run.w!==7) return;
     const r=run, p=r.parts[r.index], now=performance.now();
     if (e.location===KeyboardEvent.DOM_KEY_LOCATION_NUMPAD || /^Numpad/.test(e.code)) return;
     if (r.w===5 && /^\d$/.test(e.key) && !rowDigit(e)) return;
-    const key=r.w===6 ? shiftGuide.input(e) : e.key.toUpperCase();
+    const key=r.w>=6 ? shiftGuide.input(e) : e.key.toUpperCase();
     if (key==null) return;
     r.start??=now;
     const hit=r.spell ? r.spell.hit(key) : key===p.keys[r.pos];
-    if(!hit){ r.miss++; paint(true); return; }
+    if(!hit){ r.miss++; r.missed=true; paint(true); return; }
+    if (!r.missed) r.pending.delete(key);
+    r.missed=false;
     if(r.spell ? !hit.done : ++r.pos<p.keys.length){paint();return;}
     r.offset+=p.keys.length;
     if(++r.index===r.parts.length) finishExam(r,now-r.start);

@@ -3,7 +3,7 @@
   "use strict";
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const palette=["#93fff6","#ff96d7","#ffe48c","#5cedff","#cc9eff","#ffa361"];
-  const stars=["assets/dragon-iii.svg","assets/whale-iii.svg","assets/manta-iii.svg","assets/lion/lion.webp"];
+  const stars=["assets/dragon-iv.svg","assets/whale-iv.svg","assets/manta-iv.svg","assets/lion/lion.webp"];
 
   window.mountTriumph=stage=>{
     if(!stage || stage.querySelector(".triumphWing")) return;

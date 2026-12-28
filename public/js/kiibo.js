@@ -20,10 +20,13 @@ const kiibo = (() => {
     if (host.firstElementChild) host.firstElementChild.dataset.motion="idle";
   }
   function mount(host,level) {
-    if (host.dataset.level===String(level) && host.firstElementChild) return;
+    const total=host===play && round?.playback ? round.stars : starCount();
+    const special=level===4 && itemLevel("diadem",total)>0;
+    if (host.dataset.level===String(level) && host.dataset.regalia===String(special) && host.firstElementChild) return;
     idle(host);
-    const model=window.KiiboArt?.create(level);
+    const model=window.KiiboArt?.create(level,special);
     if (!model) return;
+    host.dataset.regalia=String(special);
     host.dataset.level=level;
     model.dataset.motion="idle";
     host.replaceChildren(model);

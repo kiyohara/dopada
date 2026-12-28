@@ -44,8 +44,9 @@ const itemSteps = {
   whale:[15,42,75,105], manta:[26,50,85,110], lion:[38,65,95,117],
   confetti:[0,10,24,46,68,88], sticks:[0,13,31,54,82], fireworks:[12,36,79],
   pulse:[3,22,34,48,63,73,98,108],
+  ensemble:[120,128], nova:[124], diadem:[132], aurora:[135],
 };
-// 単独の計算では新配分。本編の初期化後はプレイヤー別の取得済み段階を参照。
+// 単独の計算では新配分。録画再生では当時の演出に切り替える。
 let activeLevels;
 function itemLevel(effect,stars) {
   if (effect==="crown") return Number(itemLevel("dragon",stars)>=2);

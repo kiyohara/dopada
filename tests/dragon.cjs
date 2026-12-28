@@ -2,7 +2,7 @@
 "use strict";
 const {browser,watchInChrome}=require("./whale.cjs");
 const chrome = process.argv[2] || process.env.CHROME_BIN || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const totals = [0,5,7,8,11,12,14,15,23,24];
+const totals = [0,5,7,8,11,12,14,15,23,24,28];
 // ★24 は未接続の旧記録の最高★も合算して到達する。
 const profiles = totals.map((total,i)=>{
   const records = {};
@@ -19,7 +19,7 @@ async function exercise(gl,reduce) {
   const rewards=[
     [2,"rainbow",2,"虹色キーボード"],[5,"disco",4,"ミラーボール"],
     [8,"dragon",4,"天空の飛龍","dragon"],[12,"fireworks",5,"星空の大花火"],
-    [15,"whale",5,"天空のクジラ","whale"],[24,"crown",4,"天冠の飛龍","dragon-crown"],
+    [15,"whale",5,"天空のクジラ","whale"],[28,"crown",4,"天冠の飛龍","dragon-crown"],
     [26,"manta",3,"蒼穹のマンタ","manta-azure"]
   ];
   const visible=node=>!!node?.checkVisibility({visibilityProperty:true,opacityProperty:true});
@@ -51,14 +51,14 @@ async function exercise(gl,reduce) {
     step="★"+total+" Lv."+level;
     typeTo(({3:11,4:12,5:16})[level]);
     check(Number(document.body.dataset.lv)===level && stars()===total,"開始時の合計");
-    const lead=total<8 ? "" : total>=15 && level>=4 ? "whale" : total>=24 ? "crown" : "dragon";
+    const lead=total<8 ? "" : total>=26 ? (level===5 ? "manta" : "whale") : total>=15 && level>=4 ? "whale" : "dragon";
     for(const [need,effect,lv,,file] of rewards)
       check(has(effect)===(file ? effect===lead : total>=need && level>=lv),effect+" 発動条件");
     const dragon=has("dragon"), whale=has("whale"), crown=has("crown");
     if(!dragon) check(!get("#flight").classList.contains("hit") && !visible(get("#flight")),"未解放の飛龍");
     if(gl && !get("#show3d").hidden) {
       // 練習では解放済みの主役が交代する。鑑賞の全員表示とは別に照合。
-      const expected=whale ? "whale" : crown ? "crown" : dragon ? "dragon" : "";
+      const expected=has("manta") ? "manta" : whale ? "whale" : crown ? "crown" : dragon ? "dragon" : "";
       sky.enter();
       check(sky.cast===expected,"3D 主役 "+sky.cast+" / "+expected);
       check(dragon || !sky.trails.includes("dragon"),"未解放の航跡");
@@ -68,7 +68,7 @@ async function exercise(gl,reduce) {
       check(!gl || !(dragon || crown),"3D が開始されない");
       if(dragon && level===4 && !reduce)
         check(get("#flight img")?.src.endsWith("/assets/dragon.svg"),"飛龍の代替表示");
-      for(const [id,enabled] of [["whaleSky",whale],["crownSky",crown]])
+      for(const [id,enabled] of [["whaleSky",whale],["crownSky",crown],["mantaSky",has("manta")]])
         check(!!get("#"+id)?.getClientRects().length===enabled,id+" 代替表示");
     }
   }
@@ -93,9 +93,9 @@ async function exercise(gl,reduce) {
     for(const [need,effect,lv,name,file] of rewards) {
       const card=get('#showcase > [data-effect="'+(effect==="crown"?"dragon":effect)+'"]'), unlocked=total>=need;
       const text=card.textContent.replace(/\s+/g,"");
-      const current=effect==="dragon" ? total<24 : effect!=="crown" || unlocked;
+      const current=effect==="dragon" ? total<28 : effect!=="crown" || unlocked;
       if(current) {
-        check(text.includes(name) && text.includes(effect==="crown"?"旧版で取得済み":"★"+need+"で解放") &&
+        check(text.includes(name) && text.includes(effect==="crown"?"★28で進化":"★"+need+"で解放") &&
           card.classList.contains(unlocked?"available":"sealed"),"解放 "+effect);
         if(!unlocked) check(!card.querySelector("canvas,img"),"未解放の画像 "+effect);
       }
@@ -104,7 +104,7 @@ async function exercise(gl,reduce) {
       check(!!get("#showChoices "+watch)===unlocked && !!get(watch)===unlocked,"鑑賞ボタン "+effect);
       if(!unlocked) continue;
       if(current) {
-        const label="通常練習ODLv."+({dragon:2,crown:2,whale:6,manta:8})[effect];
+        const label="通常練習ODLv."+({dragon:2,crown:2,whale:total>=26?5:6,manta:8})[effect];
         check(canvas?.dataset.effect===effect && text.includes(label),"発動時点 "+effect+" "+text);
         if(!gl) check(canvas.classList.contains(effect+"Still") &&
           getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"代替カード "+effect);
@@ -120,6 +120,7 @@ async function exercise(gl,reduce) {
         check(sky.cast===effect,"再生 "+effect);
       } else {
         const img=get(viewer+" img");
+        await img.decode();
         check(img?.src.endsWith("/assets/"+file+".svg") && img.naturalWidth>0,"鑑賞画像 "+effect);
       }
       await close(viewer);
@@ -132,7 +133,7 @@ async function exercise(gl,reduce) {
       check(!get("#cinema").open && !get("#showPicker").open,"未解放でショー開始");
     } else if(gl) {
       click("#allWatch");
-      const team=rewards.filter(([need,id,,,file])=>file && total>=need && (id!=="dragon" || total<24)).map(([,effect])=>effect);
+      const team=rewards.filter(([need,id,,,file])=>file && total>=need && (id!=="dragon" || total<28)).map(([,effect])=>effect);
       check(get("#cinema").open && sky.cast===team.join(" "),"ショーの全員表示 "+sky.cast);
       check((sky.particles>0)===(total>=12),"ショーの花火条件");
       await close("#cinema");
@@ -176,7 +177,7 @@ async function exercise(gl,reduce) {
     click("#start");click("#modes button");
     for(const lv of [3,4,5]) practice(total,lv);
     if(gl && total>=24) {
-      for(const [n,lead] of [[18,"whale"],[20,"whale"]]) {
+      for(const [n,lead] of [[18,total>=26?"manta":"whale"],[20,total>=26?"manta":"whale"]]) {
         typeTo(n);
         sky.tick(100);
         sky.tick(100);
@@ -205,8 +206,7 @@ async function exercise(gl,reduce) {
       if(!retry) {
         check(!cut.hidden && cut.dataset.effect===effect,"新規解放 "+effect);
         click("#unlockCutin");
-        if(effect==="dragon") await collection(total+score,true);
-        else check(!get("#crownWatch"),"新配分では★24で進化しない");
+        await collection(total+score,true);
         click("#again");
       } else {
         check(cut.hidden && !get("#resultPanel").hidden && !get("#prizeResult").classList.contains("discovered"),"同点で再解放");

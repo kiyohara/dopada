@@ -164,7 +164,8 @@ const allIds=[
   "voyage-vowels","romaji-phrase","voyage-words","voyage-particles","voyage-sail",
   "voyage-signal","voyage-echo","story-spray","story-chart","story-bells",
   "amber-31","amber-32","amber-33","amber-34",
-  "twin-35","twin-36","twin-37","twin-38","twin-39","twin-40"
+  "twin-35","twin-36","twin-37","twin-38","twin-39","twin-40",
+  "symbol-41","symbol-42","symbol-43","symbol-44","symbol-45","symbol-46"
 ];
 const saves=totals.map((total,i)=>({name:"Sky"+i,world:0,growth:{v:1,floor:{}},
   records:Object.fromEntries(allIds.slice(0,Math.ceil(total/3)).map((id,n)=>[id,Math.min(3,total-n*3)]))}));

@@ -63,7 +63,7 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
   assert.ok(!JSON.stringify(first).includes("Test") && !JSON.stringify(first).includes("語"));
   assert.equal(first.mode,"none");
   assert.equal(first.stars,20);
-  assert.equal(first.v,2);
+  assert.equal(first.v,3);
   assert.deepEqual(first.levels,await read("growthPlan.levels(20)"));
   const finished=await snapshot();
   const score=await read('ui.text("#bossStats")');

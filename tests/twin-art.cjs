@@ -8,7 +8,7 @@ checkInChrome(async({seeds,send,read,load,run,delay})=>{
   const first=ids.indexOf("twin-35");
   assert.equal(first,34);
   seeds.splice(0,seeds.length,...[first-1,first+2,first+6,0].map((count,i)=>({
-    name:"Test"+i,world:i===0?5:i===3?0:6,lastIsland:ids[Math.min(count,39)],
+    name:"Test"+i,course:2,world:i===0?5:i===3?0:6,lastIsland:ids[Math.min(count,39)],
     records:Object.fromEntries(ids.slice(0,count).map(k=>[k,1]))
   })));
   const visible=()=>read(`[$$('[data-zone="6"].island').length,$$('[data-hz="6"]').length,

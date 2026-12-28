@@ -4,7 +4,7 @@ const assert=require("node:assert/strict");
 const {checkInChrome}=require("./results.cjs");
 checkInChrome(async({read,run,load,seeds,send,tap,key,delay})=>{
   const records=await read("Object.fromEntries(worlds.flatMap(w=>w.stages.map(s=>[s.id,3])))");
-  seeds.splice(0,seeds.length,{name:"Test",world:6,newRoute:true,records,
+  seeds.splice(0,seeds.length,{name:"Test",course:2,world:6,newRoute:true,records,
     lastIsland:"twin-40",dopa:{balance:17},bossBest:{eclipse1:{always:4321}}},
     {name:"Nova",records:{"0-0":2},dopa:{balance:21}});
   await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:1,mobile:true});
@@ -50,6 +50,10 @@ checkInChrome(async({read,run,load,seeds,send,tap,key,delay})=>{
           if(round.count!==prior || round.combo!==0 || round.mistakes!==misses+1) throw Error("誤打で進捗");
         }
         ui.press(letter.toLowerCase());
+        if(prior<28 && round.count>=28){
+          if(round.od.level!==8 || round.lv!==2 || skyLevel()<3 || skyCanvas.hidden ||
+              skyEnsemble.layout(round).join()!=="crown") throw Error("最初の交代で共演");
+        }
         const units=round.count-prior;
         if(units===2 && view.kana==="ん") {
           notice.nn++;
@@ -60,7 +64,7 @@ checkInChrome(async({read,run,load,seeds,send,tap,key,delay})=>{
         const balance=ui.data().profiles[0].dopa.balance;
         if(balance!==17+100*Math.floor(round.count/100)) throw Error("保存時期 "+round.count+" "+balance);
       }
-      if(round.count<end || round.count>end+1 || starCount()!==120 || round.boss) throw Error("通算 "+round.count);
+      if(round.count<end || round.count>end+1 || starCount()!==138 || round.boss) throw Error("通算 "+round.count);
     };
   });
   for(let n=0;n<12;n++) {

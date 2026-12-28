@@ -5,8 +5,8 @@ const replayLink=(()=>{
   const prefix="#replay=", maxBytes=24576, maxEvents=4096, day=86400000;
   const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ;";
   // リンクの版ごとに番号と規定打数を固定。現在のプレイヤーの解放状態は使わない。
-  const battles=["training","keys","words","story","eclipse1","orrery"];
-  const lengths=[100,200,216,431,200,144], minimum=[0,12,20,30,10,114];
+  const battles=["training","keys","words","story","eclipse1","orrery","signal"];
+  const lengths=[100,200,216,431,200,144,144], minimum=[0,12,20,30,10,114,46];
   const modes=["always","delay","none"];
   function check(ok) {
     if(!ok) throw Error("録画リンクの形式が不正です");
@@ -19,10 +19,16 @@ const replayLink=(()=>{
   function validate(key,data) {
     const id=integer(battles.indexOf(key),0,battles.length-1);
     const {v,mode,stars,questions,events,typed}=data;
-    check((v===1 ? data.levels===undefined : v===2 && growthPlan.code(stars,data.levels)>=0) && modes.includes(mode));
-    integer(stars,minimum[id],typeof maxStars==="number" ? maxStars : 120);
+    check([1,2,3].includes(v) && modes.includes(mode));
+    integer(stars,minimum[id],v<3?120:138);
+    if(v===1) check(data.levels===undefined);
+    else {
+      const plan=growthPlan.code(stars,data.levels);
+      check(v===2 ? plan>=0 : plan===0);
+    }
     check(typeof questions==="string" && questions.length===lengths[id]);
-    if(key==="orrery") check(questions===orrery.sequence);
+    if(key==="signal") check(v>=3 && questions===signalSequence);
+    else if(key==="orrery") check(questions===orrery.sequence);
     else check(!/[^A-Z;]/.test(questions));
     let lesson;
     if(key==="training") check(questions===trainingKeys());
@@ -53,7 +59,7 @@ const replayLink=(()=>{
       if(code===-1) check(key==="eclipse1" && previous===0 && at%40===0 && last===ms);
       if(code>1) {
         const miss=replayCaps[code];
-        check(spell ? !spell.view().choices.includes(miss) : miss!==questions[at]);
+        check(spell ? !spell.view().choices.includes(miss) : key==="signal" || miss!==questions[at]);
       }
       if(code===0) {
         if(spell) check(spell.hit(hits[at]));
@@ -136,13 +142,14 @@ const replayLink=(()=>{
       const {mode,stars,questions,events,typed}=data;
       const kind=typed===undefined ? 0 : typed===questions ? 1 : 2;
       // 第3版は総合戦専用。出題は固定で、数字を従来の英字符号表に混ぜない。
-      check((key==="orrery")===(version===3));
+      check((key==="orrery" || key==="signal")===(version===3));
       const compact=version!==1;
-      const bytes=version===3 ? [3,modes.indexOf(mode),stars] : compact ? [2,id+5*(modes.indexOf(mode)+3*kind),stars] :
+      const bytes=version===3 ? [3,modes.indexOf(mode)+(key==="signal"?3:0),stars] : compact ? [2,id+5*(modes.indexOf(mode)+3*kind),stars] :
         [1,id,modes.indexOf(mode),stars,kind];
       // 4〜6版は1〜3版の圧縮形式に実効段階の番号を1バイトだけ追加。
-      if(data.v===2) {
-        bytes[0]+=3;
+      // 7〜9版から新しい★配分。固定問題の番号は総合戦と通信戦で分ける。
+      if(data.v>=2) {
+        bytes[0]+=3*(data.v-1);
         bytes.push(growthPlan.code(stars,data.levels));
       }
       const letters=text=>pack(bytes,Array.from(text,c=>alphabet.indexOf(c)),5);
@@ -150,7 +157,7 @@ const replayLink=(()=>{
         bytes.push(integer(story.replayRoutes.indexOf(questions),0,5));
       } else if(compact && key==="words") {
         pack(bytes,questions.match(/.{6}/g).map(word=>integer(romaji.replayWords.indexOf(word),0,17)),5);
-      } else if(key!=="training" && key!=="orrery") letters(questions);
+      } else if(key!=="training" && version!==3) letters(questions);
       if(compact && kind===2) writeChanges(bytes,questions,typed);
       else if(kind===2) {
         writeInt(bytes,typed.length);
@@ -192,7 +199,7 @@ const replayLink=(()=>{
   }
 
   function encode(key,data) {
-    if(key==="orrery") return encodeVersion(key,data,3);
+    if(key==="orrery" || key==="signal") return encodeVersion(key,data,3);
     const legacy=encodeVersion(key,data,1);
     if(!legacy) return null;
     const compact=encodeVersion(key,data,2);
@@ -242,23 +249,23 @@ const replayLink=(()=>{
       }
       return text;
     }
-    const wire=integer(read(),1,6);
-    const version=wire>3 ? wire-3 : wire, compact=version!==1;
+    const wire=integer(read(),1,9), v=Math.ceil(wire/3);
+    const version=(wire-1)%3+1, compact=version!==1;
     // 第2版は戦い5種を基数としたまま。既存リンクの難度と別綴りを変えない。
-    const header=integer(read(),0,version===3 ? 2 : version===2 ? 44 : 4);
-    const id=version===3 ? 5 : header%5, key=battles[id];
-    const mode=modes[version===3 ? header : version===2 ? Math.floor(header/5)%3 : integer(read(),0,2)];
+    const header=integer(read(),0,version===3 ? (v>=3?5:2) : version===2 ? 44 : 4);
+    const id=version===3 ? 5+Math.floor(header/3) : header%5, key=battles[id];
+    const mode=modes[version===3 ? header%3 : version===2 ? Math.floor(header/5)%3 : integer(read(),0,2)];
     const stars=read(),kind=version===3 ? 0 : version===2 ? Math.floor(header/15) : integer(read(),0,2);
     const levels=wire>3 ? growthPlan.decode(stars,read()) : undefined;
     check(wire<=3 || levels);
     const letters=n=>values(n,5).map(i=>alphabet[integer(i,0,alphabet.length-1)]).join("");
     let questions;
-    if(version===3) questions=orrery.sequence;
+    if(version===3) questions=key==="signal" ? signalSequence : orrery.sequence;
     else if(compact && key==="story") questions=story.replayRoutes[integer(read(),0,5)];
     else if(compact && key==="words")
       questions=values(36,5).map(i=>romaji.replayWords[integer(i,0,17)]).join("");
     else questions=key==="training" ? trainingKeys() : letters(lengths[id]);
-    const data={v:levels?2:1,mode,stars,questions,events:[],...(levels ? {levels} : {})};
+    const data={v,mode,stars,questions,events:[],...(levels ? {levels} : {})};
     if(kind===1) data.typed=questions;
     if(kind===2) data.typed=compact ? changes(questions) : letters(readInt(lengths[id]*3));
     const count=readInt(maxEvents);
@@ -289,7 +296,7 @@ const replayLink=(()=>{
       check(checksum(body)===new DataView(bytes.buffer).getInt32(body.length,true));
       const result=unpack(body);
       // 再検証し、余分な符号・非最短の整数・埋め草ビットも拒否する。
-      check(encodeVersion(result.key,result.data,body[0]>3 ? body[0]-3 : body[0])===hash);
+      check(encodeVersion(result.key,result.data,(body[0]-1)%3+1)===hash);
       return result;
     } catch {
       return null;

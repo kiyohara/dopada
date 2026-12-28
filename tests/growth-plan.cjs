@@ -23,25 +23,24 @@ const previous={
 };
 const oldRanks=stars=>Object.fromEntries(Object.entries(previous).map(([id,steps])=>
   [id,steps.filter(n=>n<=stars).length]));
-assert.deepEqual(plain(itemSteps),expected);
+assert.deepEqual(plain(Object.fromEntries(Object.keys(expected).map(id=>[id,itemSteps[id]]))),expected);
 for(let initial=0;initial<=120;initial++) {
-  const migrated=plan.profile(undefined,initial), prior=oldRanks(initial);
+  const prior=oldRanks(initial);
   assert.deepEqual(plain(plan.legacy(initial)),prior);
-  for(let total=initial;total<=120;total++) {
-    const fresh=plan.levels(total), active=plan.levels(total,migrated.floor);
+  for(let total=initial;total<=138;total++) {
+    // 持越し分は旧録画だけで使う。現行の成長と同じ★でも区別して往復する。
+    const fresh=plan.levels(total), active=plan.levels(total,prior);
     for(const id in expected) {
       assert.equal(fresh[id],expected[id].filter(n=>n<=total).length);
       assert.equal(active[id],Math.max(fresh[id],prior[id]));
     }
-    assert.deepEqual(plan.profile(migrated,total),migrated);
     const code=plan.code(total,active);
     assert.ok(code>=0 && code<256);
     assert.deepEqual(plan.decode(total,code),active);
     assert.equal(plan.code(total,fresh),0);
   }
 }
-assert.deepEqual(plain(plan.profile({v:1,floor:{dragon:4}},8).floor),{});
-assert.equal(plan.decode(121,0),undefined);
+assert.equal(plan.decode(139,0),undefined);
 assert.equal(plan.decode(32,255),undefined);
 assert.equal(plan.code(32,{...plan.levels(32),pulse:9}),-1);
 
@@ -65,7 +64,7 @@ for(const [key,questions,typed] of [["training",game.trainingKeys()],["keys",gam
   assert.equal(replayLink.encode(key,invalid),null);
   assert.equal(game.readBattleReplay(invalid,120,key),undefined);
 }
-console.log("全配分・移行後の全到達点・旧新6戦の録画とリンク OK");
+console.log("全配分・旧録画と新上限・旧新6戦の録画とリンク OK");
 
 checkInChrome(async({seeds,load,run,read,key,send})=>{
   await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:1,mobile:true});
@@ -76,23 +75,23 @@ checkInChrome(async({seeds,load,run,read,key,send})=>{
   const dopa={balance:400,owned:["blade","bolt","sun"],tone:"blade",keyboard:"bolt",partner:"sun"};
   const fresh={v:1,floor:{}};
   seeds.splice(0,seeds.length,{name:"Test0",records:scores(32),lastIsland:"extra-lower",dopa},
-    {name:"Test1",records:scores(32),growth:fresh},{name:"Test2",records:scores(120),growth:fresh});
+    {name:"Test1",records:scores(32),growth:fresh},{name:"Test2",course:2,records:scores(138),growth:fresh});
   await load(true);
   const inspect=()=>read('albumEntries(starCount()).filter(e=>e.carried).map(e=>e.at)');
-  assert.deepEqual(await inspect(),[33,50]);
-  assert.equal(await read('upcomingReward(32).stars'),34);
-  assert.deepEqual(await read('newRewards(49,51).map(e=>e.stars)'),[]);
+  assert.deepEqual(await inspect(),[]);
+  assert.equal(await read('upcomingReward(32).stars'),33);
+  assert.deepEqual(await read('newRewards(49,51).map(e=>e.stars)'),[50]);
   const initial=await run(ui=>ui.data());
   await run(ui=>{
     window.starAlbum=data=>{window.entries=data.entries;};
     ui.click("#prizes");ui.click("#starBook");
     ui.click("#theater");ui.click("#mantaWatch");
   });
-  assert.equal(await read('entries.length'),50);
-  assert.equal(await read('new Set(entries.map(e=>e.at)).size'),48);
+  assert.equal(await read('entries.length'),55);
+  assert.equal(await read('new Set(entries.map(e=>e.at)).size'),53);
   assert.equal(await read('entries.filter(e=>e.at<=40).length'),23);
-  assert.equal(await read('entries.find(e=>e.id==="manta" && e.rank===2).carried'),true);
-  assert.equal(await read('ui.text("#mantaStill h2")'),"星環のマンタ");
+  assert.equal(await read('!!entries.find(e=>e.id==="manta" && e.rank===2).carried'),false);
+  assert.equal(await read('ui.text("#mantaStill h2")'),"蒼穹のマンタ");
   assert.deepEqual(await run(ui=>ui.data()),initial);
   await load();
   await run(ui=>ui.player(1));
@@ -103,7 +102,7 @@ checkInChrome(async({seeds,load,run,read,key,send})=>{
   await run(ui=>ui.player(2));
   assert.deepEqual(await read('albumEntries(120).filter(e=>e.rank===4 && ["dragon","whale","manta","kiibo"].includes(e.id)).map(e=>e.name)'),
     ["星冠のキーボ","星核の飛龍","銀河のクジラ","双極のマンタ"]);
-  assert.deepEqual(await read('albumEntries(120).filter(e=>e.at>=114).map(e=>e.at)'),[114,117,120]);
+  assert.deepEqual(await read('albumEntries(138).filter(e=>e.at>=114).map(e=>e.at)'),[114,117,120,124,128,132,135,138]);
   await run(ui=>{ui.click("#prizes");ui.click("#theater");});
   assert.equal(await read('document.querySelectorAll("#showChoices button").length'),17);
   await load(true);
@@ -112,21 +111,22 @@ checkInChrome(async({seeds,load,run,read,key,send})=>{
     for(let i=0;i<28 && !document.getElementById("finish").open;i++) ui.press(ui.nextKey());
   });
   const after=await run(ui=>ui.data().profiles[0]);
-  assert.equal(after.growth.floor.manta,2);
+  assert.equal(after.growth,undefined);
+  assert.equal(await read('itemLevel("manta",starCount())'),1);
   assert.equal(after.dopa.tone,dopa.tone);
   assert.equal(after.dopa.keyboard,dopa.keyboard);
   assert.equal(after.dopa.partner,dopa.partner);
   assert.deepEqual(after.dopa.owned,dopa.owned);
   assert.ok(after.dopa.balance>400);
-  assert.equal(await read('document.querySelector("#finish").classList.contains("cutin")'),false);
+  assert.equal(await read('document.querySelector("#finish").classList.contains("cutin")'),true);
   await load();
-  assert.deepEqual(await inspect(),[50]);
+  assert.deepEqual(await inspect(),[]);
   await run(ui=>{ui.click("#player");ui.click("#resetPlayer");ui.click("#resetConfirm");});
-  assert.deepEqual(await read('profiles[current].growth'),fresh);
+  assert.equal(await read('profiles[current].growth'),undefined);
   assert.equal(await read('itemLevel("manta",32)'),1);
-  console.log("旧下限・図鑑接続・全形態・二重解放防止・装備・個別消去 OK");
+  console.log("下限解除・図鑑接続・全形態・再解放・装備・個別消去 OK");
 
-  // 途中の試験で旧下限を追い越しても再付与しない。失敗時は元の記録から再試行できる。
+  // 未達に戻った演出は試験でも獲得できる。失敗時は元の記録から再試行できる。
   await load(true);
   const unchanged=await run(ui=>ui.data());
   assert.equal(await read(`(()=>{
@@ -137,12 +137,12 @@ checkInChrome(async({seeds,load,run,read,key,send})=>{
   assert.deepEqual(await run(ui=>ui.data()),unchanged);
   const exam=await read("passExam(2)");
   assert.equal(exam.total,41);
-  assert.ok(!exam.news.some(name=>name.includes("ミラーボール")));
+  assert.ok(exam.news.some(name=>name.includes("ミラーボール")));
   assert.ok(exam.news.some(name=>name.includes("天輪の獅子")));
   assert.deepEqual(await run(ui=>ui.data().profiles[0].dopa),dopa);
   await load();
   assert.equal(await read('itemLevel("whale",41)'),1);
-  assert.equal(await read('itemLevel("manta",41)'),2);
+  assert.equal(await read('itemLevel("manta",41)'),1);
   assert.equal(await read("passExam(2)"),null);
 
   seeds.splice(0,seeds.length,{name:"Test0",records:{}});
@@ -151,7 +151,7 @@ checkInChrome(async({seeds,load,run,read,key,send})=>{
     ui.click("#start");ui.click("#modes button:nth-child(3)");
     for(let i=0;i<24;i++) ui.press(ui.nextKey());
   });
-  assert.deepEqual(await run(ui=>ui.data().profiles[0].growth),fresh);
+  assert.equal(await run(ui=>ui.data().profiles[0].growth),undefined);
   assert.ok(await read('$("#finish").classList.contains("cutin") && ui.text("#unlockMore").includes("鍵盤の波紋")'));
   const cleared=await run(ui=>ui.data());
   await run(ui=>ui.click("#unlockCutin"));

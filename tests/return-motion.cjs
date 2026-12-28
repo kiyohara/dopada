@@ -136,7 +136,7 @@ function exercise(gl,reduce) {
       }
       type(k);
       check(round.count===i+1,"入力の進行");
-      if(gl && i===1) check(skyTest.cast==="crown","★24の2打目は天冠");
+      if(gl && i===1) check(skyTest.cast==="dragon","★24の2打目は進化前の飛龍");
     }
     phase(false);
     guide(round.sequence[round.count]);

@@ -6,7 +6,7 @@ const {checkInChrome}=require("./results.cjs");
 checkInChrome(async({seeds,send,read,run,tap,key,load,delay})=>{
   const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
   seeds.splice(0,seeds.length,{name:"Test0",records:{}},
-    {name:"Test1",records:Object.fromEntries(ids.map(id=>[id,3])),dopa:{balance:37,owned:[]}});
+    {name:"Test1",course:2,records:Object.fromEntries(ids.map(id=>[id,3])),dopa:{balance:37,owned:[]}});
   const visible=(...selectors)=>run((ui,list)=>{
     for(const s of list){
       const b=$(s).getBoundingClientRect();
@@ -75,7 +75,7 @@ checkInChrome(async({seeds,send,read,run,tap,key,load,delay})=>{
   assert.ok(await read('attempts().get(id())===kept && kept.count===1 && !round'));
   await run(ui=>ui.player(1));
   await start();
-  assert.deepEqual(await count(),[0,0,0,120]);
+  assert.deepEqual(await count(),[0,0,0,138]);
   await finish();
   await run(ui=>ui.player(0));
   await start();
@@ -119,7 +119,7 @@ checkInChrome(async({seeds,send,read,run,tap,key,load,delay})=>{
   assert.ok(await read('round.count>2000 && trainerHits===round.hits && round.od.full && round.combo===round.hits'));
   assert.deepEqual(await read('arrivals.slice(0,12)'),Array(3).fill(["crown","whale","manta","lion"]).flat());
   assert.equal(await balance(),37+100*Math.floor((await count())[0]/100));
-  assert.ok(await read('starCount()===120 && !Object.keys(ui.data().profiles[1]).some(k=>/endless|Replay/.test(k))'));
+  assert.ok(await read('starCount()===138 && !Object.keys(ui.data().profiles[1]).some(k=>/endless|Replay/.test(k))'));
   await finish();
   // 飛龍しかいない編成も一周につき一度。再開で同じ登場音を重ねない。
   seeds.push({name:"Test2",records:{"0-0":3,"0-1":3,"0-2":2}});

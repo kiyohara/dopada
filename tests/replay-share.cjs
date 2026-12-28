@@ -71,7 +71,7 @@ async function receive(ctx,url,expected) {
     };
     $("#viewerSound").click();
   });
-  assert.ok(await read('round.stars===120 && !$("#bossHud") && $("#progress").getAttribute("aria-valuemax")==="431" && $("#remaining").textContent.includes("打")'));
+  assert.ok(await read('round.stars===138 && !$("#bossHud") && $("#progress").getAttribute("aria-valuemax")==="431" && $("#remaining").textContent.includes("打")'));
   let completed=false;
   for(let i=0;i<500;i++) {
     await delay(40);
@@ -168,7 +168,7 @@ server.listen(0,"127.0.0.1",()=>{
     const {read,seeds,load,run}=ctx;
     await visit(ctx,base,'!!document.querySelector("#nickname")?.textContent');
     const records=await read('Object.fromEntries(worlds.flatMap((w,n)=>w.stages.map((s,i)=>[id(i,n),3])))');
-    seeds.splice(0,seeds.length,{name:"Sample",world:0,records});
+    seeds.splice(0,seeds.length,{name:"Sample",world:0,course:2,records});
     await load(true);
     const {url,expected}=await run(async ui=>{
       battle.showMenu("story");

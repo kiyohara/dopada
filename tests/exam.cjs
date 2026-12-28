@@ -16,14 +16,14 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
       for(let i=0;i<100;i++){
         const b=$("#examKeys .active, #examKeys .miss");
         if(!b) return true;
-        const key=b.textContent;
+        const key=b.textContent==="␣"?" ":b.textContent;
         if(/^[0-9]$/.test(key)){
           const count=$("#exam progress").value;
           for(const code of ["Numpad"+key,"NumpadAdd"])
             $("#exam").dispatchEvent(new KeyboardEvent("keydown",{key:code==="NumpadAdd"?"+":key,code,bubbles:true}));
           if($("#exam progress").value!==count || $("#examKeys .miss")) return false;
         }
-        $("#exam").dispatchEvent(new KeyboardEvent("keydown",{key,shiftKey:/[A-Z!?()]/.test(key),code:/[0-9]/.test(key)?"Digit"+key:"Key"+key.toUpperCase(),bubbles:true}));
+        $("#exam").dispatchEvent(new KeyboardEvent("keydown",{key,shiftKey:/[A-Z!?()+"]/.test(key),code:key===" "?"Space":/[0-9]/.test(key)?"Digit"+key:"Key"+key.toUpperCase(),bubbles:true}));
       }
       return false;
     })()`);
@@ -35,7 +35,7 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   const preview=async(i,gain)=>{
     assert.deepEqual(await read('$$("[data-exam]").map(b=>Number(b.dataset.exam))'),[i]);
     const text=await read('$("#exam").textContent');
-    const range=["1〜5","6〜10","11〜20","21〜25","26〜30","31〜34","35〜40"][i];
+    const range=["1〜5","6〜10","11〜20","21〜25","26〜30","31〜34","35〜40","41〜46"][i];
     for(const expected of ["飛び級チャレンジ",await read("worlds["+i+"].name"),"第"+range+"島","★＋"+gain,"90%","2秒","ドパ"])
       assert.ok(text.includes(expected),expected+" / "+text);
     assert.ok(!text.includes("試験一覧"));
@@ -78,18 +78,20 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   await key("Escape");
   assert.ok(await read('atlas.open && document.activeElement===$("#examGate")'));
   await tap("#examGate");
-  for(let i=0;i<7;i++){
-    await preview(i,[5,5,10,5,5,4,6][i]);
+  for(let i=0;i<8;i++){
+    await preview(i,[5,5,10,5,5,4,6,6][i]);
     await begin(i);
     if(i===3) await feed("AOIUMIKONEKOMONAKAMAFUNEHASHIMAHE");
     if(i===4) await feed("AIBOUGAPIKAPIKASHINGOUGA");
     assert.equal(await play(),"合格！");
     assert.match(await read('$("#exam").innerText'),/ミス 0/);
-    assert.equal(await read('starCount()'),[5,10,20,25,30,34,40][i]);
+    assert.equal(await read('starCount()'),[5,10,20,25,30,34,40,46][i]);
     assert.equal(await read('bossReady("eclipse1")'),false);
     assert.equal(await read('bossReady("words")'),i>=2);
     assert.equal(await read('bossReady("story")'),i>=4);
-    if(i===6){
+    assert.equal(await read('bossReady("signal")'),i===7);
+    if(i===6) assert.ok(await read('!$("#finale[open]")'));
+    if(i===7){
       assert.equal(await read('$("#finale[open]")?.dataset.kind'),"clear");
       await delay(430);
       await click("#finale [data-action=skip]");
@@ -98,8 +100,8 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
       assert.ok(await read('!$("#finale[open]") && $("#exam").open'));
     }
     assert.ok(await read('!$("#examRetry") && !$("#examMenu")'));
-    if(i===6){
-      assert.ok(await read('!$("#examNext") && !$("#examChain") && $("#exam").textContent.includes("全40島")'));
+    if(i===7){
+      assert.ok(await read('!$("#examNext") && !$("#examChain") && $("#exam").textContent.includes("全46島")'));
       break;
     }
     assert.ok(await read('$("#examNext").textContent==="次のワールドへ" && $("#examChain").textContent==="次の飛び級に挑戦"'));
@@ -123,7 +125,7 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   await click("#examMap");
   assert.ok(await read('$("#examGate").hidden && $("#examHere").hidden'));
   await load();
-  assert.equal(await read('starCount()'),40);
+  assert.equal(await read('starCount()'),46);
   assert.ok(await read('!$("#finale[open]") && $("#examGate").hidden'));
   await read("choose(0,0)");
   assert.ok(await read('$("#examHere").hidden'));
@@ -184,10 +186,10 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   assert.ok(await read('profiles[current].dopa.balance===80 && worlds.slice(0,6).every(w=>w.stages.every(s=>records[s.id]===3))'));
   // 全達成者の地図と別のプレイヤーで対象が混ざらない。
   await read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[
-    {name:"A",records:Object.fromEntries(worlds.flatMap(w=>w.stages.map(s=>[s.id,3])))},
+    {name:"A",course:2,records:Object.fromEntries(worlds.flatMap(w=>w.stages.map(s=>[s.id,3])))},
     {name:"B",records:{"0-0":1}}]}))`);
   await load();
-  assert.ok(await read('starCount()===120 && $("#examGate").hidden && $("#examHere").hidden'));
+  assert.ok(await read('starCount()===138 && $("#examGate").hidden && $("#examHere").hidden'));
   await read('switchPlayer(1)');
   await tap("#worlds");
   assert.ok(await read('$("#examGate").checkVisibility()'));
@@ -197,7 +199,7 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   assert.equal(await play(),"合格！");
   await click("#examChain");await preview(1,5);
   await click("#examBack");
-  assert.ok(await read('atlas.open && !$("#exam").open && starCount()===5 && starCount(profiles[0].records)===120'));
+  assert.ok(await read('atlas.open && !$("#exam").open && starCount()===5 && starCount(profiles[0].records)===138'));
   const seed=()=>read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[{name:"A",records:{"0-0":3}},{name:"B",records:{"0-1":2}}]}))`);
   for(const mode of ["ok","fail","conflict"]){
     await seed();

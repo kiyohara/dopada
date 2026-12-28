@@ -22,18 +22,20 @@ function battleReplays(profile,stars) {
 }
 function readBattleReplay(data,total,key="eclipse1") {
   const {min,total:length}=battles[key];
-  if (!data || ![1,2].includes(data.v) || !["always","delay","none"].includes(data.mode) ||
-      !Number.isInteger(data.stars) || data.stars<min || data.stars>total ||
+  if (!data || ![1,2,3].includes(data.v) || !["always","delay","none"].includes(data.mode) ||
+      !Number.isInteger(data.stars) || data.stars<min || data.stars>Math.min(total,data.v<3?120:138) ||
       typeof data.questions!=="string" || data.questions.length!==length ||
       !Array.isArray(data.events) || data.events.length>replayLimit) return;
   const {mode,stars,questions,events,typed} = data;
-  const plan=data.v===2 ? growthPlan.code(stars,data.levels) : -1;
-  if (data.v===2 ? plan<0 : data.levels!==undefined) return;
+  const plan=data.v>=2 ? growthPlan.code(stars,data.levels) : -1;
+  if (data.v===1 ? data.levels!==undefined : data.v===2 ? plan<0 : plan!==0) return;
   const actual=typed===undefined ? questions : typed;
   if(typeof actual!=="string" || events.length<actual.length) return;
   let spell;
   if(typed!==undefined && key!=="words" && key!=="story") return;
-  if(key==="training") {
+  if(key==="signal") {
+    if(data.v<3 || questions!==signalSequence) return;
+  } else if(key==="training") {
     if(questions!==trainingKeys()) return;
   } else if(key==="orrery") {
     if(questions!==orrery.sequence) return;
@@ -56,7 +58,7 @@ function readBattleReplay(data,total,key="eclipse1") {
     if (!Number.isSafeInteger(ms) || ms<last || ms>86400000 ||
         !Number.isInteger(code) || code<breakMark || code>=replayCaps.length) return;
     if (code===restMark && (key!=="eclipse1" || previous!==0 || count%deckSize || ms!==last)) return;
-    if (code>1 && (spell ? spell.view().choices.includes(replayCaps[code]) : replayCaps[code]===questions[count])) return;
+    if (code>1 && key!=="signal" && (spell ? spell.view().choices.includes(replayCaps[code]) : replayCaps[code]===questions[count])) return;
     if (code===0) {
       if(spell && !spell.hit(actual[count])) return;
       count++;
@@ -65,7 +67,7 @@ function readBattleReplay(data,total,key="eclipse1") {
     previous=code;
   }
   if (count===actual.length && (!spell || (spell.view().done && spell.typed===typed)))
-    return {v:data.v,mode,stars,questions,events,...(data.v===2 ? {levels:growthPlan.decode(stars,plan)} : {}),...(spell ? {typed} : {})};
+    return {v:data.v,mode,stars,questions,events,...(data.v>=2 ? {levels:growthPlan.decode(stars,plan)} : {}),...(spell ? {typed} : {})};
 }
 
 function validLegacyDeck(questions) {
@@ -263,7 +265,7 @@ function createBattleReplay() {
           notice.textContent=conflictNotice;
           return;
         }
-        const data=readBattleReplay(profiles[current][slot()],starCount(),battle.key);
+        const data=readBattleReplay(profiles[current][slot()],maxStars,battle.key);
         const link=data && replayLink.url(battle.key,data);
         if (!link) {
           notice.textContent=location.protocol==="file:" ? "配信版で開くとリンクを作成できます。" : "この録画はリンクにできません。";
@@ -280,7 +282,7 @@ function createBattleReplay() {
     };
     play.onclick=()=>{
       if (!dialog.open || session || document.hidden || !fresh(dialog)) return;
-      const data=readBattleReplay(profiles[current][slot()],starCount(),battle.key);
+      const data=readBattleReplay(profiles[current][slot()],maxStars,battle.key);
       if (!data) return;
       begin(dialog,play,data);
     };
@@ -360,7 +362,9 @@ function createBattleReplay() {
         return;
       }
       const key=code===0 ? (s.data.typed?.[round.spell.typed.length] ?? round.sequence[round.count]) : replayCaps[code];
-      answer(key,{key:key==="Space" ? " " : key},s.zero+ms);
+      // 記号の誤打は文字ではなく物理位置。再生中の配列で再解釈しない。
+      const physical=code>1 ? [...jisCaps].find(([,cap])=>cap===key)?.[0] : undefined;
+      answer(key,{code:physical,key:key==="Space" ? " " : key},s.zero+ms,round.signal && code>0);
       if (round.finished) {
         status.textContent="再生完了";
         s.timer=setTimeout(stop,850);
@@ -383,6 +387,7 @@ function createBattleReplay() {
     for (const cap of keys.values()) cap.classList.remove("active","base");
     $("#strikes").replaceChildren();
     $("#particles").replaceChildren();
+    if (round.twin) shiftGuide.reset();
     if (round.romaji && dialog===menu) romaji.reset();
     round=previous;
     if (dialog===viewer) {

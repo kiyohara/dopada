@@ -52,7 +52,7 @@ async function exercise(ui,still) {
   };
   window.skyMeter={start(){},stop(){},pause(){},resume(){},input(){},finish(){},
     frame(info){frames.push({...info,skins});skins=0;}};
-  for(const [n,rank] of [[37,0],[38,1],[64,1],[65,2],[94,2],[95,3],[114,3],[117,4],[120,4]]) {
+  for(const [n,rank] of [[37,0],[38,1],[64,1],[65,2],[94,2],[95,3],[114,3],[117,4],[120,4],[138,4]]) {
     check(itemLevel("lion",n)===rank && drivePartners(n).includes("lion")===!!rank,"解放 "+n);
   }
   check(!skyShow.watchLion(5) && !skyShow.watchLion(0),"範囲外の形態");
@@ -154,7 +154,7 @@ async function exercise(ui,still) {
     check(!sky.pending && canvas.hidden && !document.body.classList.contains("lion3d"),"終了時の残留");
   }
   if(!still) {
-    // プレイヤーの現在の★120から切り離し、早送りでも録画時の第1段階に留める。
+    // プレイヤーの現在の★138から切り離し、早送りでも録画時の第1段階に留める。
     const questions=bossQuestions(battle.key);
     await skyPreload(105);
     startStage(false,"none",false,true,{stars:105,questions,events:questions.map((_,i)=>[(i+1)*100,0])});
@@ -173,7 +173,7 @@ async function exercise(ui,still) {
 
 checkInChrome(async({read,run,load,seeds,send})=>{
   const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
-  seeds.splice(0,seeds.length,{name:"Test",growth:{v:1,floor:{}},world:0,lastIsland:"0-0",records:Object.fromEntries(ids.map(k=>[k,3]))});
+  seeds.splice(0,seeds.length,{name:"Test",course:2,growth:{v:1,floor:{}},world:0,lastIsland:"0-0",records:Object.fromEntries(ids.map(k=>[k,3]))});
   for(const [width,height,still] of [[460,321,false],[360,530,true]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:false});
     await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:still?"reduce":"no-preference"}]});

@@ -7,7 +7,7 @@ const chrome=process.argv[2] || process.env.CHROME_BIN ||
 // 旧15島を各★1でクリアした状態と、16島まで進んで天冠に進化した状態。
 const old=Object.fromEntries(Array.from({length:10},(_,i)=>[Math.floor(i/5)+"-"+i%5,1]));
 for (const id of ["lower","lower-all","pair","lower-pair","twin-bridge"]) old["extra-"+id]=1;
-const full={...old,"romaji-kana":1,"0-0":3,"0-1":3,"0-2":3,"0-3":3};
+const full={...old,"romaji-kana":1,"0-0":3,"0-1":3,"0-2":3,"0-3":3,"0-4":3,"1-0":3};
 const profiles=[{name:"Bridge",world:2,records:old},{name:"Sky",world:2,records:full}];
 
 async function exercise(gl,reduce,light) {
@@ -143,7 +143,9 @@ async function exercise(gl,reduce,light) {
   }
   function sample(ms=0) {
     boxes.clear();
-    const evolved=round.stars>=24;
+    const evolved=round.stars>=28;
+    const lead=evolved ? (round.od.level<5?"crown":round.od.level<8?"whale":"manta") :
+      round.od.level<6?"dragon":"whale";
     if (gl) {
       if (!reduce) sky.enter();
       board=$("#keyboard").getBoundingClientRect();
@@ -152,13 +154,12 @@ async function exercise(gl,reduce,light) {
       else window.dispatchEvent(new Event("resize"));
       measuring=false;
       check(!sceneCanvas.hidden && !fallback().length && sky.pending===(reduce?0:1),"空の描画予約");
-      const lead=round.od.level<6 ? (evolved?"crown":"dragon") : "whale";
       check(sky.cast===lead,"主役 "+sky.cast+" / "+lead);
       check(boxes.size===sky.cast.split(" ").length,"実描画数");
     } else {
       check(sceneCanvas.hidden && !sky.pending,"非対応時の停止");
       for (const node of fallback()) boxes.set(node.id,node.getBoundingClientRect());
-      check(boxes.size===1 && boxes.has(round.od.level>=6?"whaleSky":evolved?"crownSky":"flight"),"代替の仲間と進化");
+      check(boxes.size===1 && boxes.has(lead==="dragon"?"flight":lead+"Sky"),"代替の仲間と進化");
     }
     // 接近時だけは画面外への飛び出しと、鍵盤・お題の背面への進入を許す。
     const swoop=gl && !reduce;
@@ -263,7 +264,7 @@ async function exercise(gl,reduce,light) {
     if ([4,20,24,32,33,36,40].includes(i)) {
       check(round.lv===(i===4?2:i<24?3:i<32?4:5),"オーバードライブ");
       sample();
-      if ((i===4 || i===33 || i===40) && gl && !reduce) {
+      if ((i===4 || i===20 || i===33 || i===40) && gl && !reduce) {
         for (let j=0;j<(i===33?4:10);j++) sample(150);
         if (light && i===40) sample(150);
       }

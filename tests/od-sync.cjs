@@ -16,7 +16,7 @@ for (const total of [24,28,30,32,100,200,216]) {
   assert.equal(plan[0].at,0);
   assert.ok(plan.every((p,i)=>p.level===i+1 && p.span>0 && p.full===(i===plan.length-1)));
   const spans=[];
-  for (let stars=0;stars<=120;stars++) {
+  for (let stars=0;stars<=138;stars++) {
     const team=game.driveLineup(stars,arena);
     const expected=stars<8 ? [] : [stars<28?"dragon":"crown"];
     if(stars>=15) expected.push("whale");

@@ -5,10 +5,10 @@ const fs=require("node:fs"),vm=require("node:vm");
 const root="http://example.invalid:8080/game/";
 const location={href:root+"?test=1#start"};
 const game={URL,location,atob,btoa,$:()=>null};
-const source=["phrases","voyage","story","romaji","spelling","drive","orrery","boss","replay","replay-link"]
+const source=["phrases","voyage","story","romaji","spelling","growth-plan","drive","orrery","boss","replay","replay-link"]
   .map(file=>fs.readFileSync(require.resolve("../public/js/"+file+".js"),"utf8")).join("\n");
 // 製品の公開APIを増やさず、従来の出力と短縮版を同じ入力で比較する。
-vm.runInNewContext(source.replace("return {encode,decode,url};","return {encode,decode,url,encodeVersion};")+"\nconst romaji=createRomaji();this.api={romaji,story,replayLink,replayCaps};",game);
+vm.runInNewContext(source.replace("return {encode,decode,url};","return {encode,decode,url,encodeVersion};")+"\nconst romaji=createRomaji();this.api={growthPlan,romaji,story,replayLink,replayCaps};",game);
 const {romaji,story,replayLink:link,replayCaps}=game.api;
 const prefix="#replay=";
 const plain=obj=>JSON.parse(JSON.stringify(obj));
@@ -32,7 +32,7 @@ function roundTrip(key,data) {
   assert.equal(link.url(key,data),root+hash);
   assert.equal(link.encode(key,{...data,name:"Test",device:"Demo",id:23,savedAt:42,records:{}}),hash);
   assert.deepEqual(plain(data),before);
-  if(data.typed===undefined) assert.ok(game.readBattleReplay(data,120,key),"従来の録画に適合");
+  if(data.typed===undefined) assert.ok(game.readBattleReplay(data,138,key),"従来の録画に適合");
   return hash;
 }
 const words=romaji.wordBattle().steps.join("");
@@ -182,3 +182,26 @@ for(const mode of ["always","delay","none"]) {
   }
 }
 console.log("総合戦の固定6輪・誤打・3難度・解放境界・共有第3版 OK");
+
+// 新版の通信戦は記号・実空白も固定の144打。総合戦や旧リンクに化けない。
+const signal=game.bossQuestions("signal").join("");
+assert.equal(signal.length,144);
+assert.equal(signal,[
+  "Go! A1, B2. OK? Yes! 01.", "Run (A) (B) (C) (D) End.",
+  'Say "Hi" to "Yo" OK? Go!', "1+2=3, A+B=C. 4+5=9. OK!",
+  "Sky@7:00 Go! Sun@8:30 OK", ' A1 (B2) 3+4=7. "OK" Go!'
+].join(""));
+for(const mode of ["always","delay","none"]) {
+  for(const stars of [46,114,120,138]) {
+    const data={...recording(signal),mode,v:3,stars,levels:plain(game.api.growthPlan.levels(stars))};
+    const hash=roundTrip("signal",data);
+    assert.equal(Buffer.from(hash.slice(prefix.length),"base64url")[0],9);
+    assert.ok(hash.length<800);
+    for(const patch of [{v:2},{stars:45},{stars:139},{questions:signal.replace(" ","A")},{typed:signal}]) {
+      assert.equal(link.encode("signal",{...data,...patch}),null);
+      assert.equal(game.readBattleReplay({...data,...patch},138,"signal"),undefined);
+    }
+    if(stars>=114) roundTrip("orrery",{...data,questions:sequence});
+  }
+}
+console.log("通信戦と総合戦の分離・3難度・★138・未解放・不正な問題の拒否 OK");

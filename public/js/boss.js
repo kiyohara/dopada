@@ -1,5 +1,16 @@
 "use strict";
 
+// 通信戦は空白を含む固定の送信文。録画では問題文を送らず、同じ順に復元する。
+const signalGroups=[
+  "Go! ","A1, ","B2. ","OK? ","Yes!"," 01.",
+  "Run ","(A) ","(B) ","(C) ","(D) ","End.",
+  'Say ','"Hi"',' to ','"Yo"',' OK?',' Go!',
+  "1+2=","3, A","+B=C",". 4+","5=9."," OK!",
+  "Sky@","7:00"," Go!"," Sun","@8:3","0 OK",
+  " A1 ","(B2)"," 3+4","=7. ",'"OK"'," Go!",
+];
+const signalSequence=signalGroups.join("");
+
 // 同じ相手でも構成を変えた版とは自己ベストを分ける。
 const battles = {
   training:{name:"指ガイド練習",total:100,slot:"trainingReplay",min:0,
@@ -15,6 +26,9 @@ const battles = {
   orrery:{name:"星蝕の天球儀",total:144,slot:"orreryReplay",min:114,music:"orrery",
     detail:"六輪の総合戦",lock:"合計★114で解放",
     guide:"中段・上段・下段・左右・ことば・数字の順に各24打。輪を越えてもODは続きます。最後の数字はキーボード上部の数字列で。"},
+  signal:{name:"星雲の通信塔",total:144,slot:"signalReplay",min:46,music:"signal",
+    twin:true,groups:signalGroups,steps:signalGroups,detail:"大小・記号・空白の通信戦",lock:"第46島をクリア",
+    guide:"英数入力で通信文を送ろう。大文字はShiftと一緒に。記号は配列に合わせてShiftを使い、␣はスペースキーで入力。"},
   eclipse1:{name:"星をのむ巨影・旧戦",total:200,slot:"bossReplay",min:10,
     detail:"中段と上段の総合戦",lock:"星の観測所までの10島をクリア",guide:"中段と上段を1文字ずつ。"},
 };
@@ -32,6 +46,7 @@ function bossDrive(total) {
   return drivePlan(steps.map(n=>Math.round(n*total/200)),[1,4,9,14,20],[14,16,18,19,20]);
 }
 function bossQuestions(key="eclipse1") {
+  if (key==="signal") return [...signalSequence];
   if (key==="orrery") return [...orrery.sequence];
   if (key==="training") return [...trainingKeys()];
   const home = "ASDFGHJKL;", upper = "QWERTYUIOP";
@@ -74,6 +89,7 @@ function clearedThrough(n) {
 }
 function bossReady(key=mapBattle) {
   if (key==="training") return true;
+  if (key==="signal") return !!records["symbol-46"];
   if (key==="orrery") return starCount()>=battles.orrery.min;
   if (key==="keys") return clearedThrough(12);
   if (key==="story") return bossReady("words") && chapters.length===10 && chapters.every(s=>records[s.id]);
@@ -121,10 +137,11 @@ function createBossBattle() {
     origin=source;
     const {name,total,guide}=battles[key], training=key==="training";
     menu.classList.toggle("training",training);
+    for (const dialog of [menu,result]) dialog.classList.toggle("signalBattle",key==="signal");
     layoutControl("#layoutStory",key==="story" ? "phrase" : key==="words" ? 21 : null);
     menu.classList.toggle("wordBattle",key==="words" || key==="story");
     $("#bossTitle").textContent=name;
-    $("#bossClear").textContent=key==="orrery" ? "六輪を制し、星蝕を晴らした！" : "5つの星座を取り戻した！";
+    $("#bossClear").textContent=key==="signal" ? "通信成功！ 星雲の向こうに届いた！" : key==="orrery" ? "六輪を制し、星蝕を晴らした！" : "5つの星座を取り戻した！";
     $("#bossBreak .eyebrow").textContent=name;
     $("#bossResult .eyebrow").textContent=name+"　/　"+total+"打";
     $("#bossMenu .eyebrow").textContent=(training ? "TRAINING" : "BOSS")+"　/　"+total+"打";
@@ -236,7 +253,7 @@ function createBossBattle() {
     const improved = !reason && (previous == null || previous < points);
     // リプレイも同じプレイヤーに含め、リセット・別タブの競合判定を共有する。
     const player=profiles[current];
-    const recording=readBattleReplay({v:2,mode:hint,stars:round.stars,levels:round.levels,
+    const recording=readBattleReplay({v:3,mode:hint,stars:round.stars,levels:round.levels,
       questions:round.sequence.join(""),events:round.log,...(round.spell ? {typed:round.spell.typed} : {})},starCount(),bossKey);
     const amount=dopa.reward(round);
     const updated=profiles.slice();

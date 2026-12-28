@@ -17,7 +17,7 @@ checkInChrome(async({load,send,read,run,delay,tap,key})=>{
     }
     window.calls=[];
     window.openStory=(kind,level)=>playFinale(kind,{
-      stars:kind==="clear"?47:120,level,
+      stars:kind==="clear"?47:138,level,
       onStart:k=>calls.push("start "+k),onSkip:k=>calls.push("skip "+k),onClose:k=>calls.push("close "+k)
     });
     document.querySelector("#finish").showModal();
@@ -35,7 +35,7 @@ checkInChrome(async({load,send,read,run,delay,tap,key})=>{
       const art=root.querySelector(".kiiboArt");
       const buttons=[...root.querySelectorAll("button:not([hidden])")];
       const signal=root.querySelector(".finaleSignal");
-      if (!signal.hidden && (!signal.naturalWidth || !root.textContent.includes("次の星域") ||
+      if (!signal.hidden && (!signal.naturalWidth || !root.textContent.includes("通信塔") ||
           signal.getBoundingClientRect().right>=art.getBoundingClientRect().left))
         throw Error("信号とキーボの配置");
       const dragon=root.querySelector(".triumphWing img");
@@ -53,13 +53,14 @@ checkInChrome(async({load,send,read,run,delay,tap,key})=>{
         framed:rect.left>=0 && rect.right<=innerWidth && rect.top>=0 &&
           rect.bottom<=root.querySelector(".finaleCaption").getBoundingClientRect().top,
         fits:root.scrollWidth<=root.clientWidth && root.scrollHeight<=root.clientHeight,
-        level:art.querySelectorAll("path").length===KiiboArt.create(l).querySelectorAll("path").length,
+        level:art.querySelectorAll("path").length===KiiboArt.create(l,l===4).querySelectorAll("path").length,
         painted:picture.width*picture.height<=1910000 && picture.getContext("2d").getImageData(0,0,1,1).data[3]===255
       };
     },level);
     assert.deepEqual(view,{visible:true,framed:true,fits:true,level:true,painted:true});
   };
   await size(1194,834);
+  assert.equal(await read('playFinale("perfect",{stars:120})'),false);
   assert.equal(await read('openStory("other")'),false);
   assert.equal(await read('openStory("clear",2)'),true);
   assert.equal(await read('openStory("perfect")'),false);
@@ -92,7 +93,7 @@ checkInChrome(async({load,send,read,run,delay,tap,key})=>{
     await check(kind==="perfect"?4:3);
     assert.equal(await focus(),"close");
     assert.equal(await read('document.querySelector("#finale").getAnimations({subtree:true}).length'),0);
-    assert.equal(await read('document.querySelector("#finale h2").textContent'),kind==="clear"?"全40島クリア！":"全40島で★3！");
+    assert.equal(await read('document.querySelector("#finale h2").textContent'),kind==="clear"?"全46島クリア！":"全46島で★3！");
     await delay(360);
     await key("Escape");
     assert.equal(await read('calls.at(-1)'),"close "+kind);

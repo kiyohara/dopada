@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400" stroke-linecap="round" stroke-linejoin="round">
+<title>符号の星雲</title>
+<defs>
+<linearGradient id="gold" x2=".3" y2="1"><stop offset="0%" stop-color="#fffef3" stop-opacity="1"/><stop offset="25%" stop-color="#ffd776" stop-opacity="1"/><stop offset="50%" stop-color="#b45937" stop-opacity="1"/><stop offset="75%" stop-color="#ffba4a" stop-opacity="1"/><stop offset="100%" stop-color="#fff7b0" stop-opacity="1"/></linearGradient>
+<linearGradient id="jade" x2=".3" y2="1"><stop offset="0%" stop-color="#eaffed" stop-opacity="1"/><stop offset="25%" stop-color="#44ffcd" stop-opacity="1"/><stop offset="50%" stop-color="#0b897e" stop-opacity="1"/><stop offset="75%" stop-color="#092e59" stop-opacity="1"/><stop offset="100%" stop-color="#100f38" stop-opacity="1"/></linearGradient>
+<linearGradient id="ice" x2=".3" y2="1"><stop offset="0%" stop-color="#e6ffff" stop-opacity="1"/><stop offset="25%" stop-color="#85ceff" stop-opacity="1"/><stop offset="50%" stop-color="#5753ca" stop-opacity="1"/><stop offset="75%" stop-color="#230f58" stop-opacity="1"/><stop offset="100%" stop-color="#43ccfa" stop-opacity="1"/></linearGradient>
+<linearGradient id="hull" x2=".3" y2="1"><stop offset="0%" stop-color="#7ed7e1" stop-opacity="1"/><stop offset="33%" stop-color="#355587" stop-opacity="1"/><stop offset="67%" stop-color="#132753" stop-opacity="1"/><stop offset="100%" stop-color="#100f30" stop-opacity="1"/></linearGradient>
+<radialGradient id="opal" cx=".4" cy=".35" r=".68"><stop offset="0%" stop-color="#ffffff" stop-opacity="1"/><stop offset="25%" stop-color="#ffdedf" stop-opacity="1"/><stop offset="50%" stop-color="#fa726c" stop-opacity="1"/><stop offset="75%" stop-color="#99315b" stop-opacity="1"/><stop offset="100%" stop-color="#271440" stop-opacity="1"/></radialGradient>
+<radialGradient id="core" cx=".4" cy=".35" r=".68"><stop offset="0%" stop-color="#ffffff" stop-opacity="1"/><stop offset="20%" stop-color="#fffeb2" stop-opacity="1"/><stop offset="40%" stop-color="#63fce9" stop-opacity="1"/><stop offset="60%" stop-color="#0cb7de" stop-opacity="1"/><stop offset="80%" stop-color="#192277" stop-opacity="1"/><stop offset="100%" stop-color="#090826" stop-opacity="1"/></radialGradient>
+<radialGradient id="glow" cx=".4" cy=".35" r=".68"><stop offset="0%" stop-color="#faffff" stop-opacity="1"/><stop offset="33%" stop-color="#4fffd3" stop-opacity=".82"/><stop offset="67%" stop-color="#177bfd" stop-opacity=".22"/><stop offset="100%" stop-color="#4e38ee" stop-opacity="0"/></radialGradient>
+
+<g id="star">
+ <circle r="24" fill="url(#glow)"/><path fill="#fffed5" d="M0-34 5-5 24 0 5 5 0 34-5 5-24 0-5-5Z"/>
+</g>
+<g id="fin">
+ <path fill="url(#jade)" stroke="#a3fff6" stroke-width="2" d="M0 0L-13-47 0-114 17-55 13-15Z"/>
+ <path fill="url(#gold)" d="M0-110L-3-27 0 0-13-47Z"/>
+ <path fill="#fff" d="M0-114L13-55 3-64Z"/>
+</g>
+</defs>
+<path fill="url(#jade)" opacity=".69" d="M12 305C45 136 232 3 317 102S472 238 591 46Q452 322 269 202T12 305"/>
+ <path fill="url(#ice)" opacity=".78" d="M38 368Q187 39 334 110T589 96C423 348 251 45 38 368Z"/>
+ <path fill="none" stroke="#90ffdb" stroke-width="4" d="M59 291C307-21 336 341 565 108"/>
+ <path fill="none" stroke="white" stroke-width="6" stroke-dasharray="1 17" d="M46 290C307-39 346 312 580 82"/><circle cx="309" cy="203" r="124" fill="url(#core)" stroke="white" stroke-width="2"/>
+<ellipse cx="309" cy="203" rx="225" ry="49" transform="rotate(-22 309 203)" fill="none" stroke="#fff198" stroke-width="3"/>
+<ellipse cx="309" cy="203" rx="211" ry="47" transform="rotate(-22 309 203)" fill="none" stroke="#acfff0" stroke-width="7"/>
+<g transform="translate(300 200)"><path fill="url(#gold)" stroke="#ffffc8" stroke-width="3" d="M41-175C196-168 242 91 62 178Q194 14 41-175Z"/>
+<path fill="url(#jade)" d="M133-133L184-42 189 38 151 109 168 18Z"/><g transform="scale(-1 1)"><path fill="url(#gold)" stroke="#ffffc8" stroke-width="3" d="M41-175C196-168 242 91 62 178Q194 14 41-175Z"/>
+<path fill="url(#jade)" d="M133-133L184-42 189 38 151 109 168 18Z"/></g></g>
+<use href="#star" transform="translate(299 196) rotate(0) scale(2.1)"/>
+<use href="#star" transform="translate(167 68) rotate(0) scale(0.9)"/>
+<use href="#star" transform="translate(443 295) rotate(0) scale(1.2)"/>
+<use href="#star" transform="translate(498 94) rotate(0) scale(0.62)"/>
+<use href="#star" transform="translate(71 315) rotate(0) scale(0.7)"/>
+
+</svg>

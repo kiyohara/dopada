@@ -1,6 +1,6 @@
 "use strict";
 
-// 空白は出題に含まれない。再開・最終打も正解数だけで同じまとまりを復元する。
+// 組の中の半角空白は実際に押すキー。再開・最終打も正解数だけで同じまとまりを復元する。
 window.groupTarget=(()=>{
   function draw({groups,count,sequence},strike) {
     const target=document.getElementById("target");
@@ -28,7 +28,8 @@ window.groupTarget=(()=>{
         for (let i=0;i<group.length;i++) {
           const face=document.createElement("span");
           face.className="glyph "+(i<pos ? "done" : i===pos ? "current" : "upcoming");
-          setGlyph(face,group[i]);
+          setGlyph(face,group[i]===" " ? "␣" : group[i]);
+          if (group[i]===" ") face.setAttribute("aria-label","スペース");
           if (i!==pos) face.setAttribute("aria-hidden","true");
           row.append(face);
         }

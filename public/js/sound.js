@@ -22,7 +22,7 @@
   // 世界番号は地図と同じ0始まり。アリーナと指定なしは星の航路。
   function select(data) {
     theme = score && data.music === "orrery" ? "orrery" :
-      score && !data.boss && (data.world === 6 || data.music === "twin") ? "twin" : null;
+      score && (data.music === "signal" || (!data.boss && (data.world === 6 || data.world === 7 || data.music === "twin"))) ? "twin" : null;
     world = data.boss ? 2 : data.music === "amber" ? 5 :
       [0,1,2,3,4,5].includes(data.world) ? data.world : 2;
     amber = world === 5 && !!tide?.amber;
@@ -825,7 +825,7 @@
     if (playing && (type === "resume" || type === "enable") &&
         (data.world != null || data.boss || data.music)) select(data);
     if (Number.isInteger(data.od?.level)) {
-      const stage = theme === "orrery" ? 1+Math.floor(7*(data.od.intensity ?? (data.od.level-1)/19)) : data.od.level;
+      const stage = data.boss && theme ? 1+Math.floor(7*(data.od.intensity ?? (data.od.level-1)/19)) : data.od.level;
       drive = max(1,min(8,stage));
     }
     if (playing && onMap) {

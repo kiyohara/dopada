@@ -4,7 +4,7 @@
 const {browser}=require("./whale.cjs");
 const chrome=process.argv[2] || process.env.CHROME_BIN ||
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const profiles=[8,24].map((stars,i)=>{
+const profiles=[8,28].map((stars,i)=>{
   const records={};
   for (let n=0;stars>0;n++,stars-=3) records[Math.floor(n/5)+"-"+n%5]=Math.min(3,stars);
   return {name:"Sky"+i,world:0,records};
@@ -112,8 +112,8 @@ function exercise() {
     if(i) {
       path(12,"whale");
       while(round.count<20) answer(round.sequence[round.count]);
-      sky.tick(34);
-      check(sky.cast==="whale","MAX中の交代");
+      sky.enter();sky.tick(34);
+      check(sky.cast==="manta","MAX中の交代");
     }
     showMap(0);
     check(!sky.pending && !sky.breath && !document.body.matches(".swoop"),"地図に残留");

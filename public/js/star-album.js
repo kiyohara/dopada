@@ -53,8 +53,8 @@ window.starAlbum = (() => {
     if (!p.earned) {
       box.classList.add("unseen");
       box.textContent="★"+p.at;
-    } else if (p.id==="kiibo") {
-      const friend=KiiboArt.create(p.rank);
+    } else if (p.id==="kiibo" || p.id==="diadem") {
+      const friend=p.id==="diadem" ? KiiboArt.create(4,true) : KiiboArt.create(p.rank);
       friend.dataset.motion="still";
       box.append(friend);
     } else {
@@ -68,7 +68,8 @@ window.starAlbum = (() => {
   }
   function detail(p) {
     if (p.id==="arena") return "アリーナで総合戦に挑戦";
-    if (p.id==="triumph") return "全40島で ★3";
+    if (p.id==="triumph") return "全46島で ★3";
+    if (p.id==="diadem") return "キーボに金色の光羽";
     const extra=p.id==="pulse" ? waves[p.rank] : p.timing;
     return "Lv."+p.rank+(extra ? "　"+extra.replace("通常練習 OD","練習 OD") : "");
   }
@@ -87,7 +88,7 @@ window.starAlbum = (() => {
     panel.focus({preventScroll:true});
   }
   function condition(p) {
-    return p.carried ? "引き継ぎ" : p.at ? "★"+p.at : "はじめから";
+    return p.at ? "★"+p.at : "はじめから";
   }
   function show(owned) {
     const visible=entries.filter(p=>p.earned===owned);

@@ -40,7 +40,12 @@ const skyShow = (() => {
   }
   const prizeFor=effect=>prizes.find(p=>p.effect===effect);
   const earned=(effect,total=starCount())=>itemLevel(effect,total)>0;
-  let team=[];
+  let team=[], guests=[];
+  // 共演は先読み済みの原版を借りる。交代中の個体を二重に描かない。
+  function guestStage(id) {
+    if (!active || !quality || reduced.matches || departure?.id===id || !guests.includes(id)) return null;
+    return id==="lion" ? lionStage : cast?.get(kindOf(id),formLevel(id,round.stars));
+  }
   // 個別鑑賞では選んだ形態、練習と集合では開始時点の形態を保つ。
   const ranks={};
   let frame,active=false,elapsed=0,last=0,angle=0,kick=0;
@@ -71,6 +76,7 @@ const skyShow = (() => {
     showStages.clear();
     leadStage=null;
     entering=false;
+    guests=[];
     team=[];
     lead=departure=null;
     arrivalDelay=entryTime=0;
@@ -472,6 +478,17 @@ const skyShow = (() => {
           renderBackground();
         }
       }
+      if(!demo) for(let i=0;i<guests.length;i++) {
+        const member=guests[i], stage=guestStage(member);
+        if(!stage) continue;
+        try {
+          stage.draw(window.skyEnsemble.escort(member,i,camera.aspect,now/1000));
+        } catch {
+          // 脇役の失敗はその一体だけ静止画に戻す。
+          if(member==="lion") clearLion();
+          else cast.reject(stage);
+        }
+      }
     } finally {
       if (combined) renderer.info.autoReset=true;
     }
@@ -620,6 +637,7 @@ const skyShow = (() => {
     }
     duration=showStages.get(subject)?.duration ?? 8;
     team=members;
+    guests=demo || skyLevel()<3 ? [] : window.skyEnsemble?.layout(round) ?? [];
     solo=subject;
     swimTime=0;
     mirrorLimit=balls ? itemLevel("disco",total) : 0;
@@ -806,6 +824,7 @@ const skyShow = (() => {
     window.addEventListener("pagehide",()=>{ if (!active && !cinema.open) { cast?.clear(); clearLion(); } });
   } else setTimeout(()=>{if (!round && !document.hidden) prepare();},350);
   return {
+    escorting:id=>!!guestStage(id),
     get light(){return quality===0;},
     start,stop,preview,pulse(){
       kick=1;

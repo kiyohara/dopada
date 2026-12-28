@@ -176,7 +176,7 @@
       far.className="hzFar";
       near.className="hzNear";
       if(step % (w===4 ? 4 : 3) === 0) {
-        far.innerHTML='<svg viewBox="0 0 300 260">'+marks[Math.min(w,marks.length-1)]+'</svg>';
+        far.innerHTML='<svg viewBox="0 0 300 260">'+(w===7 ? "" : marks[Math.min(w,marks.length-1)])+'</svg>';
       } else if(w) {
         const moon=document.createElement("i");
         moon.className="hzMoon";

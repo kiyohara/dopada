@@ -6,10 +6,10 @@ const {checkInChrome}=require("./results.cjs");
 
 checkInChrome(async({read,run,load,send,key,tap,delay,seeds})=>{
   const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
-  seeds.splice(0,seeds.length,{name:"Test",records:Object.fromEntries(ids.map(id=>[id,3]))});
+  seeds.splice(0,seeds.length,{name:"Test",course:2,records:Object.fromEntries(ids.map(id=>[id,3]))});
   const resize=(width,height)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
   const start=(num,hint="always")=>run((ui,n,m)=>{
-    choose(n<35?n-31:n-35,n<35?5:6);
+    choose(n<35?n-31:n<41?n-35:n-41,n<35?5:n<41?6:7);
     startStage(false,m);
   },num,hint);
   await resize(1194,834);
@@ -50,24 +50,24 @@ checkInChrome(async({read,run,load,send,key,tap,delay,seeds})=>{
   assert.deepEqual(await state(),["FFJJ",1,1,left,true,true]);
   assert.ok(await read('!$("#target .pressed")'));
   await key("Escape");
-  await start(39);
+  await start(44);
   const jis=await state();
   await key("Tab");
-  assert.deepEqual(jis,["@2",0,0,0,false,false]);
+  assert.deepEqual(jis,["@",0,0,0,false,false]);
   await tap("#shiftLayout");
-  assert.deepEqual(await state(),["@2",0,0,0,true,true]);
+  assert.deepEqual(await state(),["@",0,0,0,true,true]);
   await tap("#shiftLayout");
   assert.deepEqual(await state(),jis);
   await key("Escape");
   await start(40,"none");
   await press("KeyX","x");
-  assert.deepEqual(await state(),["Sky7!",0,1,0,false,false]);
+  assert.deepEqual(await state(),["-",0,1,0,false,false]);
   await key("Escape");
 
   const sizes=[[1194,834],[834,1194],[568,320],[390,844],[320,568],
     [768,768],[667,375],[540,640],[1024,768],[1194,834]];
-  for(let n=31;n<=40;n++){
-    await resize(...sizes[n-31]);
+  for(let n=31;n<=46;n++){
+    await resize(...sizes[(n-31)%sizes.length]);
     const reduce=n===32 || n===38;
     await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:reduce?"reduce":"no-preference"}]});
     await start(n);
@@ -81,11 +81,11 @@ checkInChrome(async({read,run,load,send,key,tap,delay,seeds})=>{
         const track=bounds(panel);
         const slots=Array.from(panel.querySelectorAll(".glyph"),face=>face.offsetLeft);
         for(let i=0;i<group.length;i++){
-          check(panel.textContent===group && $("#returnGuide").hidden && !$("#returnGuide").textContent,"重複・表記");
+          check(panel.textContent===group.replaceAll(" ","␣") && $("#returnGuide").hidden && !$("#returnGuide").textContent,"重複・表記");
           const faces=Array.from(panel.querySelectorAll(".glyph"));
           check(faces.length===group.length,"桁数");
           check(faces.every((f,j)=>f.classList.contains(j<i?"done":j===i?"current":"upcoming") &&
-            f.dataset.glyph===group[j] && f.offsetLeft===slots[j] && Math.abs(f.offsetWidth-f.offsetHeight)<=1),"固定・正方形");
+            f.dataset.glyph===(group[j]===" "?"␣":group[j]) && f.offsetLeft===slots[j] && Math.abs(f.offsetWidth-f.offsetHeight)<=1),"固定・正方形");
           const row=bounds(panel), hint=bounds($("#finger")), combo=bounds($("#combo"));
           check(Math.abs(row.x-track.x)<.5 && Math.abs(row.y-track.y)<.5 && row.left>=0 && row.right<=innerWidth,"文字列の移動");
           check(![hint,combo,bounds($("#message")),bounds($("#board")),bounds($("#location"))].some(r=>overlap(r,row)) &&

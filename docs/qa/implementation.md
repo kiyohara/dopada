@@ -50,6 +50,8 @@
 | 終幕 | `game.js` で完走と全島★3を判定し、`finale.js` で描画。初回・同時達成・再鑑賞・音の停止と復帰を確認 | finale、ending-flow、twin-world |
 | 無限演習場 | `endless.js` と `game.js` の規定打数、節目ごとの保存・失敗・中断、`trainer.js` の演出を確認 | endless、endless-flow、trainer |
 | 総合戦の入口 | `boss.js` で第40島の表示と★114到達を別々に判定。`map.js` の左右操作とアリーナ直通、挑戦後の位置を確認 | orrery-gate、orrery |
+| 通信戦 | 第46島をクリアしてアリーナから挑戦。★114の総合戦と別枠で得点と直近の144打を保存 | replay-signal、course-transfer |
+| 記号と成長 | 第38〜46島の記号・空白、背景・終幕、仲間の交代時の共演 | symbol-course、symbol-art、sky-ensemble |
 | ODと仲間 | `drive.js` の昇格境界と編成、`arrival.js` の登場名、`kiibo.js` と `kiibo-art.js` の相棒。録画では記録時の★を使う | drive、drive-flow、combo、od-sync、growth、evolution、arrival、kiibo、kiibo-art |
 | 仲間の原版 | `sky-source.js` で各形態を遅延取得し、`sky-rig.js` で姿勢を復元。取得・復号・骨の移動と、画面に描かれた姿を分けて確認 | sky-source、sky-stage、sky-ascend、sky-tide、sky-cast、sky-meter |
 | 描画 | `sky3d.js`、`encounter.js`、`lights.js`、`dragon.js`、`manta.js`、`whale.js`、`whale-motion.js` のモデルと動き。`effects.js` の平面描画。練習・鑑賞・録画、画質変更、描画復帰を別に確認 | od-load、dragon、dragon-motion、whale、manta、swimming、flight、swoop、skyline、encounter、mirror-wave、fireworks、collection、companion-forms |
@@ -67,7 +69,7 @@
 
 ### 解放と再演を区別する
 
-- `growth-plan.js` の配分とプレイヤー別の既得段階を照合する。同じ★でも旧記録と新規記録で取得済みが異なる。旧録画の比較には旧配分を使い、再生側のプレイヤーの成長や購入を適用しない。
+- 旧記録から第38〜40島の成績と段階下限を外し、以後は残る★の合計で成長を判定する。`course:2` の記録は再履修後も維持する。[移行の検査](../../tests/course-transfer.cjs)で再読込・複数人・試験後の保存を確認する。旧録画の比較には当時の配分を使う。
 - 成長図鑑で取得済みの項目を再演し、前後で★、ドパ、途中の練習と保存先が変わらないことを確認する。新たに得たときの告知とは分けて試す。
 - Lv.4 の立体装飾を本編の個別鑑賞で確認する。クジラの潮とマンタの光は、画素差に加え、吹き出し口や翼端から離れていないかを目視する。
 
@@ -81,10 +83,10 @@
 
 ### 島・数字・★上限を拡張するとき
 
-- [固定IDの検査](../../tests/island-contract.cjs) は40島の順序、地図、保存と再読込、[進行表](../game/progression.md)の島名・規定打数を照合する。追加時は新しいIDを採番し、既存のIDと島の対応を保つ。`game.js` の世界別の切り出し、前提条件、`romaji.lessons`、地図の高度・絵・ショートカット、結果と全クリア判定を一緒に確認する。未配置の出題も検出対象。
-- 第31〜40島のキー列は [位置と押下の検査](../../tests/group-target.cjs) で、組の境界、連打、ヒントと Shift の位置を確認する。
+- [固定IDの検査](../../tests/island-contract.cjs) は46島の順序、地図、保存と再読込、[進行表](../game/progression.md)の島名・規定打数を照合する。追加時は新しいIDを採番し、既存のIDと島の対応を保つ。`game.js` の世界別の切り出し、前提条件、`romaji.lessons`、地図の高度・絵・ショートカット、結果と全クリア判定を一緒に確認する。未配置の出題も検出対象。
+- 第31〜46島のキー列は [位置と押下の検査](../../tests/group-target.cjs) で、組の境界、連打、ヒントと Shift の位置を確認する。
 - 第31〜34島は [数字段の検査](../../tests/digit-input.cjs) と [数字4島と軌道計算室の検査](../../tests/amber.cjs) で確認する。数字の入力には物理キーの位置を使い、テンキーと Shift 付きの数字は除外する。軌道計算室は [独立した処理](../../public/js/calculation.js) で12問を扱い、完走時だけドパを加算する。
-- 島の上限は `islandCount × 3`。共有リンクは★120まで受け取れる。★90・★102までの旧録画も引き続き再生できる。受信側の版が古い場合はその版の上限を超える録画を再生できない。総合戦は第3版で固定の144打を復元する。第1・2版の戦いの番号は変更しない。島と軌道計算室は録画しない。戦いの録画では数字の誤打を従来の形式で保持する。
+- 島の上限は `islandCount × 3`。共有リンクは★138まで受け取れる。★90・★102・★120までの旧録画も引き続き再生できる。受信側の版が古い場合はその版の上限を超える録画を再生できない。総合戦は第3版で固定の144打を復元する。第1・2版の戦いの番号は変更しない。島と軌道計算室は録画しない。戦いの録画では数字の誤打を従来の形式で保持する。
 
 ### 打鍵の数と評価の数
 

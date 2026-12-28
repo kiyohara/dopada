@@ -1,0 +1,48 @@
+/* 符号の星雲。内側を向いた二つの弧が中継局までの目印。 */
+:is([data-zone="7"],[data-region="7"],#horizon [data-hz="7"]) {
+  --dawn:#ffe7a5; --skyline:#3affc5; --abyss:#064256;
+  --sign:polygon(38% 0,9% 50%,38% 100%,0 72%,0 28%,38% 0,50% 34%,62% 0,100% 28%,100% 72%,62% 100%,91% 50%,62% 0,67% 50%,50% 81%,33% 50%);
+}
+.atlasStrip[data-zone="7"] {
+  --sky:#56ffcc; --night:#095369;
+  background:linear-gradient(155deg,#ffefaa,#1aab94 40%,#1b3a71);
+}
+.atlasStrip[data-zone="7"]::after {clip-path:var(--sign);background:white}
+.isleArt[data-isle^="symbol-"] {background-image:url(../assets/symbol-isles.svg);background-size:300% 200%}
+.isleArt[data-isle="symbol-41"] {background-position:0 0}
+.isleArt[data-isle="symbol-42"] {background-position:50% 0}
+.isleArt[data-isle="symbol-43"] {background-position:100% 0}
+.isleArt[data-isle="symbol-44"] {background-position:0 100%}
+.isleArt[data-isle="symbol-45"] {background-position:50% 100%}
+.isleArt[data-isle="symbol-46"] {background-position:100% 100%}
+[data-region="7"]:enabled .isleArt,[data-zone="7"] .worldVista .isleArt {
+  background:url(../assets/symbol-world.svg) center/contain no-repeat;
+}
+#horizon .hzBand[data-hz="7"] {
+  --haze:#052a4c96;
+  background:radial-gradient(ellipse 65% 44% at 18% 50%,#5cffaf59,transparent),
+    radial-gradient(ellipse 55% 42% at 95% 54%,#ffa6445c,transparent);
+}
+[data-hz="7"] .hzFar svg {background:url(../assets/symbol-world.svg) center/contain no-repeat}
+[data-hz="7"] .hzFar::before {
+  background:radial-gradient(ellipse 34% 45% at 15% 49%,transparent 42%,#76ffd236 55%,transparent 70%),
+    radial-gradient(ellipse 38% 46% at 19% 50%,transparent 47%,#dffffd73 48%,transparent 48.6%);
+}
+[data-hz="7"] .hzMoon {background:radial-gradient(circle at 34% 22%,white,#92ffe4 10%,#096289 42%,#120836 68%,#ffdc79)}
+[data-hz="7"] .hzMoon::after {background:radial-gradient(circle at 40% 30%,#fffba5,#ed9261 36%,#452150 65%)}
+#regions:has([data-region="7"]:enabled) :is([data-region="4"],[data-region="6"]) {grid-column:span 2}
+@media(min-width:541px) and (max-aspect-ratio:1/1) {
+  #regions:has([data-region="7"]:enabled) button[data-region="6"] {grid-column:2 / span 2}
+}
+@media(max-width:540px) {
+  #regions:has([data-region="7"]:enabled) button[data-region="6"] {grid-column:span 2}
+}
+
+/* 通信戦の塔は案内、戦闘、成績からの入口で同じ姿。 */
+#bossMenu.signalBattle::before,#bossFromResult[data-encounter="signal"]::before,
+.eclipseScene.signalTower .eclipseFace {background-image:url(../assets/signal.svg)}
+.bossBattle .eclipseScene.signalTower {background:radial-gradient(ellipse at 50% 28%,#157b807a,transparent 68%)}
+.signalTower .bossPlate {
+  background:linear-gradient(145deg,#ffe7b0 18%,#27fbd9 23%,#1a5195 45%,#081739 69%,#ffbf69);
+}
+#bossResult.signalBattle .bossStars .found {color:#99ffee;box-shadow:0 0 1em #56ffe74a}

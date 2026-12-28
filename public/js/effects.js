@@ -51,7 +51,9 @@ const skyPen = skyCanvas.getContext("2d");
 const starPoints = Array.from({length:170},()=>[Math.random(),Math.random(),Math.random()]);
 // 仲間が早く登場しても、背景はODの強度を維持する。
 function skyLevel() {
-  return round.boss ? Math.max(3,round.lv) : round.lv;
+  // 無限演習の最初の交代は、背景の通常の出現より4打早い。ODや採点は変えない。
+  const escort=round.endless && round.lv<3 && window.skyEnsemble?.layout(round).length;
+  return round.boss || escort ? Math.max(3,round.lv) : round.lv;
 }
 const skyBreak = $("#bossBreak");
 function skyPaused() {
@@ -134,6 +136,7 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
   skyCanvas.hidden = lv < 3;
   if (skyCanvas.hidden) return;
   const ctx = skyPen;
+  const ensemble=window.skyEnsemble?.background(round);
   const disco = !use3d && document.body.classList.contains("disco");
   const balls = disco ? itemLevel("disco",round.stars) : 0;
   const bursts = disco && document.body.classList.contains("fireworks") ? itemLevel("fireworks",round.stars) : 0;
@@ -202,6 +205,7 @@ function setSky(lv,use3d = !$("#show3d").hidden) {
       }
     }
     ctx.restore();
+    ensemble?.(ctx,w,h,t,use3d);
     if (balls) {
       const burst=Math.min(bursts,round.od.fireworks);
       if (burst && reduced.matches) fireworks(ctx,w*.15,h*.66,r*.18,.42,205);

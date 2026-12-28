@@ -71,14 +71,17 @@ const amber = [
     tip:"英字と数字を組み合わせて通信しよう。スペースや Enter は不要。",
     groups:["a1","j7","f4","k8","star5","nova6","m2n3","sky90"]},
 ];
-for (const [index,name] of ["銀河の庭","星雲の彼方","琥珀の機関星","双光の星域"].entries()) {
-  const stages = index===3 ? twinStages : index===2 ? amber : chapters.slice(index*5,index*5+5);
+for (const [index,name] of ["銀河の庭","星雲の彼方","琥珀の機関星","双光の星域","符号の星雲"].entries()) {
+  const stages = index===4 ? symbolStages : index===3 ? twinStages : index===2 ? amber : chapters.slice(index*5,index*5+5);
   if (!stages.length) continue;
   const button = $('[data-region="2"]').cloneNode(true);
   button.dataset.region = worlds.length;
   button.querySelector("small").textContent = "WORLD 0"+(worlds.length+1);
   $("#regions").append(button);
-  worlds.push({name, stages, linear:true, colors:stages===twinStages ? ["#80fbfc","#d09cff","#77deff","#ffbce8","#ffe87d","#94ffef"] : stages===amber ? ["#ffdc65","#ffac63","#78fff4","#ffe396"] : worlds[2].colors.slice(index*5,index*5+5)});
+  const colors=stages===symbolStages ? ["#95eeff","#ffafd8","#ffce89","#8aeadd","#adc2ff","#ffe793"] :
+    stages===twinStages ? ["#80fbfc","#d09cff","#77deff","#ffbce8","#ffe87d","#94ffef"] :
+    stages===amber ? ["#ffdc65","#ffac63","#78fff4","#ffe396"] : worlds[2].colors.slice(index*5,index*5+5);
+  worlds.push({name,stages,linear:true,colors});
 }
 const islandCount = worlds.reduce((n,w) => n+w.stages.length,0);
 const maxStars = islandCount*3;
@@ -118,6 +121,11 @@ function companionRank(effect,total) {
 }
 const lionPowers=["","登場","発光装甲","光の航跡","日食咆哮"];
 function companionForm(p,rank) {
+  if (p.timing) {
+    const art={ensemble:rank===2?"assets/ensemble-2.svg":"assets/ensemble-1.svg",
+      nova:"assets/nova.svg",diadem:"assets/diadem.svg",aurora:"assets/aurora.svg"};
+    return {...p,art:art[p.effect]};
+  }
   if (p.effect==="kiibo" && rank>1) return {...p,name:kiiboNames[rank-1],stars:itemSteps.kiibo[rank-1],rank};
   if (p.effect==="lion" && rank>1) return {...p,stars:itemSteps.lion[rank-1],rank};
   if (p.effect==="dragon" && rank>=2) p=prizes.find(item=>item.effect==="crown");
@@ -135,7 +143,13 @@ const growingItems = [
   {effect:"sticks",name:"サイリウム"},
   {effect:"pulse",name:"鍵盤の波紋"},
 ];
-const milestones = [...growingItems,prizes.find(p=>p.effect==="rainbow")].flatMap(p =>
+const specials = [
+  {effect:"ensemble",name:"星空の共演",timing:"仲間が交代すると共演"},
+  {effect:"nova",name:"星雲の大花火",timing:"OD MAX で大花火が輝く"},
+  {effect:"diadem",name:"キーボの特別な冠",timing:"キーボが特別な姿に"},
+  {effect:"aurora",name:"極光の星空",timing:"OD MAX で背景が変化"},
+];
+const milestones = [...growingItems,prizes.find(p=>p.effect==="rainbow"),...specials].flatMap(p =>
   itemSteps[p.effect].map((stars,i) => ({...companionForm(p,i+1),stars,rank:i+1}))
 ).sort((a,b) => a.stars-b.stars);
 function earnedRank(p,total) {
@@ -169,11 +183,16 @@ function parseSave(raw) {
   try { return JSON.parse(raw); } catch { return null; }
 }
 function read(key) { return parseSave(readRaw(key)); }
+const revisedIsland=key=>/^twin-(38|39|40)$/.test(key);
 function makePlayer(name, data, old) {
+  // 同じIDを使う旧3島の成績だけを読み飛ばす。新しい成績と版は必ず一緒に保存する。
+  const revised=data?.course===2;
+  const relearn=!revised && Object.keys(data?.records || {}).some(revisedIsland);
   const records = {};
   for (let w=0; w<worlds.length; w++) {
     for (let i=0; i<worlds[w].stages.length; i++) {
       const key = id(i,w);
+      if (!revised && revisedIsland(key)) continue;
       const best = data?.records?.[key];
       if ([1,2,3].includes(best)) records[key] = best;
       else if (Array.isArray(old) && old.some(n => Number.isInteger(n) && key==="0-"+n)) records[key] = 1;
@@ -186,14 +205,16 @@ function makePlayer(name, data, old) {
     if (region<0) region=worlds.length-1;
   }
   const firstVisit = bridgeReady(records) && orbit.some(s => !records[s.id]);
-  const lastIsland = typeof data?.lastIsland === "string" ? data.lastIsland : undefined;
+  const lastIsland = typeof data?.lastIsland === "string" &&
+    (revised || !revisedIsland(data.lastIsland)) ? data.lastIsland : undefined;
   // 次の世界が開いた後も、再挑戦中の島と一致する保存済みの世界を保つ。
   // 買い物や計算室の報酬だけで現在地を書き換えない。
   if (Number.isInteger(data?.world) && data.world>=3 && data.world<region &&
       worlds[data.world].stages.some(s=>s.id===lastIsland)) region=data.world;
-  return { name, records, lastIsland, growth:growthPlan.profile(data?.growth,starCount(records)),
+  return { name, records, lastIsland, course:revised || relearn ? 2 : undefined,
+    relearn:relearn || data?.relearn===true || undefined,
     dopa:data?.dopa ? dopa.wallet(data.dopa) : undefined, vowelFirst:data?.vowelFirst===true || undefined, newRoute:data?.newRoute===true || undefined, bossBest:bossRecords(data?.bossBest),
-    ...battleReplays(data,starCount(records)), world:firstVisit ? 2 : region, style:"D" };
+    ...battleReplays(data,maxStars), world:firstVisit ? 2 : region, style:"D" };
 }
 let lastSave = readRaw(saveKey);
 const saved = parseSave(lastSave);
@@ -205,8 +226,11 @@ if (!profiles.length) profiles.push(makePlayer("プレイヤー1",read("dopada.w
 let current = Number.isInteger(saved?.current) && profiles[saved.current] ? saved.current : 0;
 let { records, world } = profiles[current];
 // 再生中は視聴者の成長を混ぜない。結果で★が増えたときは最新の取得状況を使う。
-activeLevels=(effect,stars,rank)=>round && round.stars===stars && round.levels ?
-  round.levels[effect] : Math.max(rank,profiles[current].growth.floor[effect] || 0);
+// 録画の解放状況だけは収録時に固定。旧版の★120で新しい共演を出さない。
+activeLevels=(effect,stars,rank)=>{
+  if (!round?.levels || round.stars!==stars || round.finished && !round.playback) return rank;
+  return round.levels[effect] ?? (round.playback && round.playback.v<3 ? 0 : rank);
+};
 const sessions = new Map();
 function attempts() {
   if (!sessions.has(current)) sessions.set(current,new Map());
@@ -276,17 +300,7 @@ function writeProfiles(next, action = "save") {
       output[current] = next[current];
     }
   }
-  // 島の初記録・更新と同じ書き込みで下限を固定する。未プレイとリセット後は
-  // 下限なし。位置の選択や別の人の操作だけで旧記録に移行印を足さない。
-  const playersToSave=output.map((player,i)=>{
-    const prior=stored?.[i];
-    if (player===prior) return player;
-    const unchanged=prior?.growth===undefined && sameSave(JSON.stringify(prior?.records),JSON.stringify(player.records));
-    if (!unchanged && Object.keys(player.records).length) return player;
-    const {growth,...rest}=player;
-    return rest;
-  });
-  const json = JSON.stringify({profiles:playersToSave,current});
+  const json = JSON.stringify({profiles:output,current});
   localStorage.setItem(saveKey,json);
   if (inherit) {
     Object.assign(profiles[moved.index],moved.location);
@@ -401,7 +415,8 @@ function amberReady(scores) {
 function onRoute(i,w = world,scores = records) {
   const s = worlds[w].stages[i];
   if (s.twin) return amberReady(scores) && amber.every(p=>scores[p.id]) &&
-    twinStages.slice(0,i).every(p=>scores[p.id]);
+    (w!==7 || twinStages.every(p=>scores[p.id])) &&
+    worlds[w].stages.slice(0,i).every(p=>scores[p.id]);
   if (worlds[w].stages===amber) return amberReady(scores) && amber.slice(0,i).every(p=>scores[p.id]);
   if (s.id === bridgeId) return bridgeReady(scores);
   if (s.romaji==="phrase") return bridgeReady(scores) && orbit.every(p=>scores[p.id]) &&
@@ -479,6 +494,7 @@ function updatePrizes() {
 }
 // ★で変わるアイテムの段階と、練習内の正解数は別々に案内する。
 function timingLabel(prize,total) {
+  if (prize.timing) return prize.timing;
   if (prize.effect==="kiibo") return "いつも一緒";
   if (prize.effect==="pulse") return "正解するたびに光る";
   if (prize.watch && prize.rank && prize.rank<companionRank(prize.effect,total)) return "進化前・個別鑑賞のみ";
@@ -704,6 +720,9 @@ function choose(i,w = world,center = true) {
   $("#name").textContent = s.name;
   $("#best").textContent = stars(records[id()] || 0);
   $("#desc").textContent = s.example ? (s.practice || "キー例")+"　"+s.example : s.intro;
+  if (profiles[current].relearn && !center) {
+    $("#desc").textContent="旧38〜40島は再挑戦。残った★で演出を再計算";
+  }
   const start = $("#start");
   const text = attempts().has(id()) ? "つづきから" : won(i) ? "再挑戦" : "挑戦する";
   start.innerHTML = text + icon("go");
@@ -865,6 +884,7 @@ function pickMode(retryIndex) {
   $("#missionTip").textContent = s.solo ?
     "最初の"+s.steps.length+"組は同じ指で戻って打つ。その後は1文字ずつ入力し、指を戻すだけ。" :
     s.tip || "★1つでクリア。各島の最高記録を保存します。";
+  if (s.focus) $("#missionTip").textContent+=" ★2・3は「"+focusLabel(s.focus)+"」を各2回、ヒント前に一発正解。";
   const resume = $("#continue"), previous = attempts().get(key);
   resume.hidden = !previous;
   if (previous) {
@@ -909,7 +929,7 @@ function emitCue(type,details = {}) {
     drive:count, beat:count, boss:!!round?.boss, endless:!!round?.endless,
     ...(round?.musicWorld != null ? {world:round.musicWorld} : {}),
     ...(round?.orrery ? {music:"orrery",orrery:true} : {}),
-    ...(round?.groups ? {music:round.twin ? "twin" : "amber"} : {}),
+    ...(round?.signal ? {music:"signal",signal:true} : round?.groups ? {music:round.twin ? "twin" : "amber"} : {}),
     levels:round?.levels, arrival, arrivalRank:arrival ? companionRank(arrival,round.stars) : 0,
     encore:type==="hit" && !!round?.encore,
     combo:round?.combo ?? 0, bestCombo:round?.bestCombo ?? 0,
@@ -1042,12 +1062,13 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
     // 中断から再開するときも練習開始時の世界の曲を使う。
     musicWorld:boss || trial || infinite ? null : world,
     ...(infinite ? {endless:true,name:s.name,deck:s.deck,offset:0,hits:0,paid:0,earned:0} : {}),
-    boss, orrery:boss && key==="orrery", twin:!!s.twin, groups:s.groups, readings:s.readings, combo:0, bestCombo:0, ratedCombo:0, ratedBest:0,
+    boss, orrery:boss && key==="orrery", signal:boss && key==="signal",
+    focus:s.focus, firsts:{}, twin:!!s.twin, groups:s.groups, readings:s.readings, combo:0, bestCombo:0, ratedCombo:0, ratedBest:0,
     spell:s.romaji ? spelling.create(s.readings,s.steps,{legacy:!!recording && recording.typed==null}) : null,
     trial, romaji:s.romaji || 0, recall:!!s.recall || !!s.pool || s.romaji===21, stars:recording?.stars ?? starCount(),
     sequence:recording ? [...recording.questions] : boss && !s.steps ? bossQuestions(key) : questions(s),
     count:0, unaided:0, mistakes:0, time:0,
-    playback:recording && {events:recording.events,typed:recording.typed,index:0},
+    playback:recording && {v:recording.v,events:recording.events,typed:recording.typed,index:0},
     log:boss && !recording ? [] : null,
     pairUntil:s.steps?.join('').length || 0,
     get phase() { return s.solo ? (this.pair ? "return" : "single") : null; },
@@ -1055,7 +1076,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
     since:null, questionStart:0, shown:false, missed:false, hint:mode,
   };
   round.levels ??= recording ? recording.levels ?? growthPlan.legacy(round.stars) :
-    growthPlan.levels(round.stars,profiles[current].growth.floor);
+    growthPlan.levels(round.stars);
   if (!recording) attempts().set(key,round);
   if (infinite) round.top=$("#map").scrollTop;
   feedback.clearMiss();
@@ -1281,8 +1302,13 @@ function masterGoals(r) {
   if (r.time/n > 2000) goals.push("time");
   return goals;
 }
+const focusLabel=text=>text.replaceAll(" ","␣");
+function missingFocus(r) {
+  return [...r.focus].filter(k=>(r.firsts[k] || 0)<2).join("");
+}
 function rating(r) {
   const n = r.sequence.length;
+  if (r.focus && (r.unaided/n<.6 || missingFocus(r))) return 1;
   if (r.hint === "none" && !masterGoals(r).length) return 3;
   return r.unaided / n >= .6 ? 2 : 1;
 }
@@ -1293,6 +1319,7 @@ function starTip(r,score) {
   if (score===1) {
     const need = Math.ceil(n*.6);
     if (r.hint==="always") return "★2へ　ハードでヒント前に"+need+"打を一発正解";
+    if (r.focus && missingFocus(r)) return "★2へ　「"+focusLabel(missingFocus(r))+"」を各2回ヒント前に一発正解";
     const cue = r.hint==="delay" ? "ヒント前の一発正解" : "一発正解";
     return "★2へ　"+cue+"をあと"+(need-r.unaided)+"打（目標"+need+"打）";
   }
@@ -1404,6 +1431,8 @@ function complete() {
   if (!Object.keys(records).length) profiles[current].lastIsland = key;
   if (key==="romaji-zenith" && round.advance) profiles[current].vowelFirst=true;
   records[key] = Math.max(score,previous);
+  if (s.focus) profiles[current].course=2;
+  delete profiles[current].relearn;
   if (!hadTen && clearedThrough(10)) profiles[current].newRoute=true;
   // 獲得額とクリア記録は一度の書き込みで確定する。
   const player=profiles[current], amount=dopa.reward(round);
@@ -1478,6 +1507,7 @@ function complete() {
     const names = choices.map(({i,w}) => worlds[w].stages[i].name);
     changes.push(names.join("・") + (names.length > 1 ? "　順番は自由" : "への道が開いた"));
   }
+  if (round.advance && key==="symbol-46") changes.push("アリーナに「星雲の通信塔」が開いた");
   if (round.advance && key==="amber-32") changes.push("アリーナに「軌道計算室」が開いた");
   $("#summary").textContent = changes.join("　");
   $("#summary").hidden = !changes.length;
@@ -1508,12 +1538,19 @@ function complete() {
   setUnlock(prize,passed.filter(p => p !== prize));
   finish.showModal();
   window.celebrateResult(round,tip);
+  if (round.focus) {
+    const report=document.createElement("span");
+    report.className="focusReport";
+    report.textContent="　ヒント前の一発正解　"+[...round.focus].map(k=>
+      focusLabel(k)+" "+(round.firsts[k] || 0)+"回").join("　");
+    $("#record").insertBefore(report,$("#record .starTip"));
+  }
   focusResult();
   emitCue("finish");
   if (prize) emitCue("unlock",{upper:passed.some(p=>p.watch && p.rank===3)});
   showEnding();
 }
-function answer(letter,event,acceptedAt) {
+function answer(letter,event,acceptedAt,recordedMiss=false) {
   // ヘルプを閉じた直後は close 通知よりキー入力が先に届くことがある。
   if (round.finished || (round.boss && (round.since == null || document.hidden))) return;
   if (round.since == null) {
@@ -1524,7 +1561,7 @@ function answer(letter,event,acceptedAt) {
   const choices=round.spell?.view().choices;
   const accepted=round.spell?.hit(letter);
   const key=accepted?.key ?? round.sequence[round.count];
-  if (round.spell ? !accepted : letter!==key) {
+  if (recordedMiss || (round.spell ? !accepted : letter!==key)) {
     round.ratedCombo=0;
     round.combo = 0;
     drawCombo(round);
@@ -1532,7 +1569,7 @@ function answer(letter,event,acceptedAt) {
     round.missed = true;
     if (round.boss && !round.playback) {
       const cap=pressedCap(keys,event)?.dataset.key;
-      recordBeat((choices ? choices.includes(cap) : cap===key) ? 1 : Math.max(1,replayCaps.indexOf(cap)),performance.now());
+      recordBeat((choices ? choices.includes(cap) : !round.signal && cap===key) ? 1 : Math.max(1,replayCaps.indexOf(cap)),performance.now());
     }
     pulseKey();
     feedback.miss(event);
@@ -1549,7 +1586,10 @@ function answer(letter,event,acceptedAt) {
   const units=progress-round.count;
   // 同じ評価位置で別綴りを続けても、すでに出したヒントや誤打は取り消さない。
   round.assisted ||= round.shown || round.missed || (round.hint==="delay" && round.time-round.questionStart>=2000);
-  if (round.hint!=="always" && !round.assisted) round.unaided+=units;
+  if (round.hint!=="always" && !round.assisted) {
+    round.unaided+=units;
+    if (round.focus?.includes(key)) round.firsts[key]=(round.firsts[key] || 0)+1;
+  }
   if (units) round.assisted=false;
   // 次の組に進む前に、実際に打った側を記録する。
   const strike=accepted?.strike ?? (round.pair ? round.count%2 : 0);
@@ -1667,7 +1707,8 @@ window.addEventListener("keydown", event => {
     event.preventDefault();
     return $("#back").click();
   }
-  if (event.key === " " && event.target.matches("button:focus-visible")) return;
+  if (event.key === " " && event.target.matches("button:focus-visible") &&
+      !(round.twin && round.sequence.includes(" "))) return;
   // 想起の空白は手動ヒント専用。旧録画の誤打は従来どおり answer で再生する。
   if (round.recall && event.key === " ") {
     event.preventDefault();
@@ -1763,12 +1804,17 @@ function passExam(w) {
   const next=profiles.slice(), player={...profiles[current],records:scores};
   if (!clearedThrough(10) && bridgeKeys.slice(0,10).every(key=>scores[key])) player.newRoute=true;
   if (!records["romaji-zenith"] && scores["romaji-zenith"]) player.vowelFirst=true;
+  if (w>=6) {
+    player.course=2;
+    delete player.relearn;
+  }
   next[current]=player;
   try { if (!writeProfiles(next)) return null; }
   catch { return null; }
   profiles[current]=player;
   records=scores;
   const news=newRewards(before,total).map(rewardTitle);
+  if (w===7) news.push("アリーナ「星雲の通信塔」");
   if (before<battles.orrery.min && bossReady("orrery")) news.push(battles.orrery.name);
   return {total,gain:total-before,news};
 }

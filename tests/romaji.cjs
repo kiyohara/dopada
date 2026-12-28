@@ -166,7 +166,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await run(()=>{
     lesson.play(16,1,0,23);
     lesson.miss(16,23,1);
-    lesson.play(16,1,23,24,1,true);
+    lesson.play(16,1,23,24,1,true,46);
   });
   assert.deepEqual(await saved(),[{...old,"romaji-kana":1}]);
   await delay(450);
@@ -318,7 +318,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await delay(80);
   await run(ui=>{
     tick(2400);
-    lesson.play(16,3,1);
+    lesson.play(16,3,1,24,0,false,50);
     if(!ui.text("#record").includes("平均0.15秒")) throw Error("中断を除く計時 "+ui.text("#record"));
   });
   await delay(450);
@@ -355,6 +355,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
         if(i<n) ui.press("z");
         ui.press(ui.text("#target .current"));
       }
+      ui.growth(n===10?46:48);
       if(!ui.text("#record").includes(detail) || ui.text("#earned")!==earned)
         throw Error("基準未達の成績 "+ui.text("#record")+" "+ui.text("#earned"));
     },misses,detail,earned);

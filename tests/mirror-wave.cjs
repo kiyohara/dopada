@@ -152,7 +152,7 @@ async function exercise(gl,still,light) {
       JSON.stringify(flat)===before,"休憩後の降下位置");
     inspect(6);
     showMap(0);
-    // 旧録画は綴りなし、新録画は入力した綴りあり。現在の★60とは別の上限を再現する。
+    // 旧録画は綴りなし、新録画は入力した綴りあり。現在の★93とは別の上限を再現する。
     for(const stars of [42,54]) {
       const questions=romaji.wordBattle().steps.join("");
       const events=Array.from(questions,(_,i)=>[i<160?0:60000,0]);
@@ -167,7 +167,7 @@ async function exercise(gl,still,light) {
       $("#stopReplay").click();
       $("#bossMenu").close();
     }
-    check(starCount()===60,"記録の維持");
+    check(starCount()===93,"記録の維持");
     if(gl) {
       check(skyShow.watchAll() && sky.balls.length===2,"集合鑑賞の左右2球");
       $("#cinema").close();
@@ -175,7 +175,9 @@ async function exercise(gl,still,light) {
   }
   document.body.dataset.flight=encodeURIComponent([innerWidth,innerHeight,gl?"WebGL":"2D",still?"静止":light?"軽量":"標準","鏡球 OK"].join(" "));
 }
-const profiles=[{name:"Test",world:0,records:records(20)}];
+const profiles=[{name:"Test",world:0,records:{...records(20),
+  ...Object.fromEntries(["voyage-vowels","romaji-phrase","voyage-words","voyage-particles","voyage-sail",
+    "voyage-signal","voyage-echo","story-spray","story-chart","story-bells","amber-31"].map(id=>[id,3]))}}];
 const chrome=process.argv[2] || process.env.CHROME_BIN || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 browser(chrome,false,exercise,profiles,false,{size:"1194,921"});
 browser(chrome,false,exercise,profiles,true,{size:"390,931"});

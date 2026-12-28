@@ -59,11 +59,12 @@
   quiet.addEventListener("change",stop);
   document.addEventListener("visibilitychange",stop);
   let previous=-1;
-  window.bossArt=(event,{od=round?.od}={})=>{
+  window.bossArt=(event,{od=round?.od,signal=false}={})=>{
     if(event==="miss") return;
     const finish=event==="finish";
     const active=event==="hit" || event==="resume" || event==="start";
     if(event!=="hit") stop();
+    scene.classList.toggle("signalTower",active && signal);
     scene.hidden=!active;
     rack.hidden=event==="stop";
     if(event==="stop") {

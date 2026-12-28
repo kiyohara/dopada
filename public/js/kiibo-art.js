@@ -269,12 +269,25 @@ window.KiiboArt = (() => {
     </g>`;
   }
 
-  function draw(rank) {
+  // 金色の光羽をガラスの翼の外側へ。冠・キー・装備の色はそのまま残す。
+  function royalWings() {
+    const foil=`<path fill="url(#kb-gold)" stroke="#fffdda" stroke-width="3"
+      d="M342 210Q418 144 481 42Q494 170 407 216L486 197Q469 251 399 261L477 267Q444 316 361 298Z"/>
+      <path fill="url(#kb-prism)" d="M390 188L477 59Q469 152 390 188M406 239L476 206L443 239Z"/>
+      <path fill="#ffffeb" d="M413 147L481 42L449 118ZM441 214L486 197L451 222Z"/>
+      ${diamond(458,109,22)}${diamond(421,298,15)}`;
+    return `<g class="kbo-regalia">${foil}<g transform="translate(500 0) scale(-1 1)">${foil}</g>
+      <path d="M155 42Q250-15 345 42" fill="none" stroke="url(#kb-gold)" stroke-width="6" stroke-dasharray="25 5 4 6"/>
+    </g>`;
+  }
+
+  function draw(rank,regalia) {
     const crowned=rank===4, level=Math.min(3,rank);
     const glass=level===3;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" focusable="false">
       <defs>${palette(level)}${crowned ? gradient("gold","fffeba ffb12a:27 fff8c2:46 ffcb4e:54 b53408:83 fff3ac",slant) : ""}</defs>
       <g class="kbo-flight">
+        ${regalia ? royalWings() : ""}
         ${crowned ? `<g fill="none" stroke="url(#kb-gold)" transform="rotate(-14 250 230)">
           <ellipse cx="250" cy="230" rx="204" ry="172" stroke-width="7" stroke-dasharray="106 15 7 15"/>
           <ellipse cx="250" cy="230" rx="219" ry="188" stroke-width="4" stroke-dasharray="4 14"/>
@@ -294,15 +307,17 @@ window.KiiboArt = (() => {
     </svg>`;
   }
 
-  function create(level) {
+  function create(level,special=false) {
     const rank=level===4 || level===3 || level===2 ? level : 1;
-    if(!templates.has(rank)) templates.set(rank,draw(rank));
+    const regalia=rank===4 && special;
+    const key=regalia ? "royal" : rank;
+    if(!templates.has(key)) templates.set(key,draw(rank,regalia));
     const host=document.createElement("span");
     host.className="kiiboArt";
     host.setAttribute("aria-hidden","true");
     host.dataset.motion="idle";
     // 非表示の別個体にあるグラデーションを参照しないよう、参照先も同時に置換する。
-    host.innerHTML=templates.get(rank).replaceAll("kb-",`kb-${++serial}-`);
+    host.innerHTML=templates.get(key).replaceAll("kb-",`kb-${++serial}-`);
     return host;
   }
   return {create};

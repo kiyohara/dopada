@@ -4,10 +4,10 @@ const {checkInChrome}=require("./results.cjs");
 
 checkInChrome(async({send,seeds,load,read,run,tap,delay})=>{
   const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
-  assert.equal(new Set(ids).size,40);
+  assert.equal(new Set(ids).size,46);
   const records=n=>Object.fromEntries(ids.map((id,i)=>[id,Math.min(3,n-3*i)]).filter(([,v])=>v>0));
   const gate="[data-battle=orrery]";
-  seeds.splice(0,seeds.length,...[113,114,120].map((n,i)=>({name:"Test"+i,newRoute:true,records:records(n)})));
+  seeds.splice(0,seeds.length,...[113,114,120].map((n,i)=>({name:"Test"+i,course:2,newRoute:true,records:records(n)})));
   await load(true);
   await tap("#lab");
   assert.ok(await read('$("#arenaList [data-battle=orrery]").disabled && $("[data-battle=orrery]").textContent.includes("あと★1")'));

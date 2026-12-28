@@ -83,7 +83,9 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
     if(ui.text("#target")!=="ko" || ui.text("#count")!=="5") throw Error("3文字目の保持");
     ui.click("#back");ui.click("#start");ui.click("#continue");
     lesson.play();
-    if(!document.querySelector("#unlockCutin").hidden) throw Error("旧★51で取得済みのサイリウム");
+    if(document.querySelector("#unlockCutin").hidden || !ui.text("#unlockName").includes("サイリウム"))
+      throw Error("★54でサイリウムを強化");
+    ui.click("#unlockCutin");
     if(ui.text("#routes")!=="記憶の星図" || document.querySelector("#finish.allComplete")) throw Error("18島の進行");
     return lesson.gallery();
   }),trio);
@@ -194,7 +196,9 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
   await delay(2100);
   const added=await run(ui=>{
     for(let n=1;n<=48;n++) {lesson.masked(false);lesson.play(n);}
-    if(!document.querySelector("#unlockCutin").hidden) throw Error("旧★54で取得済みのミラーボール");
+    if(document.querySelector("#unlockCutin").hidden || !ui.text("#unlockName").includes("ミラーボール"))
+      throw Error("★57でミラーボールを強化");
+    ui.click("#unlockCutin");
     if(ui.text("#earned")!=="★★★" || !ui.text("#prizeResult").includes("★57")) throw Error("マスター");
     const result=lesson.gallery();
     ui.click("#return");ui.map(57,"romaji-recall");

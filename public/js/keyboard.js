@@ -81,10 +81,13 @@ function pressedCap(caps,{code,key,location} = {}) {
   // code がない場合だけ、画面にある通常・Shift の刻印を使う。
   if (key === " ") return caps.get("Space");
   if (key?.length !== 1) return;
-  const exact = caps.get(key.toUpperCase());
-  if (exact) return exact;
   for (const cap of caps.values()) {
-    if (cap.querySelector("sup")?.textContent === key) return cap;
+    if (cap.dataset?.us?.includes(key)) return cap;
+  }
+  const exact = caps.get(key.toUpperCase());
+  if (exact && exact.dataset?.us==null) return exact;
+  for (const cap of caps.values()) {
+    if (cap.dataset?.us==null && cap.querySelector("sup")?.textContent === key) return cap;
   }
 }
 

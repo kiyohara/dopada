@@ -10,7 +10,7 @@ checkInChrome(async({send,seeds,load,read,key,tap,delay})=>{
       const extra=Math.min(left,2);left-=extra;
       return [id,1+extra];
     }));
-    seeds.splice(0,seeds.length,{name:"Test",world:6,records,newRoute:true,lastIsland:ids[count]});
+    seeds.splice(0,seeds.length,{name:"Test",world:6,course:2,records,newRoute:true,lastIsland:ids[count]});
     await load(true);
     await delay(140);
     assert.equal(await read("starCount()"),total);

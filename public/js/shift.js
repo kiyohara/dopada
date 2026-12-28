@@ -22,6 +22,7 @@ window.shiftGuide=(()=>{
     return !event.shiftKey && /^[A-Z]$/.test(event.key) ? "" : event.key;
   }
   function cap(letter) {
+    if (letter===" ") return "Space";
     return symbols.get(letter)?.name ?? letter.toUpperCase();
   }
   function layout() {
@@ -52,6 +53,10 @@ window.shiftGuide=(()=>{
   function instruction() {
     const {side,plain,modifier}=goal;
     const any=keyboard.classList.contains("shifted");
+    if (plain===" ") {
+      $("#message").textContent="␣ はスペースを1回";
+      return;
+    }
     $("#message").textContent=modifier ?
       feedback.holding(modifier) ? "そのまま「"+plain+"」を打つ" :
       any ? "「"+plain+"」は"+(side==="左" ? "右" : "左")+" Shift がおすすめ" :
@@ -80,12 +85,18 @@ window.shiftGuide=(()=>{
     kiibo.advice(false);
     for (const [name,node] of keys) {
       node.classList.toggle("active",visible && name===to);
-      node.classList.toggle("base",visible && name===from && from!==to);
+      node.classList.toggle("base",visible && to!=="Space" && name===from && from!==to);
     }
     for (const key of shifts) key.classList.toggle("needShift",visible && key.dataset.side===modifier);
     if (!visible) {
       $("#finger").textContent=round.hint==="delay" ? "ヒント待機中" : "ヒントなし";
-      $("#message").textContent="大文字と小文字を見分けよう";
+      $("#message").textContent="お題の通りに入力しよう";
+      return renderMotion("A");
+    }
+    if (to==="Space") {
+      $("#finger").textContent="親指";
+      instruction();
+      // 親指はホーム段の8本に含まれない。小指で代用しない。
       return renderMotion("A");
     }
     $("#finger").textContent=side+"の"+fingers[left?i:7-i]+(need ? "\n＋"+(left?"右":"左")+"の小指" : "");
