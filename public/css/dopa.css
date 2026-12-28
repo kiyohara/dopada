@@ -69,3 +69,11 @@
   #customize .itemReveal.fitting {font-size:14dvh;gap:.06em}
   #customize .fitting .itemCaption {padding:.25em}
 }
+#customize .toneShelf [data-preview]:focus {
+  background:#155267;color:#fff;border-color:var(--mint);
+  box-shadow:inset 0 0 0 1px var(--mint)
+}
+body:not(.playing) header #wallet[data-offer=true] {
+  background:linear-gradient(125deg,#604313,#303459);
+  box-shadow:inset 0 0 0 2px #ffd581;color:#ffedab
+}

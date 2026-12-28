@@ -733,7 +733,7 @@ function choose(i,w = world,center = true) {
   kiibo.follow($('.island[aria-pressed="true"]'),starCount());
 }
 function showMap(i, opened = [], from = null) {
-  dopa.sync();
+  dopa.sync(!from);
   window.practiceDays?.sync();
   const returning = !!round;
   playMenu.hide();
@@ -930,13 +930,16 @@ function emitCue(type,details = {}) {
     level:round?.lv || 1, od:round?.od, count, total:round?.endless ? 0 : round?.sequence.length ?? 0,
     drive:count, beat:count, boss:!!round?.boss, endless:!!round?.endless,
     ...(round?.musicWorld != null ? {world:round.musicWorld} : {}),
+    // 同じ練習にだけ曲の続きが戻るよう、地図を経由しても同じ目印を渡す。
+    ...(round?.musicWorld===7 && (type==="stop" || type==="resume") ?
+      {musicToken:round.musicToken ??= {}} : {}),
     ...(round?.orrery ? {music:"orrery",orrery:true} : {}),
     ...(round?.signal ? {music:"signal",signal:true} : round?.groups ? {music:round.twin ? "twin" : "amber"} : {}),
     levels:round?.levels, arrival, arrivalRank:arrival ? companionRank(arrival,round.stars) : 0,
     encore:type==="hit" && !!round?.encore,
     combo:round?.combo ?? 0, bestCombo:round?.bestCombo ?? 0,
     stars:round?.stars ?? starCount(),
-    ...(correct ? {tone:dopa.tone()} : {}),
+    ...(correct || type==="miss" ? {tone:dopa.tone()} : {}),
     key:correct ? round.lastHit?.key ?? round.sequence[count-1] : "", up:false,
     ...(correct && lesson ? romaji.beat(round) : {kana:false,word:false}),
     romaji:lesson, active:round?.since != null && !document.hidden && !guide.open && !finish.open,

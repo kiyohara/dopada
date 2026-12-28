@@ -134,7 +134,10 @@ function observe(ui) {
       label+" 残音 "+tail.max+" / 音源 "+live.size+" / タイマー "+timers.size);
   }
   async function rhythm() {
-    await sample(1);
+    // 低い登場声と伴奏の抑制が終わってから、キックだけの周期を同じ4秒窓で測る。
+    const arrival=events.findLast(e=>e.arrival)?.arrival;
+    const duration=arrival && window.dopadaTideSound.clip(audio,arrival)?.duration;
+    await sample(Math.max(1,(duration||0)+.25));
     const {rms,bass}=await sample(4);
     // 低域の振幅包絡を拍の周波数で検波。開始位相やマスター音量に依存しない。
     const avg=bass.reduce((s,[,v])=>s+v,0)/bass.length;

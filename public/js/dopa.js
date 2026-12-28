@@ -33,8 +33,14 @@ const dopa = (() => {
     if (r.trial || r.playback || !r.finished || r.count!==r.sequence.length) return 0;
     return Math.round(r.count*(1+r.count/(r.count+r.mistakes))+(r.ratedBest ?? r.bestCombo));
   }
+  // 購入品は手放せないので、初めて有料品に届くのは未購入の間だけ。
+  // 保存後に採用された財布でだけ通知し、次の地図までの追加獲得にも引き継ぐ。
+  const firstOffer=new WeakSet();
+  const minimum=Math.min(...Object.values(goods).flat().map(item=>item[2]).filter(Boolean));
   function credit(player,amount) {
     const next=wallet(player.dopa);
+    const crossed=!next.owned.length && next.balance<minimum && next.balance+amount>=minimum;
+    if (crossed || firstOffer.has(player.dopa)) firstOffer.add(next);
     next.balance=Math.min(Number.MAX_SAFE_INTEGER,next.balance+amount);
     return next;
   }
@@ -104,14 +110,18 @@ const dopa = (() => {
     prompt.showModal();
     cancel.focus();
   }
-  function sync() {
+  function sync(onMap=false) {
     const w=wallet(profiles[current].dopa);
     document.body.dataset.keyboard=w.keyboard;
     document.body.dataset.partner=w.partner;
     balance.textContent=w.balance.toLocaleString("ja-JP")+" ドパ";
     document.getElementById("dopaTotal").textContent=w.balance<100000 ? w.balance.toLocaleString("ja-JP") :
       w.balance.toLocaleString("ja-JP",{notation:"compact",maximumFractionDigits:1});
-    document.getElementById("wallet").setAttribute("aria-label","カスタマイズ　残高 "+balance.textContent);
+    const entry=document.getElementById("wallet");
+    const offer=onMap && firstOffer.delete(profiles[current].dopa);
+    entry.dataset.offer=String(offer);
+    entry.querySelector("span").textContent=offer ? "購入できます" : "カスタマイズ";
+    entry.setAttribute("aria-label","カスタマイズ　残高 "+balance.textContent+(offer ? "　購入できる商品があります" : ""));
     for (const b of dialog.querySelectorAll("[data-item]")) {
       const selected=b.dataset.group==="set" ? w.keyboard===b.dataset.item && w.partner===b.dataset.item :
         (b.dataset.group==="tone" ? tone() : w[b.dataset.group])===b.dataset.item;
@@ -146,16 +156,28 @@ const dopa = (() => {
         listen.disabled=!window.dopadaTones?.includes(id);
         listen.textContent="▶ 試聴";
         listen.setAttribute("aria-label",name+"を試聴");
+        // 選んだ音色だけを鳴らす。別商品の購入確認や試着には反応しない。
+        listen.onkeydown=event=>{
+          if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+              (event.key.length!==1 && event.key!=="Backspace") || event.key===" ") return;
+          event.preventDefault();
+          if (!event.repeat) preview(event.key==="Backspace");
+        };
         listen.onclick=()=>{
+          listen.focus({preventScroll:true});
+          preview();
+        };
+        function preview(miss=false) {
           if (listen.disabled || !dialog.open || document.hidden) return;
           const status=document.getElementById("shopStatus");
           if (switcher.getAttribute("aria-pressed")!=="true") {
             status.textContent="試聴するには「音 OFF」を押して音をオンにします。";
             return;
           }
-          soundOnly("preview",{tone:id});
-          status.textContent=name+"を試聴　残高と装備は変わりません。";
-        };
+          soundOnly("preview",{tone:id,miss});
+          const message=name+(miss ? "のミス音" : "")+"を試聴　残高と装備は変わりません。";
+          if (status.textContent!==message) status.textContent=message;
+        }
         row.append(label,listen,b);
         dialog.querySelector(".toneList").append(row);
       } else {

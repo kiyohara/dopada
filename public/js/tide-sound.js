@@ -1,5 +1,5 @@
 "use strict";
-// すべて24 kHzで合成する。波の密度と広がりは固定シードで再現する。
+// 技は24 kHzで合成する。波の密度と広がりは固定シードで再現する。
 window.dopadaTideSound=(()=>{
   const rate=24000,length=rate*3.25;
   const {exp,sin,min,sqrt,tanh,PI}=Math, turn=2*PI;
@@ -127,5 +127,43 @@ window.dopadaTideSound=(()=>{
     if(window.requestIdleCallback) window.requestIdleCallback(run,{timeout:1200});
     else setTimeout(run,160);
   }
-  return {get,prepare};
+  // 直接起動でも初打を待たせないよう、短音はヘッダなしのステレオPCMで持つ。
+  const clips=new Map();
+  function clip(ctx,id){
+    if(clips.has(id)) return clips.get(id);
+    const data=window.dopadaSamples;
+    if(!data || !Object.hasOwn(data,id)) return;
+    const bytes=atob(data[id]);
+    const hz=["dragon","whale","manta","lion"].includes(id) ? rate : 32000;
+    const buffer=ctx.createBuffer(2,bytes.length/4,hz);
+    for(let c=0;c<2;c++){
+      const out=buffer.getChannelData(c);
+      for(let i=0,j=c*2;i<out.length;i++,j+=4){
+        const word=bytes.charCodeAt(j) | bytes.charCodeAt(j+1)<<8;
+        out[i]=(word<<16>>16)/32768;
+      }
+    }
+    clips.set(id,buffer);
+    return buffer;
+  }
+
+  // 長い曲は必要な世界でだけ読み込む。復号中の再挑戦も同じ処理を共有する。
+  let track;
+  function night(ctx){
+    if(!track) track=new Promise((resolve,reject)=>{
+      if(window.dopadaNight) return resolve();
+      const script=document.createElement("script");
+      script.src="assets/audio/night.js";
+      script.onload=()=>{script.remove();resolve()};
+      script.onerror=()=>{script.remove();reject()};
+      document.head.append(script);
+    }).then(()=>{
+      const bytes=atob(window.dopadaNight);
+      const copy=new Uint8Array(bytes.length);
+      for(let i=0;i<bytes.length;i++) copy[i]=bytes.charCodeAt(i);
+      return ctx.decodeAudioData(copy.buffer);
+    }).catch(error=>{track=null;throw error});
+    return track;
+  }
+  return {get,prepare,clip,night};
 })();

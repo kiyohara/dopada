@@ -19,9 +19,12 @@
   let finale, lastHit, lastMiss;
   let amber = false, world = 2, drive = 1, inFinale = false;
   let nextBlock, finalBlocks, theme, backing, warmup;
+  let nightSession, nightOffset = 0;
+  const nightPositions = new WeakMap();
   // 世界番号は地図と同じ0始まり。アリーナと指定なしは星の航路。
   function select(data) {
     theme = score && data.music === "orrery" ? "orrery" :
+      score && techniques?.night && !data.boss && data.world === 7 && data.music !== "signal" ? "night" :
       score && (data.music === "signal" || (!data.boss && (data.world === 6 || data.world === 7 || data.music === "twin"))) ? "twin" : null;
     world = data.boss ? 2 : data.music === "amber" ? 5 :
       [0,1,2,3,4,5].includes(data.world) ? data.world : 2;
@@ -73,6 +76,10 @@
     try { v.node.stop(); } catch { /* 終了済み */ }
   }
   function silence() {
+    if (nightSession?.buffer) {
+      nightOffset = (nightOffset+audio.currentTime-nightSession.at)%nightSession.buffer.duration;
+    }
+    nightSession = null;
     tide?.cancel();
     if (warmup != null) clearTimeout(warmup);
     warmup = null;
@@ -89,14 +96,14 @@
     lastVoice = null;
   }
 
-  function play(buffer, at, bg = false, volume = 1, kind = "") {
+  function play(buffer, at, bg = false, volume = 1, kind = "", offset = 0) {
     // 連打時は伴奏を残し、先に発音した打鍵の余韻を譲る。
     if (live.size >= 24) cut([...live].find(v => !v.bg && (!v.kind || v.kind === "key")) ||
       [...live].find(v => !v.bg) || live.values().next().value);
     const node = audio.createBufferSource();
     node.buffer = buffer;
-    node.loop = kind === "map";
-    const bus = bg && !node.loop && backing ? backing : output;
+    node.loop = kind === "map" || kind === "night";
+    const bus = bg && kind !== "map" && backing ? backing : output;
     if (volume === 1 && !node.loop) node.connect(bus);
     else {
       const gain = audio.createGain();
@@ -114,12 +121,28 @@
     const v = {node, at, bg, kind};
     live.add(v);
     node.onended = () => live.delete(v);
-    node.start(at);
+    node.start(at,offset);
     if (!node.loop) node.stop(at+buffer.duration);
   }
 
   function stopKind(kind) {
     for (const v of live) if (v.kind === kind) cut(v);
+  }
+  function nightMusic() {
+    if (nightSession) return;
+    const session = nightSession = {};
+    const current = () => session === nightSession && playing && enabled && !document.hidden;
+    techniques.night(audio).then(buffer => {
+      if (!current()) return;
+      session.at = audio.currentTime;
+      session.buffer = buffer;
+      play(buffer,session.at,true,.68,"night",nightOffset);
+    }).catch(() => {
+      if (!current()) return;
+      nightSession = null;
+      theme = "twin";
+      begin(audio.currentTime);
+    });
   }
   // 実際に技が開いた瞬間だけ。登場声とは別に、描画前の予熱では鳴らさない。
   window.tideSound = (kind,view) => {
@@ -368,6 +391,25 @@
     const {arrival,stars,encore} = data;
     // 通常音と代替音で、録画を含めて映像と同じ編成を使う。
     if (!arrival || !Number.isFinite(stars) || !drivePartners(stars).includes(arrival)) return;
+    // 天冠は飛龍の進化音を維持する。技と打鍵の音量は動かさない。
+    if (backing && window.dopadaSamples && techniques?.clip) {
+      if (arrival === lastArrival && !encore) return;
+      if (arrival === "lion" && !lionRank(data)) return;
+      const voice = arrival === "crown" ? tide?.get(audio,arrival) : techniques.clip(audio,arrival);
+      if (voice) {
+        lastArrival = arrival;
+        stopKind("partner");
+        const at = max(t,audio.currentTime), gain = backing.gain, before = gain.value;
+        gain.cancelScheduledValues(at);
+        gain.setValueAtTime(before,at);
+        gain.linearRampToValueAtTime(.42,at+.05);
+        gain.setValueAtTime(.42,at+max(.12,voice.duration-.12));
+        gain.linearRampToValueAtTime(1,at+voice.duration+.2);
+        const loud = arrival === "lion" && lionRank(data) >= 4;
+        play(voice,at,false,arrival === "crown" ? 1.24 : loud ? .98 : .88,"partner");
+        return;
+      }
+    }
     if (arrival === "lion") {
       const rank = lionRank(data);
       if (!score || !rank || (arrival === lastArrival && !encore)) return;
@@ -686,6 +728,15 @@
     play(buffer,t,false,g,kind);
   }
   function keySound(t,data,gain,preview=false) {
+    const id = data.tone ?? "classic";
+    if (window.dopadaTones.includes(id)) {
+      const clip = techniques?.clip?.(audio,id+(data.miss ? "Soft" : ""));
+      if (clip) {
+        // 単打・連打・最終打・試聴で同じ波形。音量もODや間隔に依存させない。
+        play(clip,t,false,.76,preview ? "preview" : "key");
+        return;
+      }
+    }
     const final = !preview && finished, rapid = !preview && !final && gain < 1;
     const pitch = [81,79,86,81,76,79,81,86][((data.count || 1)-1)%8];
     // 区間内の昇格では拍を戻さず、打鍵の高音を少しずつ前に出す。
@@ -805,6 +856,12 @@
       finale = null;
       playing = type === "start";
       silence();
+      if (type === "stop" && data.musicToken) nightPositions.set(data.musicToken,nightOffset);
+      nightOffset = 0;
+    }
+    if (type === "resume" && nightPositions.has(data.musicToken)) {
+      nightOffset = nightPositions.get(data.musicToken);
+      nightPositions.delete(data.musicToken);
     }
     if (type === "pause") playing = false;
     if (type === "resume" && !finished) playing = data.active !== false;
@@ -858,16 +915,18 @@
         break;
       case "hit":
         strike(t,data);
-        if (promotion && (nextBlock || previous===level && timer != null)) companion(t,promotion,false);
+        if (promotion && (theme === "night" || nextBlock || previous===level && timer != null)) companion(t,promotion,false);
         break;
       case "miss":
-        if (t-lastMiss >= .12) stamp(t,52,.112,0,.087,true,"",{stem:"miss"});
+        if (window.dopadaSamples && techniques?.clip) {
+          keySound(t,{tone:data.tone ?? (typeof dopa !== "undefined" ? dopa.tone() : "classic"),miss:true},1);
+        } else if (t-lastMiss >= .12) stamp(t,52,.112,0,.087,true,"",{stem:"miss"});
         lastMiss = t;
         break;
       case "finish":
         finale = t;
         strike(t,data);
-        if (theme) play(score.get(audio,theme+"Finish"),t+.22);
+        if (theme) play(score.get(audio,theme === "night" ? "twinFinish" : theme+"Finish"),t+.22);
         else if (amber) play(tide.get(audio,"amberFinish"),t,false,1,"amberFinish");
         else begin(t);
         return;
@@ -885,12 +944,13 @@
         stamp(t+.094,data.opened ? 81 : 74,.11,.38,.39,false,"",{frequency:frequency*1.5});
         break;
     }
+    if (playing && theme === "night") return nightMusic();
     if (playing && (timer == null || (!nextBlock && previous !== level))) begin(t,promotion);
     // 最初の伴奏を予約してから、登場の打鍵より前に一度だけ声を用意する。
     if (playing && score && ["start","resume","enable"].includes(type) && warmup == null && lionRank(data)) {
       warmup = setTimeout(() => {
         warmup = null;
-        try { score.get(audio,"lion"); } catch { /* 登場時に再試行 */ }
+        try { techniques?.clip?.(audio,"lion") ?? score.get(audio,"lion"); } catch { /* 登場時に再試行 */ }
       },80);
     }
   }
