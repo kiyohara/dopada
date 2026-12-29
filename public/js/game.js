@@ -1449,11 +1449,13 @@ const encore=(()=>{
     <div class="echoCrew"><span></span><strong role="status"></strong></div>
     <div class="echoCount"></div>
     <div class="echoText"></div>
+    <div class="echoKeys" hidden></div>
     <p class="echoHelp"></p>
     <button class="slate">成績に戻る</button>`;
   document.body.append(panel);
   const find=s=>panel.querySelector(s);
-  let deck,at,index,spell,done,total,timer;
+  const reading=find(".echoText"), keyRow=find(".echoKeys");
+  let deck,at,index,spell,done,total,timer,reaction,release;
 
   function miss(r) {
     if (r.boss || r.trial || r.endless || r.playback) return;
@@ -1498,31 +1500,59 @@ const encore=(()=>{
     if (model) model.dataset.motion=motion;
     find("strong").textContent=message;
   }
+  function row(node,parts,focus,keys) {
+    node.dataset.length=parts.length;
+    node.replaceChildren(...parts.map((char,i)=>{
+      const cell=document.createElement("span");
+      cell.className=i<focus?"done":i===focus?"current":"upcoming";
+      if (keys) {
+        cell.classList.add("glyph");
+        setGlyph(cell,char);
+      } else cell.textContent=char;
+      return cell;
+    }));
+  }
+  function clearReaction() {
+    clearTimeout(release);
+    if (!reaction) return;
+    if (reaction.classList.contains("echoStrike")) reaction.remove();
+    else reaction.classList.remove("hit","miss");
+    reaction=null;
+  }
+  function respond(cell,box,correct) {
+    // お題が切り替わったら前の位置に光だけを残す。次の文字には反応を付けない。
+    if (cell) reaction=cell;
+    else {
+      const origin=panel.getBoundingClientRect();
+      reaction=document.createElement("span");
+      reaction.className="echoStrike";
+      reaction.setAttribute("aria-hidden","true");
+      Object.assign(reaction.style,{position:"absolute",left:(box.left-origin.left-panel.clientLeft)+"px",
+        top:(box.top-origin.top-panel.clientTop)+"px",width:box.width+"px",height:box.height+"px"});
+      panel.append(reaction);
+    }
+    reaction.classList.add(correct?"hit":"miss");
+    release=setTimeout(clearReaction,300);
+  }
   function render(assisted=false) {
     clearTimeout(timer);
     const card=deck[at], view=spell?.view();
     const timed=round.hint==="delay" || (round.recall && round.hint==="always");
     const visible=round.hint!=="none" && (!timed || assisted);
     const text=spell || round.twin ? card.text : card.text.toLowerCase();
-    const parts=spell ? text.match(/.[ゃゅょ]?/gu) : [...text.replaceAll(" ","␣")];
-    let focus=index;
     if (spell) {
-      focus=0;
-      let n=view.progress;
+      let focus=0,n=view.progress;
       while (n>=card.steps[focus].length) n-=card.steps[focus++].length;
-    }
-    find(".echoText").replaceChildren(...parts.map((char,i)=>{
-      const cell=document.createElement("span");
-      cell.textContent=char;
-      cell.className=i<focus?"done":i===focus?"current":"";
-      return cell;
-    }));
+      row(reading,text.match(/.[ゃゅょ]?/gu),focus,false);
+      // 通常問題の綴りは見本。想起ではヒントを出すまで属性にも答えを残さない。
+      row(keyRow,round.recall && !visible ? [] : [...view.keys.toLowerCase()],view.index,true);
+    } else row(reading,[...text.replaceAll(" ","␣")],index,true);
     find(".echoCount").textContent=(card.apply?"応用":"復習")+"　"+done+" / "+total+" 打";
     const key=card.text[index];
     let help="";
-    if (spell && (!round.recall || visible)) help=view.keys.toLowerCase()+"　"+(view.index+1)+"文字目";
-    else if (round.recall && timed) help="スペースでヒント";
-    else if (key===" ") help="␣ は半角スペース";
+    if (spell) {
+      if (round.recall && !visible && timed) help="スペースでヒント";
+    } else if (key===" ") help="␣ は半角スペース";
     else if (round.twin && /[A-Z]/.test(key) && visible) help="Shift ＋ "+key.toLowerCase();
     else if (round.groups && !round.twin) help="数字はキーボードの上の列";
     else if (card.returning) help="同じ指で戻って、両方打つ";
@@ -1559,6 +1589,9 @@ const encore=(()=>{
     }
     deck.push(last);
     at=done=0;
+    panel.classList.remove("complete");
+    panel.classList.toggle("kana",!!round.spell);
+    keyRow.hidden=!round.spell;
     const stars=starCount();
     find(".echoCrew span").replaceChildren(KiiboArt.create(itemLevel("kiibo",stars),itemLevel("diadem",stars)>0));
     react("hello","いっしょにもう一度！");
@@ -1567,6 +1600,10 @@ const encore=(()=>{
   };
   function back() {
     clearTimeout(timer);
+    clearReaction();
+    reading.replaceChildren();
+    keyRow.replaceChildren();
+    panel.classList.remove("complete","kana");
     panel.close();
     deck=spell=null;
     focusResult();
@@ -1580,35 +1617,52 @@ const encore=(()=>{
     event.preventDefault();
     if (event.repeat) return;
     if (event.key==="Escape" || event.key==="Enter") return back();
-    if (done===total) return;
-    if (round.recall && event.key===" ") return render(true);
+    if (done===total || document.hidden) return;
+    if (round.recall && event.key===" ") {
+      if (round.hint!=="none") render(true);
+      return;
+    }
     const letter=round.twin ? shiftGuide.input(event) :
       round.groups && /^(Digit|Numpad)/.test(event.code) ? rowDigit(event) :
       event.code==="Semicolon" ? ";" : /^Key[A-Z]$/.test(event.code) ? event.code.slice(3) : event.key.toUpperCase();
     if (letter==null || letter.length>1) return;
+    clearReaction();
+    const extraN=letter==="N" && spell?.view().optionalN;
     const hit=spell?.hit(letter);
-    if (spell ? !hit : deck[at].text[index]!==letter) {
+    const correct=spell ? !!hit : deck[at].text[index]===letter;
+    if (sound.getAttribute("aria-pressed")==="true") soundOnly("encore",{tone:dopa.tone(),miss:!correct});
+    if (!correct) {
       react("miss","ここからもう一度！");
-      return render(true);
+      render(true);
+      return respond(keyRow.querySelector(".current") || reading.querySelector(".current"),null,false);
     }
+    // 「ん」の任意の2打目は、すでに表示された次の音を押したことにしない。
+    const pressed=extraN ? reading.querySelector(".current").previousElementSibling :
+      keyRow.querySelector(".current") || reading.querySelector(".current");
+    const box=pressed.getBoundingClientRect();
     const progress=hit ? hit.progress : index+1;
     done+=progress-index;
     index=progress;
+    let cell;
     if (done===total) {
       clearTimeout(timer);
+      panel.classList.add("complete");
       find(".echoCount").textContent=total+" / "+total+" 打";
-      find(".echoText").textContent="クリア！";
+      reading.textContent="クリア！";
+      keyRow.replaceChildren();
       find(".echoHelp").textContent="Enter で成績に戻る";
-      return react("win","やったね、相棒！");
-    }
-    if (index===size(deck[at])) {
+      react("win","やったね、相棒！");
+    } else if (index===size(deck[at])) {
       at++;
       react("cheer",deck[at].apply?"続けて打ってみて！":"その調子！");
       next();
     } else {
       react("idle","いいね！");
       render();
+      const struck=(spell ? keyRow : reading).children[hit ? hit.strike : index-1];
+      if (!extraN && struck?.classList.contains("done") && pressed.classList.contains("glyph")) cell=struck;
     }
+    respond(cell,box,true);
   }
   function navigate(event) {
     if (panel.open) { input(event);return true; }

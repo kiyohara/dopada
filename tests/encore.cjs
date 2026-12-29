@@ -5,7 +5,7 @@ const {checkInChrome}=require("./results.cjs");
 
 checkInChrome(async({read,send,load,seeds,run,key})=>{
   const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
-  for (const stage of [1,6,16,19,27,28,31,35,39,45,0]) {
+  for (const stage of [1,6,16,19,27,28,31,33,35,39,45,0]) {
     const clean=stage===0,n=stage || 1;
     await send("Emulation.setEmulatedMedia",{features:[
       {name:"prefers-reduced-motion",value:n===6?"no-preference":"reduce"}
@@ -75,11 +75,11 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
       const singleLine=node=>node.scrollWidth<=node.clientWidth+1 &&
         node.getBoundingClientRect().height<parseFloat(getComputedStyle(node).fontSize)*1.8;
-      let applied=false;
+      let applied=false, longExample=false;
       function inspect() {
         const box=crew.getBoundingClientRect(), text=line.getBoundingClientRect();
         const dx=box.x-start.x, dy=box.y-start.y;
-        check(Math.abs(dx)<.1 && Math.abs(dy)<.1,"キーボのずれ "+dx+" / "+dy);
+        check(dx===0 && dy===0,"キーボのずれ "+dx+" / "+dy);
         check(box.width>0 && box.right<=text.left && line.innerText && singleLine(line) &&
           singleLine(note) && singleLine($(".echoHelp")) && review.scrollWidth<=review.clientWidth+1 &&
           review.scrollHeight<=review.clientHeight+1,"キーボとセリフの表示範囲");
@@ -94,9 +94,20 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       const type=(key,repeat)=>{press(key,repeat);if(review.open) inspect();};
       inspect();
       const before=count();
+      const row=r.spell?$(".echoKeys"):$(".echoText");
+      const masked=()=>check(!row.childNodes.length && !review.querySelector("[data-glyph]") &&
+        (review.matches(".complete") || !$(".echoHelp").textContent) && row.getBoundingClientRect().height>0,"想起マスターでの非開示");
+      if(n===19) masked();
+      else check(row.querySelector(".glyph.current"),"今回のキー");
+      const sounds=[];
+      const originalSound=window.dopadaSound;
+      window.dopadaSound=(type,data)=>{if(type==="encore") sounds.push(data);originalSound(type,data);};
       type("z"); type("Escape",true);
       check($("#encore").open && count()===before,"誤打と長押し");
+      check(review.querySelectorAll(".current.miss").length===1 && !review.querySelector(".hit"),"誤打の反応");
+      if(n===19) masked();
       type("Escape");
+      check(!review.querySelector(".hit,.miss,.echoStrike"),"閉じたときの反応解除");
       check(!$("#encore").open && first===document.activeElement && saved===state(),"復帰");
       ui.click("#encoreStart");
       inspect();
@@ -117,10 +128,34 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       for (let i=0;i<30 && target();i++) {
         const k=target();
         const input=r.spell ? forms.get(k) : k==="␣"?" ":k;
-        for (const ch of input) type(ch);
+        for (const ch of input) {
+          const from=(row.querySelector(".current") || $(".echoText .current")).getBoundingClientRect();
+          type(ch);
+          const hit=review.querySelector(".hit");
+          check(hit && review.querySelectorAll(".hit").length===1 &&
+            hit.matches(".echoStrike,.glyph.done") && !review.querySelector(".miss,.current.hit,.upcoming.hit"),"押下位置");
+          check(!hit.textContent || hit.textContent===(ch===" "?"␣":ch),"押した文字だけに反応");
+          if (hit.classList.contains("echoStrike") && reduced) {
+            const after=hit.getBoundingClientRect();
+            check(Math.abs(after.x-from.x)<1 && Math.abs(after.y-from.y)<1,"切替前の位置の余韻");
+          }
+          if(n===19) masked();
+          if (n===33 && row.children.length===5) {
+            longExample=true;
+            const caps=[...row.children].map(c=>c.getBoundingClientRect());
+            const frame=row.getBoundingClientRect();
+            check(caps[0].left>=frame.left && caps[4].right<=frame.right,"5打の応用");
+          }
+          if (n===6) check(hit.getAnimations().some(a=>a.animationName==="keyPress"),"ガラスキーの押下");
+          if (reduced) check(!hit.getAnimations().some(a=>a.animationName==="keyPress"),"視差低減");
+        }
       }
       check($(".echoText").textContent==="クリア！" && saved===state(),"完走 "+$(".echoText").textContent);
       if(n===6) check(applied && ["hello","miss","idle","cheer","win"].every(m=>motions.has(m)),"復習の全段階");
+      if(n===33) check(longExample,"数字の5打例に未到達");
+      check(review.matches(".complete") && review.querySelector(".echoStrike.hit"),"最終打の余韻");
+      check(!sounds.length,"消音中の打鍵");
+      window.dopadaSound=originalSound;
       type("Enter");
       check(!$("#encore").open && first===document.activeElement && saved===state(),"成績維持");
       ui.click("#encoreStart");
@@ -146,6 +181,100 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       if(outside.review) throw Error("対象外 "+mode);
     }
   });
+  // 通常の最終打で曲を終えた後、実際の発音と装備を照合する。
+  await load(true);
+  await run(async ui=>{
+    const check=(ok,s)=>{if(!ok) throw Error("復習 "+s);};
+    ui.click("#sound");
+    ui.click("#start");
+    ui.click("#modes button");
+    ui.press("z");
+    for(let i=0;i<24 && !round.finished;i++) ui.press(ui.nextKey());
+    check(round.finished,"通常の完走");
+    if(!cutin.hidden) ui.click("#unlockCutin");
+    ui.click("#encoreStart");
+    const send=(key,options={})=>document.body.dispatchEvent(new KeyboardEvent("keydown",
+      {key,bubbles:true,cancelable:true,...options}));
+    const panel=$("#encore"), calls=[], voices=[];
+    const sound=window.dopadaSound, proto=AudioBufferSourceNode.prototype, {start,stop}=proto;
+    const saved=JSON.stringify(localStorage);
+    window.dopadaSound=(type,data)=>{calls.push({type,data});sound(type,data);};
+    proto.start=function(...args){voices.push(this);return start.apply(this,args);};
+    // 自然な音の終了や光剣のフェードの時刻指定と、試聴切替時の即時停止を区別。
+    let cuts=0;
+    proto.stop=function(...args){if(!args.length && voices.includes(this)) cuts++;return stop.apply(this,args);};
+    try {
+      for(const k of ["Shift","ArrowUp","Tab","Backspace","Control","CapsLock"]) send(k);
+      for(const opt of [{altKey:true},{ctrlKey:true},{metaKey:true},{repeat:true},{isComposing:true}]) send("f",opt);
+      Object.defineProperty(document,"hidden",{configurable:true,value:true});
+      send("f");
+      delete document.hidden;
+      check(!calls.length && !voices.length,"操作・修飾・長押し・非表示で発音");
+      function strike(key,miss) {
+        const i=calls.length, tone=dopa.tone();
+        send(key);
+        check(calls.length===i+1 && calls[i].type==="encore" && calls[i].data.tone===tone &&
+          calls[i].data.miss===miss && !("combo" in calls[i].data),"正誤・単発 "+tone);
+        const node=voices[i];
+        check(voices.length===i+1 && node.buffer===dopadaTideSound.clip(node.context,tone+(miss?"Soft":"")) &&
+          node.playbackRate.value===1,"基準音 "+tone);
+      }
+      for(const tone of window.dopadaTones) {
+        profiles[current].dopa.tone=tone;
+        strike("z",true);
+        strike($(".echoText .current").textContent,false);
+        check(cuts===0,"直前の音を試聴のように停止 "+tone);
+      }
+      for(let i=0;i<20 && !panel.matches(".complete");i++) strike($(".echoText .current").textContent,false);
+      check(panel.matches(".complete"),"終了");
+      const end=voices.length;
+      send("f");send("Enter");
+      check(!panel.open && voices.length===end && JSON.stringify(localStorage)===saved,"終了後・復帰・保存");
+      // かなの別綴り、促音と拗音、任意の n。規定打数と実打数は区別する。
+      const practice=(text,steps,recall)=>{
+        const card={text,steps};
+        Object.assign(round,{spell:true,review:[{target:card,example:card}],recall,hint:"always"});
+        ui.click("#encoreStart");
+      };
+      practice("っしょ",["S","SYO"],false);
+      const row=$(".echoKeys");
+      check(row.textContent==="ssyo","促音の初期案内");
+      for (const ch of "ssh") strike(ch,false);
+      check(row.textContent==="ssho" && row.querySelector(".done.hit")?.textContent==="h" &&
+        row.querySelector(".current")?.textContent==="o","別綴りへ切替");
+      strike("o",false);
+      check(panel.querySelector(".echoStrike.hit") && !panel.querySelector(".current.hit"),"かな切替");
+      send("Escape");
+      practice("んか",["NN","KA"],true);
+      check(!row.childElementCount,"想起の初期非開示");
+      const before=voices.length;
+      send(" ");
+      check(row.textContent==="n" && voices.length===before,"手動ヒントは無音");
+      strike("n",false);
+      check(!row.childElementCount,"次のかなは非開示");
+      const progress=$(".echoCount").textContent;
+      strike("n",false);
+      check($(".echoCount").textContent===progress && !panel.querySelector(".current.hit"),"任意の n");
+      strike("x",true);
+      check(row.querySelector(".current.miss")?.textContent==="k","誤打ヒント");
+      strike("k",false);
+      check(!row.childElementCount && !panel.querySelector(".miss"),"訂正後の非開示");
+      strike("a",false);
+      send("Escape");
+      practice("し",["SI"],true);
+      const top=$(".echoCrew > span").getBoundingClientRect().top;
+      const emitted=calls.length;
+      check(!row.childElementCount,"自動ヒントの待機");
+      await new Promise(resolve=>setTimeout(resolve,2100));
+      check(row.textContent==="si" && calls.length===emitted &&
+        $(".echoCrew > span").getBoundingClientRect().top===top,"2秒ヒントは無音・位置固定");
+      send("Escape");
+    } finally {
+      delete document.hidden;
+      window.dopadaSound=sound;
+      proto.start=start;proto.stop=stop;
+    }
+  });
   await key("Escape");
-  console.log("キーボと復習　通常・往復・かな・想起・数字・大小・記号・実空白・記録保護 OK");
+  console.log("キーボと復習　通常・往復・かな・想起・数字・大小・記号・実空白・記録保護・打鍵位置・全装備音 OK");
 });

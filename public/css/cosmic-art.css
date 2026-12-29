@@ -1,22 +1,22 @@
 /* 展示、試用と実打で同じ石・光・雲の色を使う。 */
-:is([data-skin=frost],[data-item=frost],body[data-keyboard=frost] #run) {
+:is([data-skin=frost],[data-item=frost],body[data-keyboard=frost] :is(#run,#encore)) {
   --arc:#94faff; --echo:#ebfcff;
   --face:conic-gradient(from 38deg at 72% 30%,#136899,#1c4276 18%,#0b879a 18%,#124679 42%,#33b6d3 42%,#326695 61%,#192e64 61%,#4895b4);
   --cap-face:linear-gradient(135deg,#fff,#aceeff 30%,#f9ffff 31%,#89dcff 66%,#c9ffff 67%,#91cdff);
 }
-:is([data-skin=plasma],[data-item=plasma],body[data-keyboard=plasma] #run) {
+:is([data-skin=plasma],[data-item=plasma],body[data-keyboard=plasma] :is(#run,#encore)) {
   --arc:#ff8a50; --echo:#ff51af;
   --face:radial-gradient(ellipse at 78% 110%,#ffaf40,#b62563 29%,#741548 35%,#33134b 50%,#45153f 69%,#a4315d 70%,#682251);
   --cap-face:radial-gradient(ellipse at 68% 28%,#fffbe4,#ffc887 54%,#ff98a8 82%,#ffaadc);
 }
-:is([data-skin=nebula],[data-item=nebula],body[data-keyboard=nebula] #run) {
+:is([data-skin=nebula],[data-item=nebula],body[data-keyboard=nebula] :is(#run,#encore)) {
   --arc:#dba5ff; --echo:#62efff;
   --face:radial-gradient(circle at 83% 20%,#edffff 1%,transparent 4%),
     radial-gradient(circle at 15% 68%,#8affff 1%,transparent 3%),
     linear-gradient(152deg,#132254 15%,#472790 39%,#994bb9 49%,#30448b 63%,#0b2654 80%);
   --cap-face:linear-gradient(153deg,#a2f9ff,#f0c4ff 47%,#ccafff 58%,#e7ecff 82%);
 }
-:is([data-skin=quasar],[data-item=quasar],body[data-keyboard=quasar] #run) {
+:is([data-skin=quasar],[data-item=quasar],body[data-keyboard=quasar] :is(#run,#encore)) {
   --arc:#ffe479; --echo:#82ffff;
   --face:radial-gradient(circle at 84% 15%,white 1%,#ffc958 3%,transparent 17%),
     radial-gradient(circle at 17% 85%,white 1%,#59f9ff 3%,transparent 17%),
@@ -31,7 +31,7 @@ body:is([data-keyboard=frost],[data-keyboard=plasma],[data-keyboard=nebula],[dat
   background:var(--face); border-color:var(--arc); text-shadow:0 1px 3px #020828;
 }
 body:is([data-keyboard=frost],[data-keyboard=plasma],[data-keyboard=nebula],[data-keyboard=quasar])
-  #target .current:not(.masked) {
+  :is(#target .current, #encore :where(.glyph).current):not(.masked) {
   background:var(--cap-face); --edge:var(--arc); --glow:var(--echo);
 }
 .keyFlare[data-skin=frost] path {fill:#9affff55;stroke-width:3}

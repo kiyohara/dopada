@@ -814,6 +814,12 @@
     if (type === "openingLeave" || type === "start" || type === "mapLeave" || type === "disable")
       titlePending = false;
     if (type === "openingLeave") return;
+    // 成績画面からの復習は基準音のみ。試聴の停止や曲・コンボの制御を通さない。
+    if (type === "encore") {
+      if (enabled && !document.hidden && !inFinale && open(true))
+        keySound(audio.currentTime,data,1,true);
+      return;
+    }
     if (type === "purchase") {
       if (enabled && onMap && !inFinale && !document.hidden && score && open(true)) {
         stopKind("purchase");
