@@ -1684,14 +1684,12 @@ function complete() {
   const best = records[key];
   const choices = destinations();
   const gardenChoice = choices.length===2 && choices.every(c=>gardenPaths.includes(c.key));
-  const changes = [];
-  if (newBattle) changes.push("★"+battles.orrery.min+"　アリーナに「"+battles.orrery.name+"」が開いた");
-  if (!hadKeys && bossReady()) changes.push("英字26キー達成！ ボス戦を解放");
-  if (credited && previous && gain) changes.push("自己最高更新");
-  if (round.advance && !worlds[world].linear && branches.includes(selected)) {
-    const left = branches.filter(i=>!won(i)).length;
-    if (left) changes.push(worlds[world].stages.at(-1).name+"まで あと"+left+"島");
-  }
+  const arenaNews = [];
+  if (newBattle) arenaNews.push("★"+battles.orrery.min+"で「"+battles.orrery.name+"」を解放");
+  const alphabetComplete = !hadKeys && bossReady();
+  if (alphabetComplete) arenaNews.push("ボス戦「"+battles.keys.name+"」を解放");
+  if (round.advance && key==="symbol-46") arenaNews.push("アリーナに「星雲の通信塔」が開いた");
+  if (round.advance && key==="amber-32") arenaNews.push("アリーナに「軌道計算室」が開いた");
   const twinComplete = round.advance && key === bridgeId && bridgeReady(records);
   const allComplete = round.advance && journeyComplete();
   // 最後の島で★もそろったときは、上位の終幕だけを自動再生する。
@@ -1699,24 +1697,6 @@ function complete() {
   else if (allComplete) round.ending="clear";
   finish.classList.toggle("twinComplete",twinComplete);
   finish.classList.toggle("allComplete",allComplete);
-  if (twinComplete) {
-    changes.push("3段の総復習をクリア！ "+romaji.lessons[16].name+"への道が開いた");
-  } else if (allComplete) {
-    changes.push("全"+islandCount+"島クリア！");
-  } else if (round.advance && selected === worlds[world].stages.length-1 && worlds[world+1]) {
-    changes.push("新しい世界「"+worlds[world+1].name+"」を解放");
-  } else if (gardenChoice) {
-    changes.push("順番は自由","両方を完走すると第25島へ。");
-  } else if (gardenPaths.includes(key) && choices.some(c=>gardenPaths.includes(c.key))) {
-    changes.push("第25島まで あと1島");
-  } else if (choices.length===3) {
-    changes.push("順番は自由","3島を完走すると"+worlds[choices[0].w].stages.at(-1).name+"へ。");
-  } else if (opened.length) {
-    const names = choices.map(({i,w}) => worlds[w].stages[i].name);
-    changes.push(names.join("・") + (names.length > 1 ? "　順番は自由" : "への道が開いた"));
-  }
-  if (round.advance && key==="symbol-46") changes.push("アリーナに「星雲の通信塔」が開いた");
-  if (round.advance && key==="amber-32") changes.push("アリーナに「軌道計算室」が開いた");
   function travel(event,{i,w}) {
     if (!finish.open || !unlocked(i,w)) return;
     guardRepeat(event,difficulty);
@@ -1733,7 +1713,8 @@ function complete() {
   setUnlock(prize,passed.filter(p => p !== prize));
   encore.offer(round);
   finish.showModal();
-  window.celebrateResult(round,{score,previous,best,credited,changes,choices,gardenChoice,travel,
+  window.celebrateResult(round,{score,previous,best,credited,choices,gardenChoice,travel,
+    opened,arenaNews,alphabetComplete,allComplete,
     amount:credited ? "+"+amount+" ドパ" : "ドパ未保存",tip:starTip(round,score,best)});
   focusResult();
   emitCue("finish");

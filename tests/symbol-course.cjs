@@ -63,7 +63,7 @@ checkInChrome(async({read,run,send,seeds,load,key})=>{
         questions(stage()).filter(c=>c===k).length>=4)`),"配列 "+n);
     assert.deepEqual(await play(mode),[mode,mode,true],"成績 "+n);
     if(n===46) {
-      assert.deepEqual(await read('[starCount(),journeyComplete(),$("#summary").innerText.includes("通信塔")]'),[138,true,true]);
+      assert.deepEqual(await read('[starCount(),journeyComplete(),$("#routeNote").innerText.includes("通信塔")]'),[138,true,true]);
       await run(ui=>{
         if(!document.querySelector("#endingAgain").checkVisibility() ||
            document.querySelector("#routes button")) throw Error("終幕と最後の進路");

@@ -25,14 +25,15 @@ window.celebrateResult = (() => {
   // 一覧の絵と同じ島IDを使う。番号は現在の並びから取り、保存には使わない。
   const numberOf = s => worlds.flatMap(w=>w.stages).indexOf(s)+1;
   const labels = {always:"NORMAL",delay:"HARD",none:"MASTER"};
-  function topic(s,i,w,gardenChoice) {
+  function topic(s,i,w,{gardenChoice,completed}) {
     if (gardenChoice && s.id===gardenPaths[0]) return "おすすめ・長い語";
     if (!worlds[w].linear && branches.includes(i)) {
       const letters=s.keys || [...new Set(s.steps.map(pair=>pair[0]))].join("");
-      return ["","中指","薬指","小指"][i]+"　"+[...letters.toLowerCase()].join("　");
+      const finger=["","中指","薬指","小指"][i];
+      return finger+(completed ? "の練習" : "")+"　"+[...letters.toLowerCase()].join("　");
     }
-    return ({"0-4":"中段10キー　g　h","1-0":"上段へ　r　u　t　y","1-4":"上段10キー",
-      "extra-lower":"下段へ　v　m　b　n","extra-lower-all":"下段7キー　z　x　c",
+    return ({"0-0":"人さし指の練習　f　j","0-4":"中段10キー　g　h","1-0":"上段4キー　r　u　t　y","1-4":"上段10キー",
+      "extra-lower":"下段4キー　v　m　b　n","extra-lower-all":"下段7キー　z　x　c",
       "extra-twin-bridge":"3段の総復習"})[s.id] || s.practice || s.example;
   }
 
@@ -45,7 +46,7 @@ window.celebrateResult = (() => {
     b.querySelector("small").textContent="第"+numberOf(s)+"島";
     b.querySelector("strong").textContent=s.name;
     const skill=b.querySelector(".routeKeys");
-    const [description,...keys]=topic(s,i,w,gardenChoice).split("　");
+    const [description,...keys]=topic(s,i,w,{gardenChoice}).split("　");
     if (worlds[w].linear || !branches.includes(i)) {
       skill.textContent=[description,...keys].join(" ");
       return b;
@@ -90,26 +91,42 @@ window.celebrateResult = (() => {
     $("#goal").textContent=tip;
   }
 
-  function summary(r,{changes,choices,previous,best,score}) {
-    const change=$("#resultChange");
-    const next=world+1;
-    const newWorld=r.advance && worlds[next] && selected===worlds[world].stages.length-1 && onRoute(0,next);
-    const zone=newWorld ? next : world;
-    if (newWorld) change.dataset.zone=zone;
-    else delete change.dataset.zone;
-    const forkWorld=choices.length===3 || choices.length===2 && choices.every(c=>gardenPaths.includes(c.key))
-      ? choices[0].w : null;
-    const art=newWorld ? id(0,zone) : forkWorld!=null ? id(worlds[forkWorld].stages.length-1,forkWorld) : id();
-    change.querySelector(".isleArt").dataset.isle=art;
-    const [title,...notes]=changes;
-    const headline=title || (previous && score<best ? "自己最高はそのまま" :
-      r.mistakes ? "ミスを復習" : "ノーミス完走！");
-    const note=notes.join("　") || (score<best ? "今回の★"+score+"で、自己最高の★"+best+"は減りません。" :
-      r.mistakes ? "約15打の練習です。成績は変わりません。" :
-      choices.length ? "次の島へ進めます。" : "地図からほかの島にも挑戦できます。");
-    $("#summary strong").textContent=headline;
-    $("#summary span").textContent=note;
+  function summary({alphabetComplete,allComplete},met) {
+    const practice=topic(stage(),selected,world,{completed:true});
+    $("#resultChange .isleArt").dataset.isle=id();
+    $("#summary strong").textContent=stage().name+(met ? "をクリア" : "を完走");
+    const milestone=allComplete ? "全"+islandCount+"島クリア！" : alphabetComplete ? "英字26キー達成！" : "";
+    $("#summary span").textContent=milestone ? practice+"　"+milestone : practice;
     $("#bossPreview").hidden=id()!=="1-4" || bossReady("keys");
+  }
+
+  // 再訪時の行き先は別の世界にある場合もある。カードと同じ未クリアの島から案内を作る。
+  function routeHeading(r,{choices,opened,gardenChoice,arenaNews}) {
+    const next=choices[0], count=choices.length;
+    let title=count>1 ? "次の島を選ぶ" : count ? "次の島へ" : "次の行動";
+    const notes=[];
+    if (next) {
+      const region=worlds[next.w];
+      if (gardenChoice) {
+        notes.push("順番は自由。両方を完走すると第25島へ。");
+      } else if (gardenPaths.includes(next.key)) {
+        title="第25島まで あと1島";
+      } else if (!region.linear && branches.includes(next.i)) {
+        const goal=region.stages.at(-1).name;
+        if (count===branches.length) notes.push("順番は自由。3島を完走すると"+goal+"へ。");
+        else {
+          title=goal+"まで あと"+count+"島";
+          if (count>1) notes.push("順番は自由。");
+        }
+      } else if (r.advance && opened.includes(next.key)) {
+        title=region.stages[next.i].name+"への道が開いた";
+        if (next.i===0 && next.w!==world) notes.push("新しい世界「"+region.name+"」へ");
+      }
+    }
+    $("#routeTitle").textContent=title;
+    const note=$("#routeNote");
+    note.textContent=notes.concat(arenaNews).join("　");
+    note.hidden=!note.textContent;
   }
 
   dialog.addEventListener("close",()=>{
@@ -135,7 +152,8 @@ window.celebrateResult = (() => {
     $("#playTime").textContent=elapsed;
     $("#resultBest").textContent=(!info.credited ? "未保存・画面上の最高" : previous && best>previous ? "自己最高更新！" : "この島の自己最高")+" ★"+best;
     kiibo.celebrate($("#rank"),starCount());
-    summary(r,info);
+    summary(info,earned===level);
+    routeHeading(r,info);
     details(r,earned,best,rate,elapsed,amount,tip);
     const routes=$("#routes");
     routes.dataset.count=choices.length;
@@ -144,7 +162,6 @@ window.celebrateResult = (() => {
       b.onclick=event=>travel(event,c);
       return b;
     }));
-    $("#routeTitle").textContent=choices.length>1?"次の島を選ぶ":choices.length?"次の島へ":"次の行動";
     $("#again").hidden=best===3;
     $("#again").textContent=best===3?"":"この島で "+(best===1?"HARD":"MASTER")+" に挑戦";
     $("#endingAgain").hidden=!journeyComplete();

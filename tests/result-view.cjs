@@ -40,7 +40,7 @@ function layout(ui,no,branches) {
     check(getComputedStyle(node).backgroundImage!=="none" && r.width>28 &&
       Math.abs(r.width-1.5*r.height)<2,"島絵の比率 "+node.dataset.isle);
   }
-  const items=[...dialog.querySelectorAll("#resultTitle,#kiiboWin,.score,#resultBest,#resultChange,.skyBird,#bossPreview,#romajiGallery,#routeTitle,#resultPanel button")];
+  const items=[...dialog.querySelectorAll("#resultTitle,#kiiboWin,.score,#resultBest,#resultChange,.skyBird,#bossPreview,#romajiGallery,#routeTitle,#routeNote,#resultPanel button")];
   const visible=items.filter(node=>box(node).width);
   for(const [i,node] of visible.entries()) {
     const r=box(node);

@@ -22,6 +22,8 @@ function attempt(ui,miss,elapsed,expected,mode=3,score=expected?2:3) {
      el("#earned").ariaLabel!=="今回の星 "+score+"個") throw Error("今回と最高");
   if(mode>1 && ui.text("#resultMode")!==((mode===3?"MASTER":"HARD")+(score===mode?"CLEAR":"完走・★"+mode+"未達")))
     throw Error("今回の難易度と達成判定");
+  if(el("#summary strong").innerText!=="はじまりの島を"+(score===mode?"クリア":"完走"))
+    throw Error("今回の達成と左見出しの不一致");
   if(mode===1 && (ui.text("#earned")!=="★" || !ui.text(".celebrateAccuracy").includes("100%") ||
       ui.text("#resultMode")!=="NORMALCLEAR")) throw Error("ノーマル満点と獲得★の区別");
   if(!el("#again").hidden) throw Error("取得済みの★を次の目標にしない");
@@ -59,7 +61,7 @@ checkInChrome(async({send,load,run,seeds})=>{
   await load(true);
   await run(ui=>{
     ui.play("#start","0-0",1);
-    if(!ui.text("#summary").includes("順番は自由") || document.querySelectorAll("#routes button").length!==3)
+    if(!ui.text("#routeNote").includes("順番は自由") || document.querySelectorAll("#routes button").length!==3)
       throw Error("最初の分岐");
   });
   seeds[0].records=Object.fromEntries([0,1,2,3,4].map(i=>["0-"+i,1]));
@@ -69,7 +71,7 @@ checkInChrome(async({send,load,run,seeds})=>{
     if(!document.querySelector("#unlockCutin").hidden) ui.click("#unlockCutin");
     ui.focus("#routes button");
     const labels=Array.from(document.querySelectorAll("#routes .routeKeys"),node=>node.innerText.replace(/\s/g,""));
-    if(labels.join()!=="中指ei,薬指wo,小指qp" || !ui.text("#summary").includes("星の観測所"))
+    if(labels.join()!=="中指ei,薬指wo,小指qp" || !ui.text("#routeNote").includes("星の観測所"))
       throw Error("上段の分岐では新しいキーだけを案内");
   });
   console.log("マスターの今回の条件・過去最高・境界・分岐・縦横と狭幅 OK");

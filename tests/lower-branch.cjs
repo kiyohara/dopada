@@ -76,7 +76,7 @@ checkInChrome(async({read,send,delay,key,tap,seeds,run,load})=>{
     assert.match(links[0],/潮風の浜/);assert.match(links[0],/おすすめ/);
     assert.match(links[1],/風を結ぶ港/);
     assert.ok(await read('document.activeElement===$("#routes button")'));
-    assert.match(await read('$("#summary").textContent'),/両方.*25島/);
+    assert.match(await read('$("#routeNote").textContent'),/両方.*25島/);
     if(first===words){
       // 最終打直後の決定キーが貫通しない時間を過ぎてから、推奨先を確定する。
       await until("performance.now()>=round.resultReady");
@@ -98,6 +98,7 @@ checkInChrome(async({read,send,delay,key,tap,seeds,run,load})=>{
     await tap("#start");await click("#continue");
     await finish(first,text.slice(cut));
     assert.deepEqual(await choices(),[second]);
+    assert.match(await read('$("#routeTitle").innerText'),/第25島まで\s*あと1島/);
     assert.equal(await read('$$("#routes button").length'),1);
     assert.match(await read('$("#routes button").textContent'),second===words?/潮風の浜/:/風を結ぶ港/);
     await click("#return");
@@ -109,6 +110,7 @@ checkInChrome(async({read,send,delay,key,tap,seeds,run,load})=>{
     assert.equal(await read("id()"),second);
     await tap("#start");await enter(second);await finish(second);
     assert.deepEqual(await choices(),[sail]);
+    assert.equal(await read('$("#routeTitle").innerText'),"星明かりの帆への道が開いた");
     assert.deepEqual(await saved(),{...records(21),[phrase]:1,[words]:1,[particles]:1});
     await tap("#routes button");
     await until('$("#difficulty").open');

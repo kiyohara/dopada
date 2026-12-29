@@ -32,7 +32,8 @@ checkInChrome(async({run,read,send,load,seeds,delay})=>{
       symbols.add(await run((ui,z)=>{
         const el=s=>document.querySelector(s), art=el(".worldVista .isleArt");
         celebrateResult(round);
-        if(!art || art.dataset.isle!==(z?id(0,z):id(4,0)) || document.querySelectorAll(".worldVista").length!==1 ||
+        if(!art || art.dataset.isle!==id() ||
+          (z && (!el("#routeNote").innerText.includes(worlds[z].name) || el("#routes .isleArt").dataset.isle!==id(0,z))) || document.querySelectorAll(".worldVista").length!==1 ||
           getComputedStyle(art).backgroundImage==="none") throw Error("入口の絵 "+z);
         const r=art.getBoundingClientRect(), dialog=el("#finish").getBoundingClientRect();
         const overlaps=selector=>{
@@ -46,7 +47,7 @@ checkInChrome(async({run,read,send,load,seeds,delay})=>{
       },zone));
       await run(ui=>ui.click("#return"));
       await play();
-      assert.ok(await read('!$("#resultChange[data-zone]") && $(".worldVista .isleArt").checkVisibility()'),"再挑戦で再掲");
+      assert.ok(await read('!/開いた|新しい世界/.test($("#resultActions").innerText) && $(".worldVista .isleArt").dataset.isle===id() && $(".worldVista .isleArt").checkVisibility()'),"再挑戦で再掲");
       await run(ui=>ui.click("#return"));
     }
     assert.equal(symbols.size,5);

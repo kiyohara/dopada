@@ -461,7 +461,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       }
       assert.deepEqual(await run(ui=>[!!document.querySelector("#finish.twinComplete"),
         !!document.querySelector("#finish.allComplete"),ui.text("#summary").includes("全20島クリア"),
-        ui.text("#summary").includes("3段の総復習をクリア")]),
+        ui.text("#summary").includes("双子星の橋をクリア3段の総復習")]),
         [i===14,false,false,i===14],"全制覇の判定 "+ids[i]);
       if(!last) {
         if(i===5 || i===7) {

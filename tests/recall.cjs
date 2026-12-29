@@ -150,7 +150,7 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
   const first=await run(ui=>{
     lesson.play();
     if(ui.text("#earned")!=="★" || document.querySelector("#finish.allComplete") ||
-      !ui.text("#summary").includes("星環の頂") || ui.text("#routes strong")!=="星環の頂") throw Error("ノーマルと次の島");
+      !ui.text("#routeTitle").includes("星環の頂") || ui.text("#routes strong")!=="星環の頂") throw Error("ノーマルと次の島");
     return lesson.gallery();
   });
   assert.deepEqual(first,pool);

@@ -195,7 +195,7 @@ function harness(storage,prizes,mute) {
     check(el("#prizeResult").classList.contains("discovered")===!!unlock && (!unlock || info.includes(unlock[2])),
       "新規解放名と一覧導線");
     if(!unlock && next) check(info.includes(next[2]) && info.includes("あと★"+(next[0]-total)),"次の目標 "+info+" 想定 "+next);
-    check(text("#routeTitle").includes(el("#routes button")?"次の島":"次の行動"),"選べる行動");
+    check(el("#routes button") ? /次の島|への道が開いた|まであと[12]島/.test(text("#routeTitle")) : text("#routeTitle")==="次の行動","選べる行動");
     if(!gain) check(!/自己最高更新|記録更新/.test(text("#resultPanel")),"更新なしの誤祝い");
     if(score<best) check(!/★3達成/.test(text("#resultPanel")),"過去の記録で誤祝い");
   }
@@ -287,7 +287,7 @@ async function journey() {
     ui.map(0,"0-0");
     ui.play("#start","0-0",1);
     ui.result("#routes button");
-    if(!ui.text("#summary").includes("3島を完走すると天空城へ")) throw Error("3島の解放条件");
+    if(!ui.text("#routeNote").includes("3島を完走すると天空城へ")) throw Error("3島の解放条件");
     for(const [i,label] of ["第2島風の森中指dk","第3島紅蓮の塔薬指sl","第4島氷晶の峰小指a;"].entries())
       if(ui.text("#routes button:nth-child("+(i+1)+")")!==label) throw Error("新規の島 "+label);
   });
@@ -297,15 +297,15 @@ async function journey() {
     ui.click("#skipTrip"); ui.play(null,"0-1",1);
   });
   await reveal("Enter","#routes button");
-  assert.equal(await run(ui=>ui.text("#summary strong")),"天空城まであと2島");
+  assert.equal(await run(ui=>ui.text("#routeTitle")),"天空城まであと2島");
   await key("Escape");
   await run(ui=>{
     ui.map(2,"0-1");
     for(const i of [2,3]) {
       ui.click('#islands [data-stage="0-'+i+'"]');
       ui.play("#start","0-"+i,1); if(i===2) ui.growth(3); ui.result("#routes button");
-      if(i===2 && ui.text("#summary strong")!=="天空城まであと1島") throw Error("残りの島");
-      if(i===3 && (!ui.text("#summary").includes("天空城") || ui.text("#summary").includes("あと")))
+      if(i===2 && ui.text("#routeTitle")!=="天空城まであと1島") throw Error("残りの島");
+      if(i===3 && (!ui.text("#routeTitle").includes("天空城への道が開いた") || ui.text("#routeTitle").includes("あと")))
         throw Error("最終島");
       ui.click("#return"); ui.map(i+1,"0-"+i);
     }
@@ -313,7 +313,7 @@ async function journey() {
     ui.play("#start","0-4",1,32);
   });
   await reveal("Escape","#routes button");
-  assert.match(await run(ui=>ui.text("#summary")),/浮遊遺跡/);
+  assert.match(await run(ui=>ui.text("#routeNote")),/浮遊遺跡/);
   await delay(450);
   await key("Enter");
   await run(ui=>{
@@ -399,8 +399,8 @@ async function bridgeMilestone() {
   await run((ui,index)=>{
     ui.player(index); ui.map(42,"extra-twin-bridge");
     ui.play("#start","extra-twin-bridge",3); ui.result("#routes button");
-    if(!document.querySelector("#finish.twinComplete") || !ui.text("#summary").includes("3段の総復習をクリア") ||
-      !ui.text("#summary").includes("星を描く島") || /全\d+島クリア/.test(ui.text("#summary")) || ui.text("#routes strong")!=="星を描く島") throw Error("橋の初回");
+    if(!document.querySelector("#finish.twinComplete") || !ui.text("#summary").includes("双子星の橋をクリア3段の総復習") ||
+      !ui.text("#routeTitle").includes("星を描く島") || /全\d+島クリア/.test(ui.text("#summary")) || ui.text("#routes strong")!=="星を描く島") throw Error("橋の初回");
     ui.play("#repeatIsland","extra-twin-bridge",3); ui.result();
     if(document.querySelector("#finish.twinComplete") || !document.querySelector("#summary").checkVisibility() || ui.text("#routes strong")!=="星を描く島") throw Error("橋の再挑戦");
     ui.click("#return"); ui.map(45,"extra-twin-bridge");
