@@ -57,6 +57,17 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
     assert.equal(await read('document.activeElement.id'),"resultMore");
     await run(ui=>{ui.focus("#resultMore");ui.click("#again");ui.focus("#modes button:nth-child(2)");});
   }
+  // 氷晶の峰を最後にクリアしたときと、同じ島の自己最高だけを更新したとき。
+  await finish(4);
+  assert.equal(await visibleText("#summary"),"氷晶の峰をクリア小指の練習a;");
+  assert.equal(await visibleText("#routeTitle"),"天空城への道が開いた");
+  assert.equal(await shown("#routeNote"),false);
+  await finish(4,4,2);
+  assert.match(await visibleText("#resultBest"),/自己最高更新/);
+  assert.equal(await visibleText("#summary"),"氷晶の峰をクリア小指の練習a;");
+  assert.equal(await visibleText("#routeTitle"),"次の島へ");
+  assert.equal(await visibleText("#routes strong"),"天空城");
+  assert.equal(await shown("#routeNote"),false);
   await finish(10);
   assert.ok(await shown("#resultScore .skyBird"));
   assert.match(await visibleText("#bossPreview"),/第12島.*星をのむ巨影/);

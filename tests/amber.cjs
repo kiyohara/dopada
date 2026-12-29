@@ -50,7 +50,7 @@ checkInChrome(async({seeds,send,run,read,load,key,delay,tap})=>{
         [...new Set(cues.map(c=>c[2]))].join()==="1,2,3,4,5,6,7,8","数字世界の曲と昇格");
       check(round.finished && round.log===null && starCount()===num*3,"成績");
       check(!ui.text("#summary").includes("全46島") && !$("#finale[open]"),"全島達成");
-      check(ui.text("#summary").includes("軌道計算室")===(num===32),"解放案内");
+      check(ui.text("#routeNote").includes("軌道計算室")===(num===32),"解放案内");
       check(!!$("#routes button"),"次の島");
       if(num===34) check(ui.text("#routes").includes("光を束ねる門"),"双光の星域へ");
       const reward=({31:"ミラーボール",32:"天輪の獅子",33:"鍵盤の波紋",34:"星核の飛龍"})[num];

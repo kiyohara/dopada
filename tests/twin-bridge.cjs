@@ -105,7 +105,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     await run(ui=>{
       ui.focus("#routes button");
       if(!document.querySelector("#finish.twinComplete[open] #summary")?.checkVisibility() ||
-        !ui.text("#summary").includes("3段の総復習をクリア") || /全\d+島クリア/.test(ui.text("#summary")) ||
+        !ui.text("#summary").includes("双子星の橋をクリア3段の総復習") || /全\d+島クリア/.test(ui.text("#summary")) ||
         ui.text("#routes strong")!=="星を描く島")
         throw Error("解放後に英字達成と次の島を表示");
     });
