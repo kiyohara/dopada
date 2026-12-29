@@ -7,7 +7,7 @@ const icon = id => '<svg aria-hidden="true" viewBox="0 0 24 24"><use href="#' + 
 
 // id は保存済みの記録と地図が共有する。島を移動しても変更・再利用しない。
 const sky = [
-  { id:"0-0", name: "はじまりの島", keys: "FJ", intro: "左右の人さし指で f と j を打つ。", symbol: "summit" },
+  { id:"0-0", name: "はじまりの島", keys: "FJ", intro: "人さし指で f と j の突起を探す。", symbol: "summit" },
   { id:"0-1", name: "風の森", keys: "DK", intro: "中指で d と k を打つ。", symbol: "wind" },
   { id:"0-2", name: "紅蓮の塔", keys: "SL", intro: "薬指で s と l を打つ。", symbol: "flame" },
   { id:"0-3", name: "氷晶の峰", keys: "A;", intro: "小指で a と ; を打つ。", symbol: "ice" },
@@ -883,7 +883,8 @@ function pickMode(retryIndex) {
   if (s.romaji >= 17) romaji.preload(s.romaji);
   const key = id(), goalIndex = records[key] || 0;
   $("#mission").textContent = s.name+"　/　最高 "+stars(goalIndex);
-  $("#missionTip").textContent = s.solo ?
+  $("#missionTip").textContent = key==="0-0" ?
+    "画面を見たまま、指で突起を探します。左の人さし指は f、右は j です。" : s.solo ?
     "最初の"+s.steps.length+"組は元のキーも同じ指で打ちます。1文字表示に変わったら、指を戻すだけです。" :
     s.tip || "★1でクリア。島ごとに最高記録を保存します。";
   if (s.focus) $("#missionTip").textContent+=" ★2・3の追加条件は、ヒント前に「"+focusLabel(s.focus)+"」を各2回、一発で打つことです。";
@@ -1077,6 +1078,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
     count:0, unaided:0, mistakes:0, time:0,
     playback:recording && {v:recording.v,events:recording.events,typed:recording.typed,index:0},
     log:boss && !recording ? [] : null,
+    homeStart:key==="0-0" && !won(0),
     pairUntil:s.steps?.join('').length || 0,
     get phase() { return s.solo ? (this.pair ? "return" : "single") : null; },
     get pair() { return Math.min(this.count,this.sequence.length-1) < this.pairUntil; },
@@ -1171,6 +1173,21 @@ function drawTarget(strike) {
   }
 }
 
+// お題の左に打ち方の図を置く。正解の指や文字はヒントの表示条件に従う。
+function strokeGuide(visible) {
+  const guide=$("#strokeGuide");
+  const {phase,count}=round;
+  const home=round.homeStart && visible && count<=2;
+  guide.hidden=!home && !phase;
+  if (guide.hidden) return;
+  guide.dataset.kind=home ? "home" : phase;
+  const progress=home ? count : phase==="return" ? count%2 : 0;
+  for (const [i,mark] of [...guide.children].entries()) {
+    mark.textContent=home ? "fj"[i] : i && phase==="single" ? "置" : "↓";
+    mark.classList.toggle("lit",i<progress);
+  }
+}
+
 function drawHint() {
   if (!round || round.finished || (round.boss && round.since == null)) return;
   clearTimeout(hintTimer);
@@ -1187,6 +1204,7 @@ function drawHint() {
     hintTimer = setTimeout(drawHint, Math.ceil(2000-age));
   }
   round.shown ||= visible;
+  strokeGuide(visible);
   if (round.twin) return shiftGuide.draw(key,visible);
   shiftGuide.reset();
   const offer = recall && !visible && timed && !((round.boss || round.endless) && round.hint==="delay");
@@ -1207,7 +1225,9 @@ function drawHint() {
   const letter = key.toLowerCase(), base = from.toLowerCase();
   const previous = round.lastHit?.key ?? round.sequence[round.count-1];
   const switchToSingle = round.phase === "single" && round.count === round.pairUntil;
+  const firstKeys = round.homeStart && visible && round.count<=2;
   $("#message").textContent = extraN ? "直前の「ん」に n を追加" :
+    firstKeys && !round.missed ? ["手元を見ずに、f と j の突起に人さし指を置く","f 正解！　次は右の突起の j","両手の位置、ばっちり！"][round.count] :
     switchToSingle ? "ここからは、お題の1文字だけを打つ" :
     recall && !visible ? (offer ? "ローマ字で入力　スペースでヒント" : "下線のかなをローマ字で入力") :
     round.romaji && !visible ? "英字を左から順に入力" :
@@ -1236,7 +1256,7 @@ function drawHint() {
     placeOnKey(cue,keys.get(key));
   }
   // 往復・想起・同字連打・指の助言には、声援をかぶせない。
-  kiibo.advice(!again && !switchToSingle && !round.romaji && !round.phase &&
+  kiibo.advice(!firstKeys && !again && !switchToSingle && !round.romaji && !round.phase &&
     (!visible || (!round.pair && key===from && round.count>0 && !round.missed && round.count<round.sequence.length-1)));
   if (round.playback) {
     const [ms,code] = round.playback.events[round.playback.index] || [];

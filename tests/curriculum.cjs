@@ -46,6 +46,10 @@ function inspect(ui,[id,groups,keys,n]) {
         (two || (k.length===1 && keys.includes(k))),"お題 "+group);
       if(two) check(ui.text(side?"#target .done":"#target .upcoming")===group[1-side],"組の順序");
       if(mixed) {
+        const marks=el("#strokeGuide");
+        check(marks.checkVisibility() && marks.dataset.kind===(two?"return":"single") &&
+          marks.textContent===(two?"↓↓":"↓置") && marks.querySelectorAll(".lit").length===side,
+          "打つ回数と置く位置の区別");
         const glyphs=[...target.querySelectorAll(".glyph")];
         check(glyphs.length===(two?2:1),"表示文字数");
         const bounds=glyphs.map(b=>b.getBoundingClientRect());
@@ -97,6 +101,38 @@ function inspect(ui,[id,groups,keys,n]) {
 }
 
 async function exercise({send,run,load,seeds,delay}) {
+  seeds.splice(0,seeds.length,{name:"Test0",records:{}});
+  for(const [width,height,mode] of [[1194,834,1],[834,1194,1],[375,667,1],[390,844,2],[844,390,3]]){
+    await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+    await load(true);
+    await run((ui,mode)=>{
+      const guide=document.querySelector("#strokeGuide");
+      const check=(ok,msg)=>{if(!ok) throw Error(innerWidth+" "+msg);};
+      if(innerWidth===834) ui.press("f");
+      else {
+        ui.click("#start");
+        check(ui.text("#missionTip").includes("突起"),"開始前の手がかり");
+        ui.click("#modes button:nth-child("+mode+")");
+      }
+      if(mode!==1){
+        check(guide.hidden,"初打のヒント制限");
+        ui.press("a");
+        check(guide.hidden===(mode===3),"ミス後のヒント制限");
+        return;
+      }
+      for(let i=innerWidth===834?1:0;i<3;i++){
+        const r=guide.getBoundingClientRect(),t=document.querySelector("#target").getBoundingClientRect();
+        check(guide.checkVisibility() && r.left>=0 && r.right<=t.left && r.top>=0 &&
+          guide.querySelectorAll(".lit").length===i && ui.text("#target")==="fjf"[i],"初打の位置と点灯");
+        if(!i){
+          ui.press("a");
+          check(!guide.querySelector(".lit"),"ミスの点灯");
+        }
+        ui.press(ui.nextKey());
+      }
+      check(guide.hidden && ui.text("#count")==="3" && ui.text("#max")==="/24","ガイド終了・打数");
+    },mode);
+  }
   const records=Object.fromEntries(lessons.map(([id])=>[id,1]));
   seeds.splice(0,seeds.length,{name:"Test0",world:0,style:"A",records});
   await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:1,mobile:true});
