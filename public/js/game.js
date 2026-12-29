@@ -421,7 +421,9 @@ function onRoute(i,w = world,scores = records) {
   if (worlds[w].stages===amber) return amberReady(scores) && amber.slice(0,i).every(p=>scores[p.id]);
   if (s.id === bridgeId) return bridgeReady(scores);
   if (s.romaji==="phrase") return bridgeReady(scores) && orbit.every(p=>scores[p.id]) &&
-    (chapters.slice(0,chapters.indexOf(s)).every(p=>scores[p.id]) ||
+    // 23・24はどちらも22までが前提。25以降は両方の記録が必要。
+    (chapters.slice(0,chapters.indexOf(s)).every(p=>scores[p.id] ||
+      (s.id===gardenPaths[1] && p.id===gardenPaths[0])) ||
       // 旧順で星環の頂を終えた人は、すでに開いた星路にも戻れる。
       (s.id==="romaji-phrase" && profiles.some(p=>p.records===scores && !p.vowelFirst)));
   if (s.romaji) {
@@ -887,6 +889,9 @@ function pickMode(retryIndex) {
     "画面を見たまま、指で突起を探します。左の人さし指は f、右は j です。" : s.solo ?
     "最初の"+s.steps.length+"組は元のキーも同じ指で打ちます。1文字表示に変わったら、指を戻すだけです。" :
     s.tip || "★1でクリア。島ごとに最高記録を保存します。";
+  if (key===gardenPaths[1] && !records[gardenPaths[0]]) {
+    $("#missionTip").textContent="「は・へ・を」は ha・he・wo。空白は不要です。「ふ」は hu / fu、「し」は si / shi。";
+  }
   if (s.focus) $("#missionTip").textContent+=" ★2・3の追加条件は、ヒント前に「"+focusLabel(s.focus)+"」を各2回、一発で打つことです。";
   const resume = $("#continue"), previous = attempts().get(key);
   resume.hidden = !previous;
@@ -1513,6 +1518,7 @@ function complete() {
   const routes = $("#routes");
   routes.replaceChildren();
   const choices = destinations();
+  const gardenChoice = choices.length===2 && choices.every(c=>gardenPaths.includes(c.key));
   const changes = [];
   if (newBattle) changes.push("★"+battles.orrery.min+"　アリーナに「"+battles.orrery.name+"」が開いた");
   if (!hadKeys && bossReady()) changes.push("英字26キー達成！ ボス戦を解放");
@@ -1534,6 +1540,10 @@ function complete() {
     changes.push("全"+islandCount+"島クリア！");
   } else if (round.advance && selected === worlds[world].stages.length-1 && worlds[world+1]) {
     changes.push("新しい世界「"+worlds[world+1].name+"」を解放");
+  } else if (gardenChoice) {
+    changes.push("順番は自由　両方を完走すると第25島へ");
+  } else if (gardenPaths.includes(key) && choices.some(c=>gardenPaths.includes(c.key))) {
+    changes.push("第25島まで あと1島");
   } else if (opened.length && !worlds[world].linear && selected===0 && choices.length===3) {
     changes.push("順番は自由　3島を完走すると"+worlds[world].stages.at(-1).name+"へ");
   } else if (opened.length) {
@@ -1552,7 +1562,12 @@ function complete() {
     const destination = worlds[w].stages[i];
     b.className = "primary";
     b.innerHTML = destination.name + icon("go");
-    if (!worlds[w].linear && branches.includes(i)) {
+    if (gardenChoice) {
+      const topic = document.createElement("small");
+      topic.className = "routeKeys";
+      topic.textContent = destination.id===gardenPaths[0] ? "おすすめ・長い語" : "助詞";
+      b.append(topic);
+    } else if (!worlds[w].linear && branches.includes(i)) {
       // 上段の往復では、2文字目のホームキーは既習。
       const letters=destination.keys || [...new Set(destination.steps.map(pair=>pair[0]))].join("");
       const keys=document.createElement("small");

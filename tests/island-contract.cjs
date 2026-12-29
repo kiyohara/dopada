@@ -57,7 +57,7 @@ checkInChrome(async({run,seeds,load,send})=>{
   });
   assert.deepEqual(bands.zones,["7","6","5","4","3","2","1","0"]);
   assert.ok(bands.edges.every(gap=>gap<1),"縮尺地図の地域の隙間・重複");
-  assert.deepEqual(bands.marks,[6,6,4,5,5,10,3,3].flatMap((count,zone)=>Array(count).fill(zone)),
+  assert.deepEqual(bands.marks,[6,6,4,5,4,10,3,3].flatMap((count,zone)=>Array(count).fill(zone)),
     "縮尺地図の各段が所属する地域");
   const actual=await run(()=>Array.from(document.querySelectorAll("#islands > button.island"),
     b=>[b.dataset.stage,b.querySelector("[data-isle]")?.dataset.isle]));

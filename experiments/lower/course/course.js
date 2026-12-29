@@ -12,6 +12,7 @@
   function before(no){
     if(no>=2 && no<=4) return 1;
     if(no>=7 && no<=9) return 6;
+    if(no===24) return 22;
     return no-1;
   }
   function analyze(s,prior=course.slice(0,before(s.no))){
@@ -31,7 +32,7 @@
   }
   const prereq=no=>({
     1:"入口",5:"2・3・4島をすべて完走",10:"7・8・9島をすべて完走",
-    15:"1〜14島をすべて完走",23:"21・22島の両方を完走"
+    15:"1〜14島をすべて完走",23:"21・22島を完走（おすすめ）",24:"21・22島を完走（23島と自由順）",25:"23・24島の両方を完走"
   }[no]||before(no)+"島を完走"+(before(no)!==no-1||no===2||no===7?"（同じ段は自由順）":""));
   function press(attr,current){
     document.querySelectorAll(`button[data-${attr}]`).forEach(b=>
@@ -43,10 +44,10 @@
     window.scrollTo(0,0);
     document.querySelector(`nav [data-mode="${id}"]`).focus({preventScroll:true});
   }
-  let route="fixed",done=[];
+  let route="free",done=[];
   function drawPath(){
     press("route",route);
-    $("instruction").textContent=route==="free"?"好きな方から選択。両方を終えたら25島に合流します。":"23島から順に選んで、完走した状態を試します。";
+    $("instruction").textContent=route==="free"?"おすすめは23島。24島からも選べます。両方を終えたら25島に合流します。":"以前の航路では23島から順に進みます。";
     $("paths").innerHTML=[23,24,25].map(n=>{
       const s=get(n),finished=done.includes(n);
       const open=n===25?done.length===2:n===23||route==="free"||done.includes(23);
@@ -76,7 +77,7 @@
         <p>冒頭「${s.groups[0]}」<br>初出 ${fresh.length} 種のうち、1回のみ ${once.length} 種</p>
         <div class="tokens">${fresh.map(u=>`<b>${u}</b>`).join("")}</div>
         <p>かな入力で初めて使う英字　${letters.join("・")||"なし"}<br>既出のまとまり　${repeated.join("・")||"なし"}</p>
-        <button data-detail="${s.no}">現行順で反復位置を見る →</button>
+        <button data-detail="${s.no}">島ごとの反復位置を見る →</button>
       </article>`).join("");
   }
   $("orders").innerHTML=orders.map((pair,i)=>`<button data-order="${i}">

@@ -10,6 +10,8 @@ checkInChrome(async({send,read,tap,key})=>{
   const click=sel=>read(`document.querySelector(${JSON.stringify(sel)}).click()`);
   const step=n=>`[data-step="${n}"]`;
   await size(1194,834);
+  assert.deepEqual(await available(),[23,24]);
+  await tap('[data-route="fixed"]');
   assert.deepEqual(await available(),[23]);
   await tap(step(23));
   assert.deepEqual(await available(),[24]);
@@ -47,6 +49,8 @@ checkInChrome(async({send,read,tap,key})=>{
           detail.querySelector(".input").textContent.replaceAll("␣"," ")!==s.input ||
           rows.reduce((n,r)=>n+Number(r.cells[2].textContent),0)!==s.units.length ||
           rows.length!==new Set(s.units).size) return -(i+1);
+        if(i>=22 && i<=24 && Number(detail.querySelectorAll(".metrics b")[2].textContent)!==[11,14,5][i-22])
+          throw Error("分岐と合流での初出数 "+s.name);
         return +detail.querySelector(".metrics b").textContent;
       });
     })()`);
@@ -54,5 +58,5 @@ checkInChrome(async({send,read,tap,key})=>{
     assert.ok(inspected.every(n=>n>0),width+" 幅で表示不一致 "+inspected.filter(n=>n<0));
     assert.equal(inspected.reduce((a,b)=>a+b,0),2088);
   }
-  console.log("現行順・自由な両順の合流、全46島の出題・反復と4寸法 OK");
+  console.log("旧順・現行の両順の合流、全46島の出題・反復と4寸法 OK");
 },false,path.join(__dirname,"index.html"));

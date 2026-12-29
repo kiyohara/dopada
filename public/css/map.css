@@ -73,6 +73,8 @@ button.island:active:not(:disabled) { scale:1 }
   background:linear-gradient(#153660fa,#05142def); box-shadow:0 4px 10px #06123255;
 }
 .mapStars { font-size:.8em }
+.mapRecommend { font-size:.8em; color:var(--mint) }
+.island[aria-pressed=true] .mapRecommend { color:#174661 }
 .island[aria-pressed=true] .label {
   background:linear-gradient(#fff7aa,#ffcf3b); color:#0d2441; border-color:#fff5ba;
   box-shadow:0 3px #af610e,0 3px 16px #ffcb5144;

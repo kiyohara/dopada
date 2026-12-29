@@ -465,8 +465,9 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
         [i===14,false,false,i===14],"全制覇の判定 "+ids[i]);
       if(!last) {
         if(i===5 || i===7) {
-          const choices=await run(()=>Array.from(document.querySelectorAll("#routes button"),b=>b.innerText.trim()));
-          assert.deepEqual(choices,(i===5?[6,7,8]:[6,8]).map(n=>names[n]));
+          const choices=await run(()=>Array.from(document.querySelectorAll("#routes button"),b=>b.innerText.replace(/\s+/g,"")));
+          const keys={6:"ei",7:"wo",8:"qp"};
+          assert.deepEqual(choices,(i===5?[6,7,8]:[6,8]).map(n=>names[n]+keys[n]));
         }
         await route(i===5?2:1,ids[path[step+1]],i===9?null:"tap");
       } else {

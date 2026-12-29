@@ -154,8 +154,10 @@ checkInChrome(async ({run,read,send,load,seeds,delay,key})=>{
       const map=$("#map"), rail=$("#altitudeRail"), h=map.getBoundingClientRect().height;
       const buttons=$$("#islands > .island"), max=map.scrollHeight-map.clientHeight;
       const check=(ok,msg)=>{if(!ok) throw Error(count+"島 "+msg);};
-      check(buttons.length===count && Math.abs(max/h-(count-5)*.8)<.01,"航路の長さ");
-      check($$(".hzBand").length===count-4 && $$(".altitudeMark").length===count-4,"背景と目盛り");
+      // 横並びは3島が2段、2島が1段。島の数から計5段分を引く。
+      const bands=count-5;
+      check(buttons.length===count && Math.abs(max/h-(bands-1)*.8)<.01,"航路の長さ");
+      check($$(".hzBand").length===bands && $$(".altitudeMark").length===bands,"背景と目盛り");
       check(getComputedStyle($("#roads")).filter==="none","全長に影がかかっている");
       check(getComputedStyle(map).backgroundColor!=="rgba(0, 0, 0, 0)","窓の下地");
       const sky=$(".orbitSky");
@@ -163,9 +165,9 @@ checkInChrome(async ({run,read,send,load,seeds,delay,key})=>{
         getComputedStyle(sky,"::after").opacity==="1","宇宙全体の合成");
       check(Number.parseFloat(getComputedStyle(sky).backgroundSize.split(" ")[1])<=h*6.4+1,
         "航路を延ばしても宇宙の画像は8段まで");
-      for(const i of [count-1,Math.floor(count/2),0]) {
+      for(const i of [count-1,count===46 ? 22 : Math.floor(count/2),0]) {
         const target=buttons[i], key=target.dataset.stage;
-        map.scrollTop=max*(1-Number(target.dataset.band)/(count-5));
+        map.scrollTop=max*(1-Number(target.dataset.band)/(bands-1));
         for(let n=0;n<50 && id()!==key;n++) await new Promise(resolve=>setTimeout(resolve,40));
         check(id()===key && target.matches('[aria-pressed="true"]') && target.querySelector("#kiiboMap"),"停止位置と選択 "+i);
         check(Math.abs(Number(rail.ariaValueNow)-map.scrollTop)<=1,"高度計 "+i);
@@ -197,7 +199,7 @@ checkInChrome(async ({run,read,send,load,seeds,delay,key})=>{
     return {x:r.x+r.width*.24,y:r.y,h:r.height,max:map.scrollHeight-map.clientHeight};
   });
   const {x,y,h,max}=pos;
-  assert.ok(Math.abs(max/h-(ids.length-5)*.8)<.05,"30段を保つ");
+  assert.ok(Math.abs(max/h-(ids.length-6)*.8)<.05,"46島を41段で表示");
   await wait(top+">="+(max-1));
   const ground=()=>run(()=>{
     const base=document.querySelector("#journey").getBoundingClientRect().top;

@@ -1,9 +1,16 @@
 "use strict";
 
+// 銀河の庭では長い語と助詞の両方を練習してから、短文に合流する。
+const gardenPaths = ["voyage-words","voyage-particles"];
+
 // 1段の間隔は地図の窓の8割。背景の縮尺は進行度にかかわらず一定。
 function ascentBands(regions) {
   return regions.flatMap(({stages,linear},w) => {
-    const rows = linear ? stages.map((_,i) => [i]) : [[0],branches,[stages.length-1]];
+    const rows = linear ? [] : [[0],branches,[stages.length-1]];
+    if (linear) stages.forEach((s,i) => {
+      if (s.id===gardenPaths[1] && stages[i-1]?.id===gardenPaths[0]) rows.at(-1).push(i);
+      else rows.push([i]);
+    });
     return rows.map(row => row.map((i,n) => ({
       w, i, key:id(i,w), x:(n+.5)*100/row.length
     })));
@@ -58,9 +65,16 @@ function drawAscent(opened) {
       node.style.top = y/span*100+"%";
       node.classList.toggle("replayOnly",!connected);
       node.classList.toggle("cleared",!!best);
-      node.setAttribute("aria-label",s.name+(connected ? " " : " 再挑戦 ")+(best ? "星"+best+"個" : "挑戦可能"));
+      const recommend = key===gardenPaths[0] && gardenPaths.every(k=>!records[k]);
+      node.setAttribute("aria-label",s.name+(recommend ? " おすすめ" : "")+(connected ? " " : " 再挑戦 ")+(best ? "星"+best+"個" : "挑戦可能"));
       node.innerHTML = '<span class="isleArt" aria-hidden="true" data-isle="'+key+'"></span>'+
         '<span class="label">'+s.name+(best ? '<span class="mapStars">'+stars(best)+'</span>' : '')+'</span>';
+      if (recommend) {
+        const tag = document.createElement("span");
+        tag.className = "mapRecommend";
+        tag.textContent = "おすすめ";
+        node.querySelector(".label").append(tag);
+      }
       node.onclick = () => {
         if (id() === key) pickMode();
         else choose(i,w);
@@ -74,7 +88,13 @@ function drawAscent(opened) {
   });
 }
 
-// 停止位置に最も近い段を選ぶ。同じ段では明示した島を保ち、別の段からは中央へ。
+// 横並びの2島では未完の島を優先し、両方同じなら左のおすすめへ。
+function entryIsland(row) {
+  if (row.length===2) return row.find(b=>!records[b.dataset.stage]) || row[0];
+  return row[Math.floor(row.length/2)];
+}
+
+// 停止位置に最も近い段を選ぶ。同じ段では明示した島を保つ。
 function selectCentralIsland() {
   const map = $("#map");
   if (round || $("#world").inert) return false;
@@ -98,7 +118,7 @@ function selectCentralIsland() {
     current.focus({preventScroll:true});
     return true;
   }
-  const button = row[Math.floor(row.length/2)];
+  const button = entryIsland(row);
   const next = ascentBands(worlds).flat().find(s=>s.key===button.dataset.stage);
   if (!next || !unlocked(next.i,next.w)) return false;
   const refocus = focused.matches("#map button,#nextBand");
@@ -127,10 +147,10 @@ function navigateAscent(direction) {
   const step = direction === "ArrowUp" || direction === "ArrowRight" ? 1 : -1;
   const row = $$('.island[data-band="'+(vertical ? band+step : band)+'"]');
   if (!row.length) return;
-  const n = vertical ? Math.floor(row.length/2) : (row.indexOf(active)+step+row.length)%row.length;
-  const {w,i} = ascentBands(worlds).flat().find(s => s.key === row[n].dataset.stage);
+  const button = vertical ? entryIsland(row) : row[(row.indexOf(active)+step+row.length)%row.length];
+  const {w,i} = ascentBands(worlds).flat().find(s => s.key === button.dataset.stage);
   choose(i,w);
-  row[n].focus({preventScroll:true});
+  button.focus({preventScroll:true});
 }
 
 // クリア済みの島からも、いま挑戦できる未クリアの島を案内する。
@@ -150,7 +170,8 @@ function updateMapLink() {
     link.onclick = null;
     return;
   }
-  const same = !worlds[world].linear && world === next.w && branches.includes(selected) && branches.includes(next.i);
+  const same = world === next.w && (gardenPaths.includes(id()) && gardenPaths.includes(next.key) ||
+    !worlds[world].linear && branches.includes(selected) && branches.includes(next.i));
   const label = choices.length === 3 ? "3島へ" : worlds[next.w].stages[next.i].name;
   // 旧順で先にクリアした島から、下の未達の島へ案内する場合もある。
   const below = next.w < world || (next.w === world && next.i < selected);
