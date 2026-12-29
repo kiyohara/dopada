@@ -40,6 +40,8 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
     assert.equal(await visibleText(".celebrateCombo"),"最高24COMBO");
     assert.match(await visibleText("#playTime"),/^プレイ時間\d+\.\d秒$/);
     assert.equal(await visibleText("#earned"),"★");
+    assert.equal(await visibleText("#repeatIsland"),"この島をもう一度");
+    assert.equal(await shown("#encoreStart"),false);
     assert.ok(await shown("#resultChange .isleArt[data-isle]"));
     assert.ok(await visibleText("#summary strong"));
     assert.deepEqual(await read('[...document.querySelectorAll("#routes .isleArt")].map(e=>e.dataset.isle)'),ids.slice(n,n+3));

@@ -1434,15 +1434,18 @@ const encore=(()=>{
   const entry=document.createElement("button");
   entry.id="encoreStart";
   entry.className="slate";
-  entry.textContent="アンコール";
+  entry.textContent="ミスを復習";
+  entry.setAttribute("aria-haspopup","dialog");
+  entry.setAttribute("aria-describedby","encoreNote");
   entry.hidden=true;
   $("#resultMore").before(entry);
   const panel=document.createElement("dialog");
   panel.id="encore";
   panel.setAttribute("aria-labelledby","encoreTitle");
+  panel.setAttribute("aria-describedby","encoreNote");
   panel.innerHTML=`
-    <h2 id="encoreTitle">アンコール</h2>
-    <p>今回のミスを短く復習　成績はそのまま</p>
+    <h2 id="encoreTitle">キーボと復習</h2>
+    <p id="encoreNote">ミスしたお題を約15打。成績はそのままです。</p>
     <div class="echoCrew"><span></span><strong role="status"></strong></div>
     <div class="echoCount"></div>
     <div class="echoText"></div>

@@ -103,9 +103,9 @@ window.celebrateResult = (() => {
     change.querySelector(".isleArt").dataset.isle=art;
     const [title,...notes]=changes;
     const headline=title || (previous && score<best ? "自己最高はそのまま" :
-      r.mistakes ? "アンコールで復習" : "ノーミス完走！");
+      r.mistakes ? "ミスを復習" : "ノーミス完走！");
     const note=notes.join("　") || (score<best ? "今回の★"+score+"で、自己最高の★"+best+"は減りません。" :
-      r.mistakes ? "今回のミスを約15打で練習できます。" :
+      r.mistakes ? "約15打の練習です。成績は変わりません。" :
       choices.length ? "次の島へ進めます。" : "地図からほかの島にも挑戦できます。");
     $("#summary strong").textContent=headline;
     $("#summary span").textContent=note;

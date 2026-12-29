@@ -8,7 +8,7 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
   for (const stage of [1,6,16,19,27,28,31,35,39,45,0]) {
     const clean=stage===0,n=stage || 1;
-    const [width,height]=[[1194,834],[834,1194],[390,844]][n%3];
+    const [width,height]=[[1194,834],[834,1194],[390,844],[320,568],[568,320]][n%5];
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     const records=Object.fromEntries(ids.slice(0,n-1).map(k=>[k,3]));
     seeds.splice(0,seeds.length,{name:"Test",records,course:2,lastIsland:ids[n-1]});
@@ -34,7 +34,23 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       }
       if(!cutin.hidden) ui.click("#unlockCutin");
       check($("#encoreStart").hidden===clean,"入口");
+      const shown=(node,label)=>{
+        const b=node.getBoundingClientRect();
+        check(node.checkVisibility() && node.innerText===label,label);
+        check(b.left>=-1 && b.top>=-1 && b.right<=innerWidth+1 && b.bottom<=innerHeight+1 &&
+          node.scrollWidth<=node.clientWidth+1 && node.scrollHeight<=node.clientHeight+1,
+          label+" の表示範囲 "+innerWidth+"×"+innerHeight);
+      };
+      shown($("#repeatIsland"),"この島をもう一度");
       if(clean) return;
+      shown($("#encoreStart"),"ミスを復習");
+      for (const button of $$("#resultPanel .options button")) {
+        const b=button.getBoundingClientRect();
+        check(b.width>=44 && b.height>=44 && button.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)),
+          button.id+" の操作範囲 "+innerWidth+"×"+innerHeight);
+      }
+      check($("#encoreStart").getAttribute("aria-haspopup")==="dialog","復習の入口");
+      const review=$("#encore");
       const state=()=>JSON.stringify([localStorage,r.count,r.mistakes,starCount(),$("#resultScore").innerText]);
       const saved=state();
       const first=document.activeElement;
@@ -43,6 +59,13 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       type("ArrowRight");
       ui.focus("#encoreStart");
       ui.click("#encoreStart");
+      shown($("#encoreTitle"),"キーボと復習");
+      shown($("#encore button"),"成績に戻る");
+      const note=$("#encoreNote");
+      check(note.checkVisibility() && /約15打.*成績はそのまま/.test(note.innerText) &&
+        review.getAttribute("aria-labelledby")==="encoreTitle" &&
+        [review,$("#encoreStart")].every(node=>node.getAttribute("aria-describedby")===note.id),"復習の説明");
+      check(review.scrollHeight<=review.clientHeight+1,"復習の縦幅 "+innerHeight);
       const count=()=>$(".echoCount").textContent;
       const before=count();
       type("z"); type("Escape",true);
@@ -72,6 +95,12 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       check($(".echoText").textContent==="クリア！" && saved===state(),"完走 "+$(".echoText").textContent);
       type("Enter");
       check(!$("#encore").open && first===document.activeElement && saved===state(),"成績維持");
+      ui.click("#encoreStart");
+      ui.click("#encore button");
+      check(!review.open && saved===state(),"成績に戻る");
+      ui.click("#repeatIsland");
+      ui.focus("#modes button:nth-child("+(n===19?3:1)+")");
+      check(!finish.open && $("#difficulty").open,"島全体の再挑戦");
     },n,clean);
   }
   await run(ui=>{
@@ -90,5 +119,5 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
     }
   });
   await key("Escape");
-  console.log("アンコール　通常・往復・かな・想起・数字・大小・記号・実空白・記録保護 OK");
+  console.log("キーボと復習　通常・往復・かな・想起・数字・大小・記号・実空白・記録保護 OK");
 });
