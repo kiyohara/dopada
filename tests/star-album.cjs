@@ -138,7 +138,7 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
     for (let i=0;i<40 && !$("#finish").open;i++) ui.press(ui.nextKey());
     if (!$("#finish").open) throw Error("結果へ");
     if ($("#finish.cutin")) ui.click("#unlockCutin");
-    ui.click("#prizeResult");
+    ui.click("#resultMore");ui.click("#prizeResult");
     ui.click("#starBook");
     ui.click(".folioCard");
   });
@@ -146,6 +146,6 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
     await key("Escape");
     await delay(60);
   }
-  await run(()=>{if (!$("#finish[open]") || $("#collection[open]")) throw Error("結果に戻る");});
+  await run(()=>{if (!$("#finish[open]") || !$("#resultDetails[open]") || $("#collection[open]")) throw Error("結果に戻る");});
   console.log("成長図鑑・再演・星冠・波紋 OK");
 });

@@ -127,7 +127,7 @@ function harness(storage,prizes,mute) {
       text("#unlockName").includes(name) && el("#resultPanel").hidden,"強化通知 ★"+threshold);
     click("#unlockCutin");
     check(el("#finish:modal") && el("#unlockCutin").hidden && !el("#resultPanel").hidden &&
-      text("#prizeResult").includes(name),"強化後の結果 ★"+threshold);
+      detailText("#prizeResult").includes(name),"強化後の結果 ★"+threshold);
   }
   function cutin() {
     stable();
@@ -158,43 +158,49 @@ function harness(storage,prizes,mute) {
     check(el("#finish").getAttribute("aria-label") || label?.split(/\s+/).some(id=>b.contains(document.getElementById(id))),
       "解放中の読み上げ名");
   }
-  function result(initial="#again") {
+  // 説明は実際に詳細を開いて表示を確認し、元の選択へ戻す。
+  function detailText(selector) {
+    const trigger=document.activeElement;
+    click("#resultMore");
+    const node=el(selector);
+    check(el("#resultDetails:modal") && node.checkVisibility() && node.getClientRects().length,"詳細 "+selector);
+    const value=node.innerText.replace(/\s+/g,"");
+    click("#resultDetails .close");
+    focus("#resultMore");
+    trigger.focus({preventScroll:true});
+    return value;
+  }
+  function result(initial) {
     stable();
     const {score,mode,best,gain,n,total,unlock}=finished;
+    const highest=Math.max(best,score);
+    initial ??= highest===3 ? "#repeatIsland" : "#again";
     check(!el("#finish.cutin") && el("#unlockCutin").hidden && !el("#resultPanel").hidden &&
       !el("#unlockArt").hasAttribute("src") && !el("#unlockCutin").dataset.effect &&
       el("#finish").getAttribute("aria-labelledby")==="resultTitle","通常結果へ");
     focus(initial);
-    for(const id of ["resultScore","resultChange","resultActions"]) check(el("#resultPanel > section#"+id),"結果区分 "+id);
-    for(const s of ["#resultTitle","#record","#again","#return",initial]) visible(s);
-    if(!score) {
-      check(!el("#prizeResult").getClientRects().length && !text("#earned").includes("★"),"体験は得点対象外");
-      return;
-    }
-    if(text("#summary")) visible("#summary");
-    for(const s of ["#earned","#resultBest","#prizeResult"]) visible(s);
-    check(text("#earned")==="★".repeat(score) && text("#record").includes(["","ノーマル","ハード","マスター"][mode]),
+    for(const id of ["resultScore","resultChange","resultActions"]) check(el("#resultPanel #"+id),"結果区分 "+id);
+    for(const s of ["#resultTitle","#resultMode","#repeatIsland","#return","#resultMore",initial,
+      "#summary","#earned","#resultBest",".celebrateAccuracy","#resultMiss","#playTime"]) visible(s);
+    check(text("#earned")==="★".repeat(score) && text("#resultMode").startsWith(["","NORMAL","HARD","MASTER"][mode]),
       "今回の星と難易度 "+score);
-    check(text("#resultBest").includes("★"+Math.max(best,score)),"今回と自己ベストの分離");
-    if(score===1) check(/ミス1回/.test(text("#record")),"ミス数");
-    if(mode===2) check(text("#record").includes(n+"/"+n),"ヒント前の正解数");
-    if(mode===3) check(text("#record").includes(score===3?"100%":"88%"),"正確さ");
-    const info=text("#prizeResult");
+    check(text("#resultBest").includes("★"+highest),"今回と自己最高の分離");
+    check(el("#again").hidden===(highest===3),"次の難易度の有無");
+    if(score===1) check(text("#resultMiss b")==="1","ミス数");
+    if(mode===2) check(detailText("#record").includes(n+"/"+n),"ヒント前の正解数");
+    if(mode===3) check(text(".celebrateAccuracy").includes(score===3?"100%":"88%"),"正確さ");
+    const info=detailText("#prizeResult");
     check(Number(info.match(/合計★(\d+)/)?.[1])===total && Number(info.match(/\+(\d+)/)?.[1])===gain,"合計と純増 "+total);
     const next=milestones.find(([threshold])=>threshold>total);
     check(el("#prizeResult").classList.contains("discovered")===!!unlock && (!unlock || info.includes(unlock[2])),
       "新規解放名と一覧導線");
     if(!unlock && next) check(info.includes(next[2]) && info.includes("あと★"+(next[0]-total)),"次の目標 "+info+" 想定 "+next);
-    if(Math.max(best,score)===3) {
-      const route=!!el("#routes button");
-      check(text("#goal").includes("次の島")===route &&
-        (route || text("#goal").includes("地図")),"選べる行動と目標");
-    }
-    if(!gain) check(!/自己ベスト更新|記録更新/.test(text("#resultPanel")),"更新なしの誤祝い");
+    check(text("#routeTitle").includes(el("#routes button")?"次の島":"次の行動"),"選べる行動");
+    if(!gain) check(!/自己最高更新|記録更新/.test(text("#resultPanel")),"更新なしの誤祝い");
     if(score<best) check(!/★3達成/.test(text("#resultPanel")),"過去の記録で誤祝い");
   }
   if(mute && el("#sound").getAttribute("aria-pressed")==="true") click("#sound");
-  return {click,press,nextKey,text,player,play,map,cutin,growth,result,focus,data};
+  return {click,press,nextKey,text,detailText,player,play,map,cutin,growth,result,focus,data};
 }
 
 // CDPのパイプ経由でブラウザの既定動作を含むEnter・Escとタップを送る。
@@ -270,7 +276,7 @@ async function reveal(method,focus="#again") {
   await run(ui=>{ ui.press("f"); ui.cutin(); });
   if(method==="tap") {
     await tap("#unlockCutin");
-    await tap("#again"); // すぐ続いたタップを次の画面で誤処理しない
+    await tap("#repeatIsland"); // すぐ続いたタップを次の画面で誤処理しない
     await tap("#return");
   } else await key(method,true);
   await delay(60);
@@ -282,7 +288,7 @@ async function journey() {
     ui.play("#start","0-0",1);
     ui.result("#routes button");
     if(!ui.text("#summary").includes("3島を完走すると天空城へ")) throw Error("3島の解放条件");
-    for(const [i,label] of ["風の森dk","紅蓮の塔sl","氷晶の峰a;"].entries())
+    for(const [i,label] of ["第2島風の森中指dk","第3島紅蓮の塔薬指sl","第4島氷晶の峰小指a;"].entries())
       if(ui.text("#routes button:nth-child("+(i+1)+")")!==label) throw Error("新規の島 "+label);
   });
   await delay(450);
@@ -291,14 +297,14 @@ async function journey() {
     ui.click("#skipTrip"); ui.play(null,"0-1",1);
   });
   await reveal("Enter","#routes button");
-  assert.equal(await run(ui=>ui.text("#summary")),"天空城まであと2島");
+  assert.equal(await run(ui=>ui.text("#summary strong")),"天空城まであと2島");
   await key("Escape");
   await run(ui=>{
     ui.map(2,"0-1");
     for(const i of [2,3]) {
       ui.click('#islands [data-stage="0-'+i+'"]');
       ui.play("#start","0-"+i,1); if(i===2) ui.growth(3); ui.result("#routes button");
-      if(i===2 && ui.text("#summary")!=="天空城まであと1島") throw Error("残りの島");
+      if(i===2 && ui.text("#summary strong")!=="天空城まであと1島") throw Error("残りの島");
       if(i===3 && (!ui.text("#summary").includes("天空城") || ui.text("#summary").includes("あと")))
         throw Error("最終島");
       ui.click("#return"); ui.map(i+1,"0-"+i);
@@ -335,24 +341,24 @@ async function thresholds() {
       });
       await reveal(["tap","Enter","Escape"][i%3],"#routes button");
       if(["dragon","whale","crown","manta"].includes(effect)) await run((ui,effect)=>{
-        ui.click("#prizeResult"); ui.click("#theater");
+        ui.click("#resultMore"); ui.click("#prizeResult"); ui.click("#theater");
         ui.click("#"+effect+"Watch"); ui.click("#"+effect+"Still .close");
         ui.focus("#"+effect+"Watch"); ui.click("#showPicker .close"); ui.focus("#theater");
-        ui.click("#collection .close"); ui.result("#prizeResult");
+        ui.click("#collection .close"); ui.focus("#prizeResult"); ui.click("#resultDetails .close"); ui.result("#resultMore");
       },effect);
       if(i===0) {
         // 連打の抑止が終われば、実際のタップで再挑戦できる。
         await delay(410);
-        await tap("#again");
+        await tap("#repeatIsland");
         assert.ok(await read('document.querySelector("#difficulty").open'));
       }
       await run((ui,id,score,n,total,tapped)=>{
-        ui.play(tapped?null:"#again",id,score,n); ui.result(); // 同点
+        ui.play(tapped?null:"#repeatIsland",id,score,n); ui.result(); // 同点
         if(score===3) {
           if(tapped) { // マスターで3問誤打。難易度と今回の★は一致しない。
-            ui.play("#again",id,2,n,3); ui.result();
+            ui.play("#repeatIsland",id,2,n,3); ui.result();
           }
-          ui.play("#again",id,1,n); ui.result(); // 自己ベストより低い
+          ui.play("#repeatIsland",id,1,n); ui.result(); // 自己ベストより低い
         }
         ui.click("#return"); ui.map(total);
       },id,score,n,threshold-1+score,i===0);
@@ -369,7 +375,7 @@ async function thresholds() {
   // 最高★1を★3に更新しても、増分は2。既に越えた★2は再通知しない。
   await run(ui=>{
     ui.player(1); ui.map(2); ui.play("#start","0-1",3); ui.growth(3); ui.result();
-    if(!ui.text("#summary").includes("自己ベスト")) throw Error("記録更新");
+    if(!ui.text("#resultBest").includes("自己最高更新")) throw Error("記録更新");
   });
   await delay(450);
   await key("Enter");
@@ -394,9 +400,9 @@ async function bridgeMilestone() {
     ui.player(index); ui.map(42,"extra-twin-bridge");
     ui.play("#start","extra-twin-bridge",3); ui.result("#routes button");
     if(!document.querySelector("#finish.twinComplete") || !ui.text("#summary").includes("3段の総復習をクリア") ||
-      !ui.text("#summary").includes("星を描く島") || /全\d+島クリア/.test(ui.text("#summary")) || ui.text("#routes")!=="星を描く島") throw Error("橋の初回");
-    ui.play("#again","extra-twin-bridge",3); ui.result();
-    if(document.querySelector("#finish.twinComplete") || !document.querySelector("#summary").hidden || ui.text("#routes")!=="星を描く島") throw Error("橋の再挑戦");
+      !ui.text("#summary").includes("星を描く島") || /全\d+島クリア/.test(ui.text("#summary")) || ui.text("#routes strong")!=="星を描く島") throw Error("橋の初回");
+    ui.play("#repeatIsland","extra-twin-bridge",3); ui.result();
+    if(document.querySelector("#finish.twinComplete") || !document.querySelector("#summary").checkVisibility() || ui.text("#routes strong")!=="星を描く島") throw Error("橋の再挑戦");
     ui.click("#return"); ui.map(45,"extra-twin-bridge");
   },index);
   await load();

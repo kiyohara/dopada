@@ -114,7 +114,6 @@ function createRomaji() {
     if (reading.hasAttribute("data-phrase")) phrases.reset(reading);
     reading.replaceChildren();
     gallery.replaceChildren();
-    gallery.style.removeProperty("grid-template-columns");
     finish.classList.remove("romajiResult");
   }
   // 通常の単語と短文の境界を、昇格・音・光で共有する。
@@ -207,7 +206,6 @@ function createRomaji() {
     finish.classList.add("romajiResult");
     if (r.romaji==="phrase" || r.romaji<17) return;
     gallery.hidden = false;
-    gallery.style.gridTemplateColumns="repeat(3,minmax(0,1fr))";
     for (const word of r.readings) {
       const figure = document.createElement("figure");
       const caption = document.createElement("figcaption");
@@ -215,7 +213,6 @@ function createRomaji() {
         const img = document.createElement("img");
         img.alt = "";
         img.src = art(word);
-        img.style.height="min(8dvh,10vw)";
         figure.append(img);
       } else {
         figure.style.alignContent="center";

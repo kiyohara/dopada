@@ -54,20 +54,20 @@ function install(ui,kana,spellings,words) {
     prompt(stage,i,mode,mode!==3);
   }
   function finish(stage,mode,mistakes,first) {
-    const record=ui.text("#record");
+    const record=ui.detailText("#record");
     check(el("#finish.romajiResult:modal") && !el("#finish.cutin,#finish.twinComplete") &&
       !el("#finish").matches(".allComplete") && !/全\d+島クリア/.test(ui.text("#summary")) &&
       !ui.text("#summary").includes("英字26") && !el("#romajiReward").checkVisibility() &&
       !/体験|記録されません/.test(el("#finish").innerText),stage+"島 達成の区別");
-    check(el("#record").checkVisibility() && record.includes(levels[mode]) &&
+    check(el("#resultMode").checkVisibility() && record.includes(levels[mode]) &&
       ui.text("#earned")==="★".repeat(mode) &&
-      el("#resultBest").checkVisibility() && el("#prizeResult").checkVisibility(),stage+"島 難易度と星");
+      el("#resultBest").checkVisibility() && el("#resultMore").checkVisibility(),stage+"島 難易度と星");
     if(mode===1) check(record.includes("ミス"+mistakes+"回"),"ミス数");
     if(mode===3) check(record.includes(Math.floor(100/(1+mistakes/(stage===16?24:48)))+"%"),"正確さ");
     const {profiles,current}=ui.data();
     const records=profiles[current].records;
-    check(ui.text("#routes")===(records["romaji-word"]?"星結びの庭":"ことばの星都"),"次の行き先");
-    ui.focus(first ? "#routes button" : "#again");
+    check(ui.text("#routes strong")===(records["romaji-word"]?"星結びの庭":"ことばの星都"),"次の行き先");
+    ui.focus(first ? "#routes button" : records["romaji-"+(stage===16?"kana":"word")]===3 ? "#repeatIsland" : "#again");
     check(el("#romajiGallery").checkVisibility()===(stage===17),"結果と完成絵の分離");
   }
   function play(stage,mode,start=0,stop=stage===16?24:48,mistakes=0,first=false,growth=0) {
@@ -288,7 +288,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     lesson.miss(16,1,2);
     ui.press("a");
     lesson.play(16,2,2,24,0,false,48);
-    if(!ui.text("#record").includes("22/24")) throw Error("2秒と誤打後の採点");
+    if(!ui.detailText("#record").includes("22/24")) throw Error("2秒と誤打後の採点");
   });
   await delay(450);
   await key("Escape");
@@ -300,7 +300,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await send("Input.dispatchKeyEvent",{type:"keyUp",...shift});
   await run(ui=>{
     lesson.play(17,2,1);
-    if(!ui.text("#record").includes("48/48")) throw Error("ヒント前の正解数");
+    if(!ui.detailText("#record").includes("48/48")) throw Error("ヒント前の正解数");
   });
   await delay(400);
   await run(()=>lesson.gallery());
@@ -322,7 +322,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await run(ui=>{
     tick(2400);
     lesson.play(16,3,1,24,0,false,50);
-    if(!ui.text("#record").includes("平均0.15秒")) throw Error("中断を除く計時 "+ui.text("#record"));
+    if(!ui.detailText("#record").includes("平均0.15秒")) throw Error("中断を除く計時 "+ui.detailText("#record"));
   });
   await delay(450);
   await key("Escape");
@@ -336,7 +336,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     if(ui.text('#atlas [data-region="2"] span')!=="★21/30") throw Error("星の航路の最高記録");
     ui.click("#closeAtlas");
     ui.play("#start","romaji-word",1);
-    if(!ui.text("#prizeResult").includes("合計★51（+0）") || !ui.text("#resultBest").includes("★3") ||
+    if(!ui.detailText("#prizeResult").includes("合計★51（+0）") || !ui.text("#resultBest").includes("★3") ||
       document.querySelector("#finish.allComplete")) throw Error("低得点再挑戦");
     ui.click("#return");
   });
@@ -359,8 +359,8 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
         ui.press(ui.text("#target .current"));
       }
       ui.growth(n===10?46:48);
-      if(!ui.text("#record").includes(detail) || ui.text("#earned")!==earned)
-        throw Error("基準未達の成績 "+ui.text("#record")+" "+ui.text("#earned"));
+      if(!ui.detailText("#record").includes(detail) || ui.text("#earned")!==earned)
+        throw Error("基準未達の成績 "+ui.detailText("#record")+" "+ui.text("#earned"));
     },misses,detail,earned);
     await delay(450);
     await key("Escape");
@@ -379,7 +379,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await run(async ui=>{
     ui.result("#routes button");
     if(document.querySelector("#finish.allComplete") || /全\d+島クリア/.test(ui.text("#summary")) ||
-       ui.text("#routes")!=="星結びの庭") throw Error("解放後の次の島");
+       ui.text("#routes strong")!=="星結びの庭") throw Error("解放後の次の島");
     await lesson.gallery();
   });
   await key("Escape");

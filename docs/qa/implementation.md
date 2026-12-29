@@ -1,6 +1,6 @@
 # 実装から挙動を確かめる
 
-**初見の UI 観察を終えた後に使う開発・検査用の索引。** 基準は v0.28.0。期待する挙動は [ゲームの仕様](../game/progression.md)で確認する。ここでは同じ版の実装から再現条件を選ぶ。開発版は対象コミットを明記し、過去の画面例や将来案と区別する。
+**初見の UI 観察を終えた後に使う開発・検査用の索引。** 基準は v0.28.0。島の成績は[その後のローカル版](../planning/history.md#公開後のローカル版)を参照。期待する挙動は [ゲームの仕様](../game/progression.md)で確認する。ここでは同じ版の実装から再現条件を選ぶ。開発版は対象コミットを明記し、過去の画面例や将来案と区別する。
 
 [ルート](../../README.md) · [操作](../game/manual.md) · [進行表](../game/progression.md) · [計測](performance.md) · [資料台帳](coverage.md)
 
@@ -58,7 +58,7 @@
 | 地図・分岐 | `map.js` の島配置と中央選択、`ascent.js` の高度計と移動、`horizon.js` の遠景。解放前の露出、タッチ中の選択、回転、到着とスキップを区別 | lower-branch、opening、ascent、ascent-motion、horizon、nebula、map-scroll、meteors、routes、resume-island、guide-ui、keyboard-flow、flight-controls、island-contract、world-vista |
 | 英数字・指と入力 | `game.js` の `questions`、`keyboard.js` のキー表示と誤打、`focus.js` のプレイ中メニュー。F・J の突起と最初の2打、往復から単打への移行、同字連続、Shift両側を確認 | curriculum、twin-bridge、stages、return-motion、key-feedback、digit-input、group-target、press、focus、hands、hand-layout、hand-rotation、input-cost |
 | 日本語 | `romaji.js` が出題・想起・語の絵、`voyage.js` と `story.js` が文章、`phrases.js` が表示、`spelling.js` が綴りを扱う。単語戦内部の数値21と第21島のIDは別 | romaji、romaji-motion、recall、zenith、chart、arc、voyage、story、phrases、reading-layout、spelling、alternate |
-| 成績・解放 | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。正確さ、難易度ごとの★、過去最高、純増、複数解放、今回の成績に応じた再挑戦の目標を分ける | observation-sky、results、result-motion、result-goal、celebrate、stellar、progress、intent |
+| 成績・解放 | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回の正確さと所要時間、獲得★、自己最高、純増、複数解放を区別する。次の目標は自己最高と照合する | observation-sky、results、result-motion、result-goal、result-play、result-view、celebrate、stellar、progress、intent |
 | アンコール | `game.js` の復習。通常の島でのミスと出題の対応、終了・中断での成績復帰、報酬と記録が変わらないことを確認 | encore |
 | 終幕 | `game.js` で完走と全島★3を判定し、`finale.js` で描画。初回・同時達成・再鑑賞・音の停止と復帰を確認 | finale、ending-flow、twin-world |
 | 無限演習場 | `endless.js` と `game.js` の規定打数、節目ごとの保存・失敗・中断、`trainer.js` の演出を確認 | endless、endless-flow、endless-controls、lower-route、trainer |

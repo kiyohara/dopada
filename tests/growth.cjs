@@ -175,11 +175,11 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     if (before===54) assert.match(info[3],/Lv.4/);
     await key("Enter",true);
     await run((ui,total,name,extra,next,limits)=>{
-      const info = ui.text("#prizeResult");
+      const info = ui.detailText("#prizeResult");
       if (!document.querySelector("#finish[open] #unlockCutin[hidden]") ||
           !info.includes("合計★"+total+"（+3）") || ![name,extra,next].every(s=>info.includes(s)))
         throw Error("一括解放の結果 "+info);
-      ui.click("#prizeResult");
+      ui.click("#resultMore");ui.click("#prizeResult");
       for (const [effect,steps] of Object.entries(limits)) {
         if (steps.length===1) continue;
         const level=steps.filter(n=>total>=n).length;
@@ -192,6 +192,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
       if (!!document.querySelector("#mantaWatch")!==(total>=26)) throw Error("マンタの鑑賞条件");
       if (total>=28 && !document.querySelector("#dragonWatch")) throw Error("進化前の鑑賞");
       ui.click("#collection .close");
+      ui.click("#resultDetails .close");
       ui.click("#return");
       ui.map(total);
       if (!ui.text("#nextReward").includes(next)) throw Error("地図の目標");
@@ -229,16 +230,16 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     for (let i=0;i<24;i++) ui.press(ui.nextKey());
     if (ui.text("#unlockName")!=="サイリウム" || ui.text("#unlockMore")) throw Error("★31のみ");
     ui.click("#unlockCutin");
-    if (!ui.text("#prizeResult").includes("あと★1")) throw Error("次の強化まで");
+    if (!ui.detailText("#prizeResult").includes("あと★1")) throw Error("次の強化まで");
     ui.click("#again");ui.click("#modes button:nth-child(3)");
     for (let i=0;i<24;i++) ui.press(ui.nextKey());
     if (ui.text("#unlockName")!=="ミラーボール" || ui.text("#unlockMore")) throw Error("★33のみ");
-    ui.click("#unlockCutin");ui.click("#prizeResult");
+    ui.click("#unlockCutin");ui.click("#resultMore");ui.click("#prizeResult");
     if (ui.text("#collectionTitle")!=="コレクション" || !ui.text("#starRule").includes("全"+islandCount+"島で最大★"+maxStars))
       throw Error("コレクションと上限");
     ui.click("#theater");ui.click("#mantaWatch");ui.click("#mantaStill .close");
     ui.focus("#mantaWatch");ui.click("#showPicker .close");ui.focus("#theater");
-    ui.click("#collection .close");ui.click("#return");ui.map(33,"extra-lower");
+    ui.click("#collection .close");ui.click("#resultDetails .close");ui.click("#return");ui.map(33,"extra-lower");
   });
   console.log("★0〜120・マンタの交代・同時解放・飛龍進化・再挑戦・体験・再読込 OK");
 });

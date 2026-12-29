@@ -85,6 +85,7 @@ async function exercise(gl,reduce) {
   async function collection(total,fromResult=false) {
     step="一覧 ★"+total;
     const before=localStorage.getItem("dopada.profiles.v4");
+    if(fromResult) click("#resultMore");
     click(fromResult?"#prizeResult":"#prizes");
     const cards=[...document.querySelectorAll("#showcase > *")];
     check(cards.map(c=>c.dataset.effect).join(" ")==="kiibo confetti sticks pulse rainbow disco dragon fireworks whale manta lion" &&
@@ -159,6 +160,7 @@ async function exercise(gl,reduce) {
       check(JSON.stringify(after)===JSON.stringify(expected),"再挑戦で位置以外の記録変更");
     } else {
       await close("#collection");
+      if(fromResult) click("#resultDetails .close");
       check(before===localStorage.getItem("dopada.profiles.v4"),"一覧を閉じて記録変更");
     }
     check(get("#finish").open===fromResult && get("#unlockCutin").hidden,"一覧の戻り先");
@@ -207,7 +209,7 @@ async function exercise(gl,reduce) {
         check(!cut.hidden && cut.dataset.effect===effect,"新規解放 "+effect);
         click("#unlockCutin");
         await collection(total+score,true);
-        click("#again");
+        click("#repeatIsland");
       } else {
         check(cut.hidden && !get("#resultPanel").hidden && !get("#prizeResult").classList.contains("discovered"),"同点で再解放");
         click("#return");

@@ -65,7 +65,7 @@ function exercise(reduce) {
       "結果が飛ばされた");
     check(!cut.dataset.effect && !effects(cut).length && !el("#unlockArt").hasAttribute("src"),
       "解放演出の残留");
-    check(document.activeElement===el(retry?"#again":"#routes button"),"結果のフォーカス");
+    check(document.activeElement===el(retry?(el("#again").hidden?"#repeatIsland":"#again"):"#routes button"),"結果のフォーカス");
   }
 
   check(matchMedia("(prefers-reduced-motion: reduce)").matches===reduce,"視差設定");
@@ -111,7 +111,7 @@ function exercise(reduce) {
       for (let i=0;i<6;i++) key("j");
       result(retry || pair);
       check(writes===before+1 && el("#count").textContent==="24","終了後の重複処理");
-      el(retry ? "#return" : "#again").click();
+      el(retry ? "#return" : "#repeatIsland").click();
       check(!dialog.open && !effects(dialog).length,"閉じた結果の演出が継続");
     }
   }

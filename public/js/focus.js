@@ -16,7 +16,7 @@ function createPlayMenu() {
     eraseReplay:"button",
     bossBreak:"button",
     bossResult:"button",
-    finish:"#routes button,#bossFromResult,#return,#again,#prizeResult",
+    finish:"#resultPanel button",
   };
   let timeout;
   const active = () => round && !round.playback && !round.finished && !$("dialog[open]");

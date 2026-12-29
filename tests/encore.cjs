@@ -35,11 +35,11 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       if(!cutin.hidden) ui.click("#unlockCutin");
       check($("#encoreStart").hidden===clean,"入口");
       if(clean) return;
-      const state=()=>JSON.stringify([localStorage,r.count,r.mistakes,starCount(),$("#record").textContent]);
+      const state=()=>JSON.stringify([localStorage,r.count,r.mistakes,starCount(),$("#resultScore").innerText]);
       const saved=state();
       const first=document.activeElement;
       check(first!==$("#encoreStart"),"初期フォーカス");
-      $("#again").focus();
+      $("#repeatIsland").focus();
       type("ArrowRight");
       ui.focus("#encoreStart");
       ui.click("#encoreStart");

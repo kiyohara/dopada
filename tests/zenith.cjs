@@ -46,7 +46,7 @@ function observe(ui,pool) {
   function result(stars,first) {
     check(el("#finish.romajiResult:modal") && el("#romajiReward").hidden && el("#routes button") &&
       ui.text("#earned")===stars && !el("#finish").classList.contains("allComplete") &&
-      (!first || ui.text("#routes")==="青の入り江"),"達成と採点 "+ui.text("#summary"));
+      (!first || ui.text("#routes strong")==="青の入り江"),"達成と採点 "+ui.text("#summary"));
     const words=[...document.querySelectorAll("#romajiGallery figure")].map(f=>{
       const title=f.querySelector("figcaption").textContent;
       const spell={こ:"ko",ね:"ne",は:"ha",な:"na",み:"mi",か:"ka",ま:"ma",も:"mo",せ:"se"};
@@ -87,14 +87,14 @@ checkInChrome(async({run,send,load,seeds})=>{
   });
   const first=await run(ui=>{
     zenith.play();
-    if (!ui.text("#prizeResult").includes("あと★"+(60-58))) throw Error("残りの星");
+    if (!ui.detailText("#prizeResult").includes("あと★"+(60-58))) throw Error("残りの星");
     return zenith.result("★",true);
   });
   assert.deepEqual(first,pool);
   const again=await run(ui=>{
     ui.click("#again");ui.click("#modes button:nth-child(2)");
     zenith.masked();ui.click("#recallHint");zenith.revealed();zenith.play(1);zenith.masked();zenith.play();
-    if (!ui.text("#record").includes("71/72")) throw Error("手動ヒントの採点");
+    if (!ui.detailText("#record").includes("71/72")) throw Error("手動ヒントの採点");
     return zenith.result("★★",false);
   });
   assert.notDeepEqual(first,again);
@@ -108,10 +108,10 @@ checkInChrome(async({run,send,load,seeds})=>{
     document.querySelector("#recallHint").click();
     ui.press("x");
     zenith.play(72,true);
-    if (!ui.text("#prizeResult").includes("合計★60") || ui.text("#prizeResult").includes("挑戦完了"))
-      throw Error("★60の結果");
     if (ui.text("#unlockName")!=="日輪の飛龍") throw Error("飛龍の進化");
     ui.click("#unlockCutin");
+    const notice=ui.detailText("#prizeResult");
+    if (!notice.includes("合計★60") || notice.includes("挑戦完了")) throw Error("★60の結果");
     const words=zenith.result("★★★",false);
     ui.click("#return");ui.map(60,"romaji-zenith");
     if (!ui.text("#nextReward").includes("あと★"+(63-60))) throw Error("★60の地図");
@@ -144,7 +144,7 @@ checkInChrome(async({run,send,load,seeds})=>{
         }
         zenith.play();
         zenith.result(mode===1?"★":"★★",true);
-        if (mode===2 && !ui.text("#record").includes("70/72")) throw Error("2秒後の採点");
+        if (mode===2 && !ui.detailText("#record").includes("70/72")) throw Error("2秒後の採点");
       } finally { performance.now=clock; }
     },mode);
   }

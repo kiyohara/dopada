@@ -68,7 +68,11 @@ checkInChrome(async ({read,run,key,load,send,seeds,delay,tap})=>{
   await correct(23);
   await focus("#routes button");
   await key("ArrowLeft");
-  await focus("#prizeResult");
+  await focus("#resultMore");
+  await key("ArrowLeft");
+  await focus("#repeatIsland");
+  await key("ArrowLeft");
+  await focus("#return");
   await key("ArrowLeft");
   await focus("#again");
   await enter();

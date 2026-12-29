@@ -31,7 +31,7 @@ function install(ui,trio,pool) {
       const button='#islands [data-stage="'+id+'"]';
       if(!el(button)?.matches('[aria-pressed="true"]')) click(button);
       click("#start");
-    } else click("#again");
+    } else click("#repeatIsland");
     // 開始操作中だけ乱数を固定し、中断後の再抽選を別の値で検出する。
     const random=Math.random;
     try {
@@ -83,9 +83,9 @@ function install(ui,trio,pool) {
   async function gallery(words,first,best) {
     const dict=words[0].length===3?trio:pool;
     check(el("#finish.romajiResult:modal") && !el("#finish").matches(".allComplete") &&
-      (first?text("#routes")==="青の入り江":!/全\d+島クリア/.test(text("#summary"))) && !el("#romajiReward").checkVisibility() &&
+      (first?text("#routes strong")==="青の入り江":!/全\d+島クリア/.test(text("#summary"))) && !el("#romajiReward").checkVisibility() &&
       !el("#recallHint").checkVisibility(),"初回達成とヒント終了");
-    check(text("#driveSummary")==="ODLv.8MAX最高"+best+"COMBO","結果の最高コンボ");
+    check(ui.detailText("#driveSummary").startsWith("ODLv.8MAX最高"+best+"COMBO"),"結果の最高コンボ");
     const images=Array.from(document.querySelectorAll("#romajiGallery img"));
     check([...document.querySelectorAll("#romajiGallery figcaption")].map(el=>el.textContent).join()===words.join(),"全語の順番");
     if(dict===trio) words=words.filter(w=>Object.keys(trio).indexOf(w)<6);
@@ -120,7 +120,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
     flow.play(words,3,0,72,5);
     ui.growth(54);
     await flow.gallery(words,false,67);
-    if(ui.text("#routes")!=="記憶の星図") throw Error("19島目への進路");
+    if(ui.text("#routes strong")!=="記憶の星図") throw Error("19島目への進路");
     ui.click("#return");
     ui.map(54,"romaji-trio");
   },Object.keys(trio));
@@ -148,7 +148,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
     flow.play(words,3,7,48,19);
     ui.growth(57);
     await flow.gallery(words,false,29);
-    if(ui.text("#routes")!=="星環の頂" || ui.text("#earned")!=="★★★") throw Error("20島目への進路");
+    if(ui.text("#routes strong")!=="星環の頂" || ui.text("#earned")!=="★★★") throw Error("20島目への進路");
     ui.click("#return");
     ui.map(57,"romaji-recall");
     ui.click("#worlds");
@@ -197,7 +197,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
       }
       flow.play(words,2,guided);
       await flow.gallery(words,false,48);
-      if(!ui.text("#record").includes((48-guided)+"/48")) throw Error("自力正解の数");
+      if(!ui.detailText("#record").includes((48-guided)+"/48")) throw Error("自力正解の数");
     },first,guided);
     const best=guided===19?2:1;
     assert.deepEqual(await saved(),[{...records(18),"romaji-recall":best}]);
@@ -219,7 +219,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
   await delay(400);
   await run(ui=>{
     ui.result("#routes button");
-    if(document.querySelector("#finish.allComplete") || ui.text("#routes")!=="青の入り江" ||
+    if(document.querySelector("#finish.allComplete") || ui.text("#routes strong")!=="青の入り江" ||
       document.querySelectorAll("#romajiGallery img").length!==6) throw Error("解放後の達成");
     ui.click("#return");
     ui.map(25,"romaji-zenith");
@@ -242,7 +242,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
         if((activated && levelUp.classList.contains("hit"))!==({24:[0,2,4,7,9,12,14,16],28:[0,2,5,8,11,15,17,19],30:[0,2,5,8,11,16,18,21],32:[0,2,5,9,12,17,20,22]}[total].includes(i))) throw Error("節目 "+i);
       }
       changes.disconnect();
-      if(!document.querySelector("#finish:modal") || ui.text("#driveSummary")!=="ODLv.8MAX最高"+total+"COMBO")
+      if(!document.querySelector("#finish:modal") || !ui.detailText("#driveSummary").startsWith("ODLv.8MAX最高"+total+"COMBO"))
         throw Error("終端 "+total);
       ui.click("#return");
     }

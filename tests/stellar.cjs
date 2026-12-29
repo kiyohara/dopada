@@ -126,7 +126,7 @@ async function rewards({run,load,key,delay},setup) {
   await key("Enter",true);
   await run(ui=>{
     ui.result("#routes button");
-    if(!ui.text("#prizeResult").includes("サイリウムLv.2")) throw Error("結果の強化名");
+    if(!ui.detailText("#prizeResult").includes("サイリウムLv.2")) throw Error("結果の強化名");
     ui.click("#return"); ui.map(14,"0-4");
     ui.play("#start","0-4",3,32); ui.result();
     ui.click("#return"); ui.map(14);

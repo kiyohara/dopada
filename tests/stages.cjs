@@ -335,7 +335,7 @@ function exercise(test,storage,profiles) {
   }
   function extra(s,mode=0,{interrupt=false,retry=false}={}) {
     const length=s===seven?28:24;
-    click(retry?"#again":s);
+    click(retry?"#repeatIsland":s);
     check(el("#continue").hidden,"中断記録の混入 "+s);
     begin(mode);
     check(text("#location")===names[entries.indexOf(s)],"選択した練習 "+s);
@@ -426,8 +426,9 @@ function exercise(test,storage,profiles) {
   extra(seven); click("#return"); total(14);
   click("#prizes"); check(!document.querySelector("#whaleWatch"),"★14では未解放"); click("#collection .close");
   extra(mixed);
+  click("#resultMore");
   check(text("#prizeResult").includes("天空のクジラ"),"下段2文字で★15");
-  click("#prizeResult"); el("#whaleWatch"); click("#collection .close");
+  click("#prizeResult"); el("#whaleWatch"); click("#collection .close"); click("#resultDetails .close");
   extra(mixed,1,{retry:true}); click("#return"); savedScores(3,1,2);
   player(4); map(); total(36);
   extra(seven,2); total(39);
@@ -471,8 +472,9 @@ function exercise(test,storage,profiles) {
   check(records(1)["extra-lower"]===1,"下段★1");
   click("#return"); total(14);
   extra(seven);
+  click("#resultMore");
   check(records(1)["extra-lower-all"]===1 && text("#prizeResult").includes("天空のクジラ"),"下段7キーで★15");
-  click("#prizeResult"); el("#whaleWatch"); click("#collection .close");
+  click("#prizeResult"); el("#whaleWatch"); click("#collection .close"); click("#resultDetails .close");
   click("#return"); total(15); order(13);
   extra(pair,0,{interrupt:true});
   check(records(1)["extra-pair"]===1,"2文字で★16");

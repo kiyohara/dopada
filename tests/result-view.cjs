@@ -1,0 +1,105 @@
+// 通常成績の造形を、実際の島データ・出題・完走処理で確認する。
+"use strict";
+const {checkInChrome}=require("./results.cjs");
+
+function finishIsland(ui,no,mode,retry) {
+  const islands=worlds.flatMap(w=>w.stages);
+  for (const s of islands.slice(0,no-1)) records[s.id]=1;
+  const s=islands[no-1];
+  if (retry==="all") {
+    for (const island of islands) records[island.id]=3;
+  } else if (retry) records[s.id]=3;
+  profiles[current].newRoute=true;
+  world=worlds.findIndex(w=>w.stages.includes(s));
+  selected=worlds[world].stages.indexOf(s);
+  startStage(false,mode);
+  if (no!==1) answer("?",{code:"KeyG"},undefined,true);
+  round.time=31840;
+  for (let i=0;i<300 && !round.finished;i++) answer(round.spell?.view().next ?? round.sequence[round.count]);
+  if (!cutin.hidden) revealResult();
+  // 終幕自体の操作は ending-flow で検査。ここでは閉じた後の配置を測る。
+  document.querySelector("#finale[open]")?.close();
+  if (!finish.matches(".islandResult:modal") || !round.finished) throw Error("成績に未到達 "+no);
+}
+
+function layout(ui,no,branches) {
+  const el=s=>document.querySelector(s), box=node=>node.getBoundingClientRect();
+  const check=(ok,s)=>{if(!ok) throw Error("第"+no+"島 "+innerWidth+"×"+innerHeight+" "+s);};
+  const dialog=el("#finish");
+  check(dialog.scrollWidth<=dialog.clientWidth+1 && dialog.scrollHeight<=dialog.clientHeight+1,
+    "成績のはみ出し "+(dialog.scrollWidth-dialog.clientWidth)+" / "+(dialog.scrollHeight-dialog.clientHeight));
+  const routes=el("#routes");
+  check(routes.children.length===branches,"進路数");
+  const hero=box(el("#kiiboWin"));
+  check(hero.width>=68,"相棒の大きさ");
+  check(box(el(".celebrateAccuracy strong")).height>box(el("#playTime")).height*1.5,"数字の強弱");
+  const art=[...dialog.querySelectorAll(".isleArt")];
+  check(art.length===branches+1,"進路と案内の絵");
+  for(const node of art) {
+    const r=box(node);
+    check(getComputedStyle(node).backgroundImage!=="none" && r.width>28 &&
+      Math.abs(r.width-1.5*r.height)<2,"島絵の比率 "+node.dataset.isle);
+  }
+  const items=[...dialog.querySelectorAll("#resultTitle,#kiiboWin,.score,#resultBest,#resultChange,.skyBird,#bossPreview,#romajiGallery,#routeTitle,#resultPanel button")];
+  const visible=items.filter(node=>box(node).width);
+  for(const [i,node] of visible.entries()) {
+    const r=box(node);
+    for(const other of visible.slice(0,i)) {
+      const b=box(other);
+      check(r.right<=b.left+1 || r.left>=b.right-1 || r.bottom<=b.top+1 || r.top>=b.bottom-1,
+        "重複 "+(node.id||node.className)+" / "+(other.id||other.className));
+    }
+    if(node.matches("button")) {
+      check(r.height>=43.9 && node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
+        "操作範囲 "+(node.id||node.className));
+      check(node.scrollWidth<=node.clientWidth+1,"ボタンの文字幅");
+    }
+  }
+  if (no===17) {
+    const gallery=el("#romajiGallery");
+    check(gallery.children.length===12 && box(gallery.children[5]).top===box(gallery.children[0]).top,
+      "完成絵12点を6列に配置");
+  }
+  if (no===10) check(box(el("#bossPreview")).width && box(el(".skyBird")).width,"予告と星座");
+}
+checkInChrome(async({run,load,send,key,delay,seeds})=>{
+  seeds.splice(0,seeds.length,{name:"Test",world:0,records:{}});
+  const size=(width,height)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+  for(const [no,n,mode="always",retry=false] of [
+    [1,3],[6,3,"delay"],[10,1],[12,1],[15,1],[17,1],[17,1,"none"],[20,1],[22,2],[32,1],[46,0],[6,3,"always",true],[1,0,"always","all"]
+  ]) {
+    const reduce=no!==1;
+    await send("Emulation.setEmulatedMedia",{features:[
+      {name:"prefers-reduced-motion",value:reduce?"reduce":"no-preference"}
+    ]});
+    await size(1194,669);
+    await load(true);
+    await run(finishIsland,no,mode,retry);
+    await run((ui,reduce)=>{
+      const effects=finish.getAnimations({subtree:true}).filter(a=>/^result/.test(a.animationName));
+      if (reduce ? effects.length : !effects.some(a=>a.animationName==="resultFlight")) throw Error("祝福の動き");
+      effects.forEach(a=>{a.pause();a.currentTime=490;});
+    },reduce);
+    await delay(reduce?50:320);
+    for(const [w,h] of [[1194,669],[1194,834],[1024,768],[834,1194],[768,1024],[390,844],[320,568],[667,375],[568,320]]) {
+      await size(w,h);
+      await run(layout,no,n);
+    }
+    await size(834,1194);
+    await run(()=>document.querySelector("#resultMore").click());
+    for(const [w,h] of [[1194,669],[834,1194],[320,568]]) {
+      await size(w,h);
+      await run(()=>{
+        const d=document.querySelector("#resultDetails:modal");
+        const prize=document.querySelector("#prizeResult");
+        if (!prize.checkVisibility() || prize.scrollWidth>prize.clientWidth+1)
+          throw Error("コレクションと合計の見切れ "+innerWidth);
+        if (!d || d.scrollWidth>d.clientWidth+1 || d.querySelectorAll(".grade.reached").length!==1 ||
+            d.querySelectorAll(".grade").length!==3 || d.querySelector(".close").offsetHeight<44)
+          throw Error("詳細の段階表・操作 "+innerWidth);
+      });
+    }
+    await key("Escape");
+  }
+  console.log("成績・島絵・進路と詳細の配置を確認");
+});

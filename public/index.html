@@ -703,29 +703,52 @@
       <span id="unlockHint">タップ または Enter で結果へ</span>
     </button>
     <div id="resultPanel">
-      <section id="resultScore" aria-labelledby="rank">
-        <div id="rank" class="eyebrow"></div>
+      <section id="resultScore" aria-labelledby="resultTitle">
         <h2 id="resultTitle"></h2>
-        <div id="earned" role="img"></div>
-        <p id="record"></p>
-        <p id="resultBest"></p>
-        <p id="driveSummary"></p>
-      </section>
-      <div id="romajiGallery" hidden></div>
-      <section id="resultChange" aria-label="今回の変化">
-        <p id="summary"></p>
-        <button id="prizeResult" aria-haspopup="dialog"></button>
-      </section>
-      <section id="resultActions" aria-label="次の行動">
-        <p id="goal"></p>
-        <div id="routes"></div>
-        <button id="bossFromResult" aria-haspopup="dialog" hidden>ボス戦　星をのむ巨影</button>
-        <div class="options">
-          <button id="return" class="slate">地図へ</button>
-          <button id="again" class="slate">もう1回</button>
+        <div class="headline">
+          <div id="rank"></div>
+          <div class="score">
+            <strong id="resultMode"></strong>
+            <div class="celebrateAccuracy"><span>今回の正確さ</span><strong></strong><b>%</b></div>
+            <div class="numbers">
+              <span class="celebrateCombo">最高 <b></b> COMBO</span>
+              <span id="resultMiss">MISS <b></b></span>
+              <span>今回 <b id="earned"></b></span>
+            </div>
+            <small id="playTime"></small>
+          </div>
         </div>
+        <p id="resultBest"></p>
+        <div id="resultChange">
+          <span class="worldVista" aria-hidden="true"><span class="isleArt"></span></span>
+          <div id="summary"><strong></strong><span></span></div>
+        </div>
+        <p id="bossPreview" hidden>第12島までの全島クリアで、任意のボス戦「星をのむ巨影」へ。</p>
+        <div id="romajiGallery" hidden></div>
       </section>
+      <section id="resultActions" aria-labelledby="routeTitle">
+        <h2 id="routeTitle"></h2>
+        <div id="routes"></div>
+        <button id="endingAgain" class="slate" hidden>終幕をもう一度</button>
+        <button id="bossFromResult" aria-haspopup="dialog" hidden></button>
+        <button id="again" class="slate" aria-haspopup="dialog"></button>
+      </section>
+      <div class="options">
+        <button id="return" class="slate">地図へ</button>
+        <button id="repeatIsland" class="slate" aria-haspopup="dialog">もう一度</button>
+        <button id="resultMore" class="slate" aria-haspopup="dialog">詳しい成績</button>
+      </div>
     </div>
+  </dialog>
+  <dialog id="resultDetails" aria-labelledby="detailsTitle">
+    <button class="square close" type="button" aria-label="成績に戻る">×</button>
+    <h2 id="detailsTitle">詳しい成績</h2>
+    <p id="record"></p>
+    <div id="driveSummary"></div>
+    <div class="ladder" role="group" aria-label="この島の星の目安"></div>
+    <p id="goal"></p>
+    <p class="focusReport" hidden></p>
+    <button id="prizeResult" aria-haspopup="dialog"></button>
   </dialog>
 </body>
 </html>
