@@ -141,7 +141,8 @@ window.celebrateResult = (() => {
     const level=Object.keys(labels).indexOf(r.hint)+1;
     const rate=Math.floor(100*r.count/(r.count+r.mistakes));
     const elapsed="プレイ時間 "+(Math.ceil(r.time/100)/10).toFixed(1)+"秒";
-    $("#resultTitle").textContent="第"+numberOf(stage())+"島　"+stage().name;
+    const islandNumber="第"+numberOf(stage())+"島";
+    $("#resultTitle").textContent=islandNumber+"　"+stage().name;
     $("#resultMode").textContent=labels[r.hint]+(earned===level ? " CLEAR" : " 完走・★"+level+"未達");
     $(".celebrateAccuracy strong").textContent=rate;
     $(".celebrateCombo b").textContent=r.bestCombo;
@@ -163,7 +164,7 @@ window.celebrateResult = (() => {
       return b;
     }));
     $("#again").hidden=best===3;
-    $("#again").textContent=best===3?"":"この島で "+(best===1?"HARD":"MASTER")+" に挑戦";
+    $("#again").textContent=best===3?"":islandNumber+"で "+(best===1?"HARD":"MASTER")+" に挑戦";
     $("#endingAgain").hidden=!journeyComplete();
     score.querySelector(".celebrateOrbit")?.remove();
     score.append(orbit());
