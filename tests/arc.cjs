@@ -10,7 +10,14 @@ checkInChrome(async({seeds,load,run,send,tap,delay,key})=>{
       const check=(ok,msg)=>{if(!ok) throw Error(n+"島 "+msg)};
       const island=romaji.lessons[n];
       check(!$("#wordGate").hidden && $("#storyGate").hidden,"解放順");
-      check($$("#islands button").length===n,"地図");
+      // 第22島を終えると、23・24の両方が見える。片方だけでは25に進めない。
+      const map=$$("#islands button");
+      check(map.length===(n===23 ? 24 : n),"地図");
+      if(n===23 || n===24) {
+        for(const id of ["voyage-words","voyage-particles"])
+          check(map.some(b=>b.dataset.stage===id && !b.disabled),"選択可能 "+id);
+        check(!map.some(b=>b.dataset.stage==="voyage-sail"),"両島の完走前に第25島が出現");
+      }
       const sel='#islands [data-stage="'+island.id+'"]';
       if($(sel).ariaPressed!=="true") ui.click(sel);
       ui.click("#start");

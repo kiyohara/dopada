@@ -1,6 +1,6 @@
 # 実装から挙動を確かめる
 
-**初見の UI 観察を終えた後に使う開発・検査用の索引。** 基準は v0.26.1。期待する挙動は [ゲームの仕様](../game/progression.md)で確認する。ここでは同じ版の実装から再現条件を選ぶ。開発版は対象コミットを明記し、過去の画面例や将来案と区別する。
+**初見の UI 観察を終えた後に使う開発・検査用の索引。** 基準は v0.27.0。期待する挙動は [ゲームの仕様](../game/progression.md)で確認する。ここでは同じ版の実装から再現条件を選ぶ。開発版は対象コミットを明記し、過去の画面例や将来案と区別する。
 
 [ルート](../../README.md) · [操作](../game/manual.md) · [進行表](../game/progression.md) · [計測](performance.md) · [資料台帳](coverage.md)
 
@@ -49,10 +49,10 @@
 
 | 領域 | 主な実装と確認点 | 関連検査 |
 | --- | --- | --- |
-| 地図・分岐 | `map.js` の島配置と中央選択、`ascent.js` の高度計と移動、`horizon.js` の遠景。解放前の露出、タッチ中の選択、回転、到着とスキップを区別 | opening、ascent、ascent-motion、horizon、nebula、map-scroll、meteors、routes、resume-island、guide-ui、keyboard-flow、flight-controls、island-contract、world-vista |
-| 英数字・指と入力 | `game.js` の `questions`、`keyboard.js` のキー表示と誤打、`focus.js` のプレイ中メニュー。往復から単打への移行、同字連続、Shift両側を確認 | curriculum、twin-bridge、stages、return-motion、key-feedback、digit-input、group-target、press、focus、hands、hand-layout、hand-rotation、input-cost |
+| 地図・分岐 | `map.js` の島配置と中央選択、`ascent.js` の高度計と移動、`horizon.js` の遠景。解放前の露出、タッチ中の選択、回転、到着とスキップを区別 | lower-branch、opening、ascent、ascent-motion、horizon、nebula、map-scroll、meteors、routes、resume-island、guide-ui、keyboard-flow、flight-controls、island-contract、world-vista |
+| 英数字・指と入力 | `game.js` の `questions`、`keyboard.js` のキー表示と誤打、`focus.js` のプレイ中メニュー。F・J の突起と最初の2打、往復から単打への移行、同字連続、Shift両側を確認 | curriculum、twin-bridge、stages、return-motion、key-feedback、digit-input、group-target、press、focus、hands、hand-layout、hand-rotation、input-cost |
 | 日本語 | `romaji.js` が出題・想起・語の絵、`voyage.js` と `story.js` が文章、`phrases.js` が表示、`spelling.js` が綴りを扱う。単語戦内部の数値21と第21島のIDは別 | romaji、romaji-motion、recall、zenith、chart、arc、voyage、story、phrases、reading-layout、spelling、alternate |
-| 成績・解放 | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回の★、過去最高、純増、複数解放、今回の成績に応じた再挑戦の目標を分ける | results、result-motion、result-goal、celebrate、stellar、progress、intent |
+| 成績・解放 | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。正確さ、難易度ごとの★、過去最高、純増、複数解放、今回の成績に応じた再挑戦の目標を分ける | observation-sky、results、result-motion、result-goal、celebrate、stellar、progress、intent |
 | 終幕 | `game.js` で完走と全島★3を判定し、`finale.js` で描画。初回・同時達成・再鑑賞・音の停止と復帰を確認 | finale、ending-flow、twin-world |
 | 無限演習場 | `endless.js` と `game.js` の規定打数、節目ごとの保存・失敗・中断、`trainer.js` の演出を確認 | endless、endless-flow、endless-controls、lower-route、trainer |
 | 総合戦の入口 | `boss.js` で第40島の表示と★114到達を別々に判定。`map.js` の左右操作とアリーナ直通、挑戦後の位置を確認 | orrery-gate、orrery |
@@ -97,6 +97,13 @@
 3. 読込が成功していても、練習での登場時に描画の準備が間に合うとは限らない。初回と再挑戦を分け、個別鑑賞、練習、集合の各場面で原版と軽量モデルを区別する。実機の計測では `?perf=1` を付け、交代直後や炎の区間にも注目する。[交代時の負荷検査](../../tests/od-load.cjs) では、原版の登場要求と OD の更新が打鍵時に届き、描画が次のフレームにまとまることを確認する。自動画質の観測期間と MAX 到達後の処理も比べる。
 4. `sky-tide` はクジラとマンタの技の発生位置、軽量描画、休止と復帰を確認する。`sky-stage` は9形態の画角・動き・重ね合わせを、`sky-cast` は先読み、通常練習とボス、録画、失敗時の切替を実際の骨格描画で確認する。`whale.cjs` の一時コピーで原版を無効にする従来の検査は、軽量モデルの回帰を調べるために残している。
 5. `sky-meter` では通常起動と計測付き起動を分ける。打鍵から次の描画コールバックまでの時間には、液晶に表示されるまでの時間は含まれない。炎の間隔は連続した炎の描画だけを集計する。実機の速さは端末で別途確認する。
+
+### 序盤の案内と合流を確かめる
+
+- [運指](../../tests/curriculum.cjs)では第1島の最初の2打と3打目以降を分ける。ミスや難易度の切り替えで本来隠す指や位置が見えないか確認する。
+- [第10島の星座](../../tests/observation-sky.cjs)と[成績](../../tests/results.cjs)は一緒に見る。ノーマルをミスなしで終え、正確さ100%と★1が読み分けられるか、解放後もキーボと星座で数字や行き先が隠れないかを縦横で確かめる。
+- [第4世界の分岐](../../tests/lower-branch.cjs)は第22島の直後と片方だけ完走した状態を使う。第24島を先に選んだ場合も、再読込で記録が残り、両方を終えてから第25島へ進めるか確認する。
+- [音の検査](../../tests/equipped-audio.cjs)では「木の粒」の正誤の波形とコンボの節目を確認する。旧録画の装備と共有番号は[再生](../../tests/replay-outfit.cjs)と[符号の往復](../../tests/replay-link.cjs)で確認する。
 
 ### 島・数字・★上限を拡張するとき
 
