@@ -247,3 +247,37 @@
   }
   #finish.celebrating #bossFromResult::before {display:none}
 }
+
+/* 結果の行き先を残したまま開く短い復習。 */
+#finish #resultActions .options:has(#encoreStart:not([hidden])) {
+  gap:clamp(4px,1vw,12px);
+}
+#finish #resultActions .options:has(#encoreStart:not([hidden])) .slate {
+  padding-inline:.2em; font-size:clamp(13px,1.8vw,1em); text-wrap:balance;
+}
+#finish #resultActions #encoreStart {color:#86ffea; box-shadow:inset 0 0 0 1px #56dfca}
+#encore {
+  width:min(94vw,34em); max-height:94dvh; padding:1.4em 1em;
+  color:white; text-align:center; font-size:clamp(15px,2.4vmin,24px);
+  background:radial-gradient(ellipse at 50% 34%,#1b4668,transparent 70%),#07182f;
+  border:1px solid #66efdc; border-radius:1.3em;
+}
+#encore::backdrop { background:#020b1bd9 }
+#encore h2 {font-size:1.45em; margin:0}
+#encore p {margin:.6em 0; font-size:.94em; color:#c2daef; min-height:1.6em}
+#encore .echoCrew {display:flex; align-items:center; justify-content:center; gap:.6em}
+#encore .echoCrew>span {width:min(26vw,19vh,8em); flex:none}
+#encore .echoCount {color:#86ffea; font-variant-numeric:tabular-nums}
+#encore .echoText {
+  margin:.25em 0; display:flex; justify-content:center; align-items:center;
+  font:bold clamp(24px,7.5vmin,60px)/1.5 ui-monospace,monospace;
+  background:#061127; border-radius:.35em; min-height:1.7em;
+}
+#encore .echoText span {min-width:1.08em}
+#encore .done {color:#6ae5d0}
+#encore .current {color:#ffdf6a; box-shadow:inset 0 -.1em currentColor}
+#encore button {font-size:1em; min-height:44px; height:3em; padding:0 1em}
+@media(max-height:480px) {
+  #encore {padding:.5em}
+  #encore p {margin:0}
+}

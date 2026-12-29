@@ -1077,6 +1077,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
     ...(infinite ? {endless:true,name:s.name,deck:s.deck,offset:0,hits:0,paid:0,earned:0} : {}),
     boss, orrery:boss && key==="orrery", signal:boss && key==="signal",
     focus:s.focus, firsts:{}, twin:!!s.twin, groups:s.groups, readings:s.readings, combo:0, bestCombo:0, ratedCombo:0, ratedBest:0,
+    reviewSteps:s.romaji ? s.steps : null,
     spell:s.romaji ? spelling.create(s.readings,s.steps,{legacy:!!recording && recording.typed==null}) : null,
     trial, romaji:s.romaji || 0, recall:!!s.recall || !!s.pool || s.romaji===21, stars:recording?.stars ?? starCount(),
     sequence:recording ? [...recording.questions] : boss && !s.steps ? bossQuestions(key) : questions(s),
@@ -1433,6 +1434,202 @@ finish.onclose = () => {
   if (!finish.open && !cutin.hidden) setUnlock(null);
 };
 
+// 直近の島の出題だけを復習する。誤って押したキーは保持しない。
+const encore=(()=>{
+  const entry=document.createElement("button");
+  entry.id="encoreStart";
+  entry.className="slate";
+  entry.textContent="アンコール";
+  entry.hidden=true;
+  $("#resultActions .options").append(entry);
+  const panel=document.createElement("dialog");
+  panel.id="encore";
+  panel.setAttribute("aria-labelledby","encoreTitle");
+  panel.innerHTML=`
+    <h2 id="encoreTitle">アンコール</h2>
+    <p>今回のミスを短く復習　成績はそのまま</p>
+    <div class="echoCrew"><span></span><strong role="status"></strong></div>
+    <div class="echoCount"></div>
+    <div class="echoText"></div>
+    <p class="echoHelp"></p>
+    <button class="slate">成績に戻る</button>`;
+  document.body.append(panel);
+  const find=s=>panel.querySelector(s);
+  let deck,at,index,spell,done,total,timer;
+
+  function miss(r) {
+    if (r.boss || r.trial || r.endless || r.playback) return;
+    const list=r.review ??= [];
+    if (list.length===3) return;
+    let target,example;
+    if (r.spell) {
+      // 拗音と促音を切らない。「ん」は次の音を含めて n / nn の条件を保つ。
+      const kana=r.readings.join("").match(/[^ ][ゃゅょ]?/gu);
+      let i=0,end=0;
+      while (end+r.reviewSteps[i].length<=r.count) end+=r.reviewSteps[i++].length;
+      if (kana[i-1]==="っ") i--;
+      let j=i;
+      while (j+1<kana.length && ["っ","ん"].includes(kana[j])) j++;
+      const part=(a,b)=>({text:kana.slice(a,b).join(""),steps:r.reviewSteps.slice(a,b)});
+      target=part(i,j+1);
+      let start=Math.max(0,i-1);
+      if (kana[start-1]==="っ") start--;
+      let stop=j+1;
+      if (!i && stop<kana.length) {
+        while (stop+1<kana.length && ["っ","ん"].includes(kana[stop])) stop++;
+        stop++;
+      }
+      example=part(start,stop);
+    } else {
+      const pos=r.count;
+      const size=r.pair ? 2 : 1;
+      const start=pos-pos%size;
+      const part=(a,b)=>({text:r.sequence.slice(a,b).join("")});
+      target=part(start,start+size);
+      target.returning=r.phase==="return";
+      const phrase=r.groups?.find(g=>g.length>1 && (r.twin?g:g.toUpperCase()).includes(target.text));
+      example=phrase ? {text:r.twin?phrase:phrase.toUpperCase()} :
+        start ? part(Math.max(0,start-size),start+size) : part(0,2*size);
+    }
+    if (!list.some(x=>x.target.text===target.text)) list.push({target,example});
+  }
+  function offer(r) { entry.hidden=!r.review?.length; }
+  function size(card) { return card.steps?.join("").length ?? card.text.length; }
+  function react(motion,message) {
+    const model=find(".echoCrew span").firstElementChild;
+    if (model) model.dataset.motion=motion;
+    find("strong").textContent=message;
+  }
+  function render(assisted=false) {
+    clearTimeout(timer);
+    const card=deck[at], view=spell?.view();
+    const timed=round.hint==="delay" || (round.recall && round.hint==="always");
+    const visible=round.hint!=="none" && (!timed || assisted);
+    const text=spell || round.twin ? card.text : card.text.toLowerCase();
+    const parts=spell ? text.match(/.[ゃゅょ]?/gu) : [...text.replaceAll(" ","␣")];
+    let focus=index;
+    if (spell) {
+      focus=0;
+      let n=view.progress;
+      while (n>=card.steps[focus].length) n-=card.steps[focus++].length;
+    }
+    find(".echoText").replaceChildren(...parts.map((char,i)=>{
+      const cell=document.createElement("span");
+      cell.textContent=char;
+      cell.className=i<focus?"done":i===focus?"current":"";
+      return cell;
+    }));
+    find(".echoCount").textContent=(card.apply?"応用":"復習")+"　"+done+" / "+total+" 打";
+    const key=card.text[index];
+    let help="";
+    if (spell && (!round.recall || visible)) help=view.keys.toLowerCase()+"　"+(view.index+1)+"文字目";
+    else if (round.recall && timed) help="スペースでヒント";
+    else if (key===" ") help="␣ は半角スペース";
+    else if (round.twin && /[A-Z]/.test(key) && visible) help="Shift ＋ "+key.toLowerCase();
+    else if (round.groups && !round.twin) help="数字はキーボードの上の列";
+    else if (card.returning) help="同じ指で戻って、両方打つ";
+    find(".echoHelp").textContent=help;
+    if (timed && !assisted && (round.recall || round.twin)) timer=setTimeout(()=>render(true),2000);
+  }
+  function next() {
+    const card=deck[at];
+    index=0;
+    spell=card.steps ? spelling.create([card.text],card.steps) : null;
+    render();
+  }
+  entry.onclick=()=>{
+    if (!finish.open || !round?.review?.length) return;
+    const list=round.review;
+    deck=list.map(x=>x.target);
+    total=deck.reduce((n,c)=>n+size(c),0);
+    // 一文字だけの連打に偏らないよう、短い用例を挟む。最後まで組を切らない。
+    const examples=list.map(x=>({...x.example,apply:true}));
+    const cycle=[...deck,...examples];
+    const last=examples.pop();
+    total+=size(last);
+    for (const card of examples) {
+      if (total+size(card)<=17) {
+        deck.push(card);
+        total+=size(card);
+      }
+    }
+    for (let i=0;total<15;i++) {
+      const card=cycle[i%cycle.length];
+      if (total+size(card)>17) break;
+      deck.push(card);
+      total+=size(card);
+    }
+    deck.push(last);
+    at=done=0;
+    const stars=starCount();
+    find(".echoCrew span").replaceChildren(KiiboArt.create(itemLevel("kiibo",stars),itemLevel("diadem",stars)>0));
+    react("hello","いっしょにもう一度！");
+    next();
+    panel.showModal();
+  };
+  function back() {
+    clearTimeout(timer);
+    panel.close();
+    deck=spell=null;
+    focusResult();
+    round.resultReady=new Event("ready").timeStamp+350;
+    ignoreTapUntil=performance.now()+350;
+  }
+  panel.oncancel=e=>{e.preventDefault();back();};
+  find("button").onclick=back;
+  function input(event) {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing || event.key==="Tab") return;
+    event.preventDefault();
+    if (event.repeat) return;
+    if (event.key==="Escape" || event.key==="Enter") return back();
+    if (done===total) return;
+    if (round.recall && event.key===" ") return render(true);
+    const letter=round.twin ? shiftGuide.input(event) :
+      round.groups && /^(Digit|Numpad)/.test(event.code) ? rowDigit(event) :
+      event.code==="Semicolon" ? ";" : /^Key[A-Z]$/.test(event.code) ? event.code.slice(3) : event.key.toUpperCase();
+    if (letter==null || letter.length>1) return;
+    const hit=spell?.hit(letter);
+    if (spell ? !hit : deck[at].text[index]!==letter) {
+      react("miss","ここからもう一度！");
+      return render(true);
+    }
+    const progress=hit ? hit.progress : index+1;
+    done+=progress-index;
+    index=progress;
+    if (done===total) {
+      clearTimeout(timer);
+      find(".echoCount").textContent=total+" / "+total+" 打";
+      find(".echoText").textContent="クリア！";
+      find(".echoHelp").textContent="Enter で成績に戻る";
+      return react("win","やったね、相棒！");
+    }
+    if (index===size(deck[at])) {
+      at++;
+      react("cheer",deck[at].apply?"続けて打ってみて！":"その調子！");
+      next();
+    } else {
+      react("idle","いいね！");
+      render();
+    }
+  }
+  function navigate(event) {
+    if (panel.open) { input(event);return true; }
+    if (entry.hidden || !finish.open || !cutin.hidden || $("dialog[open]:not(#finish)")) return false;
+    const forward=["ArrowDown","ArrowRight"].includes(event.key);
+    if (!forward && !["ArrowLeft","ArrowUp"].includes(event.key)) return false;
+    const first=$("#prizeResult"),last=$("#again");
+    const active=document.activeElement;
+    if (active!==entry && active!==(forward?last:first)) return false;
+    event.preventDefault();
+    if (!event.repeat) {
+      round.resultReady=0;
+      (active===entry ? (forward?first:last) : entry).focus();
+    }
+    return true;
+  }
+  return {miss,offer,navigate};
+})();
+
 function complete() {
   if (round.finished) return;
   round.finished = true;
@@ -1592,6 +1789,7 @@ function complete() {
   renderMotion("A");
   ignoreTapUntil = 0;
   setUnlock(prize,passed.filter(p => p !== prize));
+  encore.offer(round);
   finish.showModal();
   window.celebrateResult(round,tip);
   if (round.focus) {
@@ -1621,6 +1819,7 @@ function answer(letter,event,acceptedAt,recordedMiss=false) {
     round.ratedCombo=0;
     round.combo = 0;
     drawCombo(round);
+    encore.miss(round);
     round.mistakes++;
     round.missed = true;
     if (round.boss && !round.playback) {
@@ -1698,6 +1897,7 @@ window.addEventListener("keydown", event => {
     if (event.repeat && ["Enter"," ","Escape"].includes(event.key)) event.preventDefault();
     return;
   }
+  if (encore.navigate(event)) return;
   // 終端の打鍵に続いた決定キーを次の画面へ渡さない。選び直した後はすぐ決定可。
   const resultOpen = finish.open || $("#bossResult").open;
   if (resultOpen && round?.finished && event.timeStamp < round.resultReady &&
