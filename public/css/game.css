@@ -109,25 +109,13 @@ header > * { pointer-events: auto }
   background:#09263b; color:#91bcc5; border-color:#538190;
 }
 #target[data-phase] + .fingerGuide { white-space:nowrap }
-#strokeGuide {
-  grid-area:1/1; display:flex; gap:.4em; align-items:center;
-  font-size:clamp(12px,2.25rem,calc(var(--wing) / 5)); color:#ffe784;
-}
-#strokeGuide span {
-  display:grid; place-items:center; width:1.68em; height:1.68em;
-  background:#0c233d; border:.1em solid; border-radius:.4em;
-  box-shadow:0 .15em 0 #805725; line-height:1;
-}
-#strokeGuide[data-kind="home"] span {
-  padding-bottom:.15em; color:#eafaff;
-  background:linear-gradient(#ffe985,#ffe985) center 92% / .72em .12em no-repeat #0b2039;
-}
-#strokeGuide[data-kind] span.lit {background-color:#145762;color:var(--mint);box-shadow:0 0 .7em #62ffee80}
-#strokeGuide[data-kind="single"] span:last-child {
-  border-style:dashed; border-radius:50%; color:var(--mint); box-shadow:none;
-}
-#run:has(#strokeGuide[data-kind="home"]:not([hidden])) .key.home:not(.mistyped)::after {
+#keyboard.homeStart .key.home:not(.mistyped)::after {
   background:#ffe375; box-shadow:0 0 .28rem #593a00,0 0 .5rem #ffdb47;
+}
+/* 往復から単打へ切り替わる最初の一問。動きや寸法を変えずに知らせる。 */
+.playing #message.singleStart {
+  color:#bafff1; background:#073339;
+  box-shadow:inset 0 0 0 1px #64ffe2,0 0 .65em #64ffe229;
 }
 #returnGuide {
   font-size:max(11px,1.52rem); line-height:1.55; letter-spacing:.04em;

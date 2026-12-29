@@ -26,6 +26,11 @@ checkInChrome(async({send,run,load,read,tap,key,delay})=>{
       ui.focus("#guideBody");
       if($$(".flightDiagram").length!==4 || !$("#guideSettings").hidden || $("#guideDev").open)
         throw Error("図解の初期表示");
+      const [home,pair,single]=$$(".flightDiagram");
+      if(home.textContent!=="fj" || pair.textContent!=="g→f" || single.textContent!=="g" ||
+         single.children.length!==1 || !single.firstElementChild.matches("kbd") ||
+         !single.nextElementSibling.nextElementSibling.textContent.includes("f には指を置きます"))
+        throw Error("打つ文字だけを図示");
     });
     const panel=async n=>{
       await tap("#guideNav button:nth-child("+n+")");

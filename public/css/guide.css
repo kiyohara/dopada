@@ -33,7 +33,6 @@
 }
 .flightDiagram.bumps {gap:1.8em}
 .bumps kbd::after {content:"";position:absolute;bottom:.08em;width:.62em;height:.13em;background:#ffeb96;border-radius:.1em;box-shadow:0 .04em #225b75}
-.flightDiagram .rest {border:2px dashed #ffda76;background:#0b2546;color:#ffdb82;box-shadow:none}
 .flightDiagram.trail span {font-size:2.7em;color:#ffe066;text-shadow:0 0 .38em #ffbd45}
 .flightDiagram.trail span:last-child {font-size:1.8em;color:#81fff3;text-shadow:0 0 .45em #60e2ff}
 #guideBody article h3 {margin:.55em 0 .3em;color:#9ffbee;font-size:1em}
