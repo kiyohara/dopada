@@ -58,16 +58,28 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
     await run(ui=>{ui.focus("#resultMore");ui.click("#again");ui.focus("#modes button:nth-child(2)");});
   }
   // 氷晶の峰を最後にクリアしたときと、同じ島の自己最高だけを更新したとき。
+  async function retryFourth(mode,index) {
+    assert.equal(await visibleText("#routes small"),"第5島");
+    assert.equal(await visibleText("#again"),"第4島で"+mode+"に挑戦");
+    assert.equal(await visibleText("#repeatIsland"),"この島をもう一度");
+    await run((ui,n)=>{
+      ui.click("#again");
+      ui.focus("#modes button:nth-child("+n+")");
+      if(id()!=="0-3" || !ui.text("#mission").startsWith("氷晶の峰")) throw Error("再挑戦先が第4島と異なる");
+    },index);
+  }
   await finish(4);
   assert.equal(await visibleText("#summary"),"氷晶の峰をクリア小指の練習a;");
   assert.equal(await visibleText("#routeTitle"),"天空城への道が開いた");
   assert.equal(await shown("#routeNote"),false);
+  await retryFourth("HARD",2);
   await finish(4,4,2);
   assert.match(await visibleText("#resultBest"),/自己最高更新/);
   assert.equal(await visibleText("#summary"),"氷晶の峰をクリア小指の練習a;");
   assert.equal(await visibleText("#routeTitle"),"次の島へ");
   assert.equal(await visibleText("#routes strong"),"天空城");
   assert.equal(await shown("#routeNote"),false);
+  await retryFourth("MASTER",3);
   await finish(10);
   assert.ok(await shown("#resultScore .skyBird"));
   assert.match(await visibleText("#bossPreview"),/第12島.*星をのむ巨影/);
@@ -79,7 +91,7 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
   await finish(10,12);
   assert.equal(await shown("#bossPreview"),false);
   await finish(1,1,1,2);
-  assert.match(await visibleText("#again"),/MASTER/);
+  assert.equal(await visibleText("#again"),"第1島でMASTERに挑戦");
   await run(ui=>{ui.focus("#again");ui.click("#resultMore");});
   assert.equal(await read('document.querySelectorAll(".grade.reached").length'),1);
   assert.match(await visibleText(".grade.reached"),/^★2自己最高HARD.*MASTER/);
