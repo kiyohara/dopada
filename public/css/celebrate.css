@@ -359,8 +359,13 @@
 #encore::backdrop { background:#020b1bd9 }
 #encore h2 {font-size:1.45em; margin:0}
 #encore p {margin:.6em 0; font-size:.94em; color:#c2daef; min-height:1.6em}
-#encore .echoCrew {display:flex; align-items:center; justify-content:center; gap:.6em}
-#encore .echoCrew>span {width:min(26vw,19vh,8em); flex:none}
+/* セリフの長さと補助文の有無が変わっても、キーボの枠を動かさない。 */
+#encore .echoCrew {
+  display:grid; grid-template-columns:min(26vw,19vh,8em) minmax(0,10.5em);
+  align-items:center; justify-content:center; gap:.6em;
+}
+#encore .echoCrew strong {text-align:left}
+#encore .echoHelp {line-height:1.5}
 #encore .echoCount {color:#86ffea; font-variant-numeric:tabular-nums}
 #encore .echoText {
   margin:.25em 0; display:flex; justify-content:center; align-items:center;
@@ -371,6 +376,10 @@
 #encore .done {color:#6ae5d0}
 #encore .current {color:#ffdf6a; box-shadow:inset 0 -.1em currentColor}
 #encore button {font-size:1em; min-height:44px; height:3em; padding:0 1em}
+@media(max-width:375px) {
+  #encore {max-width:none; padding-inline:.5em}
+  #encore #encoreNote {font-size:clamp(13px,4vw,.94em)}
+}
 @media(max-height:480px) {
   #encore {padding:.5em}
   #encore p {margin:0}
