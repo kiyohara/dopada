@@ -76,18 +76,13 @@
 }
 #summary {text-align:left; font-size:max(.88em,13px); line-height:1.4; text-wrap:pretty; overflow-wrap:anywhere}
 #summary strong {display:block; font-size:1.16em; font-weight:700; color:#8affeb; margin-bottom:.14em}
-#resultChange[data-zone] {
-  border:1px solid var(--dawn); border-radius:.75em;
-  background:radial-gradient(ellipse at 12% 90%,var(--skyline),transparent 46%),linear-gradient(115deg,var(--abyss),#091c3b 72%);
+/* 成績の絵は常に今終えた島。次の地域の印は重ねない。 */
+#resultChange .worldVista::after {display:none}
+.worldVista {
+  width:min(27%,6.5em); flex:none;
+  background:radial-gradient(ellipse,#5dd8ff45,transparent 71%);
 }
-#resultChange:not([data-zone]) .worldVista::after {display:none}
-.worldVista {position:relative; width:min(27%,6.5em); flex:none}
-.worldVista .isleArt {width:100%; position:relative}
-[data-zone] .worldVista::before {
-  content:""; position:absolute; inset:8% 14%; border-radius:50%;
-  border:1px solid var(--dawn); transform:rotate(-14deg); box-shadow:0 0 .6em var(--skyline);
-}
-[data-zone] .worldVista::after {position:absolute; left:0; top:0; width:23%}
+.worldVista .isleArt {width:100%}
 #finish:is(.allComplete,.twinComplete) #resultChange {
   position:relative; isolation:isolate; overflow:hidden; border:1px solid #edda9c;
   border-radius:.85em; background:linear-gradient(117deg,#064472,#252654 56%,#542855);
@@ -110,7 +105,14 @@
 #romajiGallery figcaption {font-size:max(.86em,12px); line-height:1.25}
 
 /* 島の絵を同じ重みで扱い、フォーカスの縁でキー操作の対象を示す。 */
-#resultPanel #resultActions {padding-left:var(--pad); gap:var(--gap); align-items:stretch}
+#resultPanel #resultActions {margin-left:var(--pad); gap:var(--gap); align-items:stretch}
+#resultPanel #routeTitle {
+  line-height:1.28; letter-spacing:.025em; overflow-wrap:anywhere;
+}
+#resultPanel #routeNote {
+  margin-top:calc(-.5 * var(--gap)); font-size:max(.86em,12px); line-height:1.35;
+  color:#bbdef8; overflow-wrap:anywhere;
+}
 #routes {display:grid; grid-auto-rows:1fr; gap:var(--gap); flex:auto}
 #routes:empty {display:none}
 #routes .choice {
@@ -220,7 +222,7 @@
 @media(max-aspect-ratio:9/10),(max-width:560px) {
   #finish.islandResult[open]:not(.cutin) {--pilot:min(38vw,19dvh); font-size:clamp(14px,min(2.72vw,1.78dvh),22px)}
   #finish #resultPanel {display:flex; flex-direction:column}
-  #resultPanel #resultActions {padding-left:0}
+  #resultPanel #resultActions {margin-left:0}
   #resultPanel #resultScore {border:0; padding:0}
   #resultScore .headline {flex-direction:row; gap:3%}
   #resultScore .score {font-size:1em}
@@ -239,7 +241,7 @@
   #resultScore > .skyBird {height:8dvh}
   /* 完成したことばとボス戦の入口が並ぶときも、下の操作まで画面内に収める。 */
   #resultPanel:has(#romajiGallery:not([hidden])):has(#bossFromResult:not([hidden])) {
-    --gap:clamp(4px,.82dvh,11px);
+    --gap:clamp(4px,.7dvh,9px);
   }
   #resultPanel:has(#romajiGallery:not([hidden])) #routes .choice:only-child .isleArt {width:min(31%,14dvh)}
 }
@@ -278,6 +280,9 @@
   #resultScore > .skyBird {height:6dvh}
   #romajiGallery img {height:7dvh}
   #romajiGallery:has(figure:nth-child(7)) img {height:4dvh}
+  #resultPanel #routeNote {line-height:1.2}
+  #resultPanel:has(#bossFromResult:not([hidden])) #romajiGallery {gap:2px}
+  #resultPanel:has(#bossFromResult:not([hidden])) #romajiGallery figcaption {line-height:1.12}
 }
 @media(max-height:520px) and (min-width:561px) {
   #resultScore #rank,#resultScore:has(#romajiGallery:not([hidden]),.skyBird) #rank {width:max(71px,min(14vw,22dvh))}
@@ -292,11 +297,19 @@
   #routes .choice {padding-block:1px}
   #routes .choice:not(:only-child) .isleArt {width:min(28%,17dvh)}
   #routes kbd {font-size:1em; line-height:1.12}
-  #routeTitle {line-height:1.16}
+  #resultPanel #routeTitle {font-size:1.04em; line-height:1.15}
+  #resultPanel #routeNote {font-size:12px; line-height:1.16; margin-top:-1px}
   #resultPanel #resultActions {gap:4px}
   #routes {gap:4px}
   #routes .choice .isleArt {width:min(30%,19dvh)}
   #resultPanel .options {padding-top:0; border:none}
+}
+/* 低い横画面では島番号と名前を横に並べ、キーの行と操作の高さを保つ。 */
+@media(max-height:360px) and (min-width:561px) {
+  #routes[data-count="3"] .dest {
+    grid-template-columns:auto 1fr; gap:1px .45em; align-items:baseline;
+  }
+  #routes[data-count="3"] .routeKeys {grid-column:1/-1}
 }
 
 .celebrateOrbit::before,.celebrateOrbit::after {
