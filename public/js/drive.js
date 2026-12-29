@@ -96,6 +96,88 @@ function driveLabel({level,full}) {
   return "Lv."+level+(full ? " MAX" : "");
 }
 
+// 第10島。最後の一巡は上段の各キーが一度ずつ出る。星を結ぶ順序は
+// 出題順やキー位置に依存させず、正解数だけから中断時の形を復元する。
+const drawLightwing=(()=>{
+  const points=[[46,44],[234,86],[331,162],[389,75],[475,50],
+    [450,151],[592,85],[754,26],[565,215],[397,287]];
+  let bird, observer;
+
+  function build() {
+    const panel=document.createElement("div");
+    panel.className="skyBird";
+    panel.setAttribute("aria-hidden","true");
+    const stars=points.map(([x,y],i)=>{
+      const [a,b]=points[i-1] || points[0];
+      const link=i ? '<path class="birdLine" pathLength="1" d="M'+a+' '+b+'L'+x+' '+y+(i===9?'L331 162':'')+'"/>' : "";
+      return `<g class="birdStep">${link}
+        <g transform="translate(${x} ${y})">
+          <circle class="birdSocket" r="11"/>
+          <g class="birdStar">
+            <circle r="35" fill="url(#lightwingGlow)"/>
+            <path d="M0 -24L6 -6L24 0L6 6L0 24L-6 6L-24 0L-6 -6Z" fill="#fff7a1" stroke="#fff" stroke-width="3"/>
+          </g>
+        </g>
+      </g>`;
+    });
+    panel.innerHTML=`<svg viewBox="0 0 800 320" aria-hidden="true" focusable="false">
+      <defs>
+        <radialGradient id="lightwingGlow">
+          <stop stop-color="#fff"/><stop offset=".34" stop-color="#ffe987"/>
+          <stop offset="1" stop-color="#39deff" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="lightwingGlass" x2=".32" y2="1">
+          <stop stop-color="#ffefab"/><stop offset=".23" stop-color="#56ffe8"/>
+          <stop offset=".56" stop-color="#469cff"/><stop offset="1" stop-color="#976af9"/>
+        </linearGradient>
+      </defs>
+      <g class="birdGlass">
+        <path fill="url(#lightwingGlass)" d="M46 44L234 86L331 162L389 75L475 50L450 151L592 85L754 26L565 215L397 287L331 162L269 194Z"/>
+        <path fill="#17449f" d="M46 44L331 162L269 194ZM450 151L754 26L554 162L397 287Z"/>
+        <path fill="#aafffb" d="M234 86L46 44L303 132ZM450 151L592 85L754 26ZM331 162L450 151L397 287Z"/>
+        <path fill="#fff1b6" d="M389 75L475 50L450 151L407 123Z"/>
+        <path fill="#052242" d="M410 84L449 69L417 100Z"/>
+        <path fill="none" stroke="#fff9c4" stroke-width="5" d="M46 44L269 194L331 162L450 151L397 287M450 151L754 26"/>
+      </g>
+      ${stars.join("")}
+    </svg><span></span>`;
+    return panel;
+  }
+
+  function clear() {
+    observer.disconnect();
+    bird.remove();
+    bird=observer=null;
+  }
+
+  return r=>{
+    // 最初の描画（再開を含む）でも、前の回の完成絵は使い回さない。
+    if (bird && !r.od) clear();
+    if (r.trial || r.boss || r.endless || r.playback ||
+        r.count<20 || id()!=="1-4") return;
+    const run=$("#run"), n=r.count-20;
+    if (!bird) {
+      bird=build();
+      run.append(bird);
+      observer=new MutationObserver(()=>{if (run.hidden) clear()});
+      observer.observe(run,{attributes:true,attributeFilter:["hidden"]});
+    }
+    bird.classList.toggle("still",$("#quality").value==="0");
+    bird.querySelectorAll(".birdStep").forEach((step,i)=>{
+      step.classList.toggle("lit",i<n);
+      step.classList.toggle("fresh",!!r.od && i===n-1);
+    });
+    bird.querySelector("span").textContent="星 "+n+" / 10";
+    if (n===10) {
+      // 採点やダイアログを待たせない。解放中は成績パネルごと非表示。
+      bird.removeAttribute("aria-hidden");
+      bird.setAttribute("role","img");
+      bird.setAttribute("aria-label","10個の星で光翼の星座が完成");
+      $("#resultScore").append(bird);
+    }
+  };
+})();
+
 function drawDrive(r) {
   const {count,sequence} = r;
   const total = sequence.length, progress = $("#progress");
@@ -114,6 +196,7 @@ function drawDrive(r) {
     $("#progress i").style.width = (count/total*100)+"%";
   }
   drawCombo(r);
+  drawLightwing(r);
 
   const previous = r.od;
   r.od = r.plan.findLast(step=>count>=step.at);

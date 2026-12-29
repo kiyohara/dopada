@@ -183,3 +183,52 @@ body:has(#finish[open]) #levelUp { visibility:hidden }
 #combo[data-rank="5"]::after {opacity:.65}
 #combo[data-rank="6"]::after {opacity:.76}
 #combo span {position:relative;z-index:1}
+
+/* 星の観測所。進捗バーの下に独立した観測窓を置く。 */
+.skyBird {pointer-events:none;user-select:none}
+#run > .skyBird {
+  position:fixed; z-index:2; top:max(1.95rem,2.55dvh); left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; justify-content:center; gap:1.1rem;
+  height:7.5dvh; width:min(40vw,33dvh); padding:.3rem .94rem;
+  border-radius:1.5rem; border:1px solid #8de9ff75;
+  color:#ffeeb0; background:linear-gradient(120deg,#081833ec,#17285cef 68%,#08142bec);
+  box-shadow:inset 0 0 1rem #37a2dc33,0 0 1.2rem #04093388;
+}
+#run > .skyBird span {
+  font-size:clamp(11px,1.42rem,20px); white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+.menuOpen #run > .skyBird {visibility:hidden}
+#run > .skyBird svg,#resultScore > .skyBird svg {display:block; width:100%; height:100%; min-width:0}
+.birdLine {stroke:#84faff; stroke-width:6; fill:none; stroke-linejoin:round}
+.birdSocket {fill:#1a356c;stroke:#bbd4ff;stroke-width:5}
+.birdGlass,.birdStep:not(.lit) :is(.birdStar,.birdLine),.birdStep.lit .birdSocket {display:none}
+#resultScore > .skyBird .birdGlass {display:block}
+#resultScore > .skyBird .birdLine {stroke:#fff4bf}
+#resultScore > .skyBird span {display:none}
+
+/* 共有の成績欄は広げず、キーボの下に完成形を残す。 */
+#finish.celebrating #resultScore > .skyBird {
+  position:absolute; grid-area:1/1/5/2; inset:60% 0 0; z-index:1;
+  background:radial-gradient(ellipse,#258dcd66,transparent 70%);
+}
+#finish.celebrating[open] #resultScore:has(> .skyBird) #rank #kiiboWin {
+  width:auto; height:60%; inset:0 0 40%; max-width:90%;
+}
+@media(max-aspect-ratio:6/5) {
+  #run > .skyBird {height:10dvh;width:42vw}
+}
+@media(max-aspect-ratio:4/5) {
+  #run > .skyBird {top:4dvh; height:min(12.5dvh,19vw);width:62vw;gap:2vw;padding:1vw 3vw}
+  #run > .skyBird span {font-size:clamp(13px,2vw,21px)}
+}
+@media(max-height:560px) {
+  #run > .skyBird {top:12px; height:9dvh; width:min(38vw,39dvh)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  body:not(.lightFX) #run > .skyBird:not(.still) .fresh .birdLine {animation:linkStar .22s ease-out}
+  body:not(.lightFX) #run > .skyBird:not(.still) .fresh .birdStar {animation:lightStar .32s ease-out}
+  body:not(.lightFX) #finish[open]:not(.cutin) .skyBird:not(.still) {animation:openWings .65s ease-out}
+  @keyframes linkStar {from{stroke-dasharray:0 1}to{stroke-dasharray:1 1}}
+  @keyframes lightStar {from{transform:scale(.55)}45%{transform:scale(1.28)}}
+  @keyframes openWings {from{transform:scale(.78)}60%{transform:scale(1.05)}}
+}
