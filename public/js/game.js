@@ -1153,7 +1153,7 @@ function drawTarget(strike) {
   returnGuide.hidden = !phase;
   if (phase) {
     target.dataset.phase = phase;
-    returnGuide.textContent = pair ? "2打　戻って打つ" : "1打　戻すだけ";
+    returnGuide.textContent = pair ? "2打　同じ指で打つ" : "1打　指を戻す";
   } else {
     delete target.dataset.phase;
     returnGuide.textContent = "";
@@ -1179,21 +1179,6 @@ function drawTarget(strike) {
   }
 }
 
-// お題の左に打ち方の図を置く。正解の指や文字はヒントの表示条件に従う。
-function strokeGuide(visible) {
-  const guide=$("#strokeGuide");
-  const {phase,count}=round;
-  const home=round.homeStart && visible && count<=2;
-  guide.hidden=!home && !phase;
-  if (guide.hidden) return;
-  guide.dataset.kind=home ? "home" : phase;
-  const progress=home ? count : phase==="return" ? count%2 : 0;
-  for (const [i,mark] of [...guide.children].entries()) {
-    mark.textContent=home ? "fj"[i] : i && phase==="single" ? "置" : "↓";
-    mark.classList.toggle("lit",i<progress);
-  }
-}
-
 function drawHint() {
   if (!round || round.finished || (round.boss && round.since == null)) return;
   clearTimeout(hintTimer);
@@ -1210,7 +1195,10 @@ function drawHint() {
     hintTimer = setTimeout(drawHint, Math.ceil(2000-age));
   }
   round.shown ||= visible;
-  strokeGuide(visible);
+  const firstKeys = round.homeStart && visible && round.count<=2;
+  const switchToSingle = round.phase === "single" && round.count === round.pairUntil;
+  keyboard.classList.toggle("homeStart",firstKeys);
+  $("#message").classList.toggle("singleStart",switchToSingle);
   if (round.twin) return shiftGuide.draw(key,visible);
   shiftGuide.reset();
   const offer = recall && !visible && timed && !((round.boss || round.endless) && round.hint==="delay");
@@ -1230,11 +1218,9 @@ function drawHint() {
   }
   const letter = key.toLowerCase(), base = from.toLowerCase();
   const previous = round.lastHit?.key ?? round.sequence[round.count-1];
-  const switchToSingle = round.phase === "single" && round.count === round.pairUntil;
-  const firstKeys = round.homeStart && visible && round.count<=2;
   $("#message").textContent = extraN ? "直前の「ん」に n を追加" :
     firstKeys && !round.missed ? ["手元を見ずに、f と j の突起に人さし指を置く","f 正解！　次は右の突起の j","両手の位置、ばっちり！"][round.count] :
-    switchToSingle ? "ここからは、お題の1文字だけを打つ" :
+    switchToSingle ? "ここからは1文字だけ。打ったら指を戻すだけ" :
     recall && !visible ? (offer ? "ローマ字で入力　スペースでヒント" : "下線のかなをローマ字で入力") :
     round.romaji && !visible ? "英字を左から順に入力" :
     round.romaji ? (key === from ? letter+" を打つ" : letter+" を打ったら、"+base+" に指を置くだけ") :

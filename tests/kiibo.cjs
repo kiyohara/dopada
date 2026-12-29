@@ -7,10 +7,11 @@ const {records}=require("./drive-flow.cjs");
 function layout(ui) {
   const el=s=>document.querySelector(s);
   const partner=el("#kiiboPlay");
+  if(el("#strokeGuide")) throw Error("案内の重複");
   const box=partner.getBoundingClientRect();
   if(!box.width || box.left<0 || box.top<0 || getComputedStyle(partner).pointerEvents!=="none")
     throw Error("案内の位置");
-  for(const s of ["#remaining","#combo","#target","#strokeGuide","#finger","#recallHint","#romajiReading","#message","#keyboard","#drive"]) {
+  for(const s of ["#remaining","#combo","#target","#returnGuide","#finger","#recallHint","#romajiReading","#message","#keyboard","#drive"]) {
     const r=el(s).getBoundingClientRect();
     if(r.width && r.height && r.left<box.right-1 && r.right>box.left+1 && r.top<box.bottom-1 && r.bottom>box.top+1)
       throw Error("相棒と重複 "+s+" "+innerWidth+"×"+innerHeight);
@@ -199,6 +200,31 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
     });
     await run(layout);
     await run(ui=>ui.click("#back"));
-    console.log(width,height,"案内位置・低減・4戦 OK");
+    await run(ui=>{
+      ui.click('[data-stage="1-0"]');ui.click("#start");ui.click("#modes button");
+      if(document.querySelector("#restartPrompt").open) ui.click("#replaceAttempt");
+      for(const k of "rfujtfyjrfujtf") ui.press(k);
+    });
+    const pair=await run(layout);
+    await run(ui=>{
+      const target=document.querySelector("#target").getBoundingClientRect();
+      const label=document.querySelector("#returnGuide").getBoundingClientRect();
+      if(label.left<target.right || label.right>innerWidth) throw Error("右の案内位置 "+innerWidth);
+      ui.press("y");ui.press("j");
+      ui.press("f");ui.press("f");
+      if(!document.querySelector("#message.singleStart") || !ui.text("#message").includes("1文字だけ") ||
+         ui.text("#count")!=="16") throw Error("連続ミス中の切替案内");
+    });
+    const single=await run(layout);
+    assert.deepEqual(single.slice(1),pair.slice(1),"お題の高さと鍵盤の位置");
+    await run(ui=>{
+      const target=document.querySelector("#target").getBoundingClientRect();
+      if(Math.abs(target.left+target.width/2-innerWidth/2)>1) throw Error("単打の中心");
+      ui.press("r");
+      if(document.querySelector("#message.singleStart") || ui.text("#message").includes("ここからは"))
+        throw Error("切替案内の持ち越し");
+      ui.click("#back");
+    });
+    console.log(width,height,"案内位置・低減・4戦・単打への切替 OK");
   }
 });

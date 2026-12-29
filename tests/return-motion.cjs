@@ -101,7 +101,7 @@ function exercise(gl,reduce) {
     const label=$("#returnGuide");
     check(target.dataset.phase===(pair?"return":"single") && target.classList.contains("pair")===pair &&
       $$("#target .glyph").length===(pair?2:1),"提示切替");
-    check(label?.checkVisibility() && label.textContent.includes(pair?"戻って打つ":"戻すだけ"),"戻りの案内");
+    check(label?.checkVisibility() && label.textContent.includes(pair?"同じ指で打つ":"指を戻す"),"戻りの案内");
   }
 
   // 同じ指の往復を全種類実演し、単打へ切り替わった直後にも指先を追う。

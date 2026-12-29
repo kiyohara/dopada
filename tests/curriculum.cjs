@@ -46,10 +46,11 @@ function inspect(ui,[id,groups,keys,n]) {
         (two || (k.length===1 && keys.includes(k))),"お題 "+group);
       if(two) check(ui.text(side?"#target .done":"#target .upcoming")===group[1-side],"組の順序");
       if(mixed) {
-        const marks=el("#strokeGuide");
-        check(marks.checkVisibility() && marks.dataset.kind===(two?"return":"single") &&
-          marks.textContent===(two?"↓↓":"↓置") && marks.querySelectorAll(".lit").length===side,
-          "打つ回数と置く位置の区別");
+        check(!el("#strokeGuide"),"補助キーの残留");
+        const start=i===pairs.length;
+        check(!!el("#message.singleStart")===start &&
+          ui.text("#message").includes("ここからは1文字だけ。打ったら指を戻すだけ")===start,
+          "切替の1問だけを強調");
         const glyphs=[...target.querySelectorAll(".glyph")];
         check(glyphs.length===(two?2:1),"表示文字数");
         const bounds=glyphs.map(b=>b.getBoundingClientRect());
@@ -59,13 +60,12 @@ function inspect(ui,[id,groups,keys,n]) {
           (!two || bounds[0].right<=bounds[1].left),"文字の可視性と左右の間隔");
         if(!two) {
           const message=ui.text("#message");
-          if(i===pairs.length) check(message.includes("1文字だけ"),"単打への切替案内");
-          else if(k!==base && k!==seen.at(-1))
+          if(!start && k!==base && k!==seen.at(-1))
             check(message.includes(k+"を打ったら"+base+"に指を置くだけ"),"戻り先は押さない "+k);
         }
         const guide=el("#returnGuide"), r=guide.getBoundingClientRect();
         check(target.dataset.phase===(two?"return":"single") &&
-          ui.text("#returnGuide").includes(two?"戻って打つ":"戻すだけ") &&
+          ui.text("#returnGuide")===(two?"2打同じ指で打つ":"1打指を戻す") &&
           guide.checkVisibility() && r.width>0 && r.height>0 && r.top>=0 && r.bottom<=innerHeight &&
           r.left>=0 && r.right<=innerWidth,"戻り方の表示");
       } else check(!el("#returnGuide")?.checkVisibility() && !target.dataset.phase,"案内の持ち越し");
@@ -106,7 +106,9 @@ async function exercise({send,run,load,seeds,delay}) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await load(true);
     await run((ui,mode)=>{
-      const guide=document.querySelector("#strokeGuide");
+      const el=s=>document.querySelector(s);
+      const lit=()=>[...document.querySelectorAll("#keyboard .home")].filter(cap=>
+        getComputedStyle(cap,"::after").boxShadow!=="none").length;
       const check=(ok,msg)=>{if(!ok) throw Error(innerWidth+" "+msg);};
       if(innerWidth===834) ui.press("f");
       else {
@@ -114,23 +116,24 @@ async function exercise({send,run,load,seeds,delay}) {
         check(ui.text("#missionTip").includes("突起"),"開始前の手がかり");
         ui.click("#modes button:nth-child("+mode+")");
       }
+      check(!el("#strokeGuide") && [...document.querySelectorAll("#keyboard .home b")].map(b=>b.textContent).join("")==="fj","実鍵盤だけの突起");
       if(mode!==1){
-        check(guide.hidden,"初打のヒント制限");
+        check(!lit() && !el("#keyboard .active"),"初打のヒント制限");
         ui.press("a");
-        check(guide.hidden===(mode===3),"ミス後のヒント制限");
+        check(lit()===(mode===3?0:2),"ミス後のヒント制限");
         return;
       }
       for(let i=innerWidth===834?1:0;i<3;i++){
-        const r=guide.getBoundingClientRect(),t=document.querySelector("#target").getBoundingClientRect();
-        check(guide.checkVisibility() && r.left>=0 && r.right<=t.left && r.top>=0 &&
-          guide.querySelectorAll(".lit").length===i && ui.text("#target")==="fjf"[i],"初打の位置と点灯");
+        const k="fjf"[i];
+        check(lit()===2 && ui.text("#target")===k && ui.text("#keyboard .active b")===k &&
+          ui.text("#message").includes(["fとjの突起","次は右の突起のj","両手の位置"][i]),"初打の位置と案内");
         if(!i){
           ui.press("a");
-          check(!guide.querySelector(".lit"),"ミスの点灯");
+          check(ui.text("#count")==="0" && !ui.text("#message").includes("正解"),"ミスで進まない");
         }
         ui.press(ui.nextKey());
       }
-      check(guide.hidden && ui.text("#count")==="3" && ui.text("#max")==="/24","ガイド終了・打数");
+      check(!lit() && ui.text("#count")==="3" && ui.text("#max")==="/24","ガイド終了・打数");
     },mode);
   }
   const records=Object.fromEntries(lessons.map(([id])=>[id,1]));
@@ -163,6 +166,8 @@ async function exercise({send,run,load,seeds,delay}) {
   await run(hidden,"ヒント待機中");
   await run(ui=>{
     ui.press("f");
+    if(!document.querySelector("#message.singleStart") || !ui.text("#message").includes("1文字だけ"))
+      throw Error("誤打後も切替案内を維持");
     if(ui.text("#keyboard .active b")!=="r" || ui.text("#keyboard .base b")!=="f") throw Error("単打の誤打ヒント");
     for(const k of "rutyryut") ui.press(k);
     if(!ui.text("#record").includes("22/24") || ui.text("#earned")!=="★★") throw Error("2秒後の採点");
@@ -181,7 +186,7 @@ async function exercise({send,run,load,seeds,delay}) {
   await type("j",true);
   await run(ui=>{
     if(ui.text("#target")!=="r" || !document.querySelector("#keyboard.shifted") ||
-      !ui.text("#returnGuide").includes("戻すだけ")) throw Error("Shift中の切替");
+      ui.text("#returnGuide")!=="1打指を戻す" || !document.querySelector("#message.singleStart")) throw Error("Shift中の切替");
   });
   await send("Input.dispatchKeyEvent",{type:"keyUp",...shift,modifiers:0});
   for(const k of "frutyryut") await type(k);
