@@ -130,7 +130,6 @@ body:has(#finish[open]) #levelUp { visibility:hidden }
   animation:chargeFull .36s ease-out both;
 }
 @keyframes chargeFull { 0%,25% {opacity:1} 100% {opacity:0} }
-#resultScore #driveSummary { grid-column:1/-1; font:italic 800 .95em/1.22 Arial,sans-serif; color:#81ffeb }
 @media(prefers-reduced-motion:reduce) {
   #drive.hit,#levelUp.hit { animation:none !important }
   #drive.hit #gauge::after { content:none }
@@ -206,14 +205,6 @@ body:has(#finish[open]) #levelUp { visibility:hidden }
 #resultScore > .skyBird .birdLine {stroke:#fff4bf}
 #resultScore > .skyBird span {display:none}
 
-/* 共有の成績欄は広げず、キーボの下に完成形を残す。 */
-#finish.celebrating #resultScore > .skyBird {
-  position:absolute; grid-area:1/1/5/2; inset:60% 0 0; z-index:1;
-  background:radial-gradient(ellipse,#258dcd66,transparent 70%);
-}
-#finish.celebrating[open] #resultScore:has(> .skyBird) #rank #kiiboWin {
-  width:auto; height:60%; inset:0 0 40%; max-width:90%;
-}
 @media(max-aspect-ratio:6/5) {
   #run > .skyBird {height:10dvh;width:42vw}
 }

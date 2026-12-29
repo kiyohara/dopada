@@ -871,15 +871,6 @@ body[data-lv="5"] #energy rect {filter:none}
   box-shadow:inset 0 1px #c4faff88,0 1em 5em #00102e;
 }
 #finish::backdrop { background:#020e25be }
-#resultPanel { padding:1.25em 1.5em 1.4em }
-#resultPanel section { display:grid; gap:.5em }
-#resultPanel p { font-size:1em; line-height:1.45; margin:0; text-wrap:balance }
-#rank { font-size:.82em; letter-spacing:.16em }
-#resultTitle { margin:0; font-size:1.44em; line-height:1.2 }
-#earned { font:900 3.1em/1.1 Arial,sans-serif; padding-left:.08em; text-shadow:0 .05em #a75d1f,0 0 .5em #ffbd4259 }
-#resultScore #resultBest { color:#bcd5ec; font-size:.86em }
-#resultChange,#resultActions { margin-top:1em; border-top:1px solid #b6e6ff40; padding-top:.95em }
-#summary { color:var(--mint) }
 #prizeResult {
   justify-content:space-between; gap:.45em; padding:.6em .85em; min-height:44px;
   background:#081735; border:1px solid #6087ae; border-radius:.64em; font-size:.92em;
@@ -888,64 +879,12 @@ body[data-lv="5"] #energy rect {filter:none}
 #prizeResult span { color:#cff2ff; text-wrap:balance }
 #prizeResult.discovered { border-color:#ffde6b; background:linear-gradient(110deg,#342662,#14507a,#392467) }
 #prizeResult.discovered span { color:white }
-#resultActions #goal { color:#d6eaff; font-size:.86em }
-#routes,#resultActions .options { display:flex; justify-content:center; margin:0; gap:.7em }
-#routes:empty { display:none }
-#routes { margin:.3em 0 .65em }
-#routes .primary,#resultActions .slate {
-  min-width:0; min-height:max(44px,2.6em); height:auto; padding:.38em .64em; gap:.24em;
-  font-size:1em; border-radius:.5em; letter-spacing:0; line-height:1.3; flex:1; max-width:15em;
-}
-#routes .primary { box-shadow:0 .18em #bb7622; transform:none }
-#resultActions .slate { background:#173254; box-shadow:inset 0 0 0 1px #78a5c9 }
-#resultPanel svg { width:1em; height:1em; flex:none }
-#resultPanel button:focus-visible { outline:3px solid white; outline-offset:3px }
-@media(max-width:560px) {
-  #resultPanel { padding:1em .8em }
-  #routes,#resultActions .options { gap:10px }
-  #routes .primary { padding-inline:.12em; font-size:clamp(13px,3.4vw,16px) }
-  #routes svg { display:none }
-  #prizeResult { display:grid; grid-template-columns:1fr auto; gap:.12em; padding:.4em .6em }
-  #prizeResult svg { grid-column:2; grid-row:1/3 }
-  #resultChange,#resultActions { margin-top:.7em; padding-top:.7em }
-}
-@media(max-width:560px) and (max-height:560px) {
-  #resultPanel { padding-block:.7em }
-  #resultPanel section { gap:.3em }
-  #resultPanel p { line-height:1.25 }
-  #resultChange,#resultActions { margin-top:.48em; padding-top:.48em }
-  #earned { font-size:2.5em }
-}
-@media(max-height:560px) and (min-width:561px) {
-  #finish { width:min(52em,97vw) }
-  #resultPanel { display:grid; grid-template-columns:36% 1fr; column-gap:1em; padding:.75em 1em }
-  #resultScore { grid-row:1/3; align-content:center; padding-right:1em; border-right:1px solid #b6e6ff40 }
-  #resultChange,#resultActions { align-content:center; margin:0; border:none; padding:.36em 0 }
-  #resultActions { grid-column:2 }
-  #routes .primary { font-size:.9em; padding-inline:.2em }
-  #routes svg { display:none }
-}
-
 /* 全島達成は今回の成績と区別し、演出解放時には結果に戻ってから橋を灯す。 */
 #finish.twinComplete:not(.cutin) {
   border-color:#ffe695;
   background:radial-gradient(ellipse at 12% 9%,#1466a16b,transparent 49%),
     radial-gradient(ellipse at 93% 12%,#83428066,transparent 50%),linear-gradient(#121c48,#06162e);
   box-shadow:inset 0 0 1em #89dfff26,0 0 2em #5ea5ff52,0 1em 5em #00102e;
-}
-#finish.twinComplete #resultChange { border-top:none; padding-top:0 }
-#finish.twinComplete #summary {
-  position:relative; isolation:isolate; overflow:hidden;
-  display:grid; grid-template-columns:32% 1fr; align-items:center; gap:.45em;
-  padding:.35em .65em; border:1px solid #edda9c; border-radius:.85em;
-  font-size:1.16em; font-weight:900; line-height:1.48; color:#fff3bc;
-  word-break:keep-all; text-shadow:0 2px 4px #07142b;
-  background:radial-gradient(ellipse at 17% 48%,#3569b7,transparent 44%),
-    linear-gradient(117deg,#064472,#252654 56%,#542855);
-}
-#finish.twinComplete #summary::before {
-  content:""; width:100%; height:clamp(3.2em,13dvh,5em);
-  background:url(../assets/twin-bridge.svg) center / contain no-repeat;
 }
 #finish.twinComplete #summary::after {
   content:""; position:absolute; inset:0; z-index:-1;
