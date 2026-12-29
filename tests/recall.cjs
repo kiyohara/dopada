@@ -128,7 +128,7 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
         if(ms===2000) lesson.revealed(); else lesson.masked();
         lesson.play(1); lesson.masked(); lesson.play();
         const expected=ms===2000?"47/48":"48/48";
-        if(!ui.text("#record").includes(expected) || ui.text("#earned")!=="★★☆")
+        if(!ui.text("#record").includes(expected) || ui.text("#earned")!=="★★")
           throw Error(ms+"msの自力正解 "+ui.text("#record"));
       } finally { performance.now=clock; }
     },elapsed);
@@ -149,7 +149,7 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
   });
   const first=await run(ui=>{
     lesson.play();
-    if(ui.text("#earned")!=="★☆☆" || document.querySelector("#finish.allComplete") ||
+    if(ui.text("#earned")!=="★" || document.querySelector("#finish.allComplete") ||
       !ui.text("#summary").includes("星環の頂") || ui.text("#routes")!=="星環の頂") throw Error("ノーマルと次の島");
     return lesson.gallery();
   });
@@ -166,7 +166,7 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
     ui.press("x");lesson.revealed();lesson.play(3);lesson.masked();
     for(let n=3;n<20;n++) {ui.click("#recallHint");lesson.revealed();lesson.play(n+1);}
     lesson.play();
-    if(!ui.text("#record").includes("28/48") || ui.text("#earned")!=="★☆☆" ||
+    if(!ui.text("#record").includes("28/48") || ui.text("#earned")!=="★" ||
         document.querySelector("#finish.allComplete")) throw Error("ヒント後の採点 "+ui.text("#record"));
     return lesson.gallery();
   });
@@ -175,7 +175,7 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
     ui.click("#again");ui.click("#modes button:nth-child(2)");
     for(let n=0;n<19;n++) {ui.click("#recallHint");lesson.play(n+1);}
     lesson.play();
-    if(!ui.text("#record").includes("29/48") || ui.text("#earned")!=="★★☆") throw Error("ハードの境界");
+    if(!ui.text("#record").includes("29/48") || ui.text("#earned")!=="★★") throw Error("ハードの境界");
   });
   console.log("想起・手動/2秒/誤打ヒント・プレイヤー別の再開・再抽選・28打と29打の境界 OK");
 

@@ -88,14 +88,14 @@ checkInChrome(async({run,send,load,seeds})=>{
   const first=await run(ui=>{
     zenith.play();
     if (!ui.text("#prizeResult").includes("あと★"+(60-58))) throw Error("残りの星");
-    return zenith.result("★☆☆",true);
+    return zenith.result("★",true);
   });
   assert.deepEqual(first,pool);
   const again=await run(ui=>{
     ui.click("#again");ui.click("#modes button:nth-child(2)");
     zenith.masked();ui.click("#recallHint");zenith.revealed();zenith.play(1);zenith.masked();zenith.play();
     if (!ui.text("#record").includes("71/72")) throw Error("手動ヒントの採点");
-    return zenith.result("★★☆",false);
+    return zenith.result("★★",false);
   });
   assert.notDeepEqual(first,again);
   console.log("旧19島・未到達・3文字目の訂正と再開・別人・再抽選 OK");
@@ -122,7 +122,7 @@ checkInChrome(async({run,send,load,seeds})=>{
     let n=0;
     Math.random=()=>n<2 ? 4.5/(6-n++) : 0;
     ui.click("#start");ui.click("#modes button");zenith.play();
-    return zenith.result("★☆☆",false);
+    return zenith.result("★",false);
   });
   assert.deepEqual(new Set([...first,...third,...fourth]),new Set(pool));
   await load();
@@ -143,7 +143,7 @@ checkInChrome(async({run,send,load,seeds})=>{
           zenith.play(i);zenith.masked();
         }
         zenith.play();
-        zenith.result(mode===1?"★☆☆":"★★☆",true);
+        zenith.result(mode===1?"★":"★★",true);
         if (mode===2 && !ui.text("#record").includes("70/72")) throw Error("2秒後の採点");
       } finally { performance.now=clock; }
     },mode);

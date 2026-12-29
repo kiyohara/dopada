@@ -125,7 +125,7 @@ checkInChrome(async({run,load,send,delay,key,tap,seeds})=>{
     ui.player(3);
     ui.play("#start","0-0",1);
     ui.focus("#again");
-    if(!ui.text("#earned").includes("★☆☆") || !ui.text("#resultBest").includes("★3") ||
+    if(ui.text("#earned")!=="★" || !ui.text("#resultBest").includes("★3") ||
       ui.text("#rank").includes("更新")) throw Error("過去の記録と混同");
   });
   await run(inspect,1,true);

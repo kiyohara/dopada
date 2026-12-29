@@ -60,7 +60,7 @@ function install(ui,kana,spellings,words) {
       !ui.text("#summary").includes("英字26") && !el("#romajiReward").checkVisibility() &&
       !/体験|記録されません/.test(el("#finish").innerText),stage+"島 達成の区別");
     check(el("#record").checkVisibility() && record.includes(levels[mode]) &&
-      ui.text("#earned")==="★".repeat(mode)+"☆".repeat(3-mode) &&
+      ui.text("#earned")==="★".repeat(mode) &&
       el("#resultBest").checkVisibility() && el("#prizeResult").checkVisibility(),stage+"島 難易度と星");
     if(mode===1) check(record.includes("ミス"+mistakes+"回"),"ミス数");
     if(mode===3) check(record.includes(Math.floor(100/(1+mistakes/(stage===16?24:48)))+"%"),"正確さ");
@@ -351,7 +351,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
 
   // 難度を選んだだけでは上限の星を得られない。初回の保存値まで検査。
   await setup(profile(0,old));
-  for(const [stage,mode,misses,detail,earned] of [[16,2,10,"14/24","★☆☆"],[17,3,6,"88%","★★☆"]]) {
+  for(const [stage,mode,misses,detail,earned] of [[16,2,10,"14/24","★"],[17,3,6,"88%","★★"]]) {
     await start(stage,mode);
     await run((ui,n,detail,earned)=>{
       for(let i=0;i<+document.querySelector("#progress").ariaValueMax;i++) {

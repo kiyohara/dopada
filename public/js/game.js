@@ -1494,20 +1494,22 @@ function complete() {
   opened = locked.filter(({i,w}) => unlocked(i,w)).map(s => s.key);
   const best = records[key];
   $("#driveSummary").textContent = "OD "+driveLabel(round.od)+"　最高 "+round.bestCombo+" COMBO";
-  $("#rank").textContent = previous && gain ? "自己ベスト更新！" : "今回の成績";
+  $("#rank").textContent = previous && gain ? "自己ベスト更新！" : mistakes ? "今回の成績" : "ノーミス完走！";
   kiibo.celebrate($("#rank"),total);
   $("#resultTitle").textContent = s.name;
   $("#earned").hidden = $("#resultBest").hidden = false;
-  $("#earned").textContent = stars(score);
+  // 今回獲得した分だけを表示。地図の達成度（3枠）とは区別する。
+  $("#earned").textContent = "★".repeat(score);
   $("#earned").setAttribute("aria-label","今回の星 "+score+"個");
   $("#resultBest").textContent = "自己ベスト ★"+best;
   const earned=document.createElement("span");
   earned.className="dopaEarn";
-  earned.textContent=credited ? "　+"+amount+" ドパ" : "　ドパ未保存";
+  earned.textContent=credited ? "+"+amount+" ドパ" : "ドパ未保存";
   $("#resultBest").append(earned);
   const detail = mode === "none" ? "正確さ "+Math.floor(100*n/(n+mistakes))+"%　平均 "+(Math.ceil(time/n/10)/100).toFixed(2)+"秒" :
     mode === "delay" ? "ヒント前に一発正解 "+unaided+" / "+n+" 打" : n+" 打　ミス "+mistakes+" 回";
-  $("#record").textContent = modes[mode].title+"　"+detail;
+  const rule = mode==="always" && score===1 ? "は完走で★1" : "";
+  $("#record").textContent = modes[mode].title+rule+"　"+detail;
   const routes = $("#routes");
   routes.replaceChildren();
   const choices = destinations();
@@ -1532,6 +1534,8 @@ function complete() {
     changes.push("全"+islandCount+"島クリア！");
   } else if (round.advance && selected === worlds[world].stages.length-1 && worlds[world+1]) {
     changes.push("新しい世界「"+worlds[world+1].name+"」を解放");
+  } else if (opened.length && !worlds[world].linear && selected===0 && choices.length===3) {
+    changes.push("順番は自由　3島を完走すると"+worlds[world].stages.at(-1).name+"へ");
   } else if (opened.length) {
     const names = choices.map(({i,w}) => worlds[w].stages[i].name);
     changes.push(names.join("・") + (names.length > 1 ? "　順番は自由" : "への道が開いた"));
@@ -1548,6 +1552,14 @@ function complete() {
     const destination = worlds[w].stages[i];
     b.className = "primary";
     b.innerHTML = destination.name + icon("go");
+    if (!worlds[w].linear && branches.includes(i)) {
+      // 上段の往復では、2文字目のホームキーは既習。
+      const letters=destination.keys || [...new Set(destination.steps.map(pair=>pair[0]))].join("");
+      const keys=document.createElement("small");
+      keys.className="routeKeys";
+      keys.textContent=[...letters.toLowerCase()].join("　");
+      b.append(keys);
+    }
     b.onclick = event => {
       if (!finish.open || !unlocked(i,w)) return;
       guardRepeat(event,difficulty);

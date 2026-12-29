@@ -166,7 +166,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
     ui.press("e");
     flow.play(words,1,2,48,3);
     await flow.gallery(words,false,45);
-    if(ui.text("#earned")!=="★☆☆") throw Error("ノーマルの成績");
+    if(ui.text("#earned")!=="★") throw Error("ノーマルの成績");
     ui.click("#return");
     ui.player(0);
   },second);

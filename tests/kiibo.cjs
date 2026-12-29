@@ -10,7 +10,7 @@ function layout(ui) {
   const box=partner.getBoundingClientRect();
   if(!box.width || box.left<0 || box.top<0 || getComputedStyle(partner).pointerEvents!=="none")
     throw Error("案内の位置");
-  for(const s of ["#remaining","#combo","#target","#finger","#recallHint","#romajiReading","#message","#keyboard","#drive"]) {
+  for(const s of ["#remaining","#combo","#target","#strokeGuide","#finger","#recallHint","#romajiReading","#message","#keyboard","#drive"]) {
     const r=el(s).getBoundingClientRect();
     if(r.width && r.height && r.left<box.right-1 && r.right>box.left+1 && r.top<box.bottom-1 && r.bottom>box.top+1)
       throw Error("相棒と重複 "+s+" "+innerWidth+"×"+innerHeight);
@@ -71,12 +71,14 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
     ui.click("#unlockCutin");ui.click("#return");
     ui.player(0);ui.click("#start");ui.click("#modes button");
     const motion=()=>document.querySelector("#kiiboPlay > span").dataset.motion;
-    if(motion()!=="hello" || !ui.text("#message").includes("左の人さし指はf")) throw Error("あいさつと初回案内");
+    if(motion()!=="hello" || !ui.text("#message").includes("fとjの突起") ||
+       ui.text("#finger")!=="左手の人さし指") throw Error("あいさつと初回案内");
   });
   await delay(3820);
   await run(ui=>{
     const motion=()=>document.querySelector("#kiiboPlay > span").dataset.motion;
-    if(motion()!=="hint" || !ui.text("#message").includes("左の人さし指はf")) throw Error("迷ったときも最初の案内を維持");
+    if(motion()!=="hint" || !ui.text("#message").includes("fとjの突起") ||
+       ui.text("#finger")!=="左手の人さし指") throw Error("迷ったときも最初の案内を維持");
     ui.press("z");ui.press("z");
     if(motion()!=="miss" || !ui.text("#message").includes("左の人さし指はf")) throw Error("連続ミス");
     ui.press("f");ui.press("z");ui.press("z");

@@ -172,9 +172,8 @@ function harness(storage,prizes,mute) {
       return;
     }
     if(text("#summary")) visible("#summary");
-    const stars=n=>"★".repeat(n)+"☆".repeat(3-n);
     for(const s of ["#earned","#resultBest","#prizeResult"]) visible(s);
-    check(text("#earned").includes(stars(score)) && text("#record").includes(["","ノーマル","ハード","マスター"][mode]),
+    check(text("#earned")==="★".repeat(score) && text("#record").includes(["","ノーマル","ハード","マスター"][mode]),
       "今回の星と難易度 "+score);
     check(text("#resultBest").includes("★"+Math.max(best,score)),"今回と自己ベストの分離");
     if(score===1) check(/ミス1回/.test(text("#record")),"ミス数");
@@ -282,8 +281,9 @@ async function journey() {
     ui.map(0,"0-0");
     ui.play("#start","0-0",1);
     ui.result("#routes button");
-    for(const name of ["風の森","紅蓮の塔","氷晶の峰"])
-      if(!ui.text("#summary").includes(name) || !ui.text("#routes").includes(name)) throw Error("新規の島 "+name);
+    if(!ui.text("#summary").includes("3島を完走すると天空城へ")) throw Error("3島の解放条件");
+    for(const [i,label] of ["風の森dk","紅蓮の塔sl","氷晶の峰a;"].entries())
+      if(ui.text("#routes button:nth-child("+(i+1)+")")!==label) throw Error("新規の島 "+label);
   });
   await delay(450);
   await key("Enter");

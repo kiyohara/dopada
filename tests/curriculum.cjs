@@ -95,7 +95,7 @@ function inspect(ui,[id,groups,keys,n]) {
     const times=[...solo].filter(c=>c===k).length;
     check(id==="0-4"?times>0:times===solo.length/keys.length,"単打の回数 "+k);
   }
-  check(ui.text("#record").includes("ミス"+(mixed?2:0)+"回") && ui.text("#earned")==="★☆☆","採点");
+  check(ui.text("#record").includes("ミス"+(mixed?2:0)+"回") && ui.text("#earned")==="★","採点");
   ui.click("#return"); ui.map(15,id);
   return seen;
 }
@@ -165,7 +165,7 @@ async function exercise({send,run,load,seeds,delay}) {
     ui.press("f");
     if(ui.text("#keyboard .active b")!=="r" || ui.text("#keyboard .base b")!=="f") throw Error("単打の誤打ヒント");
     for(const k of "rutyryut") ui.press(k);
-    if(!ui.text("#record").includes("22/24") || ui.text("#earned")!=="★★☆") throw Error("2秒後の採点");
+    if(!ui.text("#record").includes("22/24") || ui.text("#earned")!=="★★") throw Error("2秒後の採点");
     ui.click("#again"); ui.click("#modes button:last-child");
   });
   // 最後の y を重ねて誤打し、Shift を押したまま j で単打へ進む。続く f も誤打。

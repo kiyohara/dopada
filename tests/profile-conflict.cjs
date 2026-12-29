@@ -318,7 +318,7 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
           key,code:"Key"+key.toUpperCase(),bubbles:true,cancelable:true
         }));
       }
-      if (!el("#finish[open]") || el("#earned").textContent!=="★☆☆") throw Error("消去後の初挑戦");
+      if (!el("#finish[open]") || el("#earned").textContent!=="★") throw Error("消去後の初挑戦");
     });
     await send("Page.bringToFront");
     await wait('!document.hidden && window.ui.data().profiles[0].records["0-0"]===1');

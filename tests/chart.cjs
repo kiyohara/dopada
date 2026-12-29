@@ -101,7 +101,7 @@ checkInChrome(async ({send,load,seeds,run,key,delay,tap})=>{
     ui.press("e");
     flow.play(list,1,2,72,3);
     await flow.gallery(list,true,69);
-    if(ui.text("#earned")!=="★☆☆" || ui.text("#prizeResult").includes("挑戦完了")) throw Error("全島と★60の区別");
+    if(ui.text("#earned")!=="★" || ui.text("#prizeResult").includes("挑戦完了")) throw Error("全島と★60の区別");
     ui.click("#return");
     ui.player(0);
   },other);

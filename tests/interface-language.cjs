@@ -96,6 +96,8 @@ checkInChrome(async({load,seeds,read,run,tap,key,send,delay})=>{
   await key("Escape");
   await tap("#continue");
   assert.ok(await read("round.count===1 && round.mistakes===1"));
+  assert.match(await read('$("#message").innerText'),/右の突起の j/);
+  await run(ui=>{ui.press("j");ui.press("f");});
   // 最初の案内を終えた後、入力を待つときだけ出る声援。
   await delay(3850);
   assert.equal(await read('$("#message").innerText'),"一打ずつ、確実に");

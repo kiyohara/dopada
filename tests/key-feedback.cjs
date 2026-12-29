@@ -221,7 +221,7 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   await correct(true);
   await clean();
   await shift("Left",false);
-  assert.equal(await text("#earned"),"★☆☆");
+  assert.equal(await text("#earned"),"★");
   assert.ok((await text("#record")).endsWith("ミス"+mistakes+"回"+await text("#record .starTip")),"除外キーとミス数");
   assert.equal(await run(ui=>ui.data().profiles[0].records["0-0"]),2);
   before.local["dopada.profiles.v4"].profiles[0].style="D";
