@@ -248,7 +248,7 @@ async function practice(ui) {
   check(events.filter(e=>e.type==="kiibo" && e.voice==="win").length===1 &&
     events.at(-1).voice==="win","祝福の重複または欠落");
   await audible("通常完走");
-  ui.click("#again");
+  ui.click("#repeatIsland");
   event("mapEnter");
   await audible("再挑戦の難度選択");
   ui.click("#modes button");

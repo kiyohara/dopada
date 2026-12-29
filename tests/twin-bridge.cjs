@@ -40,13 +40,12 @@ function typePairs(ui,pairs,start,end,guide) {
 }
 
 async function bridgeArt(ui,summary) {
-  const node=document.querySelector(summary?"#summary":'.isleArt[data-isle="extra-twin-bridge"]');
-  const style=getComputedStyle(node,summary?"::before":null);
+  const node=document.querySelector(summary?"#resultChange .isleArt":'.isleArt[data-isle="extra-twin-bridge"]');
+  const style=getComputedStyle(node);
   const url=new URL("assets/twin-bridge.svg",location.href).href;
   if(!node.checkVisibility({opacityProperty:true,visibilityProperty:true}) ||
     style.backgroundImage!=='url("'+url+'")' || style.display==="none" ||
-    !(parseFloat(style.width)>0 && parseFloat(style.height)>0) ||
-    (summary && ["none","normal"].includes(style.content))) throw Error("橋の絵の表示");
+    !(parseFloat(style.width)>0 && parseFloat(style.height)>0)) throw Error("橋の絵の表示");
   const image=new Image();
   image.src=url;
   await image.decode();
@@ -107,7 +106,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
       ui.focus("#routes button");
       if(!document.querySelector("#finish.twinComplete[open] #summary")?.checkVisibility() ||
         !ui.text("#summary").includes("3段の総復習をクリア") || /全\d+島クリア/.test(ui.text("#summary")) ||
-        ui.text("#routes")!=="星を描く島")
+        ui.text("#routes strong")!=="星を描く島")
         throw Error("解放後に英字達成と次の島を表示");
     });
     await run(bridgeArt,true);
@@ -122,7 +121,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   // 初回の★1を★3に更新したときも純増は2。英字達成をもう一度祝わない。
   await run((ui,id)=>{
     ui.play("#start",id,3);
-    ui.result("#again");
+    ui.result("#repeatIsland");
     if(document.querySelector("#finish.twinComplete") || /全15島|英字26/.test(ui.text("#summary")))
       throw Error("記録更新時の誤祝い");
     ui.click("#return"); ui.map(17,id);

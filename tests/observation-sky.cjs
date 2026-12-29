@@ -37,8 +37,8 @@ function layout(ui,result){
   const b=box(".skyBird");
   check(b.width>0 && b.height>0 && b.left>=0 && b.right<=innerWidth+1 &&
     b.top>=0 && b.bottom<=innerHeight+1 && getComputedStyle(el(".skyBird")).pointerEvents==="none","表示領域");
-  const protect=result?["#kiiboWin","#resultTitle","#earned","#record","#resultBest","#driveSummary",
-    "#prizeResult","#routes","#again","#return"]:
+  const protect=result?["#kiiboWin","#resultTitle","#earned","#resultMode","#resultBest",".celebrateAccuracy",
+    "#bossPreview","#summary","#routes","#repeatIsland","#return"]:
     ["#progress","#remaining","#level","#location","#target","#finger","#combo","#message","#kiiboPlay","#keyboard"];
   for(const s of protect){
     const r=box(s);
@@ -47,7 +47,7 @@ function layout(ui,result){
   }
   const star=box(".birdStep.lit .birdStar path");
   check(star.width>2 && star.height>2,"星の大きさ");
-  if(result) check(box(".birdGlass").width>0 && box("#again").height>=43,"完成と操作");
+  if(result) check(box(".birdGlass").width>0 && box("#repeatIsland").height>=43,"完成と操作");
 }
 
 checkInChrome(async({seeds,load,send,read,run,delay})=>{
@@ -85,7 +85,7 @@ checkInChrome(async({seeds,load,send,read,run,delay})=>{
   });
   await delay(1500);
   await sizesCheck(true);
-  await run(ui=>{ui.click("#again");ui.click("#modes button")});
+  await run(ui=>{ui.click("#repeatIsland");ui.click("#modes button")});
   assert.equal(await read('document.querySelector(".skyBird")'),null);
   await run(ui=>{ui.click("#back");ui.player(1)});
   for(const quiet of [true,false]){

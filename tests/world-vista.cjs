@@ -32,28 +32,28 @@ checkInChrome(async({run,read,send,load,seeds,delay})=>{
       symbols.add(await run((ui,z)=>{
         const el=s=>document.querySelector(s), art=el(".worldVista .isleArt");
         celebrateResult(round);
-        if(!art || art.dataset.isle!==id(0,z) || document.querySelectorAll(".worldVista").length!==1 ||
+        if(!art || art.dataset.isle!==(z?id(0,z):id(4,0)) || document.querySelectorAll(".worldVista").length!==1 ||
           getComputedStyle(art).backgroundImage==="none") throw Error("入口の絵 "+z);
         const r=art.getBoundingClientRect(), dialog=el("#finish").getBoundingClientRect();
         const overlaps=selector=>{
           const b=el(selector).getBoundingClientRect();
           return r.left<b.right && r.right>b.left && r.top<b.bottom && r.bottom>b.top;
         };
-        if(el("#again").getBoundingClientRect().bottom>dialog.bottom+1 || !r.height || r.top<dialog.top || r.bottom>dialog.bottom ||
-           ["#resultScore","#prizeResult","#resultActions"].some(overlaps) ||
+        if(el("#repeatIsland").getBoundingClientRect().bottom>dialog.bottom+1 || !r.height || r.top<dialog.top || r.bottom>dialog.bottom ||
+           ["#summary","#resultTitle","#resultActions"].some(overlaps) ||
            el("#finish").scrollWidth>el("#finish").clientWidth+1) throw Error("成績と絵の範囲 "+[innerWidth,z,r.top,r.bottom,dialog.bottom]);
-        return getComputedStyle(el(".worldVista"),"::after").clipPath;
+        return getComputedStyle(art).backgroundImage+getComputedStyle(art).backgroundPosition;
       },zone));
       await run(ui=>ui.click("#return"));
       await play();
-      assert.ok(await read('!document.querySelector(".worldVista")'),"再挑戦で再掲");
+      assert.ok(await read('!$("#resultChange[data-zone]") && $(".worldVista .isleArt").checkVisibility()'),"再挑戦で再掲");
       await run(ui=>ui.click("#return"));
     }
     assert.equal(symbols.size,5);
     await run(ui=>{ui.player(0);ui.click('[data-stage="0-1"]');});
     await play();
     if(await read('$("#finish").classList.contains("cutin")')) await run(ui=>ui.click("#unlockCutin"));
-    assert.ok(await read('!document.querySelector(".worldVista,#summary[data-zone]")'),"途中の島で次世界を見せない");
+    assert.ok(await read('!$("#resultChange[data-zone]") && $(".worldVista .isleArt").dataset.isle===id()'),"途中の島で次世界を見せない");
     console.log(width,height,"全地域・★同時解放・再挑戦 OK");
   }
 });

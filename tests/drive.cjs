@@ -73,7 +73,7 @@ function exercise(ui,id,total) {
       check(!el("#levelUp.hit"),"再開で再昇格");
     }
   }
-  check(el("#finish:modal") && ui.text("#driveSummary")==="ODLv.8MAX最高"+best+"COMBO","最終結果");
+  check(el("#finish:modal") && ui.detailText("#driveSummary").startsWith("ODLv.8MAX最高"+best+"COMBO"),"最終結果");
   const n=events.length;
   ui.press("a");
   check(events.length===n,"完了後に再発火");

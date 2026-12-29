@@ -25,7 +25,7 @@ checkInChrome(async({seeds,send,read,load,run,delay})=>{
     for(let i=0;i<40 && !round.finished;i++) answer(round.sequence[round.count]);
     if($("#finish").classList.contains("cutin")) ui.click("#unlockCutin");
   });
-  assert.ok(await read(`getComputedStyle($('#summary[data-zone="7"] .worldVista .isleArt')).backgroundImage.includes("symbol-world.svg")`));
+  assert.ok(await read(`getComputedStyle($('#resultChange[data-zone="7"] .worldVista .isleArt')).backgroundImage.includes("symbol-world.svg")`));
   await run(ui=>ui.click("#return"));
   await player(1);
   assert.deepEqual(await visible(),[3,3,1,1]);

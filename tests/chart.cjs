@@ -86,7 +86,7 @@ checkInChrome(async ({send,load,seeds,run,key,delay,tap})=>{
     if (ui.text("#unlockName")!=="日輪の飛龍") throw Error("飛龍の進化");
     ui.click("#unlockCutin");
     await flow.gallery(list,true,61);
-    if(ui.text("#routes")!=="青の入り江" || ui.text("#earned")!=="★★★" || ui.text("#prizeResult").includes("挑戦完了"))
+    if(ui.text("#routes strong")!=="青の入り江" || ui.text("#earned")!=="★★★" || ui.detailText("#prizeResult").includes("挑戦完了"))
       throw Error("最終島の★60達成");
     ui.click("#return");
     ui.map(60,"romaji-zenith");
@@ -101,7 +101,7 @@ checkInChrome(async ({send,load,seeds,run,key,delay,tap})=>{
     ui.press("e");
     flow.play(list,1,2,72,3);
     await flow.gallery(list,true,69);
-    if(ui.text("#earned")!=="★" || ui.text("#prizeResult").includes("挑戦完了")) throw Error("全島と★60の区別");
+    if(ui.text("#earned")!=="★" || ui.detailText("#prizeResult").includes("挑戦完了")) throw Error("全島と★60の区別");
     ui.click("#return");
     ui.player(0);
   },other);
@@ -138,7 +138,7 @@ checkInChrome(async ({send,load,seeds,run,key,delay,tap})=>{
       }
       flow.play(list,2,guided);
       await flow.gallery(list,true,72);
-      if(!ui.text("#record").includes((72-guided)+"/72")) throw Error("自力正解の数");
+      if(!ui.detailText("#record").includes((72-guided)+"/72")) throw Error("自力正解の数");
       // 同じ乱数列でも新しい挑戦は前回と全く同じ順にしない。
       flow.start(null,1,0);
       const again=[list[1],list[0],...list.slice(2)];

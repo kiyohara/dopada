@@ -231,9 +231,9 @@ async function play(ui,stage,reduce,confetti=5) {
   ui.press("z");
   check(canvas.hidden && !el("#levelUp.hit") && ui.text("#lv")==="Lv.8MAX" && ui.text("#combo")==="0COMBO","誤打直後");
   for (let n=peak+1;n<=unit*12;n++) ui.press(ui.nextKey());
-  check(el("#finish").open && ui.text("#driveSummary").includes("ODLv.8MAX"),"即時結果");
+  check(el("#finish").open && ui.detailText("#driveSummary").includes("ODLv.8MAX"),"即時結果");
   check(el("#unlockCutin").hidden,"旧記録で取得済みのサイリウムを再通知");
-  check(innerWidth===widthAtStart && el("#again").getBoundingClientRect().right<=widthAtStart+1,"結果のタップ位置");
+  check(innerWidth===widthAtStart && el("#repeatIsland").checkVisibility() && el("#repeatIsland").getBoundingClientRect().right<=widthAtStart+1,"結果のタップ位置");
   const gallery=el("#romajiGallery");
   check(gallery.children.length===12,"完成絵の数");
   await Promise.all([...gallery.querySelectorAll("img")].map(img=>img.decode()));

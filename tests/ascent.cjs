@@ -456,8 +456,8 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       await delay(430);
       const last=i===ids.length-1;
       if(i>=10) {
-        assert.deepEqual(await run(ui=>[ui.text("#location"),ui.text("#resultTitle"),ui.text("#routes")]),
-          [names[i],names[i],last?"青の入り江":names[i+1]],"練習・結果・行き先の島名 "+ids[i]);
+        assert.deepEqual(await run(ui=>[ui.text("#location"),ui.text("#resultTitle"),ui.text("#routes strong")]),
+          [names[i],"第"+(i+1)+"島"+names[i],last?"青の入り江":names[i+1]],"練習・結果・行き先の島名 "+ids[i]);
       }
       assert.deepEqual(await run(ui=>[!!document.querySelector("#finish.twinComplete"),
         !!document.querySelector("#finish.allComplete"),ui.text("#summary").includes("全20島クリア"),
@@ -467,7 +467,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
         if(i===5 || i===7) {
           const choices=await run(()=>Array.from(document.querySelectorAll("#routes button"),b=>b.innerText.replace(/\s+/g,"")));
           const keys={6:"ei",7:"wo",8:"qp"};
-          assert.deepEqual(choices,(i===5?[6,7,8]:[6,8]).map(n=>names[n]+keys[n]));
+          assert.deepEqual(choices,(i===5?[6,7,8]:[6,8]).map(n=>"第"+(n+1)+"島"+names[n]+({6:"中指",7:"薬指",8:"小指"})[n]+keys[n]));
         }
         await route(i===5?2:1,ids[path[step+1]],i===9?null:"tap");
       } else {
@@ -506,7 +506,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await run(ui=>ui.play(null,"extra-pair",3));
     await dismissUnlock();
     await delay(430);
-    await run(ui=>ui.result("#again"));
+    await run(ui=>ui.result("#repeatIsland"));
     assert.equal(await read('document.querySelectorAll("#routes button").length'),0);
     await tap("#return");
     await run(ui=>ui.map(3,"extra-pair"));

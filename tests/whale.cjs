@@ -107,7 +107,8 @@ async function exercise(gl) {
       !cutin.hidden && cutin.dataset.effect==="whale" && $("#unlockName").textContent==="天空のクジラ",
       "クジラの新規解放");
     cutin.click();
-    check(finish.open && cutin.hidden && !$("#resultPanel").hidden &&
+    $("#resultMore").click();
+    check($("#resultDetails").open && $("#prizeResult").checkVisibility() && finish.open && cutin.hidden && !$("#resultPanel").hidden &&
       $("#prizeResult").classList.contains("discovered") && $("#prizeResult").textContent.includes("天空のクジラ"),
       "解放から今回の結果へ");
   }
@@ -161,6 +162,7 @@ async function exercise(gl) {
   check($("#showPicker").open,"鑑賞の選択に復帰");
   $("#showPicker .close").click();
   $("#collection").close();
+  $("#resultDetails .close").click();
   check(finish.open && $("#unlockCutin").hidden && !$("#resultPanel").hidden,"鑑賞後は通常の結果へ復帰");
   finish.close();
   switchPlayer(1);
@@ -195,7 +197,7 @@ async function exercise(gl) {
   typeTo(24);
   check(!has("whale") && !has("whale3d") && !$("#prizeResult").classList.contains("discovered") &&
     $("#unlockCutin").hidden && !$("#resultPanel").hidden,"終了・再解放なし");
-  $("#again").click();
+  $("#repeatIsland").click();
   $("#modes button").click();
   typeTo(11);
   check(round.lv===3 && !has("whale") && (!gl || sky.flying),"再挑戦時の飛龍");

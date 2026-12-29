@@ -699,9 +699,15 @@ $("#prizes").onclick = $("#prizeResult").onclick = event => {
   openCollection();
 };
 // 結果から開いたときも背後の行き先を矢印で選択しない。
-$$('#collection,#showPicker,.skyStill,#cinema').forEach(dialog=>{
+$$('#collection,#showPicker,.skyStill,#cinema,#resultDetails').forEach(dialog=>{
   dialog.addEventListener("keydown",event=>{
     event.stopPropagation();
+    // 詳細と背後の成績が同じ Esc で閉じないよう、ここで一段だけ戻す。
+    if (dialog.id==="resultDetails" && event.key==="Escape") {
+      event.preventDefault();
+      if (!event.repeat) dialog.close();
+      return;
+    }
     if(event.repeat && ["Enter"," ","Escape"].includes(event.key)) event.preventDefault();
     if(!["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(event.key)) return;
     if(event.target.id==="showcase") return;
@@ -1332,24 +1338,27 @@ function rating(r) {
   if (r.hint === "none" && !masterGoals(r).length) return 3;
   return r.unaided / n >= .6 ? 2 : 1;
 }
-// 今回の判定を使う。過去の最高記録や、実際に選んだ別綴りの長さで目標を変えない。
-function starTip(r,score) {
+// 増やせる星は自己最高、今回の課題は規定打数での判定から示す。
+function starTip(r,score,best) {
   const n = r.sequence.length;
-  if (score===3) return "";
+  if (score===3) return "マスターの条件を達成！";
+  const need=Math.ceil(n*.6);
+  const next=best===3 ? "自己最高★3はそのままです。" :
+    best===2 ? "★3へ　マスターで正確さ90%以上・平均2秒以内" :
+    "★2へ　ハードでヒント前に"+need+"打を一発正解"+(r.focus?"し、重点も各2回達成":"");
+  if (r.hint==="always" || (r.hint==="delay" && score===2)) return next;
+  const prefix=score<best ? next+"　今回の課題　" : "★"+(score+1)+"へ　";
   if (score===1) {
-    const need = Math.ceil(n*.6);
-    if (r.hint==="always") return "★2へ　ハードでヒント前に"+need+"打を一発正解";
-    if (r.focus && missingFocus(r)) return "★2へ　「"+focusLabel(missingFocus(r))+"」を各2回ヒント前に一発正解";
+    if (r.focus && missingFocus(r)) return prefix+"「"+focusLabel(missingFocus(r))+"」を各2回ヒント前に一発正解";
     const cue = r.hint==="delay" ? "ヒント前の一発正解" : "一発正解";
-    return "★2へ　"+cue+"をあと"+(need-r.unaided)+"打（目標"+need+"打）";
+    return prefix+cue+"をあと"+(need-r.unaided)+"打（目標"+need+"打）";
   }
-  if (r.hint!=="none") return "★3へ　マスターで正確さ90%以上・平均2秒以内";
   const goals = masterGoals(r);
   if (goals.includes("accuracy")) {
     const limit = Math.floor(n/9);
-    return "★3へ　"+(goals.length>1 ? "まず" : "")+"ミスをあと"+(r.mistakes-limit)+"回減らす（"+limit+"回以内）";
+    return prefix+(goals.length>1 ? "まず" : "")+"ミスをあと"+(r.mistakes-limit)+"回減らす（"+limit+"回以内）";
   }
-  return "★3へ　合計であと"+(Math.ceil((r.time-2000*n)/10)/100).toFixed(2)+"秒短く";
+  return prefix+"合計であと"+(Math.ceil((r.time-2000*n)/10)/100).toFixed(2)+"秒短く";
 }
 let opened = [];
 const cutin = $("#unlockCutin"), panel = $("#resultPanel");
@@ -1385,7 +1394,7 @@ function setUnlock(prize, others = []) {
   }
 }
 function focusResult() {
-  const action = round.advance ? $("#routes button") || $("#return") : $("#again");
+  const action = round.advance ? $("#routes button") || $("#return") : $("#again").hidden ? $("#repeatIsland") : $("#again");
   const button = cutin.hidden ? action : cutin;
   button.focus({preventScroll:true});
   // 低い画面で Enter の対象が隠れた場合だけ、必要な分だけスクロールする。
@@ -1427,7 +1436,7 @@ const encore=(()=>{
   entry.className="slate";
   entry.textContent="アンコール";
   entry.hidden=true;
-  $("#resultActions .options").append(entry);
+  $("#resultMore").before(entry);
   const panel=document.createElement("dialog");
   panel.id="encore";
   panel.setAttribute("aria-labelledby","encoreTitle");
@@ -1600,18 +1609,7 @@ const encore=(()=>{
   }
   function navigate(event) {
     if (panel.open) { input(event);return true; }
-    if (entry.hidden || !finish.open || !cutin.hidden || $("dialog[open]:not(#finish)")) return false;
-    const forward=["ArrowDown","ArrowRight"].includes(event.key);
-    if (!forward && !["ArrowLeft","ArrowUp"].includes(event.key)) return false;
-    const first=$("#prizeResult"),last=$("#again");
-    const active=document.activeElement;
-    if (active!==entry && active!==(forward?last:first)) return false;
-    event.preventDefault();
-    if (!event.repeat) {
-      round.resultReady=0;
-      (active===entry ? (forward?first:last) : entry).focus();
-    }
-    return true;
+    return false;
   }
   return {miss,offer,navigate};
 })();
@@ -1635,8 +1633,7 @@ function complete() {
     setSky(0,false);
     return battle.complete();
   }
-  const { sequence,unaided,mistakes,time,hint:mode } = round;
-  const s = stage(), n = sequence.length;
+  const s = stage();
   const key = id(), score = rating(round);
   round.advance = !won(selected);
   const before = starCount(), previous = records[key] || 0;
@@ -1664,7 +1661,8 @@ function complete() {
   } catch { /* 保存できない場合は記録のみこの画面で保持する */ }
   updatePrizes();
   const newBattle=before<battles.orrery.min && bossReady("orrery");
-  const encounter=newBattle || key==="twin-40" ? "orrery" : key==="story-bells" ? "story" : key==="romaji-zenith" ? "words" : mapBattle;
+  const encounter=key==="symbol-46" ? "signal" : newBattle || key==="twin-40" ? "orrery" :
+    key==="story-bells" ? "story" : key==="romaji-zenith" ? "words" : mapBattle;
   const challenge=$("#bossFromResult");
   challenge.dataset.encounter=encounter;
   challenge.textContent="ボス戦　"+battles[encounter].name;
@@ -1678,34 +1676,15 @@ function complete() {
   prizeButton.hidden = $("#resultChange").hidden = false;
   const news = passed.map(p => rewardTitle(p)+(p.rank === 1 ? " 解放！" : " 達成！")).join("　");
   const notice = (news ? news+"<br>" : "")+nextPrize(total);
-  prizeButton.innerHTML = '<b>合計 ★'+total+'（+'+gain+'）</b><span>'+notice+'</span>'+icon("go");
+  prizeButton.innerHTML = '<b>合計 ★'+total+'（+'+gain+'）　コレクション</b><span>'+notice+'</span>'+icon("go");
   opened = locked.filter(({i,w}) => unlocked(i,w)).map(s => s.key);
   const best = records[key];
-  $("#driveSummary").textContent = "OD "+driveLabel(round.od)+"　最高 "+round.bestCombo+" COMBO";
-  $("#rank").textContent = previous && gain ? "自己ベスト更新！" : mistakes ? "今回の成績" : "ノーミス完走！";
-  kiibo.celebrate($("#rank"),total);
-  $("#resultTitle").textContent = s.name;
-  $("#earned").hidden = $("#resultBest").hidden = false;
-  // 今回獲得した分だけを表示。地図の達成度（3枠）とは区別する。
-  $("#earned").textContent = "★".repeat(score);
-  $("#earned").setAttribute("aria-label","今回の星 "+score+"個");
-  $("#resultBest").textContent = "自己ベスト ★"+best;
-  const earned=document.createElement("span");
-  earned.className="dopaEarn";
-  earned.textContent=credited ? "+"+amount+" ドパ" : "ドパ未保存";
-  $("#resultBest").append(earned);
-  const detail = mode === "none" ? "正確さ "+Math.floor(100*n/(n+mistakes))+"%　平均 "+(Math.ceil(time/n/10)/100).toFixed(2)+"秒" :
-    mode === "delay" ? "ヒント前に一発正解 "+unaided+" / "+n+" 打" : n+" 打　ミス "+mistakes+" 回";
-  const rule = mode==="always" && score===1 ? "は完走で★1" : "";
-  $("#record").textContent = modes[mode].title+rule+"　"+detail;
-  const routes = $("#routes");
-  routes.replaceChildren();
   const choices = destinations();
   const gardenChoice = choices.length===2 && choices.every(c=>gardenPaths.includes(c.key));
   const changes = [];
   if (newBattle) changes.push("★"+battles.orrery.min+"　アリーナに「"+battles.orrery.name+"」が開いた");
   if (!hadKeys && bossReady()) changes.push("英字26キー達成！ ボス戦を解放");
-  if (previous && gain) changes.push("自己ベスト更新");
+  if (credited && previous && gain) changes.push("自己最高更新");
   if (round.advance && !worlds[world].linear && branches.includes(selected)) {
     const left = branches.filter(i=>!won(i)).length;
     if (left) changes.push(worlds[world].stages.at(-1).name+"まで あと"+left+"島");
@@ -1724,52 +1703,26 @@ function complete() {
   } else if (round.advance && selected === worlds[world].stages.length-1 && worlds[world+1]) {
     changes.push("新しい世界「"+worlds[world+1].name+"」を解放");
   } else if (gardenChoice) {
-    changes.push("順番は自由　両方を完走すると第25島へ");
+    changes.push("順番は自由","両方を完走すると第25島へ。");
   } else if (gardenPaths.includes(key) && choices.some(c=>gardenPaths.includes(c.key))) {
     changes.push("第25島まで あと1島");
-  } else if (opened.length && !worlds[world].linear && selected===0 && choices.length===3) {
-    changes.push("順番は自由　3島を完走すると"+worlds[world].stages.at(-1).name+"へ");
+  } else if (choices.length===3) {
+    changes.push("順番は自由","3島を完走すると"+worlds[choices[0].w].stages.at(-1).name+"へ。");
   } else if (opened.length) {
     const names = choices.map(({i,w}) => worlds[w].stages[i].name);
     changes.push(names.join("・") + (names.length > 1 ? "　順番は自由" : "への道が開いた"));
   }
   if (round.advance && key==="symbol-46") changes.push("アリーナに「星雲の通信塔」が開いた");
   if (round.advance && key==="amber-32") changes.push("アリーナに「軌道計算室」が開いた");
-  $("#summary").textContent = changes.join("　");
-  $("#summary").hidden = !changes.length;
-  const tip = starTip(round,score);
-  $("#goal").textContent = best<3 ? tip :
-    choices.length ? "次の島に進むか、この島で再挑戦できます。" : "この島で再挑戦するか、地図に戻れます。";
-  for (const {i,w} of choices) {
-    const b = document.createElement("button");
-    const destination = worlds[w].stages[i];
-    b.className = "primary";
-    b.innerHTML = destination.name + icon("go");
-    if (gardenChoice) {
-      const topic = document.createElement("small");
-      topic.className = "routeKeys";
-      topic.textContent = destination.id===gardenPaths[0] ? "おすすめ・長い語" : "助詞";
-      b.append(topic);
-    } else if (!worlds[w].linear && branches.includes(i)) {
-      // 上段の往復では、2文字目のホームキーは既習。
-      const letters=destination.keys || [...new Set(destination.steps.map(pair=>pair[0]))].join("");
-      const keys=document.createElement("small");
-      keys.className="routeKeys";
-      keys.textContent=[...letters.toLowerCase()].join("　");
-      b.append(keys);
-    }
-    b.onclick = event => {
-      if (!finish.open || !unlocked(i,w)) return;
-      guardRepeat(event,difficulty);
-      const from = id();
-      closeResult();
-      world = w;
-      rememberIsland(i);
-      showMap(i,opened,from);
-    };
-    routes.append(b);
+  function travel(event,{i,w}) {
+    if (!finish.open || !unlocked(i,w)) return;
+    guardRepeat(event,difficulty);
+    const from = id();
+    closeResult();
+    world = w;
+    rememberIsland(i);
+    showMap(i,opened,from);
   }
-  $("#again").textContent = score === 3 ? "もう1回" : "★"+(score+1)+" に再挑戦";
   if (s.romaji) romaji.result(round);
   $("#message").textContent = "CLEAR";
   renderMotion("A");
@@ -1777,14 +1730,8 @@ function complete() {
   setUnlock(prize,passed.filter(p => p !== prize));
   encore.offer(round);
   finish.showModal();
-  window.celebrateResult(round,tip);
-  if (round.focus) {
-    const report=document.createElement("span");
-    report.className="focusReport";
-    report.textContent="　ヒント前の一発正解　"+[...round.focus].map(k=>
-      focusLabel(k)+" "+(round.firsts[k] || 0)+"回").join("　");
-    $("#record").insertBefore(report,$("#record .starTip"));
-  }
+  window.celebrateResult(round,{score,previous,best,credited,changes,choices,gardenChoice,travel,
+    amount:credited ? "+"+amount+" ドパ" : "ドパ未保存",tip:starTip(round,score,best)});
   focusResult();
   emitCue("finish");
   if (prize) emitCue("unlock",{upper:passed.some(p=>p.watch && p.rank===3)});
@@ -2021,7 +1968,8 @@ guide.oncancel = event => {
 function closeResult() {
   finish.close();
   finish.classList.remove("twinComplete","allComplete");
-  $("#summary").textContent = "";
+  $("#routes").replaceChildren();
+  delete $("#resultChange .isleArt").dataset.isle;
 }
 function returnToMap() {
   closeResult();
@@ -2033,11 +1981,19 @@ finish.oncancel = event => {
   if (!cutin.hidden) revealResult();
   else returnToMap();
 };
-$("#again").onclick = () => {
-  const retryIndex = Math.min(2,rating(round));
+function retryIsland(retryIndex) {
   closeResult();
   showMap(selected);
   pickMode(retryIndex);
+}
+$("#again").onclick = () => retryIsland(Math.min(2,records[id()]));
+$("#repeatIsland").onclick = () => retryIsland(Object.keys(modes).indexOf(round.hint));
+$("#endingAgain").onclick = () => watchEnding(starCount()===maxStars?"perfect":"clear",true);
+$("#resultMore").onclick = event => {
+  event.currentTarget.focus({preventScroll:true});
+  const details=$("#resultDetails");
+  details.showModal();
+  details.scrollTop=0;
 };
 // 試験は練習のセッションを使わない。保存が確定するまで地図や解放状態も変えない。
 function examAvailable(w) {

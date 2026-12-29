@@ -16,7 +16,7 @@ checkInChrome(async({read,run,send,seeds,load,key})=>{
     const shiftKey=/[A-Z!?()+="]/.test(key);
     target.dispatchEvent(new KeyboardEvent("keydown",{key,code,shiftKey,bubbles:true,cancelable:true}));
   }
-  const play=async(mode)=>read(`(()=>{
+  const play=async(mode)=>read(`(async()=>{
     const type=${type};
     $("#start").click();
     $$("#modes button")[${mode-1}].click();
@@ -30,7 +30,13 @@ checkInChrome(async({read,run,send,seeds,load,key})=>{
       type(k);
       if(r.count!==index+1) throw Error("入力 "+index+" "+k);
     }
-    return [rating(r),records[id()],!!$("#record .focusReport")];
+    if (!$("#unlockCutin").hidden) ui.click("#unlockCutin");
+    if ($("#finale")) {
+      await new Promise(resolve=>setTimeout(resolve,400));
+      ui.click("#finale [data-action=close]");
+    }
+    const report=ui.detailText("#resultDetails .focusReport");
+    return [rating(r),records[id()],[...r.focus].every(k=>report.includes(focusLabel(k)))];
   })()`);
   await seed(40,{course:undefined,lastIsland:"twin-40",growth:{v:1,floor:growthPlanForTest()}});
   function growthPlanForTest(){return {kiibo:3,rainbow:1,disco:5,dragon:3,whale:3,manta:3,
@@ -56,7 +62,16 @@ checkInChrome(async({read,run,send,seeds,load,key})=>{
         stage().groups[i]===k && stage().groups[i+stage().focus.length]===k &&
         questions(stage()).filter(c=>c===k).length>=4)`),"配列 "+n);
     assert.deepEqual(await play(mode),[mode,mode,true],"成績 "+n);
-    if(n===46) assert.deepEqual(await read('[starCount(),journeyComplete(),$("#summary").textContent.includes("通信塔")]'),[138,true,true]);
+    if(n===46) {
+      assert.deepEqual(await read('[starCount(),journeyComplete(),$("#summary").innerText.includes("通信塔")]'),[138,true,true]);
+      await run(ui=>{
+        if(!document.querySelector("#endingAgain").checkVisibility() ||
+           document.querySelector("#routes button")) throw Error("終幕と最後の進路");
+        ui.click("#bossFromResult");
+        if(!document.querySelector("#bossMenu:modal") || ui.text("#bossTitle")!=="星雲の通信塔")
+          throw Error("任意の通信戦");
+      });
+    }
   }
   await seed(45);
   assert.deepEqual(await read(`(()=>{

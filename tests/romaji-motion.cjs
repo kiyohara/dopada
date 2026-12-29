@@ -278,7 +278,8 @@ async function exercise(gl,reduce,light) {
   type("e");
   check(finish.open && round.count===48 && $$("#romajiGallery figure").length===12,"48打で終了");
   stopped();
-  $("#again").click();
+  check($("#repeatIsland").checkVisibility(),"もう一度の表示");
+  $("#repeatIsland").click();
   check($("#difficulty").open,"再挑戦の難易度");
   $("#modes button").click();
   check(round.count===0 && reward.hidden && !sky.cast,"再挑戦");
