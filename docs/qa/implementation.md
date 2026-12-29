@@ -23,6 +23,7 @@
 ### 画面の変更を確かめる
 
 - 対象の状態を架空データで作り、利用者が見る順で画面を開く。隠れた要素も含む `textContent` の一致だけで合格にしない。表示中の文と絵を読み、別の要素が覆っていないか、スクロールで操作先まで届くかを確認する。詳細の中に置く情報は開いた後に確かめる。
+- [操作名の点検メモ](action-wording.md)は初見観察の後に参照する。ボタンの表示と読み上げ名をそれぞれ確認し、選択画面を開く操作と、その場で実行する操作を区別する。候補の文言を合否の基準にしない。
 - 表示した行き先と、タップやキーで実際に移った先を照合する。戻ったときの選択、記録の変化も確かめる。予告なら、条件を満たす前に開始できず、解放済みのときに予告が残らないことも見る。
 - 例えば自己最高★3の島をノーマルで完走し、今回の★1と最高★3を読めるか、さらに★2を獲得するよう促されないか、再読み込み後も最高が保たれるかを別々に記す。自動検査で通った条件と実機で未確認の点を分ける。
 
@@ -59,7 +60,7 @@
 | 英数字・指と入力 | `game.js` の `questions`、`keyboard.js` のキー表示と誤打、`focus.js` のプレイ中メニュー。F・J の突起と最初の2打、往復から単打への移行、同字連続、Shift両側を確認 | curriculum、twin-bridge、stages、return-motion、key-feedback、digit-input、group-target、press、focus、hands、hand-layout、hand-rotation、input-cost |
 | 日本語 | `romaji.js` が出題・想起・語の絵、`voyage.js` と `story.js` が文章、`phrases.js` が表示、`spelling.js` が綴りを扱う。単語戦内部の数値21と第21島のIDは別 | romaji、romaji-motion、recall、zenith、chart、arc、voyage、story、phrases、reading-layout、spelling、alternate |
 | 成績・解放 | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回の正確さと所要時間、獲得★、自己最高、純増、複数解放を区別する。次の目標は自己最高と照合する | observation-sky、results、result-motion、result-goal、result-play、result-view、celebrate、stellar、progress、intent |
-| アンコール | `game.js` の復習。通常の島でのミスと出題の対応、終了・中断での成績復帰、報酬と記録が変わらないことを確認 | encore |
+| 島の再挑戦・ミスの復習 | `game.js` の `retryIsland` と `encore`、`celebrate.js` の案内。[成績からの操作](language.md#説明と挙動を突き合わせる)で、難易度の選択と短い復習を区別する。復習の途中で戻った場合も完了した場合も、成績、ドパ、練習日数が変わらないことを確かめる | encore、result-play、result-view |
 | 終幕 | `game.js` で完走と全島★3を判定し、`finale.js` で描画。初回・同時達成・再鑑賞・音の停止と復帰を確認 | finale、ending-flow、twin-world |
 | 無限演習場 | `endless.js` と `game.js` の規定打数、節目ごとの保存・失敗・中断、`trainer.js` の演出を確認 | endless、endless-flow、endless-controls、lower-route、trainer |
 | 総合戦の入口 | `boss.js` で第40島の表示と★114到達を別々に判定。`map.js` の左右操作とアリーナ直通、挑戦後の位置を確認 | orrery-gate、orrery |
