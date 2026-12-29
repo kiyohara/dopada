@@ -60,12 +60,40 @@ checkInChrome(async({seeds,read,load,run,tap})=>{
       check(events.at(-1).node.buffer===dopadaTide.get(ctx,"wood"),"木の粒の代替音");
       cue("stop");
     } finally { window.dopadaSamples=bank; }
+    // 木の響きが打撃の高域に埋もれず、連打の間に十分減衰するかを実波形で測る。
+    function checkWood(buffer,hz,duration){
+      check(buffer.duration===duration,"木の粒の長さ");
+      const x=buffer.getChannelData(0);
+      let peak=0,energy=0,tail=0;
+      for(let i=0;i<x.length;i++){
+        peak=Math.max(peak,Math.abs(x[i]));
+        energy+=x[i]**2;
+        if(i>=.08*buffer.sampleRate) tail+=x[i]**2;
+      }
+      check(peak<.32 && tail<.01*energy,"木の粒のピークと80ミリ秒以降の余韻");
+      let strongest=0,fundamental=0;
+      for(let f=100;f<=2000;f+=4){
+        const w=2*Math.PI*f/buffer.sampleRate;
+        let re=0,im=0;
+        for(let i=0;i<x.length;i++){
+          re+=x[i]*Math.cos(w*i);
+          im+=x[i]*Math.sin(w*i);
+        }
+        const strength=re*re+im*im;
+        if(strength>strongest){ strongest=strength; fundamental=f; }
+      }
+      check(Math.abs(fundamental-hz)<=4,"木の粒の主成分 "+fundamental);
+      return Math.sqrt(energy/(.2*buffer.sampleRate));
+    }
+    const base=checkWood(clip("wood"),264,.16);
+    const miss=checkWood(clip("woodSoft"),218,.18);
+    check(base>.05 && base<.065 && miss/base>.66 && miss/base<.78,"木の粒の正誤音量");
     for(const tone of tones){
       const normal=clip(tone),soft=clip(tone+"Soft");
       const power=b=>b.getChannelData(0).reduce((s,x)=>s+x*x,0);
       check(normal.sampleRate===32000 && power(normal)>0 && power(soft)>0 &&
         soft.length>normal.length,tone+" 正誤の波形");
-      const length={wood:3390,mechanical:3840,blade:39840}[tone];
+      const length={mechanical:3840,blade:39840}[tone];
       if(length) check(normal.length===length,tone+" 正解の長さ");
       function one(type,options={},expected=normal,step=0){
         const at=events.length;
