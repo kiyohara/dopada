@@ -33,11 +33,11 @@
 .keyHalo svg {stroke-width:3.5}
 #keyboard:has(.keyOrigin) .key:not(.active,.mistyped) > :is(b,small,sup) {z-index:1}
 #keyboard:has(.mistyped) .keyOrigin {display:none}
-body[data-keyboard=bolt] #target .current:not(.masked) {
+body[data-keyboard=bolt] :is(#target .current, #encore :where(.glyph).current):not(.masked) {
   --glow:#ffdc5d96; --side:#ad6425; --edge:#ffe883;
   background:linear-gradient(134deg,#fffffe,#ffdf68 54%,#ffeeb1 55%,#ffcd49 66%,#fff4bd);
 }
-body[data-keyboard=aurora] #target .current:not(.masked) {
+body[data-keyboard=aurora] :is(#target .current, #encore :where(.glyph).current):not(.masked) {
   --glow:#89fdeb8c; --side:#5a56c2; --edge:#cbb2ff;
   background:linear-gradient(144deg,#fff,#5bffe0 30%,#82e8fd 60%,#efbfff 87%,#c7fdff);
 }

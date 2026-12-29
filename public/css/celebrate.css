@@ -351,6 +351,7 @@
 }
 
 #encore {
+  --cap:min(13.5vw,11.5dvh,100px);
   width:min(94vw,34em); max-height:94dvh; padding:1.4em 1em;
   color:white; text-align:center; font-size:clamp(15px,2.4vmin,24px);
   background:radial-gradient(ellipse at 50% 34%,#1b4668,transparent 70%),#07182f;
@@ -367,14 +368,52 @@
 #encore .echoCrew strong {text-align:left}
 #encore .echoHelp {line-height:1.5}
 #encore .echoCount {color:#86ffea; font-variant-numeric:tabular-nums}
-#encore .echoText {
-  margin:.25em 0; display:flex; justify-content:center; align-items:center;
-  font:bold clamp(24px,7.5vmin,60px)/1.5 ui-monospace,monospace;
-  background:#061127; border-radius:.35em; min-height:1.7em;
+/* 最長5打。綴りを隠す間と完走時も同じ高さを取る。 */
+#encore :is(.echoText,.echoKeys) {
+  display:flex; justify-content:center; align-items:center; gap:calc(var(--cap)*.13);
+  height:calc(var(--cap)*1.45); margin-top:4px;
+  background:#061127; border-radius:.7em;
 }
-#encore .echoText span {min-width:1.08em}
-#encore .done {color:#6ae5d0}
-#encore .current {color:#ffdf6a; box-shadow:inset 0 -.1em currentColor}
+#encore.kana .echoText {
+  font-size:min(9vw,5.5dvh,46px); height:1.5em; gap:.08em; background:none;
+}
+#encore.kana .echoText span {line-height:1.35; min-width:1.1em; border-radius:.16em; z-index:1}
+#encore.kana .echoText .current {color:#ffdf6a; box-shadow:inset 0 -.09em currentColor}
+#encore.kana .echoText .done {color:var(--mint)}
+#encore.complete .echoText {color:var(--mint); font-size:min(9vw,5.5dvh,46px)}
+#encore .glyph {
+  flex:none; width:var(--cap); height:var(--cap); z-index:1;
+  font-size:calc(var(--cap)*.65); line-height:1; border-radius:.26em;
+  border-width:max(1px,.04em);
+  box-shadow:0 .12em var(--side),0 .16em var(--edge),0 .18em .34em var(--glow);
+  --dip:translateY(.12em) scale(.98);
+}
+#encore .glyph.current::before {
+  background:linear-gradient(currentColor,currentColor) center bottom .07em / 34% .055em no-repeat,
+    var(--reflection);
+}
+#encore .glyph.done {box-shadow:0 .06em var(--edge),inset 0 .14em .24em #021422}
+#encore .miss {outline:2px dashed #ffad99; outline-offset:2px}
+/* 切替時は次の文字の上にキーを重ねず、押した位置の外周だけを光らせる。 */
+#encore .echoStrike {
+  position:absolute; pointer-events:none; border-radius:18%;
+  --side:transparent; --edge:transparent; --dip:translateY(2px);
+}
+#encore .hit {
+  animation:none !important; color:#ebffff;
+  outline:2px solid var(--mint); outline-offset:1px; box-shadow:0 0 .6em #63ffea99;
+}
+#encore .echoStrike.hit {
+  outline:none;
+  box-shadow:0 4px 2px -2px var(--mint),0 7px 10px -2px #63ffea;
+}
+@media(prefers-reduced-motion:no-preference) {
+  #encore .hit {animation:keyPress .19s ease-out,echoGlow .28s ease-out both !important}
+  @keyframes echoGlow {
+    from {outline-color:#eaffff}
+    to {outline-color:transparent; outline-offset:.22em}
+  }
+}
 #encore button {font-size:1em; min-height:44px; height:3em; padding:0 1em}
 @media(max-width:375px) {
   #encore {max-width:none; padding-inline:.5em}
@@ -383,4 +422,9 @@
 @media(max-height:480px) {
   #encore {padding:.5em}
   #encore p {margin:0}
+}
+@media(max-height:350px) {
+  #encore {padding-block:.25em}
+  #encore h2 {font-size:1.15em}
+  #encore :is(.echoText,.echoKeys) {margin-top:0}
 }
