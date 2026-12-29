@@ -13,6 +13,8 @@ async function checkLab(ui) {
     }
   }
   ui.click("#help");
+  ui.click("#guideNav button:last-child");
+  ui.click("#guideDev summary");
   ui.click("#openLab");
   await waitFor(()=>!button.disabled);
   const mesh=perfLab.engine, build=mesh.build, keys=[];

@@ -265,7 +265,7 @@ checkInChrome(async ({read,run,send,load,seeds,delay,key})=>{
       ui.click("#back");ui.click("#start");ui.click("#modes button");
       ui.click("#replaceAttempt");
       if(ui.text("#count")!=="0" || ui.text("#target")!=="kyo") throw Error("上書き");
-      ui.click("#help");ui.click("#layoutHelp input");
+      ui.click("#help");ui.click("#guideNav button:last-child");ui.click("#layoutHelp input");
       if(document.body.matches(".reading") || document.querySelector("#layoutHelp input").checked)
         throw Error("文章から通常表示へ");
       ui.click("#layoutHelp input");

@@ -1,0 +1,68 @@
+/* ページ見出しと閉じる操作を残し、本文だけを送る。 */
+#guide {height:min(94dvh,39em);background:radial-gradient(ellipse at 18% 0,#123a5c,transparent 62%),#081633;border:1px solid #5995b8}
+#guideNav {order:-1;display:flex;gap:.38em;flex:none;margin-bottom:.65em}
+#guide > :is(.eyebrow,#guideTitle) {order:-2}
+#guideNav button,#guideSound {
+  font:inherit;min-height:44px;flex:1;background:#112e50;border:1px solid #376888;border-radius:.65em;
+  color:#bdd9ed;padding:.48em .15em;
+}
+#guideNav [aria-pressed=true],#guideSound[aria-pressed=true] {
+  color:#042443;background:linear-gradient(150deg,#c0fff0,#4bddec);border-color:#aefff0;
+  box-shadow:inset 0 -3px #1ba8c1;
+}
+#guide :is(button,summary,select):focus-visible {outline:3px solid #ffdd80;outline-offset:2px}
+#guideBody {flex:1;min-height:0;scroll-padding:6px}
+#guideBody:has(#guideQuick:not([hidden])) {background:none;padding:.15em}
+#guideBody #romajiHelp {color:#bcf6ff;margin:.2em auto .75em}
+.flightSteps {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65em}
+.flightSteps article {
+  border-radius:.9em;overflow:hidden;border:1px solid #3d6787;
+  padding:.75em;background:linear-gradient(140deg,#123457,#0a1d3a 75%);
+}
+.flightDiagram {
+  display:flex;align-items:center;justify-content:center;gap:.6em;height:4.6em;
+  border-radius:.55em;background:radial-gradient(ellipse,#26649399,transparent 67%),#06182e;
+}
+.flightDiagram i {font:700 1.4em system-ui;color:#9cdeff}
+.flightDiagram kbd {
+  position:relative;display:grid;place-items:center;
+  width:1.55em;height:1.48em;padding-bottom:.2em;
+  font:800 2em/1 monospace;color:#062342;border:1px solid white;
+  border-radius:.25em;background:linear-gradient(#edffff,#5af5d8 75%,#2cd3cc);
+  box-shadow:inset 0 .07em white,0 .12em #167495,0 0 .46em #59edff54;
+}
+.flightDiagram.bumps {gap:1.8em}
+.bumps kbd::after {content:"";position:absolute;bottom:.08em;width:.62em;height:.13em;background:#ffeb96;border-radius:.1em;box-shadow:0 .04em #225b75}
+.flightDiagram .rest {border:2px dashed #ffda76;background:#0b2546;color:#ffdb82;box-shadow:none}
+.flightDiagram.trail span {font-size:2.7em;color:#ffe066;text-shadow:0 0 .38em #ffbd45}
+.flightDiagram.trail span:last-child {font-size:1.8em;color:#81fff3;text-shadow:0 0 .45em #60e2ff}
+#guideBody article h3 {margin:.55em 0 .3em;color:#9ffbee;font-size:1em}
+#guideBody article p {font-size:.91em;line-height:1.55;margin:0}
+#guideRules h3:first-child {margin-top:0}
+#guide #renderSettings {display:grid;grid-template-columns:1fr auto;margin-bottom:.8em;align-items:center}
+#guide #renderSettings label {white-space:nowrap}
+#guide #layoutHelp {grid-column:1/-1;font-size:1em}
+#guideDev {border-top:1px solid #396488}
+#guideDev summary,#guideDev label {cursor:pointer;line-height:1.6;padding:.65em 0}
+#guideDev summary {color:#94bad9}
+#guideDev label {display:block}
+#guide #openLab {font:inherit;min-height:44px;padding:0 1em}
+#guide form {justify-content:center}
+#guide form .primary {width:100%;max-width:17em}
+@media(max-width:550px){
+  .flightSteps {grid-template-columns:1fr}
+  .flightSteps article {display:grid;grid-template-columns:36% 1fr;gap:0 .7em;padding:.65em}
+  .flightDiagram {grid-row:1/3;height:100%;min-height:4.3em;font-size:clamp(9px,2.85vw,14px);gap:.25em}
+  .flightDiagram.bumps {gap:.95em}
+  #guideBody article h3 {margin-top:0}
+  #guide #renderSettings {grid-template-columns:1fr}
+  #guideSound {width:100%}
+}
+@media(max-height:480px) {
+  #guide {padding-block:8px}
+  #guideNav {margin-bottom:.3em}
+  #guide form {margin-top:.3em}
+  .flightSteps article {padding:.58em}
+  .flightDiagram {font-size:.68em}
+  #guideBody article p {line-height:1.35}
+}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <title>キーボ</title>
+ <defs>
+  <linearGradient id="case" x2=".28" y2="1"><stop stop-color="#fff"/><stop offset=".65" stop-color="#e4faff"/><stop offset="1" stop-color="#739dda"/></linearGradient>
+  <linearGradient id="visor" x2=".15" y2="1"><stop stop-color="#345795"/><stop offset=".65" stop-color="#05112e"/></linearGradient>
+ </defs>
+ <rect width="64" height="64" rx="15" fill="#092749"/>
+ <g transform="rotate(-7 32 32)">
+  <path d="M20 22L14 7" stroke="#9fd6ff" stroke-width="4"/><circle cx="14" cy="7" r="4.5" fill="#6ffff0"/>
+  <rect x="16" y="41" width="32" height="21" rx="9" fill="url(#case)"/>
+  <rect x="24" y="48" width="16" height="14" rx="3" fill="#67fcd2"/>
+  <path d="M29 51v9m6-9-5 5 5 4" stroke="#094060" stroke-width="2.5" fill="none"/>
+  <rect x="2" y="14" width="60" height="36" rx="17" fill="url(#case)"/>
+  <rect x="7" y="20" width="50" height="24" rx="12" fill="url(#visor)"/>
+  <path d="M15 25Q32 20 49 25" stroke="#87bdf8" stroke-width="2" fill="none"/>
+  <path d="M22 30v6m20-6v6" stroke="#ffdf48" stroke-width="7" stroke-linecap="round"/>
+ </g>
+</svg>

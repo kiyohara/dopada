@@ -1,6 +1,32 @@
 // 地図は選択した島と中断した練習を保持する。タイトルはその上で開閉する。
 (() => {
   "use strict";
+  // ダイアログの開閉・中断処理は共通の遊び方に任せ、内容だけ切り替える。
+  const pages=[...document.querySelectorAll("#guideNav button")];
+  const audioSwitch=$("#guideSound");
+  function syncAudio() {
+    const on=sound.getAttribute("aria-pressed")==="true";
+    audioSwitch.setAttribute("aria-pressed",on);
+    audioSwitch.textContent=on ? "音 ON" : "音 OFF";
+  }
+  audioSwitch.onclick=()=>{
+    sound.click();
+    syncAudio();
+  };
+  function showPage(selected) {
+    for(const button of pages){
+      document.getElementById(button.getAttribute("aria-controls")).hidden=button!==selected;
+      button.setAttribute("aria-pressed",button===selected);
+    }
+    $("#guideDev").open=false;
+    $("#guideBody").scrollTop=0;
+    syncAudio();
+  }
+  for(const button of pages) button.onclick=()=>{
+    showPage(button);
+    $("#guideBody").focus({preventScroll:true});
+  };
+  $("#help").addEventListener("click",()=>showPage(pages[0]),true);
   if (receivingReplay) return;
 
   const panel=document.createElement("dialog");
@@ -11,7 +37,7 @@
       <div class="launchCrew" aria-hidden="true"></div>
       <span class="launchPilot" aria-hidden="true"></span>
       <h1 id="openingLogo"><img src="assets/opening/logo.svg" alt="DOPADA"></h1>
-      <p class="launchTag">空から宇宙へ、タイピングの冒険</p>
+      <p class="launchTag">星をめぐるタッチタイピング</p>
       <div class="launchActions">
         <button id="openingStart" type="button" autofocus aria-describedby="openingHint">
           <kbd>Enter</kbd>地図へ<span aria-hidden="true">››</span>

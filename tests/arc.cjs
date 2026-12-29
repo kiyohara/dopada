@@ -85,7 +85,7 @@ checkInChrome(async({seeds,load,run,send,tap,delay,key})=>{
       ui.press(round.sequence[0].toLowerCase());
     });
     await tap("#help");
-    await run(ui=>ui.click("#layoutHelp input"));
+    await run(ui=>{ui.click("#guideNav button:last-child");ui.click("#layoutHelp input")});
     await key("Escape");
     await run(ui=>{
       if(!document.body.matches(".reading") || round.count!==1) throw Error("表示変更と入力位置");

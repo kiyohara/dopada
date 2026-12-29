@@ -38,7 +38,14 @@ checkInChrome(async({load,seeds,read,run,tap,key,send,delay})=>{
       await tap(button);
       const text=await read('document.querySelector("'+box+'").innerText');
       inspect(box,text);
-      if(box==="#guideBody") assert.match(text,/␣.*スペースを1回/);
+      if(box==="#guideBody"){
+        await tap("#guideNav button:nth-child(2)");
+        const rules=await read('$("#guideRules").innerText');
+        inspect("ルール",rules);
+        assert.match(rules,/␣.*スペースを1回/);
+        await tap("#guideNav button:last-child");
+        inspect("設定",await read('$("#guideSettings").innerText'));
+      }
       if(box==="#customize") {
         assert.match(await read('$(".toneShelf p").innerText'),/試聴は無料.*購入時/);
         assert.match(await read('$("#shopStatus").innerText'),/お試しは無料/);
