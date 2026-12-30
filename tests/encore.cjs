@@ -129,17 +129,20 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       for (let i=0;i<30 && target();i++) {
         const k=target();
         const input=r.spell ? forms.get(k) : k==="␣"?" ":k;
-        for (const ch of input) {
-          const from=(row.querySelector(".current") || $(".echoText .current")).getBoundingClientRect();
+        for (const [offset,ch] of [...input].entries()) {
+          const current=row.querySelector(".current");
+          const slot=[...row.children].indexOf(current);
+          // 促音の次の子音は同じキー列。かなや組が替わる打鍵では旧位置が消える。
+          const stays=current && (r.spell ? offset<input.length-1 || k==="っ" : !!current.nextElementSibling);
           type(ch);
           const hit=review.querySelector(".hit");
-          check(hit && review.querySelectorAll(".hit").length===1 &&
-            hit.matches(".echoStrike,.glyph.done") && !review.querySelector(".miss,.current.hit,.upcoming.hit"),"押下位置");
-          check(!hit.textContent || hit.textContent===(ch===" "?"␣":ch),"押した文字だけに反応");
-          if (hit.classList.contains("echoStrike") && reduced) {
-            const after=hit.getBoundingClientRect();
-            check(Math.abs(after.x-from.x)<1 && Math.abs(after.y-from.y)<1,"切替前の位置の余韻");
-          }
+          check(!review.querySelector(".echoStrike,.miss,.current.hit,.upcoming.hit"),"残光・次のキーへの反応");
+          if(stays) {
+            check(hit && hit===row.children[slot] && hit.matches(".glyph.done") &&
+              review.querySelectorAll(".hit").length===1,"押下位置");
+            check(hit.textContent===(ch===" "?"␣":ch),"押した文字だけに反応");
+            check(hit.getAnimations().some(a=>a.animationName==="keyPress")!==reduced,"押下と視差低減");
+          } else check(!hit,"切替・非開示・完了では反応を残さない");
           if(n===19) masked();
           if (n===33 && row.children.length===5) {
             longExample=true;
@@ -147,14 +150,12 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
             const frame=row.getBoundingClientRect();
             check(caps[0].left>=frame.left && caps[4].right<=frame.right,"5打の応用");
           }
-          if (n===6) check(hit.getAnimations().some(a=>a.animationName==="keyPress"),"ガラスキーの押下");
-          if (reduced) check(!hit.getAnimations().some(a=>a.animationName==="keyPress"),"視差低減");
         }
       }
       check($(".echoText").textContent==="クリア！" && saved===state(),"完走 "+$(".echoText").textContent);
       if(n===6) check(applied && ["hello","miss","idle","cheer","win"].every(m=>motions.has(m)),"復習の全段階");
       if(n===33) check(longExample,"数字の5打例に未到達");
-      check(review.matches(".complete") && review.querySelector(".echoStrike.hit"),"最終打の余韻");
+      check(review.matches(".complete") && !review.querySelector(".hit,.miss,.echoStrike"),"最終打の反応解除");
       check(!sounds.length,"消音中の打鍵");
       window.dopadaSound=originalSound;
       type("Enter");
@@ -237,14 +238,31 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
         Object.assign(round,{spell:true,review:[{target:card,example:card}],recall,hint:"always"});
         ui.click("#encoreStart");
       };
-      practice("っしょ",["S","SYO"],false);
       const row=$(".echoKeys");
+      const quiet=label=>check(!panel.querySelector(".hit,.miss,.echoStrike"),label);
+      // 同じ音が連続しても、次の音や同じお題の先頭に前の反応を移さない。
+      practice("かか",["KA","KA"],false);
+      strike("k",false);
+      check(row.querySelector(".done.hit")?.textContent==="k","同じ音の1打目");
+      strike("a",false);
+      quiet("同じ文字列の次の音");
+      strike("k",false);
+      check(row.querySelector(".done.hit")?.textContent==="k","同じ音の再押下");
+      Object.defineProperty(document,"hidden",{configurable:true,value:true});
+      document.dispatchEvent(new Event("visibilitychange"));
+      delete document.hidden;
+      document.dispatchEvent(new Event("visibilitychange"));
+      quiet("画面の非表示と復帰");
+      strike("a",false);
+      quiet("次のお題");
+      send("Escape");
+      practice("っしょ",["S","SYO"],false);
       check(row.textContent==="ssyo","促音の初期案内");
       for (const ch of "ssh") strike(ch,false);
       check(row.textContent==="ssho" && row.querySelector(".done.hit")?.textContent==="h" &&
         row.querySelector(".current")?.textContent==="o","別綴りへ切替");
       strike("o",false);
-      check(panel.querySelector(".echoStrike.hit") && !panel.querySelector(".current.hit"),"かな切替");
+      quiet("かな切替");
       send("Escape");
       practice("んか",["NN","KA"],true);
       check(!row.childElementCount,"想起の初期非開示");
@@ -253,13 +271,16 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       check(row.textContent==="n" && voices.length===before,"手動ヒントは無音");
       strike("n",false);
       check(!row.childElementCount,"次のかなは非開示");
+      quiet("想起の綴りが消えた後");
       const progress=$(".echoCount").textContent;
       strike("n",false);
-      check($(".echoCount").textContent===progress && !panel.querySelector(".current.hit"),"任意の n");
+      check($(".echoCount").textContent===progress,"任意の n");
+      quiet("任意の n は次の音の打鍵ではない");
       strike("x",true);
       check(row.querySelector(".current.miss")?.textContent==="k","誤打ヒント");
       strike("k",false);
-      check(!row.childElementCount && !panel.querySelector(".miss"),"訂正後の非開示");
+      check(!row.childElementCount,"訂正後の非開示");
+      quiet("訂正と再非開示");
       strike("a",false);
       send("Escape");
       practice("し",["SI"],true);
