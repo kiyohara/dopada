@@ -561,7 +561,7 @@ function updatePrizes() {
     "<b>MAX</b><span>挑戦完了！</span>";
 }
 // ★で変わるアイテムの段階と、練習内の正解数は別々に案内する。
-function timingLabel(prize,total) {
+function timingLabel(prize,total,announce=false) {
   if (prize.timing) return prize.timing;
   if (prize.effect==="kiibo") return "いつも一緒";
   if (prize.effect==="pulse") return "正解するたびに光る";
@@ -575,7 +575,11 @@ function timingLabel(prize,total) {
   };
   const normal=level(false);
   if (!normal) return "進化前・個別鑑賞のみ";
-  return "通常練習 OD Lv."+normal+"　アリーナ OD Lv."+level(true);
+  const arena=level(true);
+  if (announce && prize.watch) return normal===arena ?
+    "通常練習・アリーナともに\nオーバードライブが Lv."+normal+" になると登場" :
+    "オーバードライブでの登場条件\n通常練習 Lv."+normal+"　／　アリーナ Lv."+arena;
+  return "通常練習 OD Lv."+normal+"　アリーナ OD Lv."+arena;
 }
 function rewardArt(effect,rank) {
   if (effect==="pulse") return window.keyPulse?.art?.(rank) || festivalEmblem(effect);
@@ -1465,16 +1469,20 @@ const cutin = $("#unlockCutin"), panel = $("#resultPanel");
 let ignoreTapUntil = 0;
 function setUnlock(prize, others = []) {
   const extra = $("#unlockMore");
+  const rank = $("#unlockRank");
+  rank.hidden = !prize?.watch;
+  rank.textContent = prize?.watch ? "Lv."+prize.rank : "";
   const partner = prize?.effect==="kiibo";
   $("#unlockArt").hidden=partner;
   kiibo.evolve(partner ? prize.rank : 0);
   extra.hidden = !others.length;
-  extra.replaceChildren(...others.flatMap((p,i)=>[i?"　＋　":"",starValue(p.stars),"　"+rewardTitle(p)]));
+  extra.replaceChildren(...others.flatMap((p,i)=>[i?"　＋　":"",starValue(p.stars),"　"+rewardTitle(p),
+    p.watch ? "\n"+timingLabel(p,starCount(),true) : ""]));
   cutin.hidden = !prize;
   panel.hidden = !!prize;
   if (!prize && finish.open) kiibo.win();
   finish.classList.toggle("cutin",!!prize);
-  finish.setAttribute("aria-labelledby",prize ? "unlockLabel unlockName unlockLevel unlockMore" : "resultTitle");
+  finish.setAttribute("aria-labelledby",prize ? "unlockLabel unlockName unlockRank unlockLevel unlockMore" : "resultTitle");
   if (prize) {
     cutin.dataset.effect = prize.effect;
     const evolved = prize.effect === "crown" || (prize.watch && prize.rank>1);
@@ -1483,10 +1491,10 @@ function setUnlock(prize, others = []) {
     if (!partner) $("#unlockArt").src = prize.art || rewardArt(prize.effect,prize.rank);
     $("#unlockLabel").replaceChildren(title+"　条件 ",starValue(prize.stars));
     $("#unlockName").textContent = prize.name;
-    const rank = rewardTitle(prize) === prize.name ? "" : "Lv."+prize.rank+"　／　";
+    const prefix = prize.watch || rewardTitle(prize) === prize.name ? "" : "Lv."+prize.rank+"　／　";
     const at = partner ? (prize.rank===4 ? "星の冠が輝く！" : prize.rank===2 ? "翼を手に入れた！" : "ガラスの翼が輝く！") :
-      (prize.rank>1 && !evolved ? "上限アップ　" : "")+timingLabel(prize,starCount());
-    $("#unlockLevel").textContent = rank+at;
+      (prize.rank>1 && !evolved ? "上限アップ　" : "")+timingLabel(prize,starCount(),true);
+    $("#unlockLevel").textContent = prefix+at;
   } else {
     delete cutin.dataset.effect;
     $("#unlockArt").removeAttribute("src");

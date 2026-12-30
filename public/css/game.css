@@ -943,6 +943,18 @@ body[data-lv="5"] #energy rect {filter:none}
 }
 #unlockLabel { font-size:clamp(16px,3.2dvh,30px); color:var(--sun); letter-spacing:.1em; text-shadow:0 2px 6px #131448 }
 #unlockArt { width:min(92vw,110dvh); height:min(48dvh,65vw); object-fit:contain; pointer-events:none }
+#unlockTitle {display:flex; align-items:center; justify-content:center; gap:.6em}
+#unlockRank {
+  color:#fff3ab; background:#131d43; border:1px solid #ffe589ab; border-radius:.4em;
+  padding:.1em .45em; font-size:clamp(16px,3.2dvh,34px); line-height:1.25; white-space:nowrap;
+}
+#unlockCutin:has(#unlockRank:not([hidden])) {gap:1dvh}
+#unlockCutin:has(#unlockRank:not([hidden])) :is(#unlockLevel,#unlockMore) {
+  white-space:pre-line; line-height:1.4; font-size:clamp(14px,min(4.5vw,3dvh),30px);
+}
+@media(max-height:360px) {
+  #unlockCutin:has(#unlockRank:not([hidden])) #unlockMore:not([hidden]) + #unlockHint {margin-top:0; padding-block:.35em}
+}
 #unlockName { color:white; font-size:clamp(26px,min(9vw,6dvh),72px); letter-spacing:.05em; line-height:1.2; text-shadow:0 .08em .24em #070c2c }
 #unlockLevel { font-size:clamp(15px,3dvh,30px); color:var(--light) }
 #unlockHint { margin-top:2dvh; padding:.56em 1.4em; border-radius:2em; border:1px solid #a3d6ff; background:#0a1639; font-size:clamp(14px,2.55dvh,24px) }
