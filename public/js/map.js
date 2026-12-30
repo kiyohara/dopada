@@ -173,6 +173,16 @@ function destinations() {
     (key!=="romaji-phrase" || records["voyage-vowels"]));
 }
 
+// 再訪・全島完走時は次の島から地図を一周。今いる島の上位挑戦は専用のボタンに任せる。
+function starDestination() {
+  const islands=ascentBands(worlds).flat();
+  const start=islands.findIndex(s=>s.key===id());
+  for (let step=1; step<islands.length; step++) {
+    const s=islands[(start+step)%islands.length];
+    if ([1,2].includes(records[s.key]) && unlocked(s.i,s.w)) return s;
+  }
+}
+
 function updateMapLink() {
   const link = $("#nextBand");
   const choices = destinations();

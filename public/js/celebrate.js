@@ -183,7 +183,7 @@ window.celebrateResult = (() => {
 
   return function celebrateResult(r,info) {
     if(!dialog.open || !r?.count || r.boss || r.trial || r.playback || !info) return;
-    const {best,score:earned,choices,travel}=info;
+    const {best,score:earned,choices,starRoute,travel}=info;
     const level=Object.keys(modes).indexOf(r.hint)+1;
     const rate=Math.floor(100*r.count/(r.count+r.mistakes));
     const average=(Math.ceil(r.time/r.count/10)/100).toFixed(2);
@@ -202,6 +202,13 @@ window.celebrateResult = (() => {
       b.onclick=event=>travel(event,c);
       return b;
     }));
+    const collect=$("#starRoute");
+    collect.hidden=!starRoute;
+    collect.onclick=starRoute ? event=>travel(event,starRoute) : null;
+    if (starRoute) {
+      const s=worlds[starRoute.w].stages[starRoute.i];
+      collect.querySelector("b").textContent="第"+numberOf(s)+"島 "+s.name;
+    }
     // おすすめと再挑戦が同じレベルなら、操作とフォーカスを一つにする。
     $("#again").hidden=best===3 || best+1===level;
     $("#again").replaceChildren();
