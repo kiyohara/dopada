@@ -44,18 +44,7 @@ window.celebrateResult = (() => {
     b.querySelector(".isleArt").dataset.isle=s.id;
     b.querySelector("small").textContent="第"+numberOf(s)+"島";
     b.querySelector("strong").textContent=s.name;
-    const skill=b.querySelector(".routeKeys");
-    const [description,...keys]=topic(s,i,w,{gardenChoice}).split("　");
-    if (worlds[w].linear || !branches.includes(i)) {
-      skill.textContent=[description,...keys].join(" ");
-      return b;
-    }
-    skill.textContent=description;
-    for (const key of keys) {
-      const cap=document.createElement("kbd");
-      cap.textContent=key;
-      skill.append(" ",cap);
-    }
+    b.querySelector(".routeKeys").append(...islandParts(topic(s,i,w,{gardenChoice}).replaceAll("　"," ")));
     return b;
   }
 
@@ -163,7 +152,7 @@ window.celebrateResult = (() => {
     $("#resultChange .isleArt").dataset.isle=id();
     $("#summary strong").textContent=stage().name+(met ? "をクリア" : "を完走");
     const milestone=allComplete ? "全"+islandCount+"島クリア！" : alphabetComplete ? "英字26キー達成！" : "";
-    $("#summary span").textContent=milestone ? practice+"　"+milestone : practice;
+    $("#summary span").replaceChildren(...islandParts(practice),milestone ? "　"+milestone : "");
     $("#bossPreview").hidden=id()!=="1-4" || bossReady("keys");
   }
 

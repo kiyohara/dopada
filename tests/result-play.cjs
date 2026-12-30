@@ -66,6 +66,7 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
   // 氷晶の峰を最後にクリアしたときと、同じ島の自己最高だけを更新したとき。
   async function retryFourth(mode,index) {
     assert.equal(await visibleText("#routes small"),"第5島");
+    assert.deepEqual(await read('[...document.querySelectorAll("#routes kbd")].map(k=>k.innerText)'),["g","h"]);
     assert.equal(await visibleText("#again"),"第4島で"+mode+"に挑戦");
     assert.equal(await visibleText("#repeatIsland"),(index===2?"ノーマル":"ハード")+"に再挑戦");
     await run((ui,n)=>{

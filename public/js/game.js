@@ -180,6 +180,31 @@ function levelParts(text) {
     return index<0 ? part : levelName(index+1);
   });
 }
+// 島の固定教材だけを対象に、例の空きと実際に打つ空白（␣）を分ける。
+function islandKeys(keys) {
+  const group=document.createElement("span");
+  group.className="islandKeys";
+  for (const key of keys) {
+    const cap=document.createElement("kbd");
+    cap.textContent=key;
+    if (key==="␣") cap.setAttribute("aria-label","半角スペース");
+    group.append(cap);
+  }
+  return group;
+}
+function islandParts(text) {
+  // 案内中のキー名・運指・綴りだけ。別綴りの区切り「 / 」や助数詞付きの数は本文。
+  const pattern=/(Caps Lock|Shift|Enter|スペース(?=を|や)|[a-z]+|\d+(?=[ ・、])|[;!?+=@:\-␣]|\/(?=）))/u;
+  return text.split(pattern).flatMap((part,i)=>{
+    if (!(i%2)) return levelParts(part);
+    return islandKeys(["Shift","Caps Lock","Enter","スペース"].includes(part) ? [part] : part);
+  });
+}
+function islandDescription(s) {
+  if (!s.example) return islandParts(s.intro);
+  const examples=s.example.split(/(\s+)/u).map(part=>/^[!-~␣]+$/u.test(part) ? islandKeys(part) : part);
+  return [...islandParts(s.practice || "キー例"),"　",...examples];
+}
 let round = null, selected = 0;
 function id(i = selected, w = world) { return worlds[w].stages[i].id; }
 // 橋より先に島を追加しても、前提は元の14島に固定する。
@@ -771,7 +796,7 @@ function choose(i,w = world,center = true) {
   $("#best").replaceChildren("自己最高レベル ",levelName(best));
   $("#best").setAttribute("role","img");
   $("#best").setAttribute("aria-label",$("#best").textContent);
-  $("#desc").textContent = s.example ? (s.practice || "キー例")+"　"+s.example : s.intro;
+  $("#desc").replaceChildren(...islandDescription(s));
   if (profiles[current].relearn && !center) {
     $("#desc").textContent="第38〜40島が新しくなり、旧3島のスターを除いて合計を再計算しました。";
   }
@@ -944,15 +969,15 @@ function pickMode(retryIndex) {
   $("#difficulty .sector").textContent="第"+(worlds.flatMap(w=>w.stages).indexOf(s)+1)+"島　／　"+n+"打";
   $("#difficulty .isleArt").dataset.isle=key;
   $("#islandBest").replaceChildren(levelName(goalIndex));
-  $("#missionTip").textContent = key==="0-0" ?
+  let tip = key==="0-0" ?
     "画面を見たまま、指で突起を探します。左の人さし指は f、右は j です。" : s.solo ?
     "最初の"+s.steps.length+"組は元のキーも同じ指で打ちます。1文字表示に変わったら、指を戻すだけです。" :
     s.tip || "完走でクリア。島ごとに最高記録を保存します。";
   if (key===gardenPaths[1] && !records[gardenPaths[0]]) {
-    $("#missionTip").textContent="「は・へ・を」は ha・he・wo。空白は不要です。「ふ」は hu / fu、「し」は si / shi。";
+    tip="「は・へ・を」は ha・he・wo。空白は不要です。「ふ」は hu / fu、「し」は si / shi。";
   }
-  if (s.focus) $("#missionTip").textContent+=" 重点記号「"+focusLabel(s.focus)+"」";
-  $("#missionTip").replaceChildren(...levelParts($("#missionTip").textContent));
+  $("#missionTip").replaceChildren(...islandParts(tip));
+  if (s.focus) $("#missionTip").append(" 重点記号「",islandKeys(focusLabel(s.focus)),"」");
   const resume = $("#continue"), previous = attempts().get(key);
   resume.hidden = !previous;
   if (previous) {
