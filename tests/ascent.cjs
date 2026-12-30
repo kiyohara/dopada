@@ -259,6 +259,20 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       await key("Escape");
     }
     const writes=await read("window.writes");
+    // この進行ではボス入口は1つ。島と入口の順を保ち、次にキーボを操作できる。
+    await run(()=>document.querySelector('[data-stage="romaji-zenith"]').focus());
+    await key("Tab");
+    assert.equal(await read("document.activeElement.id"),"bossGate");
+    await key("Tab");
+    assert.equal(await read("document.activeElement.id"),"kiiboTap");
+    for(const [top,action,target] of [[1e6," ","0-0"],[0,"Enter","romaji-zenith"]]) {
+      await run((ui,y)=>{document.querySelector("#map").scrollTop=y;},top);
+      await delay(45);
+      await key(action);
+      assert.equal(await selected(),target);
+      assert.equal(await read("document.activeElement.id"),"kiiboTap");
+      assert.ok(await read('!document.querySelector("dialog[open],#kiiboTap.reply")'),"移動先で誤決定");
+    }
     await run(ui=>{
       document.querySelector("#map").scrollTop=1e6;
       ui.click("#help");
