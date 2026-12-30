@@ -36,6 +36,24 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
       for (const el of [$("#collection"),$("#starAlbum"),$(".folioList"),...cards]) {
         if (el.scrollWidth>el.clientWidth+1) throw Error("横幅超過 "+el.className);
       }
+      const entries=albumEntries(138).reverse();
+      for(const [i,card] of cards.entries()) {
+        const {id,rank,name,at}=entries[i];
+        const label=id+" Lv."+rank+" "+innerWidth;
+        const info=card.querySelector(".folioInfo");
+        const [stars,title,stage,state]=info.children;
+        const former=["dragon","whale","manta","lion","kiibo"].includes(id) && rank<4;
+        const single=["arena","triumph","diadem","nova","aurora"].includes(id);
+        if(stars.textContent!==(at ? at : "はじめから")+"▷ 再演" ||
+           !!stars.querySelector('.starSymbol[aria-label="スター"]')!==!!at ||
+           title.textContent!==(id==="lion" ? "天輪の獅子" : name) ||
+           stage.textContent!==(single ? "1段階のみ" : "Lv."+rank) ||
+           (former ? state?.textContent!=="進化前" : !!state) ||
+           info.children.length!==(former ? 4 : 3)) throw Error("解放の記録 "+label);
+        if(card.scrollHeight>card.clientHeight+1 ||
+           stage.getBoundingClientRect().top<title.getBoundingClientRect().bottom-1)
+          throw Error("一覧の段階・状態の見切れ "+label);
+      }
       const range=document.createRange();
       range.selectNodeContents($(".folioTab"));
       if (range.getClientRects().length!==1) throw Error("タブ改行");
@@ -138,9 +156,30 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
   await run(()=>{
     if ($$(".folioCard").length!==52 || $(".folioCard button,button.folioCard,.folioList img,.folioList svg") ||
         !$(".folioCard").textContent.includes("虹色")) throw Error("未解放の絵と再演を隠す");
+    const [next,...rest]=$$(".folioInfo");
+    if(next.querySelector(".folioStage").textContent!=="Lv.1" || !next.textContent.includes("次の解放") ||
+       rest.some(info=>info.querySelector("b").textContent!=="未発見" || info.querySelector(".folioStage")) ||
+       [next,...rest].some(info=>info.querySelectorAll('small .starSymbol[aria-label="スター"]').length!==2))
+      throw Error("次の段階・未発見と必要スター");
     $("#starAlbum").close();
   });
   await delay(60);
+  // 過去に取得した段階が合計より先でも、未解放扱いや負の不足数にしない。
+  await size(320,568);
+  await run(()=>{
+    const entries=albumEntries(0), old=entries.find(p=>p.at===28);
+    Object.assign(old,{earned:true,carried:true});
+    window.starAlbum({total:0,entries});
+    const card=$(".folioCard");
+    if(card.querySelector(".folioState").textContent!=="旧版で取得済み" ||
+       card.querySelector(".folioStage").textContent!=="Lv.2" || card.textContent.includes("あと") ||
+       card.scrollHeight>card.clientHeight+1) throw Error("旧版で取得済み");
+    card.click();
+    if(!$("#albumReplay[open]")) throw Error("旧版の再演");
+  });
+  await key("Escape");await delay(50);
+  await run(ui=>ui.focus(".folioCard"));
+  await size(834,1194);
   await open(132);
   await run(()=>{
     if (!$('.folioCard[data-item="diadem"] .kbo-regalia') || $('.folioCard[data-item="kiibo"] .kbo-regalia'))

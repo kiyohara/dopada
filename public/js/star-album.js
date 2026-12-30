@@ -61,7 +61,7 @@ window.starAlbum = (() => {
     box.setAttribute("aria-hidden","true");
     if (!p.earned) {
       box.classList.add("unseen");
-      box.append(starValue(p.at,true));
+      box.append("？");
     } else if (p.id==="kiibo" || p.id==="diadem") {
       const friend=p.id==="diadem" ? KiiboArt.create(4,true) : KiiboArt.create(p.rank);
       friend.dataset.motion="still";
@@ -75,12 +75,8 @@ window.starAlbum = (() => {
     }
     return box;
   }
-  function detail(p) {
-    if (p.id==="arena") return "アリーナで総合戦に挑戦";
-    if (p.id==="triumph") return "全46島でマスター";
-    if (p.id==="diadem") return "キーボに金色の光羽";
-    const extra=p.id==="pulse" ? changes.pulse[p.rank-1] : p.timing;
-    return "Lv."+p.rank+(extra ? "　"+extra.replace("通常練習 OD","練習 OD") : "");
+  function stage(p) {
+    return itemSteps[p.id]?.length>1 || p.id==="rainbow" ? "Lv."+p.rank : "";
   }
   function facts(p) {
     const {id,rank,trigger}=p;
@@ -113,8 +109,8 @@ window.starAlbum = (() => {
     const friend=model.querySelector(".kiiboArt");
     if (friend) friend.dataset.motion="win";
     panel.dataset.effect=p.id;
-    const name=el("strong","",p.title || p.name);
-    if (itemSteps[p.id]?.length>1 || p.id==="rainbow") name.append(el("span","folioRank"," Lv."+p.rank));
+    const name=el("strong","",p.name);
+    if (stage(p)) name.append(el("span","folioRank"," "+stage(p)));
     const [when,what]=facts(p);
     panel.append(el("span","folioLabel","解放の再演　",condition(p)),model,
       name,el("span","folioFacts",fact("発生条件",when),fact("効果",what)),
@@ -135,9 +131,12 @@ window.starAlbum = (() => {
       card.dataset.item=p.id;
       card.dataset.rank=p.rank;
       const info=el("span","folioInfo");
-      const label=owned ? [condition(p),"　▷ 再演"] : [(i ? "" : "次　")+"あと ",starValue(p.at-total)];
-      info.append(el("small","",...label),
-        el("b","",owned || !i ? p.name : "未発見"),el("span","",...levelParts(owned || !i ? detail(p) : "？")));
+      const action=owned ? el("span","","▷ 再演") : el("span","","あと ",starValue(p.at-total));
+      info.append(el("small","",condition(p),action),el("b","",owned || !i ? p.name : "未発見"));
+      if (owned || !i) info.append(el("span","folioStage",stage(p) || "1段階のみ"));
+      if (!owned && !i) info.append(el("span","folioState","次の解放"));
+      if (p.former) info.append(el("span","folioState","進化前"));
+      if (p.carried) info.append(el("span","folioState","旧版で取得済み"));
       card.append(art(p),info);
       if (owned) {
         card.setAttribute("aria-haspopup","dialog");
@@ -225,7 +224,7 @@ window.starAlbum = (() => {
     const next=entries.find(p=>!p.earned);
     const nav=album.querySelector(".folioNav");
     nav.querySelector(".folioNext")?.remove();
-    const goal=next ? ["次は "+next.name+"　あと ",starValue(next.at-total)] : ["すべて解放！"];
+    const goal=next ? ["次は "+next.name+(stage(next) ? " "+stage(next) : "")+"　あと ",starValue(next.at-total)] : ["すべて解放！"];
     nav.append(el("span","folioNext",...goal));
     show(true);
     album.showModal();
