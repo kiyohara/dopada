@@ -1,0 +1,138 @@
+// 最終打から完走、解放、終幕、成績までを実際のダイアログと時計で確認する。
+"use strict";
+const assert=require("node:assert/strict");
+const {checkInChrome}=require("./results.cjs");
+
+checkInChrome(async({seeds,load,read,run,send,delay,key,tap})=>{
+  const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
+  assert.equal(ids.length,46);
+  async function open(records,lastIsland=ids[0]) {
+    seeds.splice(0,seeds.length,{name:"Test",course:2,newRoute:true,records,lastIsland});
+    await load(true,{islandFinish:true});
+    await run(()=>{
+      window.cues=[];
+      const sound=window.dopadaSound;
+      window.dopadaSound=(type,data)=>{
+        if (["finish","unlock","finale"].includes(type)) cues.push(type);
+        sound(type,data);
+      };
+    });
+  }
+  const visible=()=>read('document.querySelector("dialog[open]")?.id');
+  async function play(retry=false) {
+    return run((ui,retry)=>{
+      if (retry) ui.click("#repeatIsland");
+      else {
+        ui.click("#start");
+        ui.click("#modes button");
+      }
+      while(round.count<round.sequence.length-1) {
+        const before=round.count;
+        answer(round.sequence[before]);
+        if (round.count===before) throw Error("途中で停止");
+      }
+      if ($("#islandFinish") || finish.open) throw Error("最終打の前に表示");
+      const start=performance.now();
+      window.arrivals=[];
+      const observer=new MutationObserver(()=>{observer.disconnect();arrivals.push(performance.now()-start);});
+      observer.observe(finish,{attributes:true,attributeFilter:["open"]});
+      if (round.twin) answer(round.sequence[round.count]);
+      else ui.press(ui.nextKey());
+      if (!round.finished || !$("#islandFinish:modal") || finish.open) throw Error("完走の順序");
+      ui.focus("#islandFinish");
+      return ui.data();
+    },retry);
+  }
+  async function automatic(ms) {
+    for (let i=0;i<60 && !await read("finish.open");i++) await delay(50);
+    const times=await read("arrivals");
+    assert.equal(times.length,1);
+    assert.ok(times[0]>=ms-20 && times[0]<ms+800,"表示時間 "+times);
+    assert.equal(await read('!!$("#islandFinish")'),false);
+  }
+
+  await open({});
+  const saved=await play();
+  assert.equal(saved.profiles[0].records[ids[0]],1);
+  await automatic(800);
+  assert.deepEqual(await read("cues"),["finish"]);
+  assert.deepEqual(await run(ui=>ui.data()),saved);
+  assert.ok(await read('finish.contains(document.activeElement)'));
+  await play(true);
+  await key("Enter",true);
+  await key("Enter");
+  assert.equal(await visible(),"finish");
+  await delay(850);
+  assert.equal(await read("arrivals.length"),1);
+  await play(true);
+  await read('Object.defineProperty(document,"hidden",{value:true,configurable:true}); document.dispatchEvent(new Event("visibilitychange"))');
+  await delay(900);
+  assert.equal(await visible(),"islandFinish");
+  await read('delete document.hidden; document.dispatchEvent(new Event("visibilitychange"))');
+  await automatic(1700);
+
+  // 最後の世界で仲間の進化と全島クリアが同時に起こる。
+  const almost=Object.fromEntries(ids.slice(0,45).map((id,i)=>[id,i<6?1:2]));
+  await open(almost,ids.at(-1));
+  const final=await play();
+  assert.equal(final.profiles[0].records[ids.at(-1)],1);
+  assert.deepEqual(await read("cues"),["finish"]);
+  await automatic(1600);
+  assert.deepEqual(await read("cues"),["finish","unlock"]);
+  assert.equal(await read('!cutin.hidden && $("#unlockName").textContent'),"天球のマンタ");
+  assert.equal(await read('!!$("#finale[open]")'),false);
+  await run(ui=>ui.click("#unlockCutin"));
+  assert.equal(await read('$("#finale[open]").dataset.kind'),"clear");
+  assert.deepEqual(await read("cues"),["finish","unlock","finale"]);
+  await read('$("#finale").close()');
+  assert.equal(await visible(),"finish");
+  assert.deepEqual(await run(ui=>ui.data()),final);
+
+  await open(almost,ids.at(-1));
+  await play();
+  await tap("#islandFinish");
+  await tap("#unlockCutin");
+  assert.ok(await read('finish.open && !cutin.hidden && !$("#finale[open]")'));
+
+  await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  await open(Object.fromEntries(ids.map(id=>[id,3])));
+  const shapes=new Set();
+  for (const [width,height] of [[1194,834],[360,640],[640,320]]) {
+    await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+    for (const no of width===1194 ? ids.map((_,i)=>i+1) : [1,5,34,46]) {
+      const shape=await run((ui,no)=>{
+        const check=(value,msg)=>{if (!value) throw Error("第"+no+"島 "+msg);};
+        const s=worlds.flatMap(w=>w.stages)[no-1];
+        world=worlds.findIndex(w=>w.stages.includes(s));
+        selected=worlds[world].stages.indexOf(s);
+        startStage(false,"always");
+        for (let i=0;i<300 && !round.finished;i++) answer(round.spell?.view().next ?? round.sequence[round.count]);
+        const last=[5,10,20,25,30,34,40,46].includes(no);
+        const view=$("#islandFinish:modal"), bird=$("#islandFinish > .skyBird");
+        check(view && !finish.open && view.classList.contains("worldClear")===last,"表示");
+        check(view.firstElementChild.textContent===(last?"WORLD "+(world+1)+"　"+worlds[world].name:s.name),"場所");
+        check(view.lastElementChild.textContent===(last?"WORLD CLEAR!":"FINISH!"),"完走");
+        check(last ? bird?.querySelectorAll(".lit").length===10 : !bird,"星座");
+        check(!view.getAnimations({subtree:true}).length,"低減");
+        for (const node of view.children) {
+          const r=node.getBoundingClientRect();
+          check(r.width && r.height && r.left>=0 && r.right<=innerWidth+1 && r.top>=0 && r.bottom<=innerHeight+1,"見切れ "+node.className);
+        }
+        ui.click("#islandFinish");
+        check(finish.open && !$("#islandFinish") && cutin.hidden && !$("#finale[open]"),"再挑戦の成績");
+        if (bird) check($("#resultScore > .skyBird")===bird,"星座の復帰");
+        ui.click("#return");
+        return bird?.querySelector(".birdGlass path").getAttribute("d");
+      },no);
+      if (shape) shapes.add(shape);
+    }
+  }
+  assert.equal(shapes.size,8);
+  await open({});
+  await run(ui=>{
+    ui.click("#lab");ui.click("[data-battle=training]");ui.click("#bossModes button");
+    for (let i=0;i<100;i++) ui.press(ui.nextKey());
+    if (!$("#bossResult:modal") || $("#islandFinish")) throw Error("模擬戦に島の演出が混入");
+  });
+  console.log("全46島・8星座・保存時点・自動送り・連打・離脱・再挑戦・解放と終幕・狭幅・動き低減 OK");
+});

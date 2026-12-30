@@ -77,7 +77,7 @@ checkInChrome(async ({send,load,read,run,key,delay,seeds})=>{
   url.search="?perf=1";
   await send("Page.navigate",{url:url.href});
   for (let i=0;i<100 && !await read('!!window.skyMeter && !!document.querySelector("#nickname")?.textContent');i++) await delay(30);
-  await load(true);
+  await load(true,{islandFinish:true});
   // 練習開始時だけ失敗を注入する。地図や成績更新時の先読みは通常通り通す。
   await read(`window.calls=[];
     const preload=window.skyPreload;
@@ -92,6 +92,8 @@ checkInChrome(async ({send,load,read,run,key,delay,seeds})=>{
   await run(ui=>ui.click("#help"));
   await key("Escape");
   await advance(22);
+  assert.ok(await read('$("#islandFinish")?.open && !finish.open && !!$("#resultPanel .skyReport")'));
+  await run(ui=>ui.click("#islandFinish"));
   assert.deepEqual(await read("calls"),[0]);
   assert.deepEqual(await snapshot(),normal);
   const live = await rows();
