@@ -1,0 +1,88 @@
+/* 最終打の光を一度だけ集める。送りと表示時間はゲーム側で制御する。 */
+#islandFinish {
+  --ice:#86fff4;
+  --aura:#21dffd66;
+  --deep:#1268ab;
+  --edge:#03365e;
+  position:fixed; inset:0; isolation:isolate;
+  width:100%; height:100dvh; max-width:none; max-height:none;
+  margin:0; padding:3dvh 3vw; border:0; border-radius:0; overflow:hidden;
+  flex-direction:column; justify-content:center; align-items:center; gap:min(3dvh,4vw);
+  color:#fff; text-align:center; cursor:pointer; touch-action:manipulation;
+  background:
+    radial-gradient(ellipse 60% 46%,#061437b0 20%,transparent 95%),
+    linear-gradient(#02052644,#03143444 60%,#08082977),
+    #050d29 url(../assets/cinema-orbit.svg) center/cover no-repeat;
+}
+#islandFinish[open] {display:flex}
+#islandFinish::backdrop {background:#050d29}
+#islandFinish:focus-visible {outline:2px solid #acfffc88; outline-offset:-4px}
+#islandFinish.worldClear {
+  --ice:#fff09d;
+  --aura:#ffa84063;
+  --deep:#c67424;
+  --edge:#673053;
+  gap:min(4dvh,6vw);
+}
+#islandFinish > * {pointer-events:none}
+#islandFinish::before,#islandFinish::after {
+  content:""; position:absolute; pointer-events:none; z-index:-1;
+}
+#islandFinish::before {
+  inset:0;
+  background:repeating-conic-gradient(from 12deg,transparent 0 6deg,var(--aura) 6.1deg,transparent 6.6deg 13deg,#efffff77 13.1deg,transparent 13.3deg 20deg);
+  mask-image:radial-gradient(ellipse closest-side,transparent 38%,#0009 82%,transparent 135%);
+}
+#islandFinish::after {
+  width:min(116vw,154dvh); height:min(24vw,37dvh);
+  border:1px solid var(--ice); border-radius:50%; rotate:-9deg;
+  box-shadow:0 0 1.4rem var(--aura),inset 0 0 1.4rem var(--aura);
+  mask-image:linear-gradient(95deg,#000,transparent 37% 63%,#000);
+}
+#islandFinish .finishPlace {
+  display:flex; align-items:center; justify-content:center; gap:.72em;
+  color:#fff; font:700 clamp(16px,min(4.2vw,5.4dvh),48px)/1.3 "Hiragino Sans","Yu Gothic",sans-serif;
+  letter-spacing:.045em; text-wrap:balance; text-shadow:0 2px 4px #02082e,0 0 .45em var(--aura);
+}
+#islandFinish .finishPlace::before,#islandFinish .finishPlace::after {
+  content:""; width:min(2.6em,9vw); height:.4em;
+  background:linear-gradient(90deg,transparent,var(--ice) 76%,transparent 77% 84%,var(--ice) 85%);
+  clip-path:polygon(0 40%,83% 40%,92% 0,100% 50%,92% 100%,83% 60%,0 60%);
+}
+#islandFinish .finishPlace::after {transform:scaleX(-1)}
+#islandFinish .finishWord {
+  /* 斜体の感嘆符が文字の塗り領域からはみ出さないよう、右に多めに取る。 */
+  position:relative; padding-inline:.12em .27em;
+  font:italic 1000 min(20.5vw,29dvh)/1 "Arial Black",Arial,sans-serif;
+  letter-spacing:-.026em; white-space:nowrap;
+  background:linear-gradient(#fff 15%,#fff 30%,var(--ice) 55%,#fff 56%,var(--ice) 82%);
+  background-clip:text; -webkit-background-clip:text; color:transparent;
+  -webkit-text-stroke:.009em white;
+  filter:drop-shadow(0 .036em var(--deep)) drop-shadow(0 .033em var(--edge)) drop-shadow(0 0 .12em var(--aura));
+}
+#islandFinish.worldClear .finishWord {font-size:min(10.1vw,12dvh)}
+#islandFinish .finishWord::after {
+  content:""; position:absolute; inset:100% -5% auto; height:.13em;
+  background:radial-gradient(ellipse closest-side,#fff 3%,var(--ice) 32%,transparent 100%) center/100% 21% no-repeat,
+    radial-gradient(ellipse closest-side,#fff 1%,var(--aura) 28%,transparent 100%);
+}
+#islandFinish .skyBird {width:min(90vw,110dvh); aspect-ratio:5/2}
+#islandFinish .skyBird span {display:none}
+#islandFinish .skyBird svg {
+  display:block; width:100%; height:100%; overflow:visible;
+  filter:drop-shadow(0 0 min(2.6vw,3dvh) #47dcff91);
+}
+#islandFinish .birdGlass {display:block}
+#islandFinish .birdLine {stroke:#fff4bf; stroke-width:4}
+@media(prefers-reduced-motion:no-preference) {
+  body:not(.lightFX) #islandFinish::before {animation:islandRays .76s ease-out both}
+  body:not(.lightFX) #islandFinish .finishWord {animation:islandTitle .46s ease-out both}
+  body:not(.lightFX) #islandFinish .skyBird:not(.still) {animation:islandStars 1.45s ease-out both}
+  @keyframes islandRays {
+    from {transform:scale(1.24);opacity:0}
+    33% {opacity:1}
+    to {transform:scale(.76);opacity:.25}
+  }
+  @keyframes islandTitle {from {transform:scale(1.06);opacity:.75}}
+  @keyframes islandStars {from {transform:scale(.88)} to {transform:scale(1)}}
+}

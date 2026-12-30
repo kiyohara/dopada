@@ -200,6 +200,13 @@
   #finish.islandResult[open]:not(.cutin) {--pilot:min(38vw,19dvh); font-size:clamp(14px,min(2.72vw,1.78dvh),22px)}
   #finish #resultPanel {display:flex; flex-direction:column}
   #resultPanel #resultActions {margin-left:0}
+  /* 最後の星座を成績に戻しても、終幕と通信戦を含む操作を画面内に保つ。 */
+  #resultPanel #resultActions:has(#bossFromResult[data-encounter="signal"]:not([hidden])) {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  #resultActions > :is(#routeTitle,#routeNote,#routes) {grid-column:1/-1}
+  #resultPanel #bossFromResult[data-encounter="signal"] {justify-self:stretch; padding-inline:.12em}
+  #starRoute:not([hidden]) ~ #bossFromResult[data-encounter="signal"]:has(+ #again[hidden]) {grid-column:1/-1}
   #resultPanel #resultScore {border:0; padding:0}
   #resultScore .headline {flex-direction:row; gap:3%}
   #resultScore .score {font-size:1em}
@@ -224,6 +231,8 @@
   #resultPanel:has(#romajiGallery:not([hidden])) #routes .choice:only-child .isleArt {width:min(31%,14dvh)}
 }
 @media(max-width:560px) {
+  #resultPanel #bossFromResult[data-encounter="signal"] {flex-direction:column; gap:.12em}
+  #resultPanel #bossFromResult[data-encounter="signal"] + #again {display:block}
   #resultDetails {padding:.9em .65em}
   #resultDetails #prizeResult {
     display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.25em .45em;
