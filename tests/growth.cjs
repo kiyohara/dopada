@@ -127,7 +127,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
           if(b.left<0 || b.right>innerWidth || b.height<44 || b.bottom>el("#map").getBoundingClientRect().top+1 ||
              g.left<b.left-1 || g.right>b.right+1 || g.bottom>b.bottom+1 || a.top<b.top-1 ||
              (g.top<a.bottom && g.left<a.right) || button.scrollWidth>button.clientWidth+1 ||
-             score.textContent!=="★ "+n || !goal.textContent.includes(n===maxStars?"挑戦完了":"あと"))
+             score.querySelectorAll(".starSymbol").length!==1 || score.textContent!==String(n) || !goal.textContent.includes(n===maxStars?"挑戦完了":"あと"))
             throw Error(innerWidth+" ★"+n+" 集約表示 "+goal.textContent);
         }
       } finally { records=old; updatePrizes(); }

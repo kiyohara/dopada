@@ -30,7 +30,7 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
   const visibleText=selector=>run((ui,s)=>{
     const element=document.querySelector(s);
     if(!element?.checkVisibility()) throw Error("非表示 "+s);
-    return element.innerText.replace(/\s+/g,"");
+    return ui.text(s,true);
   },selector);
   for (const n of [1,6]) {
     await finish(n);

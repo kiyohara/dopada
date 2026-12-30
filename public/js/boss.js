@@ -24,7 +24,7 @@ const battles = {
     detail:"長文の物語を読み解く",lock:"星鈴の門までの30島をクリア",
     guide:"下線のかなをローマ字で打つと物語が進みます。最後の一打で夜の影を退けます。"},
   orrery:{name:"星蝕の天球儀",total:144,slot:"orreryReplay",min:114,music:"orrery",
-    detail:"六輪の総合戦",lock:"合計★114で解放",
+    detail:"六輪の総合戦",lock:"合計114スターで解放",
     guide:"中段・上段・下段・左右・ことば・数字の順に各24打。輪を越えても OD は続きます。数字は上の数字列で打ちます。"},
   signal:{name:"星雲の通信塔",total:144,slot:"signalReplay",min:46,music:"signal",
     twin:true,groups:signalGroups,steps:signalGroups,detail:"英字・記号・空白の通信戦",lock:"第46島をクリア",
@@ -117,8 +117,9 @@ function createBossBattle() {
       if (gate.hidden) continue;
       gate.style.top = island.style.top;
       gate.setAttribute("aria-disabled",String(!ready));
-      gate.querySelector("small").textContent = !ready ? "あと★"+(battles[key].min-starCount()) :
-        attempts().has(key) ? "つづきあり" : key==="orrery" ? "総合戦" : "ボス戦";
+      const label=gate.querySelector("small");
+      if (!ready) label.replaceChildren("あと",starValue(battles[key].min-starCount()));
+      else label.textContent=attempts().has(key) ? "つづきあり" : key==="orrery" ? "総合戦" : "ボス戦";
     }
     // プレイヤー切替・リセット後に前の人の点数や「つづき」を残さない。
     $("#bossModes").replaceChildren();
@@ -145,7 +146,7 @@ function createBossBattle() {
     $("#bossBreak .eyebrow").textContent=name;
     $("#bossResult .eyebrow").textContent=name+"　/　"+total+"打";
     $("#bossMenu .eyebrow").textContent=(training ? "TRAINING" : "BOSS")+"　/　"+total+"打";
-    $("#bossMenu p").textContent=guide+" 時間制限はなく、島の★は変わりません。";
+    $("#bossMenu p").textContent=guide+" 時間制限はなく、島のスターは変わりません。";
     $("#bossMenu p:last-of-type").textContent="正確さと速さで最大10,000点。中断するか、ヘルプや別の画面を開くと参考点になります。";
     const pending = attempts().get(bossKey);
     const resume = $("#bossContinue");

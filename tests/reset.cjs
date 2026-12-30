@@ -94,23 +94,23 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
           window.dopadaSound=(type,data)=>{ window.calls.push(type); cue(type,data); };
           return [document.querySelector("#sound").getAttribute("aria-pressed"),
             document.querySelector("#sound use").getAttribute("href"),
-            document.querySelector("#starTotal").textContent.trim()];
+            document.querySelector("#starTotal .starSymbol")?.parentElement.textContent.trim()];
         })()`);
       }
     }
     throw Error("再読込");
   };
-  assert.deepEqual(await reload(),["true","#soundIcon","★ 0"]);
+  assert.deepEqual(await reload(),["true","#soundIcon","0"]);
   await key("Enter");
   await key("f");
   assert.deepEqual(await read('window.calls.filter(x=>x!=="kiibo").slice(0,5)'),["enable","openingLeave","mapLeave","start","hit"]);
-  assert.deepEqual(await reload(),["true","#soundIcon","★ 0"]);
+  assert.deepEqual(await reload(),["true","#soundIcon","0"]);
   await tap("#openingHelp");
   assert.deepEqual(await read("window.calls.filter(x=>x==='enable')"),["enable"]);
   await reload();
   await tap("#sound");
   assert.deepEqual(await read("window.calls"),["disable"]);
-  assert.deepEqual(await reload(),["false","#muteIcon","★ 0"]);
+  assert.deepEqual(await reload(),["false","#muteIcon","0"]);
   await key("Enter");
   await key("f");
   assert.equal(await read("window.calls.includes('enable')"),false);
@@ -204,7 +204,7 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
   assert.ok((await run(ui=>ui.text("#bossModes"))).includes("8,101"));
   await send("Page.addScriptToEvaluateOnNewDocument",{source:
     "Object.defineProperty(window,'localStorage',{get(){throw new Error('利用不可')}});"});
-  assert.deepEqual(await reload(),["false","#muteIcon","★ 0"]);
+  assert.deepEqual(await reload(),["false","#muteIcon","0"]);
   await tap("#sound");
   await key("Enter");
   await key("f");

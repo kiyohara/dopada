@@ -39,7 +39,7 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       const partner=list.querySelector('[data-effect="kiibo"]');
       const rank=total>=70?4:total>=20?3:total>=6?2:1;
       if(!partner.querySelector(".kiiboArt") || !partner.textContent.includes("Lv."+rank) ||
-         !partner.textContent.includes(rank===1?"はじめから":"★"+(rank===2?6:rank===3?20:70)+"で進化")) throw Error("相棒の進化条件");
+         !ui.text('#showcase [data-effect="kiibo"]').includes(rank===1?"はじめから":"★"+(rank===2?6:rank===3?20:70)+"で進化")) throw Error("相棒の進化条件");
       for(const [effect,[normal,arena]] of Object.entries(timing)) {
         const card=list.querySelector('[data-effect="'+effect+'"]');
         card.scrollIntoView({block:"nearest"});
@@ -54,14 +54,14 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
     await run(()=>{
       const el=s=>document.querySelector(s), dialog=el("#collection");
       dialog.style.fontSize=parseFloat(getComputedStyle(dialog).fontSize)*1.3+"px";
-      const goal=el("#starGoal"), original=goal.textContent;
-      goal.textContent="合計 ★11　／　星空の大花火 Lv.1 まで あと★1";
+      const goal=el("#starGoal"), original=[...goal.childNodes];
+      goal.replaceChildren("合計 ",starValue(11),"　／　星空の大花火 Lv.1 まで あと",starValue(1));
       const close=el("#collection .close"), r=close.getBoundingClientRect();
       if(r.width<44 || r.height<44 || r.right>innerWidth || r.top<0 ||
         [goal,el("#collectionTitle")].some(n=>n.getBoundingClientRect().right>r.left ||
           n.scrollWidth>n.clientWidth+1 || n.getBoundingClientRect().bottom>el("#showcase").getBoundingClientRect().top))
         throw Error("閉じる領域 "+innerWidth);
-      goal.textContent=original;
+      goal.replaceChildren(...original);
     });
     await tap("#collection .close");
     await run(ui=>{ui.focus("#prizes"); document.querySelector("#collection").style.removeProperty("font-size");});

@@ -67,7 +67,7 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
   });
   await open(0);
   await run(()=>{
-    if ($$(".folioCard").length!==3 || !$(".folioNext").textContent.includes("★2")) throw Error("初期状態");
+    if ($$(".folioCard").length!==3 || $(".folioNext .starSymbol")?.parentElement.textContent!=="2") throw Error("初期状態");
   });
   await key("ArrowRight");
   await key("Enter");

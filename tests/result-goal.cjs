@@ -19,8 +19,8 @@ function attempt(ui,miss,elapsed,expected,mode=3,score=expected?2:3) {
     }
   } finally { delete performance.now; }
   if(!ui.text("#resultBest").includes("自己最高★3") ||
-     el("#earned").ariaLabel!=="今回の星 "+score+"個") throw Error("今回と最高");
-  if(mode>1 && ui.text("#resultMode")!==((mode===3?"MASTER":"HARD")+(score===mode?"CLEAR":"完走・★"+mode+"未達")))
+     el("#earned").ariaLabel!=="今回のスター "+score+"個") throw Error("今回と最高");
+  if(mode>1 && ui.text("#resultMode")!==((mode===3?"MASTER":"HARD")+(score===mode?"CLEAR":"完走・条件未達")))
     throw Error("今回の難易度と達成判定");
   if(el("#summary strong").innerText!=="はじまりの島を"+(score===mode?"クリア":"完走"))
     throw Error("今回の達成と左見出しの不一致");
@@ -29,7 +29,7 @@ function attempt(ui,miss,elapsed,expected,mode=3,score=expected?2:3) {
   if(!el("#again").hidden) throw Error("取得済みの★を次の目標にしない");
   ui.click("#resultMore");
   const goal=el("#goal");
-  const message=score===3 ? "マスターの条件を達成！" : "自己最高★3はそのままです。"+(expected?"　今回の課題　"+expected:"");
+  const message=score===3 ? "マスターの条件を達成！" : "自己最高のマスターはそのままです。"+(expected?"　今回の課題　"+expected:"");
   if(goal.innerText!==message || !goal.checkVisibility() || !el(".ladder").innerText.includes("NORMAL など、どの難易度でも完走で獲得"))
     throw Error("未達条件 "+miss+" "+elapsed+" "+goal.innerText);
   goal.scrollIntoView({block:"nearest"});

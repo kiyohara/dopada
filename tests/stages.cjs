@@ -65,7 +65,12 @@ function exercise(test,storage,profiles) {
   };
   const records=i=>JSON.parse(localStorage.getItem(storage)).profiles[i].records;
   const count=()=>Number(text("#count"));
-  const total=n=>check(text("#starTotal").replace(/\s/g,"")==="★"+n,"合計★"+n);
+  const total=n=>check(text("#starTotal")===String(n) && all("#starTotal .starSymbol").length===1,"合計★"+n);
+  function mapScore(s,n) {
+    const marks=all(s+" .mapStars > .starSymbol");
+    check(marks.length===3 && marks.every((m,i)=>m.classList.contains("isEmpty")===(i>=n)) &&
+      el(s).ariaLabel.includes("自己最高 "+n+"スター"),"星表示 "+s);
+  }
   const islands=()=>all("#islands .island");
   const order=n=>{
     const ids=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5).concat(orbit).slice(0,n);
@@ -401,13 +406,13 @@ function exercise(test,storage,profiles) {
     const saved=records(i);
     for(const [id,n] of Object.entries(expected)) check(saved[id]===n,"最高記録 "+i+" "+id);
     total(Object.values(expected).reduce((sum,n)=>sum+n,0));
-    for(const [s,n] of [[seven,a],[mixed,b]]) check(text(s+" .mapStars")==="★".repeat(n)+"☆".repeat(3-n),"星表示 "+s);
+    for(const [s,n] of [[seven,a],[mixed,b]]) mapScore(s,n);
   }
   map();
   if(test==="narrow") { player(1); map(); return; }
   if(test==="persist") {
     total(17);
-    check(text(lower+" .mapStars")==="★☆☆" && text(pair+" .mapStars")==="★★☆","下段★1と2文字★2の最高記録表示");
+    mapScore(lower,1); mapScore(pair,2);
     const saved=records(1);
     check(saved["extra-lower"]===1 && saved["extra-lower-all"]===1 && saved["extra-pair"]===2,"再起動後の最高記録");
     click("#prizes"); el("#whaleWatch"); click("#collection .close");

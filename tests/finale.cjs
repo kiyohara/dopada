@@ -93,7 +93,7 @@ checkInChrome(async({load,send,read,run,delay,tap,key})=>{
     await check(kind==="perfect"?4:3);
     assert.equal(await focus(),"close");
     assert.equal(await read('document.querySelector("#finale").getAnimations({subtree:true}).length'),0);
-    assert.equal(await read('document.querySelector("#finale h2").textContent'),kind==="clear"?"全46島クリア！":"全46島で★3！");
+    assert.equal(await read('document.querySelector("#finale h2").textContent'),kind==="clear"?"全46島クリア！":"全46島でマスター！");
     await delay(360);
     await key("Escape");
     assert.equal(await read('calls.at(-1)'),"close "+kind);

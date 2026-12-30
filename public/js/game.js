@@ -172,7 +172,28 @@ const bridgeKeys = [
   "extra-lower","extra-lower-all","extra-pair","extra-lower-pair",
 ];
 const bridgeReady = scores => bridgeKeys.every(key => scores[key]);
-function stars(n) { return "★".repeat(n) + "☆".repeat(3-n); }
+// 星は数量を描く場所だけで作る。名前・教材・保存データを置換しない。
+function starSymbol(empty=false, hidden=false) {
+  const mark=document.createElement("span");
+  mark.className=empty ? "starSymbol isEmpty" : "starSymbol";
+  if (hidden) mark.setAttribute("aria-hidden","true");
+  else {
+    mark.setAttribute("role","img");
+    mark.setAttribute("aria-label","スター");
+  }
+  return mark;
+}
+function starValue(n,hidden=false) {
+  const value=document.createElement("span");
+  value.className="starValue";
+  value.append(starSymbol(false,hidden),String(n));
+  return value;
+}
+// 固定の画面テンプレートで使う場合も、値はテキストとして組み立てる。
+function starHTML(n) { return starValue(n).outerHTML; }
+function stars(n) {
+  return starSymbol(false,true).outerHTML.repeat(n)+starSymbol(true,true).outerHTML.repeat(3-n);
+}
 // 受信専用画面は端末のプロフィールと音設定を読み書きしない。
 const receivingReplay=globalThis.location?.hash?.startsWith("#replay=");
 function readRaw(key) {
@@ -333,7 +354,7 @@ let resetTarget = null;
 $("#resetPlayer").onclick = event => {
   if (!players.open || resetDialog.open) return;
   resetTarget = profiles[current];
-  $("#resetTarget").textContent = resetTarget.name+"　★ "+starCount();
+  $("#resetTarget").replaceChildren(resetTarget.name+"　",starValue(starCount()));
   $("#resetError").hidden = true;
   $("#resetPlayer").focus({preventScroll:true});
   guardRepeat(event,$("#resetConfirm"));
@@ -377,7 +398,7 @@ $("#player").onclick = () => {
     button.className = "slate";
     button.textContent = (i === current ? "✓ " : "") + p.name;
     const total = document.createElement("strong");
-    total.textContent = "★ "+starCount(p.records);
+    total.append(starValue(starCount(p.records)));
     button.append(total);
     button.onclick = () => switchPlayer(i);
     $("#profiles").append(button);
@@ -479,20 +500,23 @@ function upcomingReward(total) {
   if (total<min && (!prize || min<prize.stars)) return {stars:min,name};
   return prize;
 }
-function nextPrize(total) {
+function nextPrizeParts(total,format=starValue) {
   const prize = upcomingReward(total);
-  if (prize) return rewardTitle(prize)+" まで あと★"+(prize.stars-total);
-  return total < maxStars ? "全島★3まで あと★"+(maxStars-total) : "全島★3　挑戦完了！";
+  if (prize) return [rewardTitle(prize)+" まで あと",format(prize.stars-total)];
+  return total < maxStars ? ["全島マスターまで あと",format(maxStars-total)] : ["全島マスター　挑戦完了！"];
+}
+function nextPrize(total) {
+  return nextPrizeParts(total,n=>n+"スター").join("");
 }
 function updatePrizes() {
   const total = starCount();
   $("#theater").hidden = total < dragonPrize.stars;
-  $("#starTotal").textContent = "★ "+total;
-  $("#prizes").setAttribute("aria-label","コレクション　合計★"+total+"　"+nextPrize(total));
+  $("#starTotal").replaceChildren(starValue(total,true));
+  $("#prizes").setAttribute("aria-label","コレクション　合計"+total+"スター　"+nextPrize(total));
   $("#prizes").title = nextPrize(total);
   const next = upcomingReward(total);
   $("#nextReward").innerHTML = total < maxStars ?
-    "<b>あと ★"+((next?.stars ?? maxStars)-total)+"</b><span>"+(next ? rewardTitle(next) : "全島★3")+"</span>" :
+    "<b>あと "+starValue((next?.stars ?? maxStars)-total,true).outerHTML+"</b><span>"+(next ? rewardTitle(next) : "全島マスター")+"</span>" :
     "<b>MAX</b><span>挑戦完了！</span>";
 }
 // ★で変わるアイテムの段階と、練習内の正解数は別々に案内する。
@@ -526,7 +550,7 @@ function albumEntries(total) {
   const {min,name}=battles.orrery;
   entries.push({id:"arena",at:min,name,rank:1,art:"",earned:total>=min,carried:false,timing:"アリーナで挑戦"},
     {id:"triumph",at:maxStars,name:"全島の凱旋",rank:1,art:"assets/star-medal.svg",
-      earned:total===maxStars,carried:false,timing:"全島で★3を獲得"});
+      earned:total===maxStars,carried:false,timing:"全島でマスターをクリア"});
   return entries.sort((a,b)=>a.at-b.at);
 }
 $("#starBook")?.addEventListener("click",()=>{
@@ -553,14 +577,14 @@ function drawCollection(total) {
       '<img alt="" src="'+rewardArt(effect,level)+'">';
     const lion=effect==="lion";
     const evolution=current!==item || (effect==="kiibo" && level>1);
-    const goal=!level ? "解放まで あと★"+(steps[0]-total) :
-      !next ? "MAX" : lion ? lionPowers[level+1]+"まで あと★"+(next-total) : (item.watch || effect==="kiibo" ? "進化" : "強化")+"まで あと★"+(next-total);
+    const goal=!level ? "解放まで あと"+starHTML(steps[0]-total) :
+      !next ? "MAX" : lion ? lionPowers[level+1]+"まで あと"+starHTML(next-total) : (item.watch || effect==="kiibo" ? "進化" : "強化")+"まで あと"+starHTML(next-total);
     card.innerHTML='<div class="rewardArt" aria-hidden="true">'+art+'</div>'+
       '<div class="rewardInfo"><b>'+current.name+'</b>'+
       '<div class="rewardRank"><strong>'+(level ? "Lv."+level : "未解放")+'</strong>'+
-      '<span>'+(steps[level-1]>total ? "旧版で取得済み" : lion && level ? "★"+steps[level-1]+"　"+lionPowers[level] : evolution ? "★"+steps[level-1]+"で進化" : steps[0] ? "★"+steps[0]+"で解放" : "はじめから")+'</span></div>'+
+      '<span>'+(steps[level-1]>total ? "旧版で取得済み" : lion && level ? starHTML(steps[level-1])+"　"+lionPowers[level] : evolution ? starHTML(steps[level-1])+"で進化" : steps[0] ? starHTML(steps[0])+"で解放" : "はじめから")+'</span></div>'+
       '<div class="rewardGoal">'+goal+'</div>'+
-      (level && next ? '<small>★'+next+' で Lv.'+(level+1)+'</small>' : '')+
+      (level && next ? '<small>'+starHTML(next)+' で Lv.'+(level+1)+'</small>' : '')+
       '<div class="rewardTiming">'+timingLabel(current,total)+'</div></div>';
     if (effect==="kiibo") kiibo.mount(card.querySelector(".rewardArt"),level);
     if (current.watch && level) card.querySelector("canvas").style.setProperty("--art","url("+new URL(current.art,document.baseURI).href+")");
@@ -632,7 +656,7 @@ function drawShows(total) {
         const caption=prize.effect==="lion" ? lionPowers[prize.rank] :
           former ? "進化前・個別鑑賞" : timingLabel(prize,total);
         const label=still.querySelector(".eyebrow");
-        if (label) label.textContent=(prize.stars>total ? "旧版で取得済み" : "★"+prize.stars)+"　"+caption;
+        if (label) label.replaceChildren(prize.stars>total ? "旧版で取得済み" : starValue(prize.stars),"　"+caption);
         still.querySelector("h2").textContent=prize.effect==="lion" ? title : prize.name;
         still.querySelector(".close").setAttribute("aria-label",still.querySelector("h2").textContent+"の鑑賞を閉じる");
         still.querySelector("img").src=prize.art;
@@ -674,15 +698,15 @@ function replayIsland() {
 function openCollection() {
   const total = starCount(), collection = $("#collection");
   if (collection.open) return;
-  $("#starGoal").textContent = "合計 ★"+total+"　／　"+nextPrize(total);
-  $("#starRule").textContent = "各島の最高★を合計。★1から★2に更新すると合計は＋1。全"+islandCount+"島で最大★"+maxStars+"！";
+  $("#starGoal").replaceChildren("合計 ",starValue(total),"　／　",...nextPrizeParts(total));
+  $("#starRule").replaceChildren("各島の自己最高を合計。ノーマルからハードに更新すると＋1。全"+islandCount+"島で最大",starValue(maxStars),"！");
   drawCollection(total);
   drawShows(total);
   const button = $("#challenge"), replay = replayIsland();
   button.hidden = finish.open || !replay;
   if (replay) {
     const {w,i,best} = replay;
-    button.textContent = worlds[w].stages[i].name+"で ★"+(best+1)+" に挑戦 ≫";
+    button.textContent = worlds[w].stages[i].name+"で "+(best===1?"ハード":"マスター")+" に挑戦 ≫";
     button.onclick = () => {
       collection.close();
       world = w;
@@ -727,10 +751,13 @@ function choose(i,w = world,center = true) {
   $$(".island").forEach(button => button.setAttribute("aria-pressed", button.dataset.stage === id()));
   $("#stageNo").textContent = onRoute(i) ? "WORLD 0"+(world+1)+"   /   STAGE "+String(i+1).padStart(2,"0") : "クリア済みの島　／　再挑戦";
   $("#name").textContent = s.name;
-  $("#best").textContent = stars(records[id()] || 0);
+  const best=records[id()] || 0;
+  $("#best").innerHTML=stars(best);
+  $("#best").setAttribute("role","img");
+  $("#best").setAttribute("aria-label",best ? "自己最高 "+best+"スター" : "未クリア");
   $("#desc").textContent = s.example ? (s.practice || "キー例")+"　"+s.example : s.intro;
   if (profiles[current].relearn && !center) {
-    $("#desc").textContent="第38〜40島が新しくなり、旧3島の★を除いて合計を再計算しました。";
+    $("#desc").textContent="第38〜40島が新しくなり、旧3島のスターを除いて合計を再計算しました。";
   }
   const start = $("#start");
   const text = attempts().has(id()) ? "つづきから" : won(i) ? "再挑戦" : "挑戦する";
@@ -801,7 +828,7 @@ function updateRegions() {
     if (!available) { btn.onclick = null; return; }
     art.dataset.isle = id(0,w);
     const sum = worlds[w].stages.reduce((n,s,i) => n+(records[id(i,w)] || 0),0);
-    btn.querySelector("span").textContent = "★ "+sum+" / "+(3*worlds[w].stages.length);
+    btn.querySelector("span").replaceChildren(starValue(sum)," / "+(3*worlds[w].stages.length));
     btn.onclick = () => {
       atlas.close();
       world = w;
@@ -890,15 +917,15 @@ function pickMode(retryIndex) {
   const s = stage(), n = lengthOf(s);
   if (s.romaji >= 17) romaji.preload(s.romaji);
   const key = id(), goalIndex = records[key] || 0;
-  $("#mission").textContent = s.name+"　/　最高 "+stars(goalIndex);
+  $("#mission").textContent = s.name+"　/　自己最高レベル　"+(Object.values(modes)[goalIndex-1]?.title ?? "未クリア");
   $("#missionTip").textContent = key==="0-0" ?
     "画面を見たまま、指で突起を探します。左の人さし指は f、右は j です。" : s.solo ?
     "最初の"+s.steps.length+"組は元のキーも同じ指で打ちます。1文字表示に変わったら、指を戻すだけです。" :
-    s.tip || "★1でクリア。島ごとに最高記録を保存します。";
+    s.tip || "完走でクリア。島ごとに最高記録を保存します。";
   if (key===gardenPaths[1] && !records[gardenPaths[0]]) {
     $("#missionTip").textContent="「は・へ・を」は ha・he・wo。空白は不要です。「ふ」は hu / fu、「し」は si / shi。";
   }
-  if (s.focus) $("#missionTip").textContent+=" ★2・3の追加条件は、ヒント前に「"+focusLabel(s.focus)+"」を各2回、一発で打つことです。";
+  if (s.focus) $("#missionTip").textContent+=" ハード・マスターの追加条件は、「"+focusLabel(s.focus)+"」を各2回、ヒントなしで一発正解することです。";
   const resume = $("#continue"), previous = attempts().get(key);
   resume.hidden = !previous;
   if (previous) {
@@ -908,7 +935,7 @@ function pickMode(retryIndex) {
   $("#modes").replaceChildren();
   Object.entries(modes).forEach(([mode,m],i) => {
     const b = document.createElement("button");
-    b.innerHTML = '<strong>'+stars(i+1)+'</strong><span><b>'+m.title+'</b>'+m.goal(n,s)+'</span>'+icon("go");
+    b.innerHTML = '<strong aria-hidden="true">'+stars(i+1)+'</strong><span><b>'+m.title+'</b>'+m.goal(n,s)+'</span>'+icon("go");
     b.classList.toggle("recommended",(retryIndex ?? goalIndex) === i);
     b.onclick = () => confirmRestart(key,mode,difficulty,()=>{ difficulty.close(); startStage(false,mode); });
     $("#modes").append(b);
@@ -1343,11 +1370,11 @@ function starTip(r,score,best) {
   const n = r.sequence.length;
   if (score===3) return "マスターの条件を達成！";
   const need=Math.ceil(n*.6);
-  const next=best===3 ? "自己最高★3はそのままです。" :
-    best===2 ? "★3へ　マスターで正確さ90%以上・平均2秒以内" :
-    "★2へ　ハードでヒント前に"+need+"打を一発正解"+(r.focus?"し、重点も各2回達成":"");
+  const next=best===3 ? "自己最高のマスターはそのままです。" :
+    best===2 ? "マスターで正確さ90%以上・平均2秒以内" :
+    "ハードでヒント前に"+need+"打を一発正解"+(r.focus?"し、重点も各2回達成":"");
   if (r.hint==="always" || (r.hint==="delay" && score===2)) return next;
-  const prefix=score<best ? next+"　今回の課題　" : "★"+(score+1)+"へ　";
+  const prefix=score<best ? next+"　今回の課題　" : (score===1 ? "ハード" : "マスター")+"へ　";
   if (score===1) {
     if (r.focus && missingFocus(r)) return prefix+"「"+focusLabel(missingFocus(r))+"」を各2回ヒント前に一発正解";
     const cue = r.hint==="delay" ? "ヒント前の一発正解" : "一発正解";
@@ -1369,7 +1396,7 @@ function setUnlock(prize, others = []) {
   $("#unlockArt").hidden=partner;
   kiibo.evolve(partner ? prize.rank : 0);
   extra.hidden = !others.length;
-  extra.textContent = others.map(p => "★"+p.stars+"　"+rewardTitle(p)).join("　＋　");
+  extra.replaceChildren(...others.flatMap((p,i)=>[i?"　＋　":"",starValue(p.stars),"　"+rewardTitle(p)]));
   cutin.hidden = !prize;
   panel.hidden = !!prize;
   if (!prize && finish.open) kiibo.win();
@@ -1381,7 +1408,7 @@ function setUnlock(prize, others = []) {
     const title = prize.effect==="lion" ? (prize.rank===1 ? "新しい仲間" : lionPowers[prize.rank]+"を解放") :
       partner ? "キーボが進化" : evolved ? ({crown:"飛龍",manta:"マンタ",whale:"クジラ"}[prize.effect]+"が進化") : prize.rank > 1 ? "レベルアップ" : "新規解放";
     if (!partner) $("#unlockArt").src = prize.art || rewardArt(prize.effect,prize.rank);
-    $("#unlockLabel").textContent = title+"　条件 ★"+prize.stars;
+    $("#unlockLabel").replaceChildren(title+"　条件 ",starValue(prize.stars));
     $("#unlockName").textContent = prize.name;
     const rank = rewardTitle(prize) === prize.name ? "" : "Lv."+prize.rank+"　／　";
     const at = partner ? (prize.rank===4 ? "星の冠が輝く！" : prize.rank===2 ? "翼を手に入れた！" : "ガラスの翼が輝く！") :
@@ -1732,14 +1759,21 @@ function complete() {
   prizeButton.classList.toggle("discovered",!!prize);
   prizeButton.hidden = $("#resultChange").hidden = false;
   const news = passed.map(p => rewardTitle(p)+(p.rank === 1 ? " 解放！" : " 達成！")).join("　");
-  const notice = (news ? news+"<br>" : "")+nextPrize(total);
-  prizeButton.innerHTML = '<b>合計 ★'+total+'（+'+gain+'）　コレクション</b><span>'+notice+'</span>'+icon("go");
+  prizeButton.innerHTML = "<b></b><span></span>"+icon("go");
+  prizeButton.querySelector("b").append("合計 ",starValue(total),"（+"+gain+"）　コレクション");
+  const notice=prizeButton.querySelector(":scope > span");
+  if (news) notice.append(news,document.createElement("br"));
+  notice.append(...nextPrizeParts(total));
   opened = locked.filter(({i,w}) => unlocked(i,w)).map(s => s.key);
   const best = records[key];
   const choices = destinations();
   const gardenChoice = choices.length===2 && choices.every(c=>gardenPaths.includes(c.key));
   const arenaNews = [];
-  if (newBattle) arenaNews.push("★"+battles.orrery.min+"で「"+battles.orrery.name+"」を解放");
+  if (newBattle) {
+    const announcement=document.createDocumentFragment();
+    announcement.append(starValue(battles.orrery.min),"で「"+battles.orrery.name+"」を解放");
+    arenaNews.push(announcement);
+  }
   const alphabetComplete = !hadKeys && bossReady();
   if (alphabetComplete) arenaNews.push("ボス戦「"+battles.keys.name+"」を解放");
   if (round.advance && key==="symbol-46") arenaNews.push("アリーナに「星雲の通信塔」が開いた");

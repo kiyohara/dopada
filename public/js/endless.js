@@ -127,7 +127,7 @@ const endless=(()=>{
       <p>正解 ${r.hits}　ミス ${r.mistakes}　規定 ${r.count}打</p>
       <strong>獲得　＋${r.earned} ドパ</strong>
       <p role="status">${saveConflict ? conflictNotice : unpaid ? unpaid+" ドパを保存できませんでした。ブラウザの保存設定を確認してください。" :
-        "規定100打ごとに100ドパを獲得します。★とリプレイは残りません。"}</p>
+        "規定100打ごとに100ドパを獲得します。スターとリプレイは残りません。"}</p>
       ${done?"":'<p class="endlessNote">このページを閉じると、続きから再開できません。<br>保存済みのドパは残ります。</p>'}
       ${done?"":'<label>ヒント <select id="endlessHint"><option value="always">ノーマル（手動・自動）</option><option value="delay">ハード（自動のみ）</option><option value="none">マスター（なし）</option></select></label>'}
       <div class="endlessActions">${done?'<button class="primary" id="endlessExit">アリーナへ</button>':

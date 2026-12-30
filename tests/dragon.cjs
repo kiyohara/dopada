@@ -96,7 +96,7 @@ async function exercise(gl,reduce) {
       const text=card.textContent.replace(/\s+/g,"");
       const current=effect==="dragon" ? total<28 : effect!=="crown" || unlocked;
       if(current) {
-        check(text.includes(name) && text.includes(effect==="crown"?"★28で進化":"★"+need+"で解放") &&
+        check(text.includes(name) && card.querySelector(".rewardRank .starSymbol") && text.includes(effect==="crown"?"28で進化":need+"で解放") &&
           card.classList.contains(unlocked?"available":"sealed"),"解放 "+effect);
         if(!unlocked) check(!card.querySelector("canvas,img"),"未解放の画像 "+effect);
       }

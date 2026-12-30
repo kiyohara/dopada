@@ -83,13 +83,13 @@ function createExams() {
     render("飛び級チャレンジ",`
       <section class="examRoute">
         <i aria-hidden="true" class="isleArt" data-isle="${id(0,w)}"></i>
-        <div>${scope(w)}<span>合格で ★＋${missing}</span></div>
+        <div>${scope(w)}<span>合格で ${starHTML("＋"+missing)}</span></div>
       </section>
       <p class="examRule"><span>合格条件</span> <span>正確さ90%以上・平均2秒以内</span>
         ${w>=6?"<br>「"+focusLabel(focus(w).join(""))+"」を各1回以上、一発正解":""}</p>
-      <p>未クリアの${missing}島に★1ずつ。${w===worlds.length-1?"全島クリア！":"次の世界へ進めます。"}<br>
+      <p>未クリアの${missing}島に${starHTML(1)}ずつ。${w===worlds.length-1?"全島クリア！":"次の世界へ進めます。"}<br>
         仲間やアリーナの解放にも反映します。<br>
-        各島の最高★と練習の続きは残ります。ドパは増えません。</p>
+        各島の自己最高と練習の続きは残ります。ドパは増えません。</p>
       <div class="examActions"><button data-exam="${w}">${n}打に挑戦</button>${back()}</div>`);
     el("[data-exam]").onclick=()=>begin(w,parts,n);
     el("#examBack").onclick=leave;
@@ -154,8 +154,8 @@ function createExams() {
       <div class="examActions">${next>=0?
         '<button id="examNext">次の世界へ</button><button id="examChain">次の飛び級に挑戦</button>'+back():
         '<button id="examMap">地図へ</button>'}</div>`);
-    el("#examChange").textContent="合計 ★"+change.total+"（＋"+change.gain+"）　"+
-      (change.news.length?change.news.join(" ・ "):"未クリアの島で★1を獲得");
+    el("#examChange").replaceChildren("合計 ",starValue(change.total),"（＋"+change.gain+"）　",
+      ...(change.news.length ? [change.news.join(" ・ ")] : ["未クリアの島で",starValue(1),"を獲得"]));
     if(next>=0){
       el("#examNext").onclick=()=>moveTo(next);
       el("#examChain").onclick=preview;

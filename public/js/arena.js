@@ -12,7 +12,7 @@ function openArena(focus="training") {
     const pending=attempts().get(key);
     button.classList.toggle("pending",!!pending);
     const player=profiles[current], replay=player[info.slot], training=key==="training";
-    const status=button.disabled ? (remaining>0 ? info.lock+"　あと★"+remaining : info.lock) : pending ?
+    const status=button.disabled ? (remaining>0 ? "合計"+starHTML(info.min)+"で解放　あと"+starHTML(remaining) : info.lock) : pending ?
       "再開 "+(training ? "" : modes[pending.hint].title+" ")+pending.count+" / "+info.total :
       replay ? "挑戦・リプレイ" : "挑戦する";
     button.innerHTML='<strong>'+info.name+'</strong><span>'+info.detail+'　'+info.total+'打</span><b>'+status+'</b>';

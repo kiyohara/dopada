@@ -313,7 +313,7 @@
     <h2 id="pickerTitle">3Dショー</h2>
     <div id="endingChoices" hidden>
       <button class="slate" id="watchClear" aria-haspopup="dialog">旅の終幕</button>
-      <button class="slate" id="watchPerfect" aria-haspopup="dialog">全島★3の終幕</button>
+      <button class="slate" id="watchPerfect" aria-haspopup="dialog">全島マスターの終幕</button>
     </div>
     <p>仲間を選択</p>
     <div id="showChoices"></div>
@@ -375,7 +375,7 @@
   <dialog id="resetDialog" aria-labelledby="resetTitle" aria-describedby="resetWarning">
     <h2 id="resetTitle">このプレイヤーの記録を消しますか？</h2>
     <strong id="resetTarget"></strong>
-    <p id="resetWarning">島の進み具合、★、練習日数、成績、リプレイ、練習の続きが消えます。コレクション、ドパ、購入品も消えます。名前とほかのプレイヤーの記録は残ります。<b>消した記録は元に戻せません。</b></p>
+    <p id="resetWarning">島の進み具合、スター、練習日数、成績、リプレイ、練習の続きが消えます。コレクション、ドパ、購入品も消えます。名前とほかのプレイヤーの記録は残ります。<b>消した記録は元に戻せません。</b></p>
     <p id="resetError" role="alert" hidden></p>
     <div class="options">
       <button type="button" id="resetCancel" autofocus>取り消し</button>
@@ -436,7 +436,7 @@
           <article>
             <div class="flightDiagram trail" aria-hidden="true"><span>★</span><i>···</i><span>◆</span></div>
             <h3>次の島へ</h3>
-            <p>最後まで打つと★１つ以上でクリア。地図で島を選び、Enter で難易度を開きます。</p>
+            <p>最後まで打つとクリア。地図で島を選び、Enter で難易度を開きます。</p>
           </article>
         </div>
       </section>
@@ -450,17 +450,17 @@
         <p>往復の練習で <b>2打</b> と出たら、同じ指で2文字を順に打ちます。<b>1打</b> に変わったら、お題の1文字だけを打ちます。指を元の位置に戻すときに、もう一度押す必要はありません。</p>
         <p>第35島からは大文字と小文字を区別します。大文字は反対の手の小指で Shift を押しながら打ちます。記号の案内は上部の JIS・US で切り替えます。× は打ち間違えたキーです。光っている文字から続けます。</p>
         <p>光る指が次のキーまで案内します。アリーナの「指ガイド練習」ではヒントのタイミングを変更できます。</p>
-        <p>「無限演習場」では長文を繰り返し練習できます。規定100打ごとに100ドパが加算されます。「休憩・終了」か Esc で休憩できます。休憩中にヒントを変更できます。「ヒント」が出ている間はタップかスペースで今の1文字を確認できます。自動表示は2秒後かミスしたときです。★やリプレイは残りません。</p>
+        <p>「無限演習場」では長文を繰り返し練習できます。規定100打ごとに100ドパが加算されます。「休憩・終了」か Esc で休憩できます。休憩中にヒントを変更できます。「ヒント」が出ている間はタップかスペースで今の1文字を確認できます。自動表示は2秒後かミスしたときです。スターやリプレイは残りません。</p>
         <h3>島と仲間</h3>
-        <p>地図のスクロールが止まると中央の島が選ばれます。横に並ぶ島は好きな順に挑戦できます。第22島の次は第23島がおすすめです。第23・24島を両方クリアすると第25島へ進めます。選択中の島を押しても難易度を選べます。★1つでクリアです。世界地図や攻略中の世界の最初の島から飛び級に挑戦できます。合格すると、その世界の未クリアの島に★1が付きます。</p>
+        <p>地図のスクロールが止まると中央の島が選ばれます。横に並ぶ島は好きな順に挑戦できます。第22島の次は第23島がおすすめです。第23・24島を両方クリアすると第25島へ進めます。選択中の島を押しても難易度を選べます。完走でクリアです。世界地図や攻略中の世界の最初の島から飛び級に挑戦できます。合格すると、その世界の未クリアの島に<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>1</span>が付きます。</p>
         <p>第38島からは記号を練習します。第45島以降は「␣」が出たときだけスペースを1回押します。お題の区切りに入力は不要です。</p>
         <p>正解するとキーから光が飛びます。<b>もう1回</b> と出たら同じキーを続けて打ちます。ミスでコンボが途切れても、進み具合とレベルは変わりません。</p>
         <p>上のバーが満ちると島の練習は終了です。右下のオーバードライブ（OD）が上がるにつれて音と光が強まり、仲間が交代します。キーボはいつもそばで案内します。</p>
-        <p>★8で飛龍、★15でクジラ、★26でマンタ、★38で天輪の獅子が合流。★28で飛龍、★42でクジラ、★50でマンタが進化。★70でキーボに星冠が輝きます。</p>
+        <p><span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>8</span>で飛龍、<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>15</span>でクジラ、<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>26</span>でマンタ、<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>38</span>で天輪の獅子が合流。<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>28</span>で飛龍、<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>42</span>でクジラ、<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>50</span>でマンタが進化。<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>70</span>でキーボに星冠が輝きます。</p>
         <p>コレクションの「成長図鑑」で、仲間の進化やキーボードの波紋の広がりを確認できます。手に入れた姿や効果を選ぶと、解放シーンをもう一度見られます。</p>
         <p>飛龍は<b>OD Lv.2</b>で登場。2体ならクジラは通常練習でLv.6、アリーナでLv.14から。3体ならクジラとマンタが通常練習で<b>Lv.5・8 MAX</b>、アリーナで<b>Lv.10・19</b>に登場し、Lv.20でMAX。</p>
-        <p>4体なら飛龍、クジラ、マンタ、獅子の順に、通常練習はLv.2・4・6・8、アリーナはLv.2・8・14・19で登場。★114で総合戦「星蝕の天球儀」が開きます。アリーナか第40島の横から挑戦できます。</p>
-        <p>第46島のクリアでアリーナに「星雲の通信塔」が出現します。挑戦は自由です。全46島で★3を集めると、★138の特別な終幕が開きます。</p>
+        <p>4体なら飛龍、クジラ、マンタ、獅子の順に、通常練習はLv.2・4・6・8、アリーナはLv.2・8・14・19で登場。<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>114</span>で総合戦「星蝕の天球儀」が開きます。アリーナか第40島の横から挑戦できます。</p>
+        <p>第46島のクリアでアリーナに「星雲の通信塔」が出現します。挑戦は自由です。全46島で<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>3</span>を集めると、<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>138</span>の特別な終幕が開きます。</p>
       </section>
       <section id="guideSettings" aria-label="設定" hidden>
         <div id="renderSettings">
@@ -609,7 +609,7 @@
   <dialog id="replayShare" class="bossDialog" aria-labelledby="linkTitle">
     <h2 id="linkTitle">プレイ記録を共有</h2>
     <p>別の端末で再生できるリンクを作ります。作成だけでは送信されません。</p>
-    <p>直近の1戦の出題、正解・誤打のキーと打鍵間隔、中断、難易度、★、進化、装備、外周の見た目を含みます。初期設定は匿名です。コールサインは選んだ場合だけ表示されます。登録した名前・残高・日付・日数は含みません。</p>
+    <p>直近の1戦の出題、正解・誤打のキーと打鍵間隔、中断、難易度、スター、進化、装備、外周の見た目を含みます。初期設定は匿名です。コールサインは選んだ場合だけ表示されます。登録した名前・残高・日付・日数は含みません。</p>
     <p>リンクやQRを見た人は誰でも再生できます。長いリンクは途中で切れる場合があります。再生には同じ版を使い、リンクの全文を新しいタブで開きます。</p>
     <button id="makeLink" class="slate">リンクを作成</button>
     <textarea id="linkText" aria-label="リプレイのリンク" readonly spellcheck="false" hidden></textarea>
@@ -647,7 +647,7 @@
     <div class="eyebrow">DOPADA　/　ARENA</div>
     <h2 id="arenaTitle">アリーナ</h2>
     <div id="arenaList"></div>
-    <p>ボス戦と指ガイド練習では、自己ベストと直近のリプレイを記録します。★は変わりません。</p>
+    <p>ボス戦と指ガイド練習では、自己ベストと直近のリプレイを記録します。スターは変わりません。</p>
   </dialog>
   <dialog id="calculation" aria-labelledby="calcTitle">
     <button class="square close" aria-label="アリーナに戻る">×</button>
@@ -664,7 +664,7 @@
     <div class="eyebrow">BOSS　/　200打</div>
     <h2 id="bossTitle">星をのむ巨影</h2>
     <label id="layoutStory" hidden><input type="checkbox"> 文章を大きく表示</label>
-    <p>英字26キーと ; で全200打。残り打数は進捗バーの横に表示されます。ODが上がると星座を取り戻せます。時間制限はなく、島の★は変わりません。</p>
+    <p>英字26キーと ; で全200打。残り打数は進捗バーの横に表示されます。ODが上がると星座を取り戻せます。時間制限はなく、島のスターは変わりません。</p>
     <button class="primary" id="bossContinue" hidden></button>
     <div id="bossModes"></div>
     <div class="keyNav"><kbd>矢印</kbd> 選択　<kbd>Enter</kbd> 決定　<kbd>Esc</kbd> 戻る<wbr>　<span><kbd>Tab</kbd> 練習中のメニュー</span></div>
@@ -746,7 +746,7 @@
     <h2 id="detailsTitle">詳しい成績</h2>
     <p id="record"></p>
     <div id="driveSummary"></div>
-    <div class="ladder" role="group" aria-label="この島の星の目安"></div>
+    <div class="ladder" role="group" aria-label="この島のスターの目安"></div>
     <p id="goal"></p>
     <p class="focusReport" hidden></p>
     <button id="prizeResult" aria-haspopup="dialog"></button>

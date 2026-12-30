@@ -64,8 +64,8 @@ window.celebrateResult = (() => {
     const n=r.count, need=Math.ceil(n*.6);
     const average=(Math.ceil(r.time/n/10)/100).toFixed(2);
     const first=r.hint==="always" ? "" : "　ヒント前に一発正解 "+r.unaided+" / "+n+" 打";
-    $("#record").textContent=modes[r.hint].title+"　今回 ★"+score+"　正確さ "+rate+"%　"+
-      n+" 打　ミス "+r.mistakes+" 回　"+elapsed+"　平均 "+average+"秒"+first;
+    $("#record").replaceChildren(modes[r.hint].title+"　今回 ",starValue(score),"　正確さ "+rate+"%　"+
+      n+" 打　ミス "+r.mistakes+" 回　"+elapsed+"　平均 "+average+"秒"+first);
     $("#driveSummary").textContent="OD "+driveLabel(r.od)+"　最高 "+r.bestCombo+" COMBO　"+amount;
     const rules=[
       "NORMAL など、どの難易度でも完走で獲得",
@@ -78,14 +78,14 @@ window.celebrateResult = (() => {
       const row=document.createElement("div"), reached=i+1===best;
       row.className="grade"+(reached?" reached":"");
       row.innerHTML="<b></b><strong></strong><span></span>";
-      row.querySelector("b").textContent="★"+(i+1);
+      row.querySelector("b").append(starValue(i+1));
       row.querySelector("strong").textContent=reached?"自己最高":"";
-      row.querySelector("span").textContent=rule;
+      row.querySelector(":scope > span").textContent=rule;
       ladder.append(row);
     });
     const focus=$("#resultDetails .focusReport");
     focus.hidden=!r.focus;
-    focus.textContent=r.focus ? "★2・3は全体の一発正解6割以上と、重点ごとにヒント前の一発正解が各2回必要です。"+
+    focus.textContent=r.focus ? "ハード・マスターは全体の一発正解6割以上と、重点ごとにヒント前の一発正解が各2回必要です。"+
       (r.hint==="always" ? "重点　"+focusLabel(r.focus) : "今回　"+[...r.focus].map(k=>
         focusLabel(k)+" "+(r.firsts[k] || 0)+"回").join("　")) : "";
     $("#goal").textContent=tip;
@@ -125,7 +125,7 @@ window.celebrateResult = (() => {
     }
     $("#routeTitle").textContent=title;
     const note=$("#routeNote");
-    note.textContent=notes.concat(arenaNews).join("　");
+    note.replaceChildren(...notes.concat(arenaNews).flatMap((part,i)=>i ? ["　",part] : [part]));
     note.hidden=!note.textContent;
   }
 
@@ -143,15 +143,16 @@ window.celebrateResult = (() => {
     const elapsed="プレイ時間 "+(Math.ceil(r.time/100)/10).toFixed(1)+"秒";
     const islandNumber="第"+numberOf(stage())+"島";
     $("#resultTitle").textContent=islandNumber+"　"+stage().name;
-    $("#resultMode").textContent=labels[r.hint]+(earned===level ? " CLEAR" : " 完走・★"+level+"未達");
+    $("#resultMode").textContent=labels[r.hint]+(earned===level ? " CLEAR" : " 完走・条件未達");
     $(".celebrateAccuracy strong").textContent=rate;
     $(".celebrateCombo b").textContent=r.bestCombo;
     $(".celebrateCombo").setAttribute("aria-label","最高コンボ "+r.bestCombo);
     $("#resultMiss b").textContent=r.mistakes;
-    $("#earned").textContent="★".repeat(earned);
-    $("#earned").setAttribute("aria-label","今回の星 "+earned+"個");
+    $("#earned").replaceChildren(...Array.from({length:earned},()=>starSymbol(false,true)));
+    $("#earned").setAttribute("role","img");
+    $("#earned").setAttribute("aria-label","今回のスター "+earned+"個");
     $("#playTime").textContent=elapsed;
-    $("#resultBest").textContent=(!info.credited ? "未保存・画面上の最高" : previous && best>previous ? "自己最高更新！" : "この島の自己最高")+" ★"+best;
+    $("#resultBest").replaceChildren(!info.credited ? "未保存・画面上の最高" : previous && best>previous ? "自己最高更新！" : "この島の自己最高"," ",starValue(best));
     kiibo.celebrate($("#rank"),starCount());
     summary(info,earned===level);
     routeHeading(r,info);

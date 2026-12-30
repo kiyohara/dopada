@@ -79,7 +79,8 @@ checkInChrome(async({seeds,load,send,read,run,delay})=>{
   assert.equal(await read("round.dayStage"),9);
   for(let i=0;i<100 && !await read('$("#replayViewer").open');i++) await delay(50);
   const summary=await read('$("#viewerNotice").textContent');
-  for(const word of ["★0","正解 100打","最高コンボ 100","双星のクエーサー","紫星雲","猫","外周 9"])
+  assert.equal(await read('$("#viewerNotice .starSymbol")?.parentElement.textContent'),"0");
+  for(const word of ["正解 100打","最高コンボ 100","双星のクエーサー","紫星雲","猫","外周 9"])
     assert.ok(summary.includes(word),word);
   assert(!summary.includes("Test") && !summary.includes("555"));
   await read(`window.recordedTones=[];

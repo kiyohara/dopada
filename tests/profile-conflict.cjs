@@ -44,7 +44,7 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
         window.peer=window.open(location.href,"_blank");
       },{once:true,capture:true})`);
       await key("Enter");
-      await wait('window.peer && peer.document.readyState==="complete" && peer.document.querySelector("#starTotal")?.textContent==="★ '+total+'"');
+      await wait('window.peer && peer.document.readyState==="complete" && peer.document.querySelector("#starTotal .starSymbol")?.parentElement.textContent==="'+total+'"');
       const targets=await send("Target.getTargets");
       assert.equal(targets.targetInfos.filter(t=>t.type==="page" && t.url===url).length,2);
       const other=targets.targetInfos.find(t=>t.type==="page" && t.url===url && t.openerId);
@@ -318,7 +318,7 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
           key,code:"Key"+key.toUpperCase(),bubbles:true,cancelable:true
         }));
       }
-      if (!el("#finish[open]") || el("#earned").textContent!=="★") throw Error("消去後の初挑戦");
+      if (!el("#finish[open]") || el("#earned").querySelectorAll(".starSymbol:not(.isEmpty)").length!==1) throw Error("消去後の初挑戦");
     });
     await send("Page.bringToFront");
     await wait('!document.hidden && window.ui.data().profiles[0].records["0-0"]===1');

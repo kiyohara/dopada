@@ -47,7 +47,23 @@ function harness(storage,prizes,mute) {
     return original.apply(this,arguments);
   };
   const el=s=>document.querySelector(s);
-  const text=s=>el(s).textContent.replace(/\s+/g,"");
+  // 期待値の★と☆は、実際に描画する画像の位置と取得状態を表す。
+  function text(s,visible=false) {
+    const node=el(s), marks=node.querySelectorAll(".starSymbol");
+    const plain=visible ? node.innerText : node.textContent;
+    if (!marks.length) return plain.replace(/\s+/g,"");
+    const copy=node.cloneNode(true);
+    const icons=copy.querySelectorAll(".starSymbol");
+    marks.forEach((mark,i)=>{
+      const empty=mark.classList.contains("isEmpty"), style=getComputedStyle(mark);
+      if (visible) check(mark.checkVisibility() && mark.getBoundingClientRect().width>0,"スター非表示 "+s);
+      check(empty ? style.clipPath!=="none" : style.backgroundImage.includes("star-symbol.svg"),"スター画像 "+s);
+      icons[i].replaceWith(empty?"☆":"★");
+    });
+    const value=copy.textContent.replace(/\s+/g,"");
+    if (visible) check(value.replace(/[★☆]/g,"")===plain.replace(/\s+/g,""),"表示文字と一致 "+s);
+    return value;
+  }
   const check=(ok,label)=>{ if(!ok) throw Error(label); };
   const visible=s=>{
     const node=el(s), r=node.getBoundingClientRect();
@@ -164,7 +180,7 @@ function harness(storage,prizes,mute) {
     click("#resultMore");
     const node=el(selector);
     check(el("#resultDetails:modal") && node.checkVisibility() && node.getClientRects().length,"詳細 "+selector);
-    const value=node.innerText.replace(/\s+/g,"");
+    const value=text(selector,true);
     click("#resultDetails .close");
     focus("#resultMore");
     trigger.focus({preventScroll:true});

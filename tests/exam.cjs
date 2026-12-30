@@ -35,8 +35,9 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   const preview=async(i,gain)=>{
     assert.deepEqual(await read('$$("[data-exam]").map(b=>Number(b.dataset.exam))'),[i]);
     const text=await read('$("#exam").textContent');
+    assert.equal(await read('$(".examRoute .starSymbol")?.parentElement.textContent'),"＋"+gain);
     const range=["1〜5","6〜10","11〜20","21〜25","26〜30","31〜34","35〜40","41〜46"][i];
-    for(const expected of ["飛び級チャレンジ",await read("worlds["+i+"].name"),"第"+range+"島","★＋"+gain,"90%","2秒","ドパ"])
+    for(const expected of ["飛び級チャレンジ",await read("worlds["+i+"].name"),"第"+range+"島","合格で ＋"+gain,"90%","2秒","ドパ"])
       assert.ok(text.includes(expected),expected+" / "+text);
     assert.ok(!text.includes("試験一覧"));
   };
@@ -151,7 +152,7 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   await load();
   await list();await preview(0,1);await begin(0);
   assert.equal(await play(),"合格！");
-  assert.match(await read('$("#examChange").textContent'),/★9.*未クリアの島で★1を獲得/);
+  assert.match(await read('$("#examChange").textContent'),/合計 9.*未クリアの島で1を獲得/);
   await click("#examBack");
   assert.ok(await read('atlas.open && !$("#exam").open && records["0-0"]===2'));
   await click("#examGate");await preview(1,5);
@@ -182,7 +183,7 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   await load();
   await click("#worlds");await click("#examGate");await begin(6);
   assert.equal(await play(),"合格！");
-  assert.match(await read('$("#examChange").textContent'),/★108.*銀河のクジラ Lv\.4.*鍵盤の波紋 Lv\.8/);
+  assert.match(await read('$("#examChange").textContent'),/合計 108.*銀河のクジラ Lv\.4.*鍵盤の波紋 Lv\.8/);
   assert.ok(await read('profiles[current].dopa.balance===80 && worlds.slice(0,6).every(w=>w.stages.every(s=>records[s.id]===3))'));
   // 全達成者の地図と別のプレイヤーで対象が混ざらない。
   await read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[

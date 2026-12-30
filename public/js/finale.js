@@ -196,7 +196,7 @@
     const dialog=document.createElement("dialog");
     dialog.id="finale";
     dialog.dataset.kind=kind;
-    dialog.setAttribute("aria-label",gold?"すべての島で星を三つずつ獲得":"全"+islands+"島クリア");
+    dialog.setAttribute("aria-label",gold?"すべての島でスターを三つずつ獲得":"全"+islands+"島クリア");
     dialog.innerHTML=`
       <div class="finaleStage" aria-hidden="true">
         <canvas></canvas><div class="finalePartner"></div>
@@ -221,10 +221,10 @@
     const draw=painter(canvas,partner,gold,islands);
     const captions=[
       [regions+"つの世界","キーボに光が集まる","符号の星雲の彼方で、ひとつの光がまたたく。"],
-      gold?[islands+"島 × ★3","天頂に集う星","三つずつ集めた星が、ひとつの冠に。"]:
+      gold?[[islands+"島 × ",starValue(3)],"天頂に集う星","三つずつ集めた星が、ひとつの冠に。"]:
            [islands+"の島","夜明けの航路","ひとつずつ結んだ光が、道になった。"],
-      gold?["完全達成　★"+islands*3,"全"+islands+"島で★3！","次はアリーナで、通信戦の自己ベストに挑戦。"]:
-           ["全"+regions+"世界　踏破","全"+islands+"島クリア！","各島で★3に再挑戦。すべてそろうと星の冠が輝く。"]
+      gold?[["完全達成　",starValue(islands*3)],"全"+islands+"島でマスター！","次はアリーナで、通信戦の自己ベストに挑戦。"]:
+           ["全"+regions+"世界　踏破","全"+islands+"島クリア！","各島でマスターに再挑戦。すべてそろうと星の冠が輝く。"]
     ];
     const motion=matchMedia("(prefers-reduced-motion: reduce)");
     const events=new AbortController(), {signal}=events;
@@ -240,7 +240,9 @@
       scene=part;
       model.dataset.motion=["boost","cheer","win"][part];
       const [stamp,title,note]=captions[part];
-      find("strong").textContent=stamp; find("h2").textContent=title; find("p").textContent=note;
+      find("strong").replaceChildren(...(Array.isArray(stamp) ? stamp : [stamp]));
+      find("h2").textContent=title;
+      find("p").textContent=note;
       find(".finaleSignal").hidden=part!==2;
       if(part===2) {
         const hint=document.createElement("span");
