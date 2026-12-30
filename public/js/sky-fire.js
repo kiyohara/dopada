@@ -302,7 +302,11 @@
     camera.rotation.set(0,0,0);
     camera.zoom = 1;
 
-    function frame(t, mirror=false, lite=false) {
+    function flight(out,t) {
+      return out.set(7.9-5.15*t+.608*t*t,-.16-.83*Math.sin(.72*t),-22.85+.78*t+.226*t*t);
+    }
+    const ahead=new T.Vector3();
+    function frame(t, mirror=false, lite=false, orbit=0) {
       reflected.value = mirror;
       uniforms.samples.value = lite ? 28 : 52;
       embers.geometry.instanceCount = lite ? 176 : 420;
@@ -312,8 +316,21 @@
       camera.fov = Math.atan(18/lens/Math.min(aspect,16/9))*360/Math.PI;
       camera.updateProjectionMatrix();
       const roar = ease((t-3.296)/.62)*ease((5.833-t)/.66);
-      root.position.set(7.9-5.15*t+.608*t*t,-.16-.83*Math.sin(.72*t),-22.85+.78*t+.226*t*t);
-      root.rotation.set(.242+.088*roar,Math.atan2(-5.15+1.216*t,.78+.452*t),0,"YXZ");
+      // 集合の帰路だけ、吐炎後の航路と次の進入路を接線・加速度までつなぐ。
+      const a=orbit && t<2 ? t+orbit : t;
+      flight(root.position,a);
+      let vx=-5.15+1.216*a, vz=.78+.452*a, bank=0;
+      if (orbit && a>5.8) {
+        const span=orbit+2-5.8, u=(a-5.8)/span;
+        const mix=u**3*(10-15*u+6*u*u), rate=30*u*u*(1-u)**2/span;
+        flight(ahead,a-orbit).sub(root.position);
+        // 混合率の変化も含めた速度に頭を向け、旋回中だけ翼を傾ける。
+        vx+=rate*ahead.x-mix*1.216*orbit;
+        vz+=rate*ahead.z-mix*.452*orbit;
+        root.position.addScaledVector(ahead,mix);
+        bank=.32*Math.sin(Math.PI*u)**2;
+      }
+      root.rotation.set(.242+.088*roar,Math.atan2(vx,vz),bank,"YXZ");
       root.updateMatrixWorld(true);
       halo.updateGlow(renderer);
       lights.position.copy(root.position);

@@ -19,7 +19,7 @@ async function inspect(ui,kind,rank) {
     throw Error([ctx.getProgramInfoLog(program),ctx.getShaderInfoLog(vs),
       ctx.getShaderInfoLog(fs)].join(" ").replaceAll("\n"," "));
   };
-  const stage=createSkyStage({T,kind,rank,rig,renderer});
+  let stage=createSkyStage({T,kind,rank,rig,renderer});
   check(stage.duration===rig.duration && stage.duration>7.9,"duration");
   renderer.autoClear=false;
   renderer.autoClearDepth=false;
@@ -108,7 +108,32 @@ async function inspect(ui,kind,rank) {
   check(caught===failure && state===flags(),"exception");
   const again=draw(peak);
   check(first.data.every((v,i)=>v===again.data[i]),"seek");
+  // 集合では1.2秒先から飛ぶ。翼・頭と進行方向を、同じ境界の両側で照合。
+  function orbit() {
+    const joints=["Skull","GreatShoulder.R"].map(name=>rig.root.getObjectByName(name));
+    for (const [w,h,quality,end] of [[320,180,2,6.8],[144,260,0,14.8]]) {
+      const shot=t=>draw(t,{view:"show",quality},w,h);
+      check(shot(3.4).fire && shot(end-.25).area>100,"show fire and return");
+      const pos=rig.root.position;
+      const start=pos.clone();
+      const a=shot(end-.001), p=pos.clone();
+      const rotations=joints.map(j=>j.getWorldQuaternion(new T.Quaternion()));
+      const b=shot(end+.001);
+      check(a.area>100 && Math.abs(a.area-b.area)<a.area*.06 &&
+        Math.abs(a.center-b.center)<2,"show silhouette");
+      check(pos.distanceTo(p)<.05 && joints.every((j,i)=>
+        j.getWorldQuaternion(new T.Quaternion()).angleTo(rotations[i])<.04),"show pose");
+      shot(end+.25);
+      check(p.clone().sub(start).normalize().dot(pos.clone().sub(p).normalize())>.85,"show direction");
+    }
+  }
+  if (dragon) orbit();
   stage.dispose();
+  if (dragon && rank===3) {
+    stage=createSkyStage({T,kind,rank:4,rig,renderer});
+    orbit();
+    stage.dispose();
+  }
   check(!rig.root.parent && rig.root.children.length,"rig ownership");
   original.forEach((material,o)=>check(o.material===material,"material"));
   rig.dispose();

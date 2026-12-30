@@ -44,11 +44,20 @@
       // 短い登場でも正面の姿を見せ、同じ骨格の動きをそこから順に再生する。
       const lead = practice ? (dragon ? 3.28 : whale ? 4.55 : 7.24) : dragon ? 1.2 : 0;
       const elapsed = Math.max(0,time);
+      const orbit=dragon && view==="show" && !still;
+      const phase = cinema ? elapsed : (elapsed+lead)%period;
       const t = still ? (dragon ? 3.18 : whale ? 5.22 : 7.35) :
-        Math.min(duration, cinema ? elapsed : (elapsed+lead)%period);
+        orbit ? phase : Math.min(duration,phase);
       camera.aspect = aspect;
-      rig.seek(t);
-      const fire = !!stage.frame(t,mirror,quality===0);
+      // 飛龍の翼が同じ位相に戻るのは7.4秒後。末尾の約0.56秒で次の
+      // 羽ばたきに渡し、先行した0.6秒を次の接近までに滑らかに戻す。
+      const overlap=7.4;
+      if (orbit && t>=overlap) {
+        rig.seek(t,t-overlap,ease((t-overlap)/(duration-overlap)));
+      } else if (orbit && t<2) {
+        rig.seek(t+(period-overlap)*(1-ease(t/2)));
+      } else rig.seek(t);
+      const fire = !!stage.frame(t,mirror,quality===0,orbit ? period : 0);
       // 外側の移動は各シーンの遠近とボーンを変えない。前回の倍率を累積させない。
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
@@ -96,9 +105,14 @@
             dy-=(.21+.06*tall)*space;
           }
         } else {
-          // 集合時は各枠の中で旋回。飛龍は遠ざかりながら抜け、次の周回へ。
+          // 集合時は各枠の中で旋回。奥へ回る間も投影倍率を保つ。
           if (dragon) {
-            zoom = (1.52-.79*ease((t-3.5)/3.1))*(1-ease((t-6.48)/1.06))*ease(t/.63);
+            const turn=t<2 ? t+period : t;
+            // 横長では翼を振り上げる高さ、縦長では旋回後の尾に余白を残す。
+            const tall=ease((1.25-aspect)/.7);
+            const margin=.24+.115*tall+.14*ease((aspect-1.19)/.61);
+            const retreat=.79*ease((turn-3.5)/3.1)+margin*ease((turn-5.8)/.73);
+            zoom = 1.52-retreat*(1-ease((turn-7.35)/2.65)**(1+.85*tall));
             dx = -.78*point.x*zoom;
             dy = -.72*point.y*zoom;
           } else {
@@ -115,7 +129,7 @@
       p[8] -= x+dx*sx;
       p[9] -= y+dy*scale;
       camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-      if (crest) crest.frame(t,quality);
+      if (crest) crest.frame(orbit ? t*duration/period : t,quality);
       const wave=tide && tide.frame(camera,elapsed,view,sx,quality,technique && !still);
 
       // 個体ごとに別のカメラを使うので、色とステンシルを保ち深度だけ初期化。
