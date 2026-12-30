@@ -7,6 +7,22 @@ checkInChrome(async({load,seeds,read,run,tap,key,send,delay})=>{
   const records=await read("Object.fromEntries(worlds.flatMap(w=>w.stages.map(s=>[s.id,3])))");
   seeds.splice(0,seeds.length,{name:"Test",course:2,records,newRoute:true,vowelFirst:true});
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  // 外枠の幅だけでは末尾数文字の折り返しを検出できない。句の実描画を測る。
+  const checkPhrase=(selector,phrase)=>run((ui,selector,phrase)=>{
+    const p=document.querySelector(selector);
+    const nodes=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
+    const range=new Range();
+    for(let node;node=nodes.nextNode();) {
+      const start=node.data.indexOf(phrase);
+      if(start<0) continue;
+      range.setStart(node,start);
+      range.setEnd(node,start+phrase.length);
+      const box=range.getBoundingClientRect(), bounds=p.getBoundingClientRect();
+      if(box.width && box.left>=bounds.left-1 && box.right<=bounds.right+1 &&
+         box.height<=parseFloat(getComputedStyle(p).lineHeight)*1.5) return;
+    }
+    throw Error("中央の案内の折り返し "+innerWidth+" "+phrase);
+  },selector,phrase);
   // 呼びかけの代表例を検出。文章の自然さや説明の正しさは実画面と併せて判断する。
   function inspect(where,text) {
     assert.ok(text.trim(),where);
@@ -19,12 +35,14 @@ checkInChrome(async({load,seeds,read,run,tap,key,send,delay})=>{
     const before=await run(ui=>ui.data());
     inspect("タイトル",await read('$("#openingHint").innerText'));
     await tap("#shareGame");
+    await checkPhrase("#shareDialog p","名前や記録は共有されません。");
     const scope=await read('$("#shareDialog p").innerText');
     inspect("公開版QR",scope);
     assert.match(scope,/公開版/);
     assert.match(scope,/記録.*共有されません/);
     await key("Escape");
     await tap("#openingPlayer");
+    await checkPhrase("#players p","今の記録は残ります。");
     await run(ui=>ui.click("#resetPlayer"));
     const notice=await read('$("#resetWarning").innerText');
     inspect("プレイヤーの記録消去",notice);
@@ -34,6 +52,9 @@ checkInChrome(async({load,seeds,read,run,tap,key,send,delay})=>{
     await tap("#players .close");
     await tap("#openingStart");
     assert.deepEqual(await run(ui=>ui.data()),before);
+    await tap("#worlds");
+    await checkPhrase("#destination","挑戦できる島へ移動します。");
+    await key("Escape");
     for(const [button,box] of [["#help","#guideBody"],["#wallet","#customize"],["#lab","#arena"]]){
       await tap(button);
       const text=await read('document.querySelector("'+box+'").innerText');
@@ -56,6 +77,7 @@ checkInChrome(async({load,seeds,read,run,tap,key,send,delay})=>{
       }
       assert.ok(await read('(()=>{const el=document.querySelector("'+box+'");return el.clientWidth>0 && el.scrollWidth<=el.clientWidth+1})()'),box+" "+w);
       if(box==="#arena"){
+        await checkPhrase("#arena > p","スターは変わりません。");
         assert.match(await read('$("#arena > p").innerText'),/ボス戦と指ガイド練習.*自己ベスト.*リプレイ/);
         await tap("[data-battle=training]");
         const guide=await read('$("#bossMenu p").innerText');

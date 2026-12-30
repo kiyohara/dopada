@@ -922,10 +922,7 @@ function updateRegions() {
     };
   });
 }
-$("#worlds").onclick = () => {
-  $("#destination").textContent = "世界を選ぶと、挑戦できる島へ移動します。";
-  atlas.showModal();
-};
+$("#worlds").onclick = () => atlas.showModal();
 $("#closeAtlas").onclick = () => atlas.close();
 // 画面が切り替わった直後、前のボタンと同じ位置への連打だけを遮る。
 function guardRepeat({detail,pointerType,clientX,clientY},target) {
