@@ -37,7 +37,7 @@ function layout(ui,result){
   const b=box(".skyBird");
   check(b.width>0 && b.height>0 && b.left>=0 && b.right<=innerWidth+1 &&
     b.top>=0 && b.bottom<=innerHeight+1 && getComputedStyle(el(".skyBird")).pointerEvents==="none","表示領域");
-  const protect=result?["#kiiboWin","#resultTitle","#earned","#resultMode","#resultBest",".celebrateAccuracy",
+  const protect=result?["#kiiboWin","#resultTitle","#earned","#resultMode","#coins",".seal",".reason",
     "#bossPreview","#summary","#routes","#repeatIsland","#return"]:
     ["#progress","#remaining","#level","#location","#target","#finger","#combo","#message","#kiiboPlay","#keyboard"];
   for(const s of protect){

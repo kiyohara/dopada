@@ -38,12 +38,13 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       check($("#encoreStart").hidden===clean,"入口");
       const shown=(node,label)=>{
         const b=node.getBoundingClientRect();
-        check(node.checkVisibility() && node.innerText===label,label);
+        check(node.checkVisibility() && node.innerText.replace(/\s+/g,"")===label,label);
         check(b.left>=-1 && b.top>=-1 && b.right<=innerWidth+1 && b.bottom<=innerHeight+1 &&
           node.scrollWidth<=node.clientWidth+1 && node.scrollHeight<=node.clientHeight+1,
           label+" の表示範囲 "+innerWidth+"×"+innerHeight);
       };
-      shown($("#repeatIsland"),"この島をもう一度");
+      check($("#repeatIsland .levelName")?.dataset.rank===String(n===19?3:1),"再挑戦の紋章");
+      shown($("#repeatIsland"),(n===19?"マスター":"ノーマル")+"に再挑戦");
       if(clean) return;
       shown($("#encoreStart"),"ミスを復習");
       for (const button of $$("#resultPanel .options button")) {

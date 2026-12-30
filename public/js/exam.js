@@ -87,7 +87,7 @@ function createExams() {
       </section>
       <p class="examRule"><span>合格条件</span> <span>正確さ90%以上・平均2秒以内</span>
         ${w>=6?"<br>「"+focusLabel(focus(w).join(""))+"」を各1回以上、一発正解":""}</p>
-      <p>未クリアの${missing}島に${starHTML(1)}ずつ。${w===worlds.length-1?"全島クリア！":"次の世界へ進めます。"}<br>
+      <p>未クリアの${missing}島は${levelName(1).outerHTML}クリア。各島に${starHTML(1)}ずつ。${w===worlds.length-1?"全島クリア！":"次の世界へ進めます。"}<br>
         仲間やアリーナの解放にも反映します。<br>
         各島の自己最高レベルと練習の続きは残ります。ドパは増えません。</p>
       <div class="examActions"><button data-exam="${w}">${n}打に挑戦</button>${back()}</div>`);
@@ -155,7 +155,7 @@ function createExams() {
         '<button id="examNext">次の世界へ</button><button id="examChain">次の飛び級に挑戦</button>'+back():
         '<button id="examMap">地図へ</button>'}</div>`);
     el("#examChange").replaceChildren("合計 ",starValue(change.total),"（＋"+change.gain+"）　",
-      ...(change.news.length ? [change.news.join(" ・ ")] : ["未クリアの島で",starValue(1),"を獲得"]));
+      ...(change.news.length ? [change.news.join(" ・ ")] : ["未クリアの島で",starValue(1),"を獲得（",levelName(1),"クリア）"]));
     if(next>=0){
       el("#examNext").onclick=()=>moveTo(next);
       el("#examChain").onclick=preview;

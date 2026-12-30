@@ -24,7 +24,6 @@ window.celebrateResult = (() => {
 
   // 一覧の絵と同じ島IDを使う。番号は現在の並びから取り、保存には使わない。
   const numberOf = s => worlds.flatMap(w=>w.stages).indexOf(s)+1;
-  const labels = {always:"NORMAL",delay:"HARD",none:"MASTER"};
   function topic(s,i,w,{gardenChoice,completed}) {
     if (gardenChoice && s.id===gardenPaths[0]) return "おすすめ・長い語";
     if (!worlds[w].linear && branches.includes(i)) {
@@ -60,35 +59,103 @@ window.celebrateResult = (() => {
     return b;
   }
 
-  function details(r,score,best,rate,elapsed,amount,tip) {
-    const n=r.count, need=Math.ceil(n*.6);
-    const average=(Math.ceil(r.time/n/10)/100).toFixed(2);
-    const first=r.hint==="always" ? "" : "　ヒント前に一発正解 "+r.unaided+" / "+n+" 打";
-    $("#record").replaceChildren(modes[r.hint].title+"　今回 ",starValue(score),"　正確さ "+rate+"%　"+
-      n+" 打　ミス "+r.mistakes+" 回　"+elapsed+"　平均 "+average+"秒"+first);
-    $("#driveSummary").textContent="OD "+driveLabel(r.od)+"　最高 "+r.bestCombo+" COMBO　"+amount;
-    const rules=[
-      "NORMAL など、どの難易度でも完走で獲得",
-      "HARD（2秒のヒント前）か MASTER で一発正解 "+need+" / "+n+" 打以上（6割）",
-      "MASTER で正確さ90%以上・平均2秒以内"
+  function increase(selector,amount,unit,mark) {
+    const value=$(selector);
+    value.setAttribute("role","img");
+    value.setAttribute("aria-label",unit+"の増加 "+amount);
+    value.replaceChildren(mark,"+"+amount);
+  }
+  function balance(selector,total,gain) {
+    const delta=document.createElement("small");
+    delta.textContent="（+"+gain+"）";
+    $(selector).replaceChildren(total.toLocaleString("ja-JP"),delta);
+  }
+  function verdict(r,info,challenge,rate,average) {
+    const {score,gain,coins,credited}=info;
+    const met=score===challenge;
+    $("#resultMode").replaceChildren(levelName(score),"クリア");
+    $("#finish .seal").hidden=!met;
+    $("#rewardWarning").hidden=credited;
+    increase("#earned",gain,"スター",starSymbol(false,true));
+    const coin=document.createElement("span");
+    coin.className="coinSymbol";
+    coin.setAttribute("aria-hidden","true");
+    increase("#coins",coins,"ドパ",coin);
+    const reason=$("#resultScore .reason");
+    reason.hidden=met;
+    const label=reason.querySelector("b"), list=reason.querySelector(":scope > span");
+    label.replaceChildren();
+    list.replaceChildren();
+    if (met) return;
+    label.append(levelName(challenge),"に届かなかった理由");
+    const lines=[];
+    const need=Math.ceil(r.count*.6);
+    if (challenge===3) {
+      const goals=masterGoals(r);
+      if (goals.includes("accuracy")) lines.push("正確さ "+rate+"%（必要90%以上）");
+      if (goals.includes("time")) lines.push("平均1打 "+average+"秒（2秒以内）");
+    }
+    if ((challenge===2 || r.focus) && r.unaided<need)
+      lines.push((challenge===2?"ヒント前の":"")+"一発正解 "+r.unaided+"打（必要"+need+"打以上）");
+    if (r.focus && missingFocus(r)) lines.push("一発正解 "+[...missingFocus(r)].map(k=>
+      "「"+focusLabel(k)+"」"+(r.firsts[k] || 0)+"回").join("・")+"（各2回以上）");
+    for (const line of lines) {
+      if (list.childNodes.length) list.append(document.createElement("br"));
+      for (const part of line.split(/(\d+(?:\.\d+)?(?:%|秒|打|回))/)) {
+        if (/^\d/.test(part)) {
+          const mark=document.createElement("mark");
+          mark.textContent=part;
+          list.append(mark);
+        } else list.append(part);
+      }
+    }
+  }
+  function details(r,info,challenge,rate,average) {
+    const {score,best,previous,tip,total,gain,coins,balance:wallet,credited}=info;
+    const normal=challenge===1;
+    $("#resultDetails .outcome strong").replaceChildren(levelName(score),"クリア");
+    const asked=$("#resultDetails .outcome small");
+    asked.hidden=score===challenge;
+    asked.replaceChildren();
+    if (!asked.hidden) asked.append("（チャレンジ：",levelName(challenge),"）");
+    const stats=[
+      ["正確さ",rate+"%","celebrateAccuracy"],
+      ["最高コンボ",r.bestCombo,"celebrateCombo"],
+      ["ミス",r.mistakes+"回","","resultMiss"],
+      ["平均1打",average+"秒"],
+      ["プレイ時間",(Math.ceil(r.time/100)/10).toFixed(1)+"秒","","playTime"],
+      ["一発正解",normal?"集計外":r.unaided+" / "+r.count+"打"]
     ];
-    const ladder=$("#resultDetails .ladder");
-    ladder.replaceChildren();
-    rules.forEach((rule,i)=>{
-      const row=document.createElement("div"), reached=i+1===best;
-      row.className="grade"+(reached?" reached":"");
-      row.innerHTML="<b></b><strong></strong><span></span>";
-      row.querySelector("b").append(starValue(i+1));
-      row.querySelector("strong").textContent=reached?"自己最高":"";
-      row.querySelector(":scope > span").textContent=rule;
-      ladder.append(row);
-    });
+    $("#record").replaceChildren(...stats.map(([title,value,cls,id])=>{
+      const item=document.createElement("div");
+      if (cls) item.className=cls;
+      if (id) item.id=id;
+      const label=document.createElement("span"), number=document.createElement("b");
+      label.textContent=title;
+      number.textContent=value;
+      item.append(label,number);
+      return item;
+    }));
+    $("#driveSummary").textContent="規定 "+r.count+"打　OD "+driveLabel(r.od);
     const focus=$("#resultDetails .focusReport");
     focus.hidden=!r.focus;
-    focus.textContent=r.focus ? "ハード・マスターは全体の一発正解6割以上と、重点ごとにヒント前の一発正解が各2回必要です。"+
-      (r.hint==="always" ? "重点　"+focusLabel(r.focus) : "今回　"+[...r.focus].map(k=>
-        focusLabel(k)+" "+(r.firsts[k] || 0)+"回").join("　")) : "";
-    $("#goal").textContent=tip;
+    focus.textContent=focus.hidden ? "" : normal ? "重点記号　"+focusLabel(r.focus) : "重点記号の一発正解（各2回以上）　"+[...r.focus].map(k=>
+      "「"+focusLabel(k)+"」"+(r.firsts[k] || 0)+"回").join("　");
+    $("#resultDetails .firstRule").replaceChildren(...levelParts(normal ?
+      "ノーマルは「一発正解」を集計しません。" : challenge===2 ?
+      "「一発正解」とは、ヒントが出る前に、最初の入力で正解することです。" :
+      "マスターはヒントなし。時間にかかわらず、最初の入力で正解すると「一発正解」です。"));
+    $("#resultBest").replaceChildren(levelName(best),
+      !credited ? "（未保存）" : previous && best>previous ? "　更新！" : "");
+    const complete=total===maxStars && score===3 && credited;
+    $("#resultDetails .next h3").textContent=complete ? "スター全獲得" : "次の目標";
+    $("#goal").replaceChildren(...levelParts(tip));
+    $("#walletTitle").textContent=credited ? "報酬　現在の合計（今回増えた分）" : "未保存　スターは画面上のみ・ドパの加算なし";
+    balance("#resultStars",total,gain);
+    balance("#resultDopa",wallet,coins);
+    const scale=$("#resultDetails .scale");
+    scale.replaceChildren("各島の自己最高レベルに応じて、更新した分だけスターが増えます。");
+    for (const i of [1,2,3]) scale.append("　",levelName(i),starValue(i));
   }
 
   function summary({alphabetComplete,allComplete},met) {
@@ -137,26 +204,17 @@ window.celebrateResult = (() => {
 
   return function celebrateResult(r,info) {
     if(!dialog.open || !r?.count || r.boss || r.trial || r.playback || !info) return;
-    const {best,previous,score:earned,choices,gardenChoice,travel,tip,amount}=info;
-    const level=Object.keys(labels).indexOf(r.hint)+1;
+    const {best,score:earned,choices,gardenChoice,travel}=info;
+    const level=Object.keys(modes).indexOf(r.hint)+1;
     const rate=Math.floor(100*r.count/(r.count+r.mistakes));
-    const elapsed="プレイ時間 "+(Math.ceil(r.time/100)/10).toFixed(1)+"秒";
+    const average=(Math.ceil(r.time/r.count/10)/100).toFixed(2);
     const islandNumber="第"+numberOf(stage())+"島";
     $("#resultTitle").textContent=islandNumber+"　"+stage().name;
-    $("#resultMode").textContent=labels[r.hint]+(earned===level ? " CLEAR" : " 挑戦・"+Object.values(modes)[earned-1].title+"クリア");
-    $(".celebrateAccuracy strong").textContent=rate;
-    $(".celebrateCombo b").textContent=r.bestCombo;
-    $(".celebrateCombo").setAttribute("aria-label","最高コンボ "+r.bestCombo);
-    $("#resultMiss b").textContent=r.mistakes;
-    $("#earned").replaceChildren(...Array.from({length:earned},()=>starSymbol(false,true)));
-    $("#earned").setAttribute("role","img");
-    $("#earned").setAttribute("aria-label","今回のスター "+earned+"個");
-    $("#playTime").textContent=elapsed;
-    $("#resultBest").replaceChildren(!info.credited ? "未保存・画面上の最高" : previous && best>previous ? "自己最高更新！" : "この島の自己最高"," ",starValue(best));
+    verdict(r,info,level,rate,average);
     kiibo.celebrate($("#rank"),starCount());
     summary(info,earned===level);
     routeHeading(r,info);
-    details(r,earned,best,rate,elapsed,amount,tip);
+    details(r,info,level,rate,average);
     const routes=$("#routes");
     routes.dataset.count=choices.length;
     routes.replaceChildren(...choices.map(c=>{
@@ -164,8 +222,11 @@ window.celebrateResult = (() => {
       b.onclick=event=>travel(event,c);
       return b;
     }));
-    $("#again").hidden=best===3;
-    $("#again").textContent=best===3?"":islandNumber+"で "+(best===1?"HARD":"MASTER")+" に挑戦";
+    // おすすめと再挑戦が同じレベルなら、操作とフォーカスを一つにする。
+    $("#again").hidden=best===3 || best+1===level;
+    $("#again").replaceChildren();
+    if (!$("#again").hidden) $("#again").append(islandNumber+"で ",levelName(best+1)," に挑戦");
+    $("#repeatIsland").replaceChildren(levelName(level),"に再挑戦");
     $("#endingAgain").hidden=!journeyComplete();
     score.querySelector(".celebrateOrbit")?.remove();
     score.append(orbit());

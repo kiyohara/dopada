@@ -53,15 +53,15 @@ function install(ui,kana,spellings,words) {
     check(el("#keyboard .mistyped")?.dataset.key==="Z","誤打位置");
     prompt(stage,i,mode,mode!==3);
   }
-  function finish(stage,mode,mistakes,first) {
+  function finish(stage,mode,mistakes,first,before) {
     const record=ui.detailText("#record");
     check(el("#finish.romajiResult:modal") && !el("#finish.cutin,#finish.twinComplete") &&
       !el("#finish").matches(".allComplete") && !/全\d+島クリア/.test(ui.text("#summary")) &&
       !ui.text("#summary").includes("英字26") && !el("#romajiReward").checkVisibility() &&
       !/体験|記録されません/.test(el("#finish").innerText),stage+"島 達成の区別");
-    check(el("#resultMode").checkVisibility() && record.includes(levels[mode]) &&
-      ui.text("#earned")==="★".repeat(mode) &&
-      el("#resultBest").checkVisibility() && el("#resultMore").checkVisibility(),stage+"島 難易度と星");
+    check(el("#resultMode").checkVisibility() && ui.text("#resultMode")===levels[mode]+"クリア" &&
+      ui.text("#earned")==="★+"+Math.max(0,mode-(before.profiles[before.current].records[stage===16?"romaji-kana":"romaji-word"]||0)) &&
+      ui.detailText("#resultBest").length>0 && el("#resultMore").checkVisibility(),stage+"島 難易度と星");
     if(mode===1) check(record.includes("ミス"+mistakes+"回"),"ミス数");
     if(mode===3) check(record.includes(Math.floor(100/(1+mistakes/(stage===16?24:48)))+"%"),"正確さ");
     const {profiles,current}=ui.data();
@@ -80,7 +80,7 @@ function install(ui,kana,spellings,words) {
       check(el("#target.hit")?.dataset.strike===String(i%2),"押した文字 "+i);
       if(i===(stage===16?23:47)) {
         if(growth) ui.growth(growth);
-        finish(stage,mode,mistakes,first);
+        finish(stage,mode,mistakes,first,JSON.parse(before));
         const saved=JSON.stringify(ui.data());
         ui.press(k);
         check(saves===writes+1 && results===openings+1 &&
@@ -322,7 +322,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   await run(ui=>{
     tick(2400);
     lesson.play(16,3,1,24,0,false,50);
-    if(!ui.detailText("#record").includes("平均0.15秒")) throw Error("中断を除く計時 "+ui.detailText("#record"));
+    if(!ui.detailText("#record").includes("平均1打0.15秒")) throw Error("中断を除く計時 "+ui.detailText("#record"));
   });
   await delay(450);
   await key("Escape");
@@ -336,7 +336,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     if(ui.text('#atlas [data-region="2"] span')!=="★21/30") throw Error("星の航路の最高記録");
     ui.click("#closeAtlas");
     ui.play("#start","romaji-word",1);
-    if(!ui.detailText("#prizeResult").includes("合計★51（+0）") || !ui.text("#resultBest").includes("★3") ||
+    if(ui.detailText("#resultStars")!=="51（+0）" || !ui.detailText("#resultBest").includes("マスター") ||
       document.querySelector("#finish.allComplete")) throw Error("低得点再挑戦");
     ui.click("#return");
   });
@@ -359,7 +359,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
         ui.press(ui.text("#target .current"));
       }
       ui.growth(n===10?46:48);
-      if(!ui.detailText("#record").includes(detail) || ui.text("#earned")!==earned)
+      if(!ui.detailText("#record").includes(detail) || ui.text("#resultMode")!==["","ノーマルクリア","ハードクリア"][earned.length])
         throw Error("基準未達の成績 "+ui.detailText("#record")+" "+ui.text("#earned"));
     },misses,detail,earned);
     await delay(450);

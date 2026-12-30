@@ -112,11 +112,13 @@ function createBattleReplay() {
     const frame=data.dayStage ? data.dayStage+"段階" : "なし";
     return [...dopa.describe(data.outfit),"外周 "+frame];
   }
+  function replayMode(data) {
+    return battle.key==="training" ? "指ガイド練習" : levelName(Object.keys(modes).indexOf(data.mode)+1);
+  }
   function introduction(data,run) {
     const hits=(data.typed ?? data.questions).length;
-    const mode=battle.key==="training" ? "指ガイド練習" : modes[data.mode].title;
-    return "　"+mode+"　正解 "+hits+"打　ミス "+run.mistakes+
-      "回　最高コンボ "+run.bestCombo+"\n"+appearance(data).join("　");
+    return ["　",replayMode(data),"　正解 "+hits+"打　ミス "+run.mistakes+
+      "回　最高コンボ "+run.bestCombo+"\n"+appearance(data).join("　")];
   }
   let operation=0,sharing=0;
   function clearQR() {
@@ -239,7 +241,7 @@ function createBattleReplay() {
     if (data) {
       battle.useRecording(parsed.key);
       $("#viewerTitle").textContent=parsed.call ? "リプレイ　"+replayLink.calls[parsed.call] : "匿名リプレイ";
-      $("#viewerNotice").textContent=battles[parsed.key].name+"　再生しても記録やドパは変わりません。";
+      $("#viewerNotice").replaceChildren(battles[parsed.key].name+"　",replayMode(data),"　再生しても記録やドパは変わりません。");
       const withSound=$("#viewerSound");
       for (const option of [withSound,viewPlay]) {
         option.hidden=false;
@@ -272,9 +274,8 @@ function createBattleReplay() {
     box.querySelector(".shareReplay").hidden=box.querySelector(".watchReplay").hidden=box.querySelector(".eraseReplay").hidden=!data;
     const message=box.querySelector("small");
     if (Array.isArray(notice)) message.replaceChildren(...notice);
-    else message.textContent=notice || (data ?
-      (battle.key==="training"?"指ガイド練習":modes[data.mode].title)+"　"+(data.events.at(-1)[0]/1000).toFixed(1)+"秒　端末内の直近1戦" :
-      dialog===menu ? "種目ごとに、最後に完走した1戦のリプレイをこの端末に保存します。" : "リプレイはありません。");
+    else if (!notice && data) message.replaceChildren(replayMode(data),"　"+(data.events.at(-1)[0]/1000).toFixed(1)+"秒　端末内の直近1戦");
+    else message.textContent=notice || (dialog===menu ? "種目ごとに、最後に完走した1戦のリプレイをこの端末に保存します。" : "リプレイはありません。");
   }
   function fresh(dialog) {
     if (!saveConflict && currentRecording()) return true;
@@ -290,7 +291,7 @@ function createBattleReplay() {
       resetLink();
       const saved=profiles[current][slot()];
       if(!saved) return;
-      scope.replaceChildren(...[starValue(saved.stars),...appearance(saved)].map(text=>{
+      scope.replaceChildren(...[replayMode(saved),starValue(saved.stars),...appearance(saved)].map(text=>{
         const item=document.createElement("span");
         item.append(text);
         return item;
@@ -429,7 +430,7 @@ function createBattleReplay() {
     round=previous;
     if (dialog!==menu) window.practiceDays?.sync();
     if (dialog===viewer) {
-      if(summary) $("#viewerNotice").replaceChildren(battles[battle.key].name+"　再生完了\n",starValue(data.stars),summary+
+      if(summary) $("#viewerNotice").replaceChildren(battles[battle.key].name+"　再生完了\n",starValue(data.stars),...summary,
         "\nこのリプレイは本人や成績を証明するものではありません。");
       soundOnly("disable");
       $("#run").hidden=true;
@@ -451,7 +452,7 @@ function createBattleReplay() {
       else window.bossArt?.("finish",{count:round.sequence.length,signal:round.signal});
       result.showModal();
     }
-    refresh(dialog,summary ? ["匿名　",starValue(data.stars),summary] : "");
+    refresh(dialog,summary ? ["匿名　",starValue(data.stars),...summary] : "");
     (play.hidden ? dialog.querySelector(dialog===menu ? "#bossModes button" : "#bossReturn") : play).focus({preventScroll:true});
   }
   $("#stopReplay").onclick=stop;

@@ -81,7 +81,7 @@ window.starAlbum = (() => {
     if (friend) friend.dataset.motion="win";
     panel.dataset.effect=p.id;
     panel.append(el("span","folioLabel","解放の再演　",condition(p)),model,
-      el("strong","",p.name),el("span","",detail(p)),el("span","folioReturn","図鑑へ戻る"));
+      el("strong","",p.name),el("span","",...levelParts(detail(p))),el("span","folioReturn","図鑑へ戻る"));
     panel.onclick=()=>scene.close();
     scene.replaceChildren(panel);
     scene.showModal();
@@ -100,7 +100,7 @@ window.starAlbum = (() => {
       const info=el("span","folioInfo");
       const label=owned ? [condition(p),"　▷ 再演"] : [(i ? "" : "次　")+"あと ",starValue(p.at-total)];
       info.append(el("small","",...label),
-        el("b","",owned || !i ? p.name : "未発見"),el("span","",owned || !i ? detail(p) : "？"));
+        el("b","",owned || !i ? p.name : "未発見"),el("span","",...levelParts(owned || !i ? detail(p) : "？")));
       card.append(art(p),info);
       if (owned) {
         card.setAttribute("aria-haspopup","dialog");

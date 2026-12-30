@@ -41,9 +41,9 @@ checkInChrome(async({load,send,run,read,seeds})=>{
         "地図の合計は画像1個");
       expect(get("#prizes").ariaLabel.includes("合計1スター") && !/[★☆]/.test(get("#prizes").title),"合計の読み上げ");
       const island=get('#islands [data-stage="0-0"]');
-      expect(island.ariaLabel.includes("自己最高 1スター") && island.querySelectorAll(".mapStars .isEmpty").length===2,
+      expect(island.ariaLabel.includes("自己最高レベル ノーマル") && island.querySelector(".mapStars .levelName").dataset.rank==="1",
         "地図の自己最高");
-      expect(get("#best").ariaLabel.includes("1スター") && get("#best").querySelectorAll(".starSymbol").length===3,
+      expect(get("#best").ariaLabel.includes("自己最高レベル") && get("#best .levelName").textContent==="ノーマル",
         "選択島");
       const trail=get("#guide .flightDiagram.trail");
       expect(trail.ariaHidden==="true" && trail.querySelectorAll(".starSymbol").length===1 &&
@@ -59,27 +59,25 @@ checkInChrome(async({load,send,run,read,seeds})=>{
     await run(ui=>{
       const get=s=>document.querySelector(s);
       ui.click("#start");
-      if(!get("#mission").textContent.includes("自己最高レベル　ノーマル") ||
-         get("#mission").textContent.includes("今回")) throw Error("島選択の表示");
+      if(get("#islandBest").textContent!=="ノーマル" ||
+         get("#difficulty").innerText.includes("今回")) throw Error("島選択の表示");
       ui.play(null,"0-0",2);
       if(!get("#unlockCutin").hidden) ui.click("#unlockCutin");
-      if(get("#earned").ariaLabel!=="今回のスター 2個" ||
-         get("#earned").querySelectorAll('.starSymbol[aria-hidden="true"]').length!==2)
+      if(get("#earned").ariaLabel!=="スターの増加 1" ||
+         get("#earned").querySelectorAll('.starSymbol[aria-hidden="true"]').length!==1)
         throw Error("今回のスター");
       ui.click("#resultMore");
-      const rows=[...document.querySelectorAll("#resultDetails .grade")];
-      if(rows.length!==3) throw Error("条件の数");
-      rows.forEach((row,i)=>{
-        const mark=row.querySelector(":scope > b > .starValue > .starSymbol");
-        const rule=row.querySelector(":scope > span");
-        if(!mark?.checkVisibility() || mark.ariaLabel!=="スター" ||
-           mark.parentElement.textContent!==String(i+1) || !rule?.innerText.includes(["NORMAL","HARD","MASTER"][i]) ||
-           row.classList.contains("reached")!==(i===1) || row.scrollWidth>row.clientWidth+1)
-          throw Error("詳しい成績のスターと条件 "+(i+1));
-      });
+      if(get("#resultStars").textContent!=="2（+1）" || get("#resultBest .levelName").dataset.rank!=="2")
+        throw Error("合計と自己最高レベル");
+      const scale=get("#resultDetails .scale");
+      if(scale.querySelectorAll(".starSymbol").length!==3 || scale.querySelectorAll(".levelName").length!==3)
+        throw Error("星数の説明");
+      for(const mark of scale.querySelectorAll(".starSymbol")) {
+        if(!mark.checkVisibility() || mark.ariaLabel!=="スター") throw Error("詳細のスター");
+      }
       const panel=get("#resultDetails");
       if(panel.scrollWidth>panel.clientWidth+1 || /[★☆]/.test(panel.innerText)) throw Error("詳細の見切れ・星文字");
-      if(!ui.text("#prizeResult",true).includes("合計★2（+1）")) throw Error("合計と差分");
+      if(ui.text("#resultStars",true)!=="2（+1）" || ui.text("#prizeResult b",true)!=="コレクション") throw Error("合計と差分");
       ui.click("#resultDetails .close");
       ui.focus("#resultMore");
     });

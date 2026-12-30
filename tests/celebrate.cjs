@@ -22,7 +22,7 @@ function inspect(ui,level,reduced) {
   window.celebrateResult(round);
   check(document.activeElement===focus && before===JSON.stringify(ui.data()),"通知で選択・記録が変化");
   check(document.querySelectorAll(".celebrateOrbit").length===1 &&
-    document.querySelectorAll(".celebrateAccuracy").length===1 &&
+    document.querySelectorAll("#resultMode .levelName").length===1 &&
     runs.length===animations().length && runs.every(a=>animations().includes(a)),"二重再生");
   check(!el("#prizeResult").checkVisibility() && el("#resultMore").checkVisibility(),"目標の分離");
   for(const a of runs) {
@@ -31,7 +31,7 @@ function inspect(ui,level,reduced) {
   }
   const model=box("#kiiboWin");
   check(model.width>=70 && model.top>=0 && model.left>=0 && model.right<=innerWidth,"相棒の大きさ");
-  for(const s of ["#resultTitle","#earned","#resultBest","#playTime",".celebrateAccuracy","#resultMode","#resultMore","#repeatIsland","#return"]) {
+  for(const s of ["#resultTitle","#earned","#coins","#resultMode","#resultMore","#repeatIsland","#return"]) {
     const r=box(s);
     check(r.width && r.height && r.left>=0 && r.right<=innerWidth+1 &&
       r.top>=-1 && r.bottom<=innerHeight+1,"表示範囲 "+s);
@@ -59,7 +59,7 @@ checkInChrome(async({run,load,send,delay,key,tap,seeds})=>{
   await run(ui=>{
     ui.play("#start","0-0",1);
     ui.focus("#routes button");
-    if(ui.text(".celebrateAccuracy")!=="今回の正確さ96%" || ui.text(".celebrateCombo")!=="最高23COMBO")
+    if(ui.detailText(".celebrateAccuracy")!=="正確さ96%" || ui.detailText(".celebrateCombo")!=="最高コンボ23")
       throw Error("誤打と最高コンボ");
   });
   await run(inspect,1,false);
@@ -94,7 +94,7 @@ checkInChrome(async({run,load,send,delay,key,tap,seeds})=>{
     for(let i=0;i<total;i++) ui.press(ui.nextKey());
     if(!document.querySelector("#unlockCutin").hidden) ui.click("#unlockCutin");
     if(!document.querySelector("#romajiGallery:not([hidden]) figure") ||
-      !ui.text(".celebrateAccuracy").includes("100%") ||
+      !ui.detailText(".celebrateAccuracy").includes("100%") ||
       !ui.detailText("#prizeResult").includes("星環のマンタ")) throw Error("ことばと新規解放");
   });
   for(const dims of [[834,1194],[1194,834],[390,844],[320,640],[667,375],[812,475],[1024,550],[560,720],[768,1024]]) {
@@ -109,7 +109,7 @@ checkInChrome(async({run,load,send,delay,key,tap,seeds})=>{
     ui.player(3);
     ui.play("#start","0-0",1);
     ui.focus("#repeatIsland");
-    if(ui.text("#earned")!=="★" || !ui.text("#resultBest").includes("★3") ||
+    if(ui.text("#earned")!=="★+0" || ui.detailText("#resultBest")!=="マスター" ||
       ui.text("#rank").includes("更新")) throw Error("過去の記録と混同");
   });
   await run(inspect,1,true);

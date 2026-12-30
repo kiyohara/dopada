@@ -85,7 +85,7 @@ function install(ui,trio,pool) {
     check(el("#finish.romajiResult:modal") && !el("#finish").matches(".allComplete") &&
       (first?text("#routes strong")==="青の入り江":!/全\d+島クリア/.test(text("#summary"))) && !el("#romajiReward").checkVisibility() &&
       !el("#recallHint").checkVisibility(),"初回達成とヒント終了");
-    check(ui.detailText("#driveSummary").startsWith("ODLv.8MAX最高"+best+"COMBO"),"結果の最高コンボ");
+    check(ui.detailText("#driveSummary").includes("ODLv.8MAX") && ui.detailText(".celebrateCombo b")===String(best),"結果の最高コンボ");
     const images=Array.from(document.querySelectorAll("#romajiGallery img"));
     check([...document.querySelectorAll("#romajiGallery figcaption")].map(el=>el.textContent).join()===words.join(),"全語の順番");
     if(dict===trio) words=words.filter(w=>Object.keys(trio).indexOf(w)<6);
@@ -148,7 +148,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
     flow.play(words,3,7,48,19);
     ui.growth(57);
     await flow.gallery(words,false,29);
-    if(ui.text("#routes strong")!=="星環の頂" || ui.text("#earned")!=="★★★") throw Error("20島目への進路");
+    if(ui.text("#routes strong")!=="星環の頂" || ui.text("#resultMode")!=="マスタークリア") throw Error("20島目への進路");
     ui.click("#return");
     ui.map(57,"romaji-recall");
     ui.click("#worlds");
@@ -166,7 +166,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
     ui.press("e");
     flow.play(words,1,2,48,3);
     await flow.gallery(words,false,45);
-    if(ui.text("#earned")!=="★") throw Error("ノーマルの成績");
+    if(ui.text("#resultMode")!=="ノーマルクリア") throw Error("ノーマルの成績");
     ui.click("#return");
     ui.player(0);
   },second);
@@ -242,7 +242,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
         if((activated && levelUp.classList.contains("hit"))!==({24:[0,2,4,7,9,12,14,16],28:[0,2,5,8,11,15,17,19],30:[0,2,5,8,11,16,18,21],32:[0,2,5,9,12,17,20,22]}[total].includes(i))) throw Error("節目 "+i);
       }
       changes.disconnect();
-      if(!document.querySelector("#finish:modal") || !ui.detailText("#driveSummary").startsWith("ODLv.8MAX最高"+total+"COMBO"))
+      if(!document.querySelector("#finish:modal") || !ui.detailText("#driveSummary").includes("ODLv.8MAX") || ui.detailText(".celebrateCombo b")!==String(total))
         throw Error("終端 "+total);
       ui.click("#return");
     }

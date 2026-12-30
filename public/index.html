@@ -130,6 +130,7 @@
   <script defer src="js/boss-art.js"></script>
   <link rel="stylesheet" href="css/practice-days.css">
   <link rel="stylesheet" href="css/menu.css">
+  <link rel="stylesheet" href="css/level-flow.css">
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -313,7 +314,7 @@
     <h2 id="pickerTitle">3Dショー</h2>
     <div id="endingChoices" hidden>
       <button class="slate" id="watchClear" aria-haspopup="dialog">旅の終幕</button>
-      <button class="slate" id="watchPerfect" aria-haspopup="dialog">全島マスターの終幕</button>
+      <button class="slate" id="watchPerfect" aria-haspopup="dialog">全島<span class="levelName" data-rank="3">マスター</span>の終幕</button>
     </div>
     <p>仲間を選択</p>
     <div id="showChoices"></div>
@@ -390,15 +391,26 @@
       <button id="replaceAttempt">上書きして開始</button>
     </div>
   </dialog>
-  <dialog id="difficulty" aria-labelledby="difficultyTitle">
-    <button class="square close" aria-label="閉じる">×</button>
-    <div class="eyebrow" id="mission"></div>
-    <h2 id="difficultyTitle">難易度を選択</h2>
-    <button id="continue" class="slate"></button>
-    <div id="modes"></div>
-    <label id="layoutOption" hidden><input type="checkbox"> 文章を大きく表示</label>
-    <p id="missionTip"></p>
-    <div class="keyNav"><kbd>矢印</kbd> 選択　<kbd>Enter</kbd> 決定　<kbd>Esc</kbd> 戻る<wbr>　<span><kbd>Tab</kbd> 練習中のメニュー</span></div>
+  <dialog id="difficulty" class="combined" aria-labelledby="mission difficultyTitle">
+    <button class="square close" aria-label="地図に戻る">×</button>
+    <div class="port">
+      <section class="portIsland">
+        <span class="sector"></span>
+        <h2 id="mission"></h2>
+        <span class="isleArt" aria-hidden="true"></span>
+        <dl class="history"><dt>自己最高レベル</dt><dd id="islandBest"></dd></dl>
+        <p id="missionTip"></p>
+      </section>
+      <section class="pickLevel">
+        <h2 id="difficultyTitle">チャレンジするレベル</h2>
+        <p>選んだレベルに届かなくても、下のレベルの条件を満たせばクリアです。</p>
+        <button id="continue" class="slate" hidden></button>
+        <div id="modes" class="paths"></div>
+        <p class="notice"><b>一発正解</b>は最初の入力で正解すること。<span class="levelName" data-rank="2">ハード</span>はヒントが出る前だけ、<span class="levelName" data-rank="3">マスター</span>は時間にかかわらず数えます。</p>
+        <label id="layoutOption" hidden><input type="checkbox"> 文章を大きく表示</label>
+      </section>
+    </div>
+    <div class="keyNav"><kbd>矢印</kbd> 選択　<kbd>Enter</kbd> 決定　<kbd>Esc</kbd> 地図へ<wbr>　<span><kbd>Tab</kbd> 練習中のメニュー</span><button id="backToResult" class="slate" hidden>結果に戻る</button></div>
   </dialog>
   <dialog id="atlas" aria-labelledby="atlasTitle">
     <button id="closeAtlas" class="square" aria-label="地図を閉じる">×</button>
@@ -436,14 +448,14 @@
           <article>
             <div class="flightDiagram trail" aria-hidden="true"><span class="starSymbol"></span><i>···</i><span>◆</span></div>
             <h3>次の島へ</h3>
-            <p>最後まで打つとクリア。地図で島を選び、Enter で難易度を開きます。</p>
+            <p>最後まで打つとクリア。地図で島を選び、Enter でレベルを開きます。</p>
           </article>
         </div>
       </section>
       <section id="guideRules" aria-label="詳しいルール" hidden>
         <h3>地図と操作</h3>
         <p>地図の左上のロゴでタイトルに戻ります。プレイヤーの管理と公開版のQRコードはタイトルから、アリーナは地図下部から開きます。</p>
-        <p>地図では上下で高さを、左右で同じ高さの島を選びます。<b>Enter</b> で難易度を開き、矢印で選んで <b>Enter</b> で決定します。結果から次の島へ飛ぶときは、Enter・スペース・Esc で移動をスキップできます。</p>
+        <p>地図では上下で高さを、左右で同じ高さの島を選びます。<b>Enter</b> でレベルを開き、矢印で選んで <b>Enter</b> で決定します。結果から次の島へ飛ぶときは、Enter・スペース・Esc で移動をスキップできます。</p>
         <p>練習中のメニューは <b>Tab</b> キー、空いている場所のタップ、マウスの移動で開けます。上部のボタンは Enter で決定、Esc でメニューを閉じます。打ち始めると閉じます。</p>
         <h3>キーと指</h3>
         <p>手元を見ずに、キーの突起を指で探します。左の人さし指は <b>f</b>、右は <b>j</b>。画面の文字を左から順に入力します。</p>
@@ -452,7 +464,8 @@
         <p>光る指が次のキーまで案内します。アリーナの「指ガイド練習」ではヒントのタイミングを変更できます。</p>
         <p>「無限演習場」では長文を繰り返し練習できます。規定100打ごとに100ドパが加算されます。「休憩・終了」か Esc で休憩できます。休憩中にヒントを変更できます。「ヒント」が出ている間はタップかスペースで今の1文字を確認できます。自動表示は2秒後かミスしたときです。スターやリプレイは残りません。</p>
         <h3>島と仲間</h3>
-        <p>地図のスクロールが止まると中央の島が選ばれます。横に並ぶ島は好きな順に挑戦できます。第22島の次は第23島がおすすめです。第23・24島を両方クリアすると第25島へ進めます。選択中の島を押しても難易度を選べます。完走でクリアです。世界地図や攻略中の世界の最初の島から飛び級に挑戦できます。合格すると、その世界の未クリアの島に<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>1</span>が付きます。</p>
+        <p>地図のスクロールが止まると中央の島が選ばれます。横に並ぶ島は好きな順に挑戦できます。第22島の次は第23島がおすすめです。第23・24島を両方クリアすると第25島へ進めます。選択中の島を押してもレベルを選べます。最後まで打つとクリアです。世界地図や攻略中の世界の最初の島から飛び級に挑戦できます。合格すると、その世界の未クリアの島は<span class="levelName" data-rank="1">ノーマル</span>クリアになり、各島に<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>1</span>が付きます。</p>
+        <p><span class="levelName" data-rank="1">ノーマル</span>は完走、<span class="levelName" data-rank="2">ハード</span>はヒント前の一発正解が6割以上、<span class="levelName" data-rank="3">マスター</span>はヒントなしで正確さ90%以上・平均1打2秒以内が条件です。記号の島には追加条件があります。スターは各島の自己最高レベルに応じて増えます。</p>
         <p>第38島からは記号を練習します。第45島以降は「␣」が出たときだけスペースを1回押します。お題の区切りに入力は不要です。</p>
         <p>正解するとキーから光が飛びます。<b>もう1回</b> と出たら同じキーを続けて打ちます。ミスでコンボが途切れても、進み具合とレベルは変わりません。</p>
         <p>上のバーが満ちると島の練習は終了です。右下のオーバードライブ（OD）が上がるにつれて音と光が強まり、仲間が交代します。キーボはいつもそばで案内します。</p>
@@ -609,7 +622,7 @@
   <dialog id="replayShare" class="bossDialog" aria-labelledby="linkTitle">
     <h2 id="linkTitle">プレイ記録を共有</h2>
     <p>別の端末で再生できるリンクを作ります。作成だけでは送信されません。</p>
-    <p>直近の1戦の出題、正解・誤打のキーと打鍵間隔、中断、難易度、スター、進化、装備、外周の見た目を含みます。初期設定は匿名です。コールサインは選んだ場合だけ表示されます。登録した名前・残高・日付・日数は含みません。</p>
+    <p>直近の1戦の出題、正解・誤打のキーと打鍵間隔、中断、レベル、スター、進化、装備、外周の見た目を含みます。初期設定は匿名です。コールサインは選んだ場合だけ表示されます。登録した名前・残高・日付・日数は含みません。</p>
     <p>リンクやQRを見た人は誰でも再生できます。長いリンクは途中で切れる場合があります。再生には同じ版を使い、リンクの全文を新しいタブで開きます。</p>
     <button id="makeLink" class="slate">リンクを作成</button>
     <textarea id="linkText" aria-label="リプレイのリンク" readonly spellcheck="false" hidden></textarea>
@@ -668,7 +681,7 @@
     <button class="primary" id="bossContinue" hidden></button>
     <div id="bossModes"></div>
     <div class="keyNav"><kbd>矢印</kbd> 選択　<kbd>Enter</kbd> 決定　<kbd>Esc</kbd> 戻る<wbr>　<span><kbd>Tab</kbd> 練習中のメニュー</span></div>
-    <p>難易度を選ぶと最初から始まります。正確さと速さで最大10,000点。中断したり、遊び方や別の画面を開いたりすると参考点になり、ベストは更新されません。</p>
+    <p>レベルを選ぶと最初から始まります。正確さと速さで最大10,000点。中断したり、遊び方や別の画面を開いたりすると参考点になり、ベストは更新されません。</p>
   </dialog>
   <dialog id="bossBreak" class="bossDialog" aria-labelledby="breakTitle">
     <div class="eyebrow">星をのむ巨影</div>
@@ -708,17 +721,13 @@
         <div class="headline">
           <div id="rank"></div>
           <div class="score">
+            <div class="seal">チャレンジ達成</div>
             <strong id="resultMode"></strong>
-            <div class="celebrateAccuracy"><span>今回の正確さ</span><strong></strong><b>%</b></div>
-            <div class="numbers">
-              <span class="celebrateCombo">最高 <b></b> COMBO</span>
-              <span id="resultMiss">MISS <b></b></span>
-              <span>今回 <b id="earned"></b></span>
-            </div>
-            <small id="playTime"></small>
+            <div class="earn"><b id="earned"></b><b id="coins"></b></div>
           </div>
         </div>
-        <p id="resultBest"></p>
+        <div class="reason" hidden><b></b><span></span></div>
+        <p id="rewardWarning" role="status" hidden>未保存。スターは画面上のみ、ドパは加算されていません。</p>
         <div id="resultChange">
           <span class="worldVista" aria-hidden="true"><span class="isleArt"></span></span>
           <div id="summary"><strong></strong><span></span></div>
@@ -741,14 +750,29 @@
       </div>
     </div>
   </dialog>
-  <dialog id="resultDetails" aria-labelledby="detailsTitle">
+  <dialog id="resultDetails" class="review" aria-labelledby="detailsTitle">
     <button class="square close" type="button" aria-label="成績に戻る">×</button>
     <h2 id="detailsTitle">詳しい成績</h2>
-    <p id="record"></p>
-    <div id="driveSummary"></div>
-    <div class="ladder" role="group" aria-label="この島のスターの目安"></div>
-    <p id="goal"></p>
-    <p class="focusReport" hidden></p>
+    <div class="split">
+      <section>
+        <h3>今回の記録</h3>
+        <div class="outcome"><strong></strong><small></small></div>
+        <div id="record" class="stats"></div>
+        <p class="focusReport" hidden></p>
+        <p class="notice firstRule"></p>
+        <div id="driveSummary"></div>
+      </section>
+      <section class="aim">
+        <div><h3>自己最高レベル</h3><strong id="resultBest"></strong></div>
+        <div class="next"><h3>次の目標</h3><p id="goal"></p></div>
+      </section>
+    </div>
+    <h3 id="walletTitle">報酬　現在の合計（今回増えた分）</h3>
+    <div class="wallet">
+      <div><span class="starSymbol" aria-hidden="true"></span><dl><dt>全島のスター</dt><dd id="resultStars"></dd></dl></div>
+      <div><span class="coinSymbol" aria-hidden="true"></span><dl><dt>所持ドパ</dt><dd id="resultDopa"></dd></dl></div>
+    </div>
+    <p class="notice scale"></p>
     <button id="prizeResult" aria-haspopup="dialog"></button>
   </dialog>
 </body>

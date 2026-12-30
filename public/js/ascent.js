@@ -51,7 +51,7 @@
     const events=new AbortController();
     const {signal}=events;
     rail.setAttribute("role","scrollbar");
-    rail.setAttribute("aria-label","縮尺地図　上下で移動、Enter で難易度を選択");
+    rail.setAttribute("aria-label","縮尺地図　上下で移動、Enter でレベルを選択");
     rail.setAttribute("aria-controls","map");
     rail.setAttribute("aria-orientation","vertical");
     rail.setAttribute("aria-valuemin","0");

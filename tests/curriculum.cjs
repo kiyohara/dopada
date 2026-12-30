@@ -95,7 +95,7 @@ function inspect(ui,[id,groups,keys,n]) {
     const times=[...solo].filter(c=>c===k).length;
     check(id==="0-4"?times>0:times===solo.length/keys.length,"単打の回数 "+k);
   }
-  check(ui.detailText("#record").includes("ミス"+(mixed?2:0)+"回") && ui.text("#earned")==="★","採点");
+  check(ui.detailText("#record").includes("ミス"+(mixed?2:0)+"回") && ui.text("#resultMode")==="ノーマルクリア","採点");
   ui.click("#return"); ui.map(15,id);
   return seen;
 }
@@ -170,7 +170,7 @@ async function exercise({send,run,load,seeds,delay}) {
       throw Error("誤打後も切替案内を維持");
     if(ui.text("#keyboard .active b")!=="r" || ui.text("#keyboard .base b")!=="f") throw Error("単打の誤打ヒント");
     for(const k of "rutyryut") ui.press(k);
-    if(!ui.detailText("#record").includes("22/24") || ui.text("#earned")!=="★★") throw Error("2秒後の採点");
+    if(!ui.detailText("#record").includes("22/24") || ui.text("#resultMode")!=="ハードクリア") throw Error("2秒後の採点");
     ui.click("#again"); ui.click("#modes button:last-child");
   });
   // 最後の y を重ねて誤打し、Shift を押したまま j で単打へ進む。続く f も誤打。
@@ -191,7 +191,7 @@ async function exercise({send,run,load,seeds,delay}) {
   await send("Input.dispatchKeyEvent",{type:"keyUp",...shift,modifiers:0});
   for(const k of "frutyryut") await type(k);
   await run(ui=>{
-    if(!ui.detailText("#record").includes("正確さ92%") || ui.text("#earned")!=="★★★") throw Error("ヒントなしの採点");
+    if(!ui.detailText("#record").includes("正確さ92%") || ui.text("#resultMode")!=="マスタークリア") throw Error("ヒントなしの採点");
     ui.click("#return"); ui.map(17,"1-0");
   });
   await load();

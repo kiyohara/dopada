@@ -67,9 +67,10 @@ function exercise(test,storage,profiles) {
   const count=()=>Number(text("#count"));
   const total=n=>check(text("#starTotal")===String(n) && all("#starTotal .starSymbol").length===1,"合計★"+n);
   function mapScore(s,n) {
-    const marks=all(s+" .mapStars > .starSymbol");
-    check(marks.length===3 && marks.every((m,i)=>m.classList.contains("isEmpty")===(i>=n)) &&
-      el(s).ariaLabel.includes("自己最高 "+n+"スター"),"星表示 "+s);
+    const label=["","ノーマル","ハード","マスター"][n];
+    const badge=el(s+" .mapStars .levelName");
+    check(badge?.dataset.rank===String(n) && badge.textContent===label &&
+      el(s).ariaLabel.includes("自己最高レベル "+label),"地図の自己最高レベル "+s);
   }
   const islands=()=>all("#islands .island");
   const order=n=>{
