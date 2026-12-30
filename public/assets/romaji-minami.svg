@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" stroke-linejoin="round" stroke-linecap="round">
+<title>みなみ</title>
+<defs>
+<linearGradient id="armor" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#f3ffff"/><stop offset="0.25" stop-color="#c2dcfa"/><stop offset="0.5" stop-color="#6893c4"/><stop offset="0.75" stop-color="#314f87"/><stop offset="1" stop-color="#192849"/></linearGradient>
+<linearGradient id="carbon" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#6284ae"/><stop offset="0.33" stop-color="#213554"/><stop offset="0.67" stop-color="#0b142e"/><stop offset="1" stop-color="#03091b"/></linearGradient>
+<linearGradient id="ice" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.25" stop-color="#c4faff"/><stop offset="0.5" stop-color="#24f3ff"/><stop offset="0.75" stop-color="#0787e6"/><stop offset="1" stop-color="#142260"/></linearGradient>
+<linearGradient id="amber" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#ffffdf"/><stop offset="0.33" stop-color="#ffd763"/><stop offset="0.67" stop-color="#ff8d13"/><stop offset="1" stop-color="#b32b22"/></linearGradient>
+<radialGradient id="mist" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1cfdec"/><stop offset="0.5" stop-color="#0b73fa"/><stop offset="1" stop-color="#2049ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="rim" x2="1" y2=".3"><stop offset="0" stop-color="#1073be"/><stop offset="0.25" stop-color="#d9fcff"/><stop offset="0.5" stop-color="#9de9ff"/><stop offset="0.75" stop-color="#5485bc"/><stop offset="1" stop-color="#0b4488"/></linearGradient>
+</defs>
+<ellipse cx="180" cy="126" rx="159" ry="111" fill="url(#mist)" opacity=".54"/>
+<path fill="url(#armor)" stroke="#97eeff" stroke-width="3" d="M24 111L180 75L336 111L180 151Z"/>
+<circle cx="180" cy="111" r="101" fill="url(#carbon)" stroke="url(#amber)" stroke-width="9"/>
+<g transform="translate(180 111)" stroke-linecap="butt" fill="none">
+<circle r="89" stroke="url(#rim)" stroke-width="11" stroke-dasharray="2 7.32"/>
+<circle r="86" stroke="#fffbd2" stroke-width="17" stroke-dasharray="5 40.03" stroke-dashoffset="2.5"/>
+<path stroke="#269bd8" stroke-width="2" d="M-54 -54L54 54M-54 54L54 -54M-73 0H73"/>
+</g>
+<path fill="none" stroke="#edffff" stroke-width="5" d="M170 60V39L190 60V39"/>
+<path fill="url(#ice)" stroke="#ccffff" stroke-width="2" d="M180 66L212 119L180 109L148 119Z"/>
+<path fill="#ff5032" stroke="#fff2a5" stroke-width="3" d="M180 174L138 99L180 110L222 99Z"/>
+<path fill="#ffbd57" d="M180 169L143 102L180 112Z"/>
+<circle cx="180" cy="110" r="13" fill="url(#carbon)" stroke="url(#amber)" stroke-width="5"/>
+<circle cx="180" cy="110" r="5" fill="#fffbea"/>
+<path fill="#091634" stroke="url(#amber)" stroke-width="4" d="M129 176L145 163L180 185L215 163L231 176L221 232H139Z"/>
+<path fill="none" stroke="#fff1a5" stroke-width="6" d="M155 187H205M180 180V195M158 226V195H202V226H196M171 196L175 204M189 196L185 204M167 205H193M167 215H193M180 205V226"/>
+</svg>

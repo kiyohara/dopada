@@ -9,7 +9,7 @@ function createRomaji() {
   const words = ["ねこ","はな","くも","かぎ","ごま","みせ","かみ","こま","はこ","かご","はね","せみ"];
   const trio = ["こねこ","はなみ","なかま","もなか","なまこ","せなか",
     "こねぎ","みなみ","なかみ","はかま","こはく","こくご"];
-  const illustrated = new Set([...words,...trio.slice(0,6)]);
+  const illustrated = new Set([...words,...trio]);
   const steps = list => list.flatMap(word => Array.from(word,c => spellings[c]));
   const recallTip = "下線のかなをローマ字で入力します。ヒントは2秒後かミスしたときに表示。ボタンでも確認できます。マスターはヒントなしです。";
   const lastDraw = new WeakMap();

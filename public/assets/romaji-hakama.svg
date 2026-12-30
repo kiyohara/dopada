@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" stroke-linejoin="round" stroke-linecap="round">
+<title>はかま</title>
+<defs>
+<linearGradient id="amber" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#ffffdf"/><stop offset="0.33" stop-color="#ffd763"/><stop offset="0.67" stop-color="#ff8d13"/><stop offset="1" stop-color="#b32b22"/></linearGradient>
+<radialGradient id="mist" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1cfdec"/><stop offset="0.5" stop-color="#0b73fa"/><stop offset="1" stop-color="#2049ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="rim" x2="1" y2=".3"><stop offset="0" stop-color="#1073be"/><stop offset="0.25" stop-color="#d9fcff"/><stop offset="0.5" stop-color="#9de9ff"/><stop offset="0.75" stop-color="#5485bc"/><stop offset="1" stop-color="#0b4488"/></linearGradient>
+<linearGradient id="silk" x2=".3" y2="1"><stop stop-color="#7664dc"/><stop offset=".46" stop-color="#2c3684"/><stop offset="1" stop-color="#121941"/></linearGradient>
+<linearGradient id="pleat" x2=".9" y2=".25"><stop stop-color="#9eedff"/><stop offset=".5" stop-color="#6262d1"/><stop offset="1" stop-color="#37318e"/></linearGradient>
+<linearGradient id="cord" x2=".25" y2="1"><stop stop-color="white"/><stop offset=".48" stop-color="#ffe595"/><stop offset="1" stop-color="#ce7731"/></linearGradient>
+</defs>
+<ellipse cx="180" cy="126" rx="159" ry="111" fill="url(#mist)" opacity=".54"/>
+<path fill="url(#silk)" stroke="url(#rim)" stroke-width="4" d="M113 35H247Q254 114 311 193Q256 222 190 225L180 148L170 225Q104 222 49 193Q106 114 113 35Z"/>
+<g id="fold">
+<path fill="#091034" d="M114 53Q94 148 76 202L55 193Q92 140 114 53M137 51L117 215L77 202Q113 142 137 51M162 50L152 222L119 216Q146 134 162 50"/>
+<path fill="url(#pleat)" d="M113 48Q96 135 62 193L79 201L94 166ZM137 51L85 203L120 212L110 202ZM162 50L126 215L160 221L146 210Z"/>
+<path fill="none" stroke="#a0baff" stroke-width="2" d="M137 57L86 202M162 56L126 214M112 60Q91 145 61 193"/>
+<path stroke="#66e4ff" fill="none" stroke-width="2.5" d="M56 184Q102 208 169 214"/>
+<path fill="url(#amber)" d="M112 47L107 93L89 130L99 81Z"/>
+</g>
+<use href="#fold" transform="translate(360 0) scale(-1 1)"/>
+<path fill="#090e38" d="M164 46H196L180 153Z"/>
+<path fill="url(#silk)" stroke="#a0caff" stroke-width="3" d="M110 16Q180 24 250 16L253 47Q180 61 107 47Z"/>
+<path fill="none" stroke="url(#amber)" stroke-width="6" d="M111 25Q180 34 249 25M109 40Q180 48 251 40"/>
+<g id="knot" stroke="#64322b" stroke-width="2">
+<path fill="url(#amber)" d="M182 46L151 119L140 105L126 108L165 43Z"/>
+<path fill="url(#cord)" fill-rule="evenodd" d="M183 47Q145 14 123 37Q113 72 143 67L180 54ZM162 48L137 52L139 41Z"/>
+<path fill="none" stroke="#fff7bf" stroke-width="3" d="M125 42Q135 23 168 40M164 64L143 98"/>
+</g>
+<use href="#knot" transform="translate(360 0) scale(-1 1)"/>
+<path fill="url(#amber)" stroke="#fffde4" stroke-width="3" d="M166 36L187 32L196 48L181 64L164 54Z"/>
+<path stroke="#c47b34" stroke-width="3" d="M170 37L186 56M178 36L191 50"/>
+</svg>

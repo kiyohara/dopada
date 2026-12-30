@@ -45,14 +45,14 @@ function observe(ui,trio,pool) {
       check(count()===n+1 && e.type===(n===size*12-1?"finish":"hit") && e.kana===(count()%2===0) &&
         e.word===(count()%size===0) && e.romaji===(size===6?18:19),"完了の同期 "+n);
       if(e.word && n<size*12-1) check(!el("#romajiReward").hidden && ui.text("#romajiReward span")===word &&
-        (trio.indexOf(word)>=6 ? !el("#romajiReward img") : el("#romajiReward img").getAttribute("src")==="assets/romaji-"+spell(word)+".svg") && title()!==word,"完成絵と次の出題");
+        el("#romajiReward img")?.getAttribute("src")==="assets/romaji-"+spell(word)+".svg" && title()!==word,"完成絵と次の出題");
     }
   }
   function gallery() {
     check(el("#finish.romajiResult:modal") && el("#romajiReward").hidden,"結果");
     const words=[...document.querySelectorAll("#romajiGallery figure")].map(f=>{
       const word=f.querySelector("figcaption").textContent;
-      check(trio.indexOf(word)>=6 ? !f.querySelector("img") : f.querySelector("img").getAttribute("src")==="assets/romaji-"+spell(word)+".svg","絵と語");
+      check(f.querySelector("img")?.getAttribute("src")==="assets/romaji-"+spell(word)+".svg","絵と語");
       return word;
     });
     check(new Set(words).size===words.length,"同じ語の重複");

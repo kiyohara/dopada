@@ -83,7 +83,7 @@ function install(ui,trio,pool) {
       meter(n+1,missAt>=0 && n>=missAt?n+1-missAt:n+1);
       check(el("#finish").open===(n===size*12-1) && !el(".mistyped"),"即時受付と終端");
       if(offset===size-1 && n<size*12-1) check(el("#romajiReward").checkVisibility() &&
-        text("#romajiReward span")===word && (size===6 && Object.keys(trio).indexOf(word)>=6 ? !el("#romajiReward img") : el("#romajiReward img").getAttribute("src")==="assets/romaji-"+dict[word]+".svg"),
+        text("#romajiReward span")===word && el("#romajiReward img")?.getAttribute("src")==="assets/romaji-"+dict[word]+".svg",
         "完成絵の切替 "+word);
     }
   }
@@ -95,7 +95,6 @@ function install(ui,trio,pool) {
     check(ui.detailText("#driveSummary").includes("ODLv.8MAX") && ui.detailText(".celebrateCombo b")===String(best),"結果の最高コンボ");
     const images=Array.from(document.querySelectorAll("#romajiGallery img"));
     check([...document.querySelectorAll("#romajiGallery figcaption")].map(el=>el.textContent).join()===words.join(),"全語の順番");
-    if(dict===trio) words=words.filter(w=>Object.keys(trio).indexOf(w)<6);
     check(images.length===words.length && new Set(words).size===words.length,"絵の枚数と重複");
     await Promise.all(images.map(image=>image.decode()));
     images.forEach((img,i)=>check(img.checkVisibility() && img.naturalWidth &&
@@ -184,7 +183,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
     ui.map(57,"romaji-zenith");
   });
   assert.deepEqual(await saved(),[records(19),{...records(18),"romaji-recall":1}]);
-  console.log("旧17島・全16語と絵・中断とプレイヤー分離・19島で★57 OK");
+  console.log("旧17島・全24語と絵・中断とプレイヤー分離・19島で★57 OK");
 
   // 48打のうち29打だけを自力で打てば★2。28打なら★1。表示したヒントを再開で取り消せない。
   await send("Emulation.setDeviceMetricsOverride",{width:834,height:1194,deviceScaleFactor:1,mobile:true});
@@ -231,7 +230,7 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
   await run(ui=>{
     ui.result("#routes button");
     if(document.querySelector("#finish.allComplete") || ui.text("#routes strong")!=="青の入り江" ||
-      document.querySelectorAll("#romajiGallery img").length!==6) throw Error("解放後の達成");
+      document.querySelectorAll("#romajiGallery img").length!==12) throw Error("解放後の達成");
     ui.click("#return");
     ui.map(25,"romaji-zenith");
   });

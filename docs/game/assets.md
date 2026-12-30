@@ -8,7 +8,7 @@
 
 - **本編用の素材**　この作品の絵と立体を、ゲーム内の表示に合わせて収録している。画像・モデル単体の再配布、他作品への転用、加工の許諾範囲は一括して確認できていない。同梱の [Three.js r180 の MIT ライセンス](../../vendor/README.md) が対象とするのは描画ライブラリ。更新時は生成物冒頭の許諾文を保つ。
 - **判断を保留する素材**　[旧背景2点](#旧背景の-png)は配信しない。履歴に残る素材や古い試作の掲載歴を、再利用できる根拠にしない。制作元や利用条件に疑いがあれば、組み込む前に確認する。
-- **現行範囲の検査**　[参照検査](../../scripts/pages.py)で直接指定と動的な語の絵を調べる。v0.28.0 後のローカル版はスター、レベル紋章3種、達成の印の SVG を追加。SVG 73点では、画像・スクリプト・外部文書を埋め込む要素や外部を指す href は検出されなかった。参照が通ることと、来歴や利用条件が確認できることは分けて扱う。
+- **現行範囲の検査**　[参照検査](../../scripts/pages.py)で直接指定と動的な語の絵を調べる。v0.28.0 後のローカル版はスター、レベル紋章3種、達成の印、ことばの完成絵6点の SVG を追加。SVG 79点では、画像・スクリプト・外部文書を埋め込む要素や外部を指す href は検出されなかった。参照が通ることと、来歴や利用条件が確認できることは分けて扱う。
 
 ## 音のデータ
 
@@ -63,7 +63,7 @@ v0.21.0 の原本はともに 1536 × 1024。PNG の `caBX` チャンクに生�
 | 第1〜20島 | `ascent-islands.svg`、`practice-islands.svg`、`twin-bridge.svg`、`romaji-*-island.svg` | [島の割り当て](../../public/css/ascent-art.css)。第1〜10島は5列2段、第11〜14島は2列2段。橋と第16〜20島は個別の絵 |
 | 第21〜34島 | `voyage-isles.svg`、`amber-31.svg`〜`amber-34.svg`、`amber-world.svg` | [第21〜30島](../../public/css/voyage-isles.css)は5列2段。[第31〜34島](../../public/css/amber.css)は島別の4点と世界の絵 |
 | 第35〜46島 | `twin/islands.svg`、`twin/binary.svg`、`symbol-isles.svg`、`symbol-world.svg` | [双光の星域](../../public/css/twin-art.css)と[符号の星雲](../../public/css/symbol-art.css)。各3列2段と世界の絵。`data-isle`、縮尺、世界地図、解放時の成績を照合する |
-| 完成した語 | `romaji-〈綴り〉.svg` | [romaji.js](../../public/js/romaji.js) の `illustrated` は2文字の12語と3文字の先頭6語。小文字の綴りから読み込む18枚と、島用の5枚を区別する |
+| 完成した語 | `romaji-〈綴り〉.svg` | [romaji.js](../../public/js/romaji.js) が島ごとに12語分を先読みする。2文字と3文字の計24枚。島用の5枚とは別。追加の6枚は「こねぎ・みなみ・なかみ・はかま・こはく・こくご」用の描き下ろし |
 | 仲間の静止画 | 飛龍は `dragon`・`dragon-crown`、クジラは `whale`・`whale-crown`、マンタは `manta-azure`・`manta`。第3・4形態は種類名に `-iii`・`-iv`。いずれも SVG | [game.js](../../public/js/game.js) の `prizes`、`evolvedForm`、`finalForm`、`fourthForm` を追う。[共演](../../public/js/sky-ensemble.js)と[完全達成](../../public/js/eclipse-art.js)は第4形態の絵と獅子を使う |
 | 報酬 | `unlock-rainbow.svg`、`unlock-disco.svg`、`unlock-fireworks.svg`、`ensemble-1.svg`、`ensemble-2.svg`、`nova.svg`、`diadem.svg`、`aurora.svg` | [報酬の対応](../../public/js/game.js)から[成長図鑑](../../public/js/star-album.js)を確認する。特別な冠は図鑑で実際のキーボの姿も描く |
 | アリーナ | `eclipse.svg`、`signal.svg` | [戦闘](../../public/js/boss-art.js)、[巨影](../../public/css/boss.css)、[通信塔](../../public/css/symbol-art.css)。[天球儀](../../public/js/eclipse-art.js)と[訓練機](../../public/js/trainer.js)はコードで描く |

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" stroke-linejoin="round" stroke-linecap="round">
+<title>こはく</title>
+<defs>
+<linearGradient id="amber" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#ffffdf"/><stop offset="0.33" stop-color="#ffd763"/><stop offset="0.67" stop-color="#ff8d13"/><stop offset="1" stop-color="#b32b22"/></linearGradient>
+<radialGradient id="mist" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1cfdec"/><stop offset="0.5" stop-color="#0b73fa"/><stop offset="1" stop-color="#2049ff" stop-opacity="0"/></radialGradient>
+<radialGradient id="resin" cx=".48" cy=".46" r=".59"><stop stop-color="#ffffc9"/><stop offset=".56" stop-color="#ffc128"/><stop offset=".78" stop-color="#ef6806"/><stop offset=".92" stop-color="#9c2512"/><stop offset="1" stop-color="#fc9b14"/></radialGradient>
+</defs>
+<ellipse cx="180" cy="126" rx="159" ry="111" fill="url(#mist)" opacity=".54"/>
+<path fill="url(#resin)" stroke="url(#amber)" stroke-width="6" d="M53 156Q36 102 101 47L191 15Q253 6 288 79Q323 148 260 190L182 224Q100 233 53 156Z"/>
+<path fill="#fe6516" d="M51 126L98 182L195 218L130 209L71 165ZM284 86L256 164L209 206L276 165L291 134Z"/>
+<path fill="#ffed83" d="M65 116L103 52L178 27L122 65L84 96L106 138ZM221 27L264 87L275 117L278 74ZM113 185L172 198L235 174L185 207Z"/>
+<g transform="rotate(-28 180 120)" fill="#4b1c18" stroke="#4b1c18" stroke-width="4">
+<path fill="#ac5626" fill-opacity=".48" d="M179 112C80 28 80 119 121 117L171 121C82 129 117 174 147 145L181 125L214 145C244 174 279 129 190 121L240 117C281 119 281 28 182 112Z"/>
+<path fill="none" stroke-width="2" d="M110 89L178 117L136 143M251 89L182 117L224 143"/>
+<path d="M182 173Q162 129 180 109Q199 128 182 173Z"/>
+<circle cx="180" cy="112" r="14"/><circle cx="180" cy="92" r="10"/>
+<path fill="none" d="M178 88L164 71M183 88L196 71M168 109L150 96L145 77M192 109L210 96L215 77M171 127L151 144L149 166M189 127L209 144L211 166"/>
+</g>
+<g stroke="#fff8c8" fill="none">
+<path stroke-width="7" d="M74 93Q92 54 149 41M163 36L190 28M256 177L274 158"/>
+<circle cx="89" cy="133" r="7"/><circle cx="251" cy="141" r="5"/><circle cx="215" cy="52" r="4"/>
+</g>
+<path fill="white" d="M111 22L117 49L146 56L117 61L111 91L105 61L78 56L105 49Z"/>
+</svg>

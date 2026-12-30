@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" stroke-linejoin="round" stroke-linecap="round">
+<title>こくご</title>
+<defs>
+<linearGradient id="armor" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#f3ffff"/><stop offset="0.25" stop-color="#c2dcfa"/><stop offset="0.5" stop-color="#6893c4"/><stop offset="0.75" stop-color="#314f87"/><stop offset="1" stop-color="#192849"/></linearGradient>
+<linearGradient id="ice" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.25" stop-color="#c4faff"/><stop offset="0.5" stop-color="#24f3ff"/><stop offset="0.75" stop-color="#0787e6"/><stop offset="1" stop-color="#142260"/></linearGradient>
+<radialGradient id="mist" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1cfdec"/><stop offset="0.5" stop-color="#0b73fa"/><stop offset="1" stop-color="#2049ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="page"><stop stop-color="#ffefc4"/><stop offset=".32" stop-color="#fff"/><stop offset=".5" stop-color="#9db6d7"/><stop offset=".68" stop-color="#fff"/><stop offset="1" stop-color="#fff0cd"/></linearGradient>
+</defs>
+<ellipse cx="180" cy="126" rx="159" ry="111" fill="url(#mist)" opacity=".54"/>
+<path fill="#951d40" stroke="#ffba85" stroke-width="4" d="M19 59L156 51L180 73L204 51L341 59L331 208Q251 191 202 217Q180 239 158 217Q107 190 29 208Z"/>
+<path fill="#ff593f" d="M20 59L38 45H326L340 59L330 196Q258 181 180 211Q102 181 30 196Z"/>
+<path fill="url(#armor)" stroke="#c8efff" stroke-width="3" d="M34 49H326L320 187Q236 164 180 208Q124 164 40 187Z"/>
+<path fill="url(#page)" stroke="#fffadf" stroke-width="3" d="M180 56Q128 10 39 36L49 169Q128 153 180 199Q232 153 311 169L321 36Q232 10 180 56Z"/>
+<path fill="none" stroke="#8197c6" stroke-width="3" d="M180 56V195M61 146Q119 137 164 170M296 146Q241 137 196 170"/>
+<path fill="none" stroke="#173560" stroke-width="8" d="M215 79Q247 79 276 62M242 51Q224 110 246 135M269 78C259 110 201 161 211 118C219 85 292 66 289 102Q287 124 261 131M76 64Q73 104 89 115Q96 119 103 100M127 71Q148 91 148 119"/>
+<path fill="url(#ice)" stroke="#14849b" stroke-width="2" d="M94 160L119 163V230L106 218L92 225Z"/>
+<path fill="none" stroke="#ffbe56" stroke-width="3" d="M43 195L79 192M309 195L259 191"/>
+<path fill="#ffdb64" d="M301 9L305 28L324 32L305 36L301 55L297 36L278 32L297 28Z"/>
+</svg>

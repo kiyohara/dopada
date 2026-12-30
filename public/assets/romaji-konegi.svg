@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" stroke-linejoin="round" stroke-linecap="round">
+<title>こねぎ</title>
+<defs>
+<linearGradient id="carbon" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#6284ae"/><stop offset="0.33" stop-color="#213554"/><stop offset="0.67" stop-color="#0b142e"/><stop offset="1" stop-color="#03091b"/></linearGradient>
+<linearGradient id="amber" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#ffffdf"/><stop offset="0.33" stop-color="#ffd763"/><stop offset="0.67" stop-color="#ff8d13"/><stop offset="1" stop-color="#b32b22"/></linearGradient>
+<radialGradient id="mist" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1cfdec"/><stop offset="0.5" stop-color="#0b73fa"/><stop offset="1" stop-color="#2049ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="rim" x2="1" y2=".3"><stop offset="0" stop-color="#1073be"/><stop offset="0.25" stop-color="#d9fcff"/><stop offset="0.5" stop-color="#9de9ff"/><stop offset="0.75" stop-color="#5485bc"/><stop offset="1" stop-color="#0b4488"/></linearGradient>
+<radialGradient id="engine" cx=".42" cy=".36" r=".65"><stop offset="0" stop-color="#ffffff"/><stop offset="0.25" stop-color="#d6ffff"/><stop offset="0.5" stop-color="#38fff8"/><stop offset="0.75" stop-color="#006ced"/><stop offset="1" stop-color="#070d38"/></radialGradient>
+<linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#23f3cd"/><stop offset=".37" stop-color="#00b876"/><stop offset=".58" stop-color="#96ef52"/><stop offset=".78" stop-color="#fffed7"/><stop offset=".91" stop-color="#b1eee5"/><stop offset="1" stop-color="#7ddbd2"/></linearGradient>
+</defs>
+<ellipse cx="180" cy="126" rx="159" ry="111" fill="url(#mist)" opacity=".54"/>
+<g transform="translate(-4 18) rotate(63 180 120)">
+<g id="onion">
+<path fill="none" stroke="#f6c571" stroke-width="3" d="M177 247Q177 261 165 266M181 247Q189 262 183 275M178 247L173 272M187 247Q185 257 195 266"/>
+<path fill="url(#leaf)" stroke="#67dfad" stroke-width="2" d="M169 225Q178 119 156 -20Q174 -9 184 59L195 -34Q205 -27 192 118L192 218Q207 257 180 256Q152 253 169 225Z"/>
+<path fill="#0c786a" d="M189 39L183 163L166 3Q183 63 184 87Z"/>
+<path fill="none" stroke="#ebffcf" stroke-width="3" d="M164 0Q178 101 176 173M197 -13L192 52M175 219Q163 247 179 250"/>
+</g>
+<use href="#onion" transform="translate(-29 10) rotate(-9 180 160)"/>
+<use href="#onion" transform="translate(33 -1) rotate(13 180 160)"/>
+<use href="#onion" transform="translate(-6 6) rotate(-4 180 160)"/>
+<path fill="url(#carbon)" stroke="url(#rim)" stroke-width="3" d="M134 128Q180 149 229 128V160Q180 182 134 160Z"/>
+<path fill="none" stroke="url(#amber)" stroke-width="6" d="M135 134Q180 155 228 134M135 154Q180 175 228 154"/>
+<path fill="url(#engine)" stroke="#fff8b1" stroke-width="3" d="M162 149L181 133L200 149L181 167Z"/>
+</g>
+<g stroke="#b9ff94" stroke-width="4" fill="none">
+<ellipse cx="280" cy="196" rx="20" ry="12" transform="rotate(25 280 196)"/>
+<ellipse cx="236" cy="212" rx="14" ry="9" transform="rotate(-31 236 212)"/>
+</g>
+</svg>

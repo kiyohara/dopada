@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 240" width="360" height="240" stroke-linejoin="round" stroke-linecap="round">
+<title>なかみ</title>
+<defs>
+<linearGradient id="armor" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#f3ffff"/><stop offset="0.25" stop-color="#c2dcfa"/><stop offset="0.5" stop-color="#6893c4"/><stop offset="0.75" stop-color="#314f87"/><stop offset="1" stop-color="#192849"/></linearGradient>
+<linearGradient id="carbon" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#6284ae"/><stop offset="0.33" stop-color="#213554"/><stop offset="0.67" stop-color="#0b142e"/><stop offset="1" stop-color="#03091b"/></linearGradient>
+<linearGradient id="ice" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.25" stop-color="#c4faff"/><stop offset="0.5" stop-color="#24f3ff"/><stop offset="0.75" stop-color="#0787e6"/><stop offset="1" stop-color="#142260"/></linearGradient>
+<linearGradient id="amber" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#ffffdf"/><stop offset="0.33" stop-color="#ffd763"/><stop offset="0.67" stop-color="#ff8d13"/><stop offset="1" stop-color="#b32b22"/></linearGradient>
+<radialGradient id="mist" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1cfdec"/><stop offset="0.5" stop-color="#0b73fa"/><stop offset="1" stop-color="#2049ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="rim" x2="1" y2=".3"><stop offset="0" stop-color="#1073be"/><stop offset="0.25" stop-color="#d9fcff"/><stop offset="0.5" stop-color="#9de9ff"/><stop offset="0.75" stop-color="#5485bc"/><stop offset="1" stop-color="#0b4488"/></linearGradient>
+<radialGradient id="engine" cx=".42" cy=".36" r=".65"><stop offset="0" stop-color="#ffffff"/><stop offset="0.25" stop-color="#d6ffff"/><stop offset="0.5" stop-color="#38fff8"/><stop offset="0.75" stop-color="#006ced"/><stop offset="1" stop-color="#070d38"/></radialGradient>
+<radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffffc"/><stop offset="0.33" stop-color="#ffffcc"/><stop offset="0.67" stop-color="#ffc43e"/><stop offset="1" stop-color="#ff6615" stop-opacity="0"/></radialGradient>
+<linearGradient id="violet" x1=".25" y1="0" x2=".64" y2="1"><stop offset="0" stop-color="#fff9da"/><stop offset="0.33" stop-color="#d3abff"/><stop offset="0.67" stop-color="#804ddf"/><stop offset="1" stop-color="#36166d"/></linearGradient>
+</defs>
+<ellipse cx="180" cy="126" rx="159" ry="111" fill="url(#mist)" opacity=".54"/>
+<path fill="url(#armor)" stroke="#aefbff" stroke-width="3" d="M61 101L22 65L130 30L180 63L230 30L338 65L299 101Z"/>
+<path fill="url(#carbon)" stroke="url(#rim)" stroke-width="4" d="M61 101L180 60L299 101L288 191L180 232L72 191Z"/>
+<path fill="#0466ac" d="M67 101L180 64L293 101L180 139Z"/>
+<ellipse cx="180" cy="98" rx="113" ry="64" fill="url(#engine)"/>
+<path fill="url(#ice)" stroke="#bffeff" stroke-width="3" d="M88 81L98 48L130 62L155 112L115 126Z"/>
+<path fill="#eaffff" d="M98 48L119 78L90 82L115 118L108 86L130 62Z"/>
+<path fill="url(#violet)" stroke="#ffdefe" stroke-width="3" d="M213 115L229 65L259 51L273 83L244 122Z"/>
+<path fill="#7738e8" d="M259 51L257 80L229 65L234 114L256 86L273 83Z"/>
+<circle cx="181" cy="71" r="73" fill="url(#sun)"/>
+<path fill="url(#amber)" stroke="#fffbc8" stroke-width="4" d="M180 8L201 47L248 54L214 89L222 135L180 115L138 135L146 89L112 54L159 47Z"/>
+<path fill="#fff4ad" d="M180 8V75L159 47L112 54L180 75L138 135L146 89L180 75L222 135L180 115L180 75L248 54L201 47Z"/>
+<path fill="#fff" d="M180 31L187 68L222 75L187 81L180 109L173 81L144 75L173 68Z"/>
+<path fill="url(#armor)" stroke="url(#rim)" stroke-width="3" d="M61 101L180 142V232L72 191Z"/>
+<path fill="url(#carbon)" stroke="#75edff" stroke-width="3" d="M180 142L299 101L288 191L180 232Z"/>
+<path fill="none" stroke="#44ffff" stroke-width="4" d="M79 180L169 213M191 213L281 180"/>
+<path fill="url(#rim)" stroke="#e1ffff" stroke-width="3" d="M61 101L180 142L137 183L18 136ZM180 142L299 101L342 136L223 183Z"/>
+<path fill="#09568e" d="M26 134L135 174L166 145L136 180ZM334 134L225 174L194 145L224 180Z"/>
+<path fill="#fffacc" d="M63 18L68 34L84 39L68 44L63 60L58 44L42 39L58 34ZM288 10L292 22L304 26L292 30L288 42L284 30L272 26L284 22Z"/>
+</svg>
