@@ -4,7 +4,16 @@
 window.starAlbum = (() => {
   const book=document.getElementById("starBook");
   const collection=document.getElementById("collection");
-  const waves=["","一輪の光","隣のキーへ","上下の段へ","三つ先まで","二重の波紋","左右に広がる","追いかける光","すべてのキーに広がる"];
+  const changes={
+    pulse:["押したキーを光の輪が囲む","同じ段の隣のキーまで光が広がる","上下の段にも光が広がる",
+      "約3キー先まで光が広がる","光の輪が二重に広がる","左右にさらに広く光が届く",
+      "広がる光をもう一つの輪が追う","鍵盤全体に光が広がる"],
+    kiibo:["白いキーボが旅に加わる","青白い翼と装甲が付く","ガラスの体に星が輝く","星の冠と金の輪が輝く"],
+    dragon:["白金の角を持つ飛龍が加わる","冠のような角と副翼が付く","背に日輪が輝く","日輪の中心に星核が輝く"],
+    whale:["長い胸びれのクジラが加わる","透き通るひれに星が並ぶ","極光のような光の帆が立つ","傾いた銀河が回る"],
+    manta:["青く縁取られたマンタが加わる","金の星環が輝く","副翼が天球を囲む","両翼の磁極が逆向きに回る"],
+    lion:["金のたてがみの獅子が加わる","発光装甲が輝く","飛んだ後に光の航跡が残る","日食咆哮の衝撃波が大きくなる"],
+  };
   let album, scene, list, pages, total, entries;
 
   function el(tag,cls,...parts) {
@@ -70,8 +79,32 @@ window.starAlbum = (() => {
     if (p.id==="arena") return "アリーナで総合戦に挑戦";
     if (p.id==="triumph") return "全46島でマスター";
     if (p.id==="diadem") return "キーボに金色の光羽";
-    const extra=p.id==="pulse" ? waves[p.rank] : p.timing;
+    const extra=p.id==="pulse" ? changes.pulse[p.rank-1] : p.timing;
     return "Lv."+p.rank+(extra ? "　"+extra.replace("通常練習 OD","練習 OD") : "");
+  }
+  function facts(p) {
+    const {id,rank,trigger}=p;
+    if (changes[id]) return [id==="pulse" ? "正解するたびに" : trigger,changes[id][rank-1]];
+    switch (id) {
+      case "rainbow": return [trigger,"鍵盤が虹色に輝く"];
+      case "disco": return [trigger,"回転するミラーボールは最大"+mirrorCount(rank,practiceDrive.at(-1))+"球"];
+      case "fireworks": return [trigger+"\n正解時","同時に最大"+(rank*2)+"発の花火が開く"];
+      case "confetti": return [trigger,"紙吹雪が最大"+drawFestival.limit(id,rank)+"枚舞う"];
+      case "sticks": return [trigger,"左右で最大"+drawFestival.limit(id,rank)+"本の光が揺れる"];
+      case "ensemble": return ["仲間が交代したとき","前の仲間が最大"+rank+"体、星環に残る"];
+      case "nova": return ["オーバードライブがMAXのとき","左右に花の形の光が開く"];
+      case "aurora": return ["オーバードライブがMAXのとき","背景に極光が広がる"];
+      case "diadem": return ["星冠のキーボが同行するとき","冠に金色の光羽が加わる"];
+      case "arena": return ["アリーナで総合戦を選択","6つの輪に挑戦できる"];
+      case "triumph": return ["全46島でマスターをクリア","特別な終幕を鑑賞できる"];
+    }
+  }
+  function fact(label,value) {
+    const line=el("span","folioFact",el("b","",label));
+    const text=el("span","");
+    for (const part of value.split("\n")) text.append(el("span","",...levelParts(part)));
+    line.append(text);
+    return line;
   }
   function replay(p) {
     if (!album.open || scene.open || !p.earned || !entries.includes(p)) return;
@@ -80,8 +113,12 @@ window.starAlbum = (() => {
     const friend=model.querySelector(".kiiboArt");
     if (friend) friend.dataset.motion="win";
     panel.dataset.effect=p.id;
+    const name=el("strong","",p.title || p.name);
+    if (itemSteps[p.id]?.length>1 || p.id==="rainbow") name.append(el("span","folioRank"," Lv."+p.rank));
+    const [when,what]=facts(p);
     panel.append(el("span","folioLabel","解放の再演　",condition(p)),model,
-      el("strong","",p.name),el("span","",...levelParts(detail(p))),el("span","folioReturn","図鑑へ戻る"));
+      name,el("span","folioFacts",fact("発生条件",when),fact("効果",what)),
+      el("span","folioReturn","図鑑へ戻る"));
     panel.onclick=()=>scene.close();
     scene.replaceChildren(panel);
     scene.showModal();

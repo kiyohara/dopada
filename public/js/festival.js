@@ -114,7 +114,7 @@ window.drawFestival = (() => {
     ctx.restore();
   }
 
-  return (ctx,w,h,t,count,total,compact,confetti,sticks,front,up,hit) => {
+  function draw(ctx,w,h,t,count,total,compact,confetti,sticks,front,up,hit) {
     const progress = hit.intensity;
     if (!progress) return;
     const finale = progress===1;
@@ -175,5 +175,8 @@ window.drawFestival = (() => {
       refract(front,t,hit,compact);
       if (!compact && hit.fireworks) embers(front,t,hit.fireworks,count);
     }
-  };
+  }
+  // 図鑑には描画と同じ上限を使う。サイリウムは左右一対ずつ。
+  draw.limit=(effect,rank)=>effect==="sticks" ? 2*pairCaps[rank] : flakeCaps[rank];
+  return draw;
 })();

@@ -14,6 +14,16 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
     await tap("#prizes");
     await tap("#starBook");
   };
+  // 再演は同じ姿でも今の編成を反映する。進化前を現役として予告しない。
+  for(const [stars,normal,arena] of [[15,6,14],[26,5,10],[38,4,8],[42,4,8]]) {
+    await open(stars);
+    await run((ui,n,a,rank)=>{
+      $('.folioCard[data-item=whale][data-rank="'+rank+'"]').click();
+      const trigger=ui.text(".folioFact");
+      if(!trigger.includes("通常練習Lv."+n+"アリーナLv."+a) ||
+        !trigger.includes(ui.text("#showcase [data-effect=whale] .rewardTiming"))) throw Error("クジラの交代 "+trigger);
+    },normal,arena,stars===42?2:1);
+  }
   for (const [width,height] of [[1194,834],[834,1194],[390,844],[568,320],[320,568]]) {
     await size(width,height);
     await open(138);
@@ -38,6 +48,39 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
         const card=$('.folioCard[data-item="'+id+'"][data-rank="4"]');
         if (!card.querySelector("img").src.endsWith("/"+id+"-iv.svg")) throw Error("第4形態");
       }
+      for(const card of cards) {
+        card.click();
+        const panel=$("#albumReplay[open] .folioCutin"), {item,rank}=card.dataset;
+        const [when,what]=panel.querySelectorAll(".folioFact");
+        const trigger=when.innerText.replace(/\s/g,""), effect=what.innerText.replace(/\s/g,"");
+        const label=item+" Lv."+rank+" "+innerWidth;
+        if(!/^発生条件.+/.test(trigger) || !/^効果.+/.test(effect) || /undefined|NaN/.test(panel.textContent))
+          throw Error("再演の条件と効果 "+label);
+        for(const node of [panel,when,what]) {
+          const r=node.getBoundingClientRect();
+          if(node.scrollWidth>node.clientWidth+1 || node.scrollHeight>node.clientHeight+1 ||
+             r.top<0 || r.bottom>innerHeight+1) throw Error("再演の表示範囲 "+label);
+        }
+        if(!panel.querySelector(".folioArt").offsetHeight || when.getBoundingClientRect().bottom>what.getBoundingClientRect().top+1)
+          throw Error("絵と説明の位置 "+label);
+        if(item==="pulse" && (trigger!=="発生条件正解するたびに" ||
+            rank==="2" && !effect.includes("同じ段の隣のキー"))) throw Error("波紋のきっかけと範囲 "+label);
+        if(["dragon","whale","lion","manta","kiibo"].includes(item) &&
+            (trigger.includes("進化前")!==(rank!=="4") || rank!=="4" && trigger.includes("オーバードライブ")))
+          throw Error("過去の姿 "+label);
+        if(item==="dragon" && rank==="4" && trigger!=="発生条件オーバードライブ通常練習・アリーナLv.2から")
+          throw Error("共通の登場条件");
+        if(item==="fireworks" && (!trigger.includes("正解時") || !effect.includes(rank*2+"発")))
+          throw Error("花火の打ち上げ "+label);
+        const caps={confetti:[32,64,112,176,256,384],sticks:[4,8,16,30,48],disco:[1,2,3,4,6]};
+        if(caps[item] && !effect.includes("最大"+caps[item][rank-1])) throw Error("演出の上限 "+label);
+        if(["aurora","nova"].includes(item) && !trigger.includes("オーバードライブがMAX"))
+          throw Error("最大時の演出 "+label);
+        if(item==="ensemble" && (!trigger.includes("交代") || !effect.includes(rank+"体")))
+          throw Error("共演の人数 "+label);
+        panel.click();
+      }
+      $(".folioTab").focus();
     });
     await key("ArrowDown");
     await key("Enter",true);

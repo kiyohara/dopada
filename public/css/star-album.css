@@ -73,6 +73,17 @@ div.folioCard:first-child {border-color:#ffda87}
 .folioCutin .folioArt {width:min(94vw,108dvh);height:min(54dvh,78vw);min-height:0;display:grid;place-items:center}
 .folioCutin .folioArt > * {height:100%;width:100%;object-fit:contain;min-height:0}
 .folioCutin strong {color:white;font-size:clamp(22px,min(8.8vw,6dvh),62px);line-height:1.17;text-shadow:0 .08em .3em #080e31}
+.folioRank {font-size:.7em;color:var(--mint);white-space:nowrap}
+.folioFacts {
+  width:min(94vw,32em); padding:.1em .8em; text-align:left; line-height:1.4;
+  background:#07142dde; border:1px solid #83cfff66; border-radius:.65em;
+}
+.folioFact {display:grid; grid-template-columns:5em 1fr; align-items:center; padding:.38em 0; color:white}
+.folioFact + .folioFact {border-top:1px solid #91ccff42}
+.folioFact b {font-size:.9em; color:#9de7ff}
+.folioFact + .folioFact b {color:#ffe687}
+.folioFact > span > span {display:inline-block; margin-right:.75em; text-wrap:balance}
+.folioFact > span > span:last-child {margin-right:0}
 .folioReturn {padding:.55em 1.3em;border:1px solid #bce3ff;border-radius:2em;background:#102146;color:white}
 @media(prefers-reduced-motion:no-preference) {
   #albumReplay[open] .folioCutin::before {animation:unlockLight .86s ease-out backwards}
@@ -92,4 +103,5 @@ div.folioCard:first-child {border-color:#ffda87}
 @media(max-height:480px) {
   #starAlbum[open] {padding:.35em .7em;gap:.35em}
   .folioCutin .folioArt {height:42dvh}
+  .folioFact {padding:.2em 0}
 }
