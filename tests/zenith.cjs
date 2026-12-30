@@ -13,6 +13,8 @@ function observe(ui,pool) {
   const check = (ok,msg)=>{ if (!ok) throw Error(msg); };
   const word = ()=>ui.text("#romajiReading");
   const count = ()=>Number(ui.text("#count"));
+  const spell={こ:"ko",ね:"ne",は:"ha",な:"na",み:"mi",か:"ka",ま:"ma",も:"mo",せ:"se",ぎ:"gi",く:"ku",ご:"go"};
+  const art=title=>"assets/romaji-"+[...title].map(c=>spell[c]).join("")+".svg";
   const logs = [];
   const light = window.dopadaLight;
   window.dopadaLight = (type,data)=>{ logs.push({type,...data}); light?.(type,data); };
@@ -40,7 +42,7 @@ function observe(ui,pool) {
       check(count()===n+1 && hit?.type===(n===71?"finish":"hit") && hit.romaji===20 &&
         hit.word===(count()%6===0) && hit.kana===(count()%2===0),"完成の同期 "+n);
       if (n<71 && hit.word) check(!el("#romajiReward").hidden && ui.text("#romajiReward span")===current &&
-        word()!==current && ui.text("#target")==="??","完成絵と次の語");
+        el("#romajiReward img")?.getAttribute("src")===art(current) && word()!==current && ui.text("#target")==="??","完成絵と次の語");
     }
   }
   function result(stars,first) {
@@ -49,9 +51,7 @@ function observe(ui,pool) {
       (!first || ui.text("#routes strong")==="青の入り江"),"達成と採点 "+ui.text("#summary"));
     const words=[...document.querySelectorAll("#romajiGallery figure")].map(f=>{
       const title=f.querySelector("figcaption").textContent;
-      const spell={こ:"ko",ね:"ne",は:"ha",な:"na",み:"mi",か:"ka",ま:"ma",も:"mo",せ:"se"};
-      const file=[...title].map(c=>spell[c]).join("");
-      check(pool.indexOf(title)>=6 ? !f.querySelector("img") : f.querySelector("img").getAttribute("src")==="assets/romaji-"+file+".svg","結果の絵 "+title);
+      check(f.querySelector("img")?.getAttribute("src")===art(title),"結果の絵 "+title);
       return title;
     });
     check(words.length===12 && new Set(words).size===12,"重複なし12問");
@@ -117,17 +117,18 @@ checkInChrome(async({run,send,load,seeds})=>{
     if (!ui.text("#nextReward").includes("あと★"+(63-60))) throw Error("★60の地図");
     return words;
   });
-  // 別の固定乱数で残りの2語も選ぶ。
-  const fourth=await run(ui=>{
+  // 別の固定乱数でも、出題順に12語の絵がそろう。
+  const fourth=await run(async ui=>{
     let n=0;
     Math.random=()=>n<2 ? 4.5/(6-n++) : 0;
     ui.click("#start");ui.click("#modes button");zenith.play();
+    await Promise.all([...document.querySelectorAll("#romajiGallery img")].map(img=>img.decode()));
     return zenith.result("★",false);
   });
   assert.deepEqual(new Set([...first,...third,...fourth]),new Set(pool));
   await load();
   assert.deepEqual(await run(ui=>ui.data().profiles.map(p=>p.records)),[{...old,"romaji-zenith":3},old]);
-  console.log("全12語・マスター非開示・6絵・★60・再挑戦と記録維持 OK");
+  console.log("全12語・マスター非開示・12枚の絵・★60・再挑戦と記録維持 OK");
 
   for (const mode of [1,2]) {
     await setup(old);
