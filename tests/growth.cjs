@@ -220,9 +220,10 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
         if (steps.length===1) continue;
         const level=steps.filter(n=>total>=n).length;
         const row='#showcase > [data-effect="'+effect+'"]';
+        const power=effect==="lion" ? ["","","発光装甲","光の航跡","日食咆哮"][level+1] : "";
         if (ui.text(row+" strong")!==(level ? "Lv."+level : "未解放") ||
-            (level && steps[level] ? ui.text(row+" small")!=="★"+steps[level]+"でLv."+(level+1) :
-              ui.text(row+" .rewardGoal")!==(level ? "MAX" : "解放まであと★"+(steps[0]-total))))
+            ui.text(row+" .rewardGoal")!==(steps[level] ?
+              "次はLv."+(level+1)+power+"合計★"+steps[level]+"あと★"+(steps[level]-total) : "MAX"))
           throw Error("成長と目標 "+effect);
       }
       if (!!document.querySelector("#mantaWatch")!==(total>=26)) throw Error("マンタの鑑賞条件");

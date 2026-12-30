@@ -597,12 +597,7 @@ function updatePrizes() {
     "<b>あと "+starValue((next?.stars ?? maxStars)-total,true).outerHTML+"</b><span>"+(next ? rewardTitle(next) : "スター全獲得")+"</span>" :
     "<b>MAX</b><span>挑戦完了！</span>";
 }
-// ★で変わるアイテムの段階と、練習内の正解数は別々に案内する。
-function timingLabel(prize,total,announce=false) {
-  if (prize.timing) return prize.timing;
-  if (prize.effect==="kiibo") return "いつも一緒";
-  if (prize.effect==="pulse") return "正解するたびに光る";
-  if (prize.watch && prize.rank && prize.rank<companionRank(prize.effect,total)) return "進化前・個別鑑賞のみ";
+function entryLevels(prize,total) {
   // 未解放ならその仲間を迎えた時点、解放済みなら現在の編成で案内する。
   const at=earnedRank(prize,total) ? total : Math.max(total,prize.stars || 0);
   const level=boss=>{
@@ -610,9 +605,15 @@ function timingLabel(prize,total,announce=false) {
     const plan=boss ? bossDrive(bossLength) : practiceDrive;
     return prize.level ? plan.find(step=>step.power===prize.level).level : 2;
   };
-  const normal=level(false);
+  return [level(false),level(true)];
+}
+function timingLabel(prize,total,announce=false) {
+  if (prize.timing) return prize.timing;
+  if (prize.effect==="kiibo") return "いつも一緒";
+  if (prize.effect==="pulse") return "正解するたびに光る";
+  if (prize.watch && prize.rank && prize.rank<companionRank(prize.effect,total)) return "進化前・個別鑑賞のみ";
+  const [normal,arena]=entryLevels(prize,total);
   if (!normal) return "進化前・個別鑑賞のみ";
-  const arena=level(true);
   if (announce && prize.watch) return normal===arena ?
     "通常練習・アリーナともに\nオーバードライブが Lv."+normal+" になると登場" :
     "オーバードライブでの登場条件\n通常練習 Lv."+normal+"　／　アリーナ Lv."+arena;
@@ -640,6 +641,15 @@ $("#starBook")?.addEventListener("click",()=>{
   const total=starCount();
   window.starAlbum?.({total,entries:albumEntries(total)});
 });
+// スターで得た段階とは別に、練習中の出番を示す。
+function cardTiming(item,total) {
+  if (item.effect==="kiibo" || item.effect==="pulse") return timingLabel(item,total);
+  const [normal,arena]=entryLevels(item,total);
+  const hit=item.effect==="confetti" || item.effect==="sticks";
+  return "オーバードライブ\n"+(normal===arena ?
+    "通常練習・アリーナ\nLv."+normal+"から"+(hit ? "（正解時）" : "") :
+    "通常練習 Lv."+normal+"\nアリーナ Lv."+arena);
+}
 function drawCollection(total) {
   const list=$("#showcase");
   list.replaceChildren();
@@ -657,17 +667,17 @@ function drawCollection(total) {
     const art=effect==="kiibo" ? "" : !level ? icon("lock") : prizes.includes(item) ?
       '<canvas width="420" height="254" data-effect="'+current.effect+'"></canvas>' :
       '<img alt="" src="'+rewardArt(effect,level)+'">';
-    const lion=effect==="lion";
-    const evolution=current!==item || (effect==="kiibo" && level>1);
-    const goal=!level ? "解放まで あと"+starHTML(steps[0]-total) :
-      !next ? "MAX" : lion ? lionPowers[level+1]+"まで あと"+starHTML(next-total) : (item.watch || effect==="kiibo" ? "進化" : "強化")+"まで あと"+starHTML(next-total);
+    const at=steps[level-1];
+    const condition=!level ? "" : !at ? "はじめから" : starHTML(at)+"で解放"+(at>total ? "（旧版で取得済み）" : "");
+    const power=n=>effect==="lion" && n>1 ? " <small>"+lionPowers[n]+"</small>" : "";
+    const goal=next ? "次は Lv."+(level+1)+power(level+1)+
+      '<div><span>合計'+starHTML(next)+'</span> <span>あと'+starHTML(next-total)+'</span></div>' : "MAX";
     card.innerHTML='<div class="rewardArt" aria-hidden="true">'+art+'</div>'+
-      '<div class="rewardInfo"><b>'+current.name+'</b>'+
+      '<div class="rewardInfo"><div><b>'+current.name+'</b>'+power(level)+'</div>'+
       '<div class="rewardRank"><strong>'+(level ? "Lv."+level : "未解放")+'</strong>'+
-      '<span>'+(steps[level-1]>total ? "旧版で取得済み" : lion && level ? starHTML(steps[level-1])+"　"+lionPowers[level] : evolution ? starHTML(steps[level-1])+"で進化" : steps[0] ? starHTML(steps[0])+"で解放" : "はじめから")+'</span></div>'+
+      (condition ? '<span>'+condition+'</span>' : '')+'</div>'+
       '<div class="rewardGoal">'+goal+'</div>'+
-      (level && next ? '<small>'+starHTML(next)+' で Lv.'+(level+1)+'</small>' : '')+
-      '<div class="rewardTiming">'+timingLabel(current,total)+'</div></div>';
+      '<div class="rewardTiming">'+cardTiming(current,total)+'</div></div>';
     if (effect==="kiibo") kiibo.mount(card.querySelector(".rewardArt"),level);
     if (current.watch && level) card.querySelector("canvas").style.setProperty("--art","url("+new URL(current.art,document.baseURI).href+")");
     list.append(card);

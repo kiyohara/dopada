@@ -132,11 +132,14 @@ body:not(.playing) header #prizes:hover {box-shadow:inset 0 0 0 2px var(--sun)}
 .rewardRank { display:flex; align-items:center; gap:.6em; font-size:.88em; color:#c5dbf5 }
 .rewardRank strong { color:var(--mint); background:#153f52; padding:.1em .48em; border-radius:.3em }
 .sealed .rewardRank strong {color:#d8e4ff;background:#304361}
-.rewardGoal { margin-top:.18em; color:#ffdb7c; font-size:.98em }
+.rewardGoal { color:#ffdb7c; font-size:.96em }
+.rewardGoal > div {font-size:.93em;color:#e2ecff}
+.rewardGoal > div > span,.rewardInfo small {display:inline-block;white-space:nowrap}
 .rewardInfo small { font-size:.84em; color:#c6daef }
 .rewardTiming {
+  display:grid;align-content:center;min-height:4.1em;
   margin-top:auto; width:100%; border-top:1px solid #7498c84a; padding-top:.35em;
-  font-size:.82em; color:#bae7ff; line-height:1.25; text-wrap:balance; word-break:keep-all;
+  font-size:max(12px,.82em); color:#bae7ff; line-height:1.25; white-space:pre-line; word-break:keep-all;
 }
 #starRule { margin:0; font-size:.86em; line-height:1.35; color:#c5daef; text-wrap:balance }
 #collection .showOptions { gap:.7em; flex-wrap:wrap }
@@ -204,6 +207,10 @@ body:not(.playing) header #prizes:hover {box-shadow:inset 0 0 0 2px var(--sun)}
   #showPicker {padding-top:1.25em}
   #crewImages { flex-direction:column }
   #crewImages img { height:20dvh; flex:auto }
+}
+@media(max-height:680px) {
+  #collection #showcase .rewardInfo {gap:.1em;padding:.25em .4em;line-height:1.22}
+  .rewardTiming {padding-top:.16em;min-height:0}
 }
 @media(max-height:480px) {
   #collection[open] { gap:.4em }

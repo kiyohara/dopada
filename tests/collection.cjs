@@ -26,6 +26,32 @@ async function preview(ui) {
 }
 
 checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
+  await load(true);
+  await run(ui=>{
+    const powers=["","","発光装甲","光の航跡","日食咆哮"];
+    for(let n=0;n<=138;n++) {
+      drawCollection(n);
+      for(const card of $$("#showcase > div")) {
+        const effect=card.dataset.effect, steps=itemSteps[effect];
+        const rank=steps.filter(at=>at<=n).length, at=steps[rank-1], next=steps[rank];
+        const row='#showcase > [data-effect="'+effect+'"]';
+        const power=i=>effect==="lion" ? powers[i] : "";
+        const current=rank ? "Lv."+rank+(at ? "★"+at+"で解放" : "はじめから") : "未解放";
+        const goal=next ? "次はLv."+(rank+1)+power(rank+1)+"合計★"+next+"あと★"+(next-n) : "MAX";
+        if(ui.text(row+" .rewardRank")!==current || ui.text(row+" .rewardGoal")!==goal ||
+           !card.querySelector(".rewardInfo > div").textContent.includes(power(rank)))
+          throw Error("解放条件・次の合計と不足 "+effect+" "+n);
+      }
+    }
+    const levels=activeLevels;
+    try {
+      activeLevels=(effect,n,rank)=>effect==="dragon" ? 2 : rank;
+      drawCollection(24);
+      const row='#showcase > [data-effect="dragon"]';
+      if(ui.text(row+" .rewardRank")!=="Lv.2★28で解放（旧版で取得済み）" ||
+         ui.text(row+" .rewardGoal")!=="次はLv.3合計★60あと★36") throw Error("旧版の取得済み段階");
+    } finally {activeLevels=levels;}
+  });
   // 種別ごとの解放順を固定し、獅子の同名4形態も区別する。
   await run(()=>{
     const forms=[
@@ -47,7 +73,8 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
   });
   seeds[1].records={};
   seeds[0].course=2;
-  for(const [width,height,total] of [[1194,834,33],[834,1194,17],[834,1194,28],[320,568,138],[568,320,138],[390,844,24],[568,320,32],[568,320,50],[390,844,42],[320,568,10],[320,568,38],[768,1024,60],[1194,834,105],[834,1194,110]]) {
+  for(const [width,height,total] of [[1194,834,33],[834,1194,17],[834,1194,28],[320,568,138],[568,320,138],[390,844,24],[568,320,32],[568,320,50],[390,844,42],[320,568,10],[320,568,38],[768,1024,60],[1194,834,105],[834,1194,110],
+    [960,640,65],[390,844,25],[390,844,26],[568,320,37],[568,320,38]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     const order=total>60 ? await run(()=>worlds.flatMap(w=>w.stages.map(s=>s.id))) : ids;
     seeds[0].records=Object.fromEntries(order.slice(0,Math.ceil(total/3)).map((id,i)=>[id,Math.min(total-i*3,3)]));
@@ -79,13 +106,17 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       const partner=list.querySelector('[data-effect="kiibo"]');
       const rank=total>=70?4:total>=20?3:total>=6?2:1;
       if(!partner.querySelector(".kiiboArt") || !partner.textContent.includes("Lv."+rank) ||
-         !ui.text('#showcase [data-effect="kiibo"]').includes(rank===1?"はじめから":"★"+(rank===2?6:rank===3?20:70)+"で進化")) throw Error("相棒の進化条件");
+         !ui.text('#showcase [data-effect="kiibo"]').includes(rank===1?"はじめから":"★"+(rank===2?6:rank===3?20:70)+"で解放")) throw Error("相棒の進化条件");
+      if(ui.text("#showcase [data-effect=kiibo] .rewardTiming")!=="いつも一緒" ||
+         ui.text("#showcase [data-effect=pulse] .rewardTiming")!=="正解するたびに光る") throw Error("固有の出番");
       for(const [effect,[normal,arena]] of Object.entries(timing)) {
         const card=list.querySelector('[data-effect="'+effect+'"]');
         card.scrollIntoView({block:"nearest"});
         const r=card.getBoundingClientRect(), box=list.getBoundingClientRect();
+        const trigger=normal===arena ? "通常練習・アリーナ\nLv."+normal+"から"+(effect==="dragon" ? "" : "（正解時）") :
+          "通常練習 Lv."+normal+"\nアリーナ Lv."+arena;
         if(r.top<box.top-1 || r.bottom>box.bottom+1 || card.scrollWidth>card.clientWidth ||
-          card.querySelector(".rewardTiming").textContent!=="通常練習 OD Lv."+normal+"　アリーナ OD Lv."+arena) throw Error("項目と発動 "+effect);
+          card.querySelector(".rewardTiming").innerText!=="オーバードライブ\n"+trigger) throw Error("項目と発動 "+effect+" "+innerWidth);
       }
       el("#dragonWatch").click();
       if(el("#dragonStill").open) throw Error("選択前に鑑賞");
