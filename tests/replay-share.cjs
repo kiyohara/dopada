@@ -57,6 +57,7 @@ async function receive(ctx,url,expected) {
     assert.ok(await read('!location.hash && $("#viewerPlay").hidden && $("#viewerSound").hidden && !writes'));
   }
   await visit(ctx,url,'document.querySelector("#replayViewer")?.open');
+  assert.ok(await read('$("#viewerTitle").textContent==="リプレイ　月影の飛龍" && !$("#viewerCallNote").hidden'));
   assert.ok(await read('!location.hash && !bossReady("story") && !localStorage.length && !writes && !$("#viewerPlay").hidden'));
   await run(()=>{
     window.hand=[];
@@ -89,6 +90,7 @@ async function receive(ctx,url,expected) {
     } else if(state) break;
   }
   assert.ok(completed,"物語戦の再生完了");
+  assert.ok(await read('$("#viewerTitle").textContent==="リプレイ　月影の飛龍" && $("#viewerNotice").textContent.includes("証明")'));
   assert.ok(await read('starts>0 && !voices.size && !reads && !writes'));
   await read('starts=0');
   assert.ok(await read('!location.hash && $("#replayViewer").open && !staleCue && !writes && !localStorage.length && !attempts().size && !starCount()'));
@@ -130,6 +132,7 @@ async function receive(ctx,url,expected) {
   },expected);
   assert.ok(legacy);
   await visit(ctx,legacy,'document.querySelector("#replayViewer")?.open');
+  assert.ok(await read('$("#viewerTitle").textContent==="匿名リプレイ" && $("#viewerCallNote").hidden'));
   assert.ok(await read('!reads && !writes && !pendingSound && !starCount() && !profiles[0].dopa'));
   await read('$("#viewerPlay").click();true');
   let old;
@@ -247,9 +250,19 @@ server.listen(0,"127.0.0.1",()=>{
       if(field.value || !canvas.hidden || !$("#linkActions").hidden) throw Error("前回の残留");
       ui.click("#makeLink");
       if(!$("#shareLink").hidden || field.value!==url) throw Error("共有機能なし");
+      if(replayLink.decode(new URL(url).hash).call!==undefined) throw Error("匿名が初期");
+      for(const [selector,value] of [["#replayCall","pair"],["#callSky","1"],["#callEmblem","1"]]){
+        $(selector).value=value;
+        $(selector).dispatchEvent(new Event("change"));
+      }
+      if(field.value || $("#callPreview").value!=="月影の飛龍") throw Error("共有前の呼び名");
+      ui.click("#makeLink");
+      const named=field.value;
+      if(named!==replayLink.url("story",expected,193) || copies.length!==2 || shares.length!==3)
+        throw Error("番号だけで呼び名を付与・自動送信なし");
       ui.click("#closeLink");
       if(JSON.stringify(ui.data())!==before) throw Error("共有で記録が変化");
-      return {url,expected};
+      return {url:named,expected};
     });
     delete require.cache[require.resolve("./results.cjs")];
     require("./results.cjs").checkInChrome(next=>receive(next,url,expected));

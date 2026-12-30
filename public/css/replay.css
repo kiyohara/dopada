@@ -62,12 +62,27 @@
 }
 
 .replayCall {
-  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap;
-  gap:.4em; margin:.65em 0; font-size:.95em;
+  display:grid; gap:.38em; margin:.75em 0; font-size:.95em;
+  padding:.7em; border:1px solid #558ac687; border-radius:.8em; background:#080f2980;
 }
-#replayCall {
+.replayCall small,#viewerCallNote {color:#c1d7f3;line-height:1.45;font-size:max(13px,.88em)}
+.replayCall div {display:flex;align-items:center;gap:.42em;flex-wrap:wrap}
+.replayCall select {
   font:inherit; font-size:max(16px,1em); color:var(--mint); min-height:44px;
-  background:#0b233d; border:1px solid #54c6cc; border-radius:.55em; padding:0 .65em;
+  flex:1 1 auto; max-width:100%; min-width:0;
+  background:#0b233d; border:1px solid #54c6cc; border-radius:.55em; padding:0 .35em;
+}
+#callPair {flex-wrap:nowrap}
+#callPair select {flex:1 1 0}
+#replayShare .replayCall button {font-size:.94em; margin:0; padding:.4em .6em}
+#callPreview {flex:auto;color:var(--mint);font-size:1.1em;font-weight:bold}
+#viewerTitle {text-wrap:balance}
+@media (max-width:420px) {
+  #replayShare {padding-inline:.7em}
+  .replayCall {padding:.5em}
+  #replayShare .replayCall button {flex:auto}
+  #callPair {gap:.2em}
+  #callPair select {padding:0 .1em}
 }
 .replayLook {display:flex; flex-wrap:wrap; gap:.2em 1em}
 .replayLook,#replayViewer #viewerNotice {

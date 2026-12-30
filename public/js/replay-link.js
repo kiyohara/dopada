@@ -22,6 +22,37 @@ const replayLink=(()=>{
   const legacyTones=["mechanical","classic","pulse","blade","cat"];
   const woodStart=7*7*5*10;
   const calls=Object.freeze(["匿名","青い彗星","星の渡り鳥","光の航海士","銀河のしずく","月の探検家","流星の翼"]);
+  // 語順もリンクの仕様。旧番号1〜6は1バイトのまま、組み合わせは128からの連番。
+  const skies=Object.freeze([
+    "蒼天","月影","銀河","星雲","星雨","彗星","新星","極光",
+    "夜明け","黄昏","白夜","星空","朝焼け","夕凪","満月","三日月",
+    "北極星","一番星","双子星","天の川","星砂","星環","星屑","星海",
+    "太陽","日食","月光","陽炎","黎明","残光","閃光","薄明",
+    "深海","潮風","波間","大空","雲海","天空","風花","雪原",
+    "紅蓮","紺碧","翡翠","琥珀","瑠璃","白銀","黄金","漆黒",
+    "虹色","真紅","紫電","青磁","白金","水晶","氷晶","黒曜石",
+    "疾風","雷鳴","稲妻","旋風","音速","光速","時空","無限"
+  ]);
+  const emblems=Object.freeze([
+    "雷獅子","飛龍","クジラ","マンタ","火の鳥","白虎","天馬","麒麟",
+    "隼","鷲","フクロウ","燕","カワセミ","白鳥","孔雀","風切羽",
+    "銀狼","黒猫","雪豹","白狐","子熊","山猫","野うさぎ","赤リス",
+    "イルカ","シャチ","ウミガメ","トビウオ","クラゲ","海鳥","帆船","灯台",
+    "探検家","航海士","観測者","冒険家","旅人","案内人","伝令","開拓者",
+    "騎士","剣士","弓使い","守護者","魔法使い","調律師","楽士","詩人",
+    "翼","羽衣","王冠","宝珠","紋章","結晶","羅針盤","望遠鏡",
+    "矢","盾","剣","風車","時計塔","方舟","飛行船","宇宙船"
+  ]);
+  function callCode(sky,emblem) {
+    return Number.isInteger(sky) && sky>=0 && sky<skies.length &&
+      Number.isInteger(emblem) && emblem>=0 && emblem<emblems.length ? 128+sky*64+emblem : -1;
+  }
+  const lastCall=callCode(skies.length-1,emblems.length-1);
+  function callName(code) {
+    if(!Number.isInteger(code) || code<0 || code>lastCall) return "";
+    if(code<128) return calls[code] || "";
+    return skies[Math.floor((code-128)/64)]+"の"+emblems[code%64];
+  }
   // 旧5音の基数を変えず、木の粒は最後に鍵盤・相棒・外周の490通りを追加。
   function outfitCode({outfit,dayStage}) {
     if(!outfit || typeof outfit!=="object" || Array.isArray(outfit) ||
@@ -185,9 +216,10 @@ const replayLink=(()=>{
         const code=outfitCode(data);
         bytes.push(code&255,code>>8);
       }
-      if(integer(call,0,calls.length-1)) {
+      check(callName(call));
+      if(call) {
         bytes[0]|=128;
-        bytes.push(call);
+        writeInt(bytes,call);
       }
       const letters=text=>pack(bytes,Array.from(text,c=>alphabet.indexOf(c)),5);
       if(compact && key==="story") {
@@ -296,7 +328,8 @@ const replayLink=(()=>{
     const levels=wire>3 ? growthPlan.decode(stars,read()) : undefined;
     check(wire<=3 || levels);
     const look=v===4 ? unpackOutfit(read()+256*read()) : {};
-    const call=tag&128 ? integer(read(),1,calls.length-1) : 0;
+    const call=tag&128 ? integer(readInt(lastCall),1,lastCall) : 0;
+    check(callName(call));
     const letters=n=>values(n,5).map(i=>alphabet[integer(i,0,alphabet.length-1)]).join("");
     let questions;
     if(version===3) questions=key==="signal" ? signalSequence : orrery.sequence;
@@ -350,5 +383,5 @@ const replayLink=(()=>{
     page.hash=hash;
     return page.href;
   }
-  return {encode,decode,url,calls,outfitCode};
+  return {encode,decode,url,calls,skies,emblems,callCode,callName,outfitCode};
 })();
