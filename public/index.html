@@ -411,7 +411,10 @@
         <label id="layoutOption" hidden><input type="checkbox"> 文章を大きく表示</label>
       </section>
     </div>
-    <div class="keyNav"><kbd>矢印</kbd> 選択　<kbd>Enter</kbd> 決定　<kbd>Esc</kbd> 地図へ<wbr>　<span><kbd>Tab</kbd> 練習中のメニュー</span><button id="backToResult" class="slate" hidden>結果に戻る</button></div>
+    <div class="keyNav">
+      <span class="keyHints"><kbd>矢印</kbd> 選択　<kbd>Enter</kbd> 決定　<kbd>Esc</kbd> 地図へ<wbr>　<span><kbd>Tab</kbd> 練習中のメニュー</span></span>
+      <button id="backToResult" class="slate" hidden>結果に戻る</button>
+    </div>
   </dialog>
   <dialog id="atlas" aria-labelledby="atlasTitle">
     <button id="closeAtlas" class="square" aria-label="地図を閉じる">×</button>
@@ -690,7 +693,7 @@
     <p>英字26キーと ; で全200打。残り打数は進捗バーの横に表示されます。ODが上がると星座を取り戻せます。時間制限はなく、島のスターは変わりません。</p>
     <button class="primary" id="bossContinue" hidden></button>
     <div id="bossModes"></div>
-    <div class="keyNav"><kbd>矢印</kbd> 選択　<kbd>Enter</kbd> 決定　<kbd>Esc</kbd> 戻る<wbr>　<span><kbd>Tab</kbd> 練習中のメニュー</span></div>
+    <div class="keyNav keyHints"><kbd>矢印</kbd> 選択　<kbd>Enter</kbd> 決定　<kbd>Esc</kbd> 戻る<wbr>　<span><kbd>Tab</kbd> 練習中のメニュー</span></div>
     <p>レベルを選ぶと最初から始まります。正確さと速さで最大10,000点。中断したり、遊び方や別の画面を開いたりすると参考点になり、ベストは更新されません。</p>
   </dialog>
   <dialog id="bossBreak" class="bossDialog" aria-labelledby="breakTitle">

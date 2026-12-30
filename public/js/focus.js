@@ -20,6 +20,22 @@ function createPlayMenu() {
   };
   let timeout;
   const active = () => round && !round.playback && !round.finished && !$("dialog[open]");
+  // 選択を開いた操作も拾う。キーから生成される click やポインターの移動では切り替えない。
+  window.addEventListener("keydown",e=>{
+    if (!e.isTrusted || e.repeat || e.isComposing || e.keyCode===229 || e.ctrlKey || e.altKey || e.metaKey ||
+        !["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Enter"," ","Tab","Escape"].includes(e.key)) return;
+    if (round?.playback || e.target.closest?.("input:not([type=checkbox]),textarea,[contenteditable]")) return;
+    // 練習中の空白はお題やヒントに使う。
+    if (active() && !["Tab","Escape"].includes(e.key) && (e.key===" " || !e.target.closest?.("header"))) return;
+    if (e.key===" " && $("#encore[open],#exam[open] #examKeys")) return;
+    document.documentElement.classList.add("menuKeys");
+  },true);
+  const pointer=e=>{
+    if (e.isTrusted) document.documentElement.classList.remove("menuKeys");
+  };
+  for (const type of ["pointerdown","wheel"]) {
+    window.addEventListener(type,pointer,{capture:true,passive:true});
+  }
   function hide() {
     if (header.contains(document.activeElement)) document.activeElement.blur();
     clearTimeout(timeout);
