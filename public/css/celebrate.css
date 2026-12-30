@@ -98,7 +98,9 @@
 }
 #routes .choice .isleArt {width:min(36%,22dvh); flex:none}
 #routes .dest {display:grid; min-width:0; gap:.24em; overflow-wrap:anywhere}
-#routes small {color:#b7cde9; font-size:max(.8em,12px)}
+#routes .routeIndex {font-size:max(.8em,12px); white-space:nowrap}
+#routes small {color:#b7cde9; font-size:inherit}
+#routes .routeRecommend {color:var(--mint); font-weight:800}
 #routes strong {font-weight:700; font-size:1.18em}
 .islandKeys {display:inline-block; white-space:nowrap}
 .islandKeys kbd + kbd {margin-left:.1em}

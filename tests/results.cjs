@@ -325,7 +325,7 @@ async function journey() {
     ui.play("#start","0-0",1);
     ui.result("#routes button");
     if(!ui.text("#routeNote").includes("3島を完走すると天空城へ")) throw Error("3島の解放条件");
-    for(const [i,label] of ["第2島風の森中指dk","第3島紅蓮の塔薬指sl","第4島氷晶の峰小指a;"].entries())
+    for(const [i,label] of ["第2島おすすめ風の森中指dk","第3島紅蓮の塔薬指sl","第4島氷晶の峰小指a;"].entries())
       if(ui.text("#routes button:nth-child("+(i+1)+")")!==label) throw Error("新規の島 "+label);
   });
   await delay(450);

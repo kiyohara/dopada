@@ -17,6 +17,14 @@ function ascentBands(regions) {
   });
 }
 
+// 地図の同じ段と成績の行き先は、どちらも航路順。選択中の島には左右されない。
+function routeRecommendation(row) {
+  if (row.length<2) return;
+  const [first,second]=row.filter(({w,i,key})=>!records[key] && onRoute(i,w));
+  if (second && first.w===second.w && (gardenPaths.includes(first.key) && gardenPaths.includes(second.key) ||
+      !worlds[first.w].linear && branches.includes(first.i) && branches.includes(second.i))) return first.key;
+}
+
 function drawAscent(opened) {
   const bands = ascentBands(worlds);
   const visible = bands.filter(([{i,w}]) => unlocked(i,w));
@@ -45,6 +53,7 @@ function drawAscent(opened) {
   islands.replaceChildren();
   visible.forEach((row,band) => {
     const y = span-50-band*gap;
+    const pick=routeRecommendation(row);
     for (const {w,i,key,x} of row) {
       const connected = onRoute(i,w);
       const sources = connected && band ? visible[band-1] : [];
@@ -66,7 +75,7 @@ function drawAscent(opened) {
       node.style.top = y/span*100+"%";
       node.classList.toggle("replayOnly",!connected);
       node.classList.toggle("cleared",!!best);
-      const recommend = key===gardenPaths[0] && gardenPaths.every(k=>!records[k]);
+      const recommend = key===pick;
       const topic=practiceTopic(s,i,w);
       node.setAttribute("aria-label",s.name+"　"+topic+(recommend ? " おすすめ" : "")+(connected ? " " : " 再挑戦 ")+(best ? "自己最高レベル "+modeList[best-1].title : "挑戦可能"));
       node.innerHTML = '<span class="isleArt" aria-hidden="true" data-isle="'+key+'"></span>'+

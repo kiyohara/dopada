@@ -60,7 +60,7 @@
 | [島の練習内容](../game/visuals.md#島を選ぶ前と後の案内) | `game.js` の `islandTopic` を使う島札・レベル選択・成績を全46島で照合。未クリアと再訪で、島札の練習内容、選択先、入力例と助言、自己最高レベル、フォーカスを確認。低い横画面でも島札が世界名や現在地、縮尺地図に重ならず、レベルにフォーカスが移った後も練習例が見えるかを確認 | island-caps、lower-branch、level-flow |
 | レベル選択のキー案内 | `focus.js`、`focus.css`。島とボスでキー操作とタップ・マウス操作を切り替え、ボタンの位置、選択、読み上げ、「結果に戻る」を確認。放置、ポインターの微動、合成クリック、修飾キー単独、練習の打鍵では案内が切り替わらないことも確かめる | menu-input、keyboard-flow、level-flow、island-retry、arena |
 | [島の説明とキー枠](../game/visuals.md#島の説明に添えるキー枠) | `game.js` の地図・レベル選択と `celebrate.js` の成績・進路で、同じキーの表記を照合する。全島で例と本文を区別し、分岐・合流・新世界・再訪時もタップ先と読み上げを確認。狭幅では別綴り、大小の混在、記号と実空白を含む例の折り返しと操作位置を見る | island-caps、result-sides |
-| 地図・分岐 | `map.js` の島配置と中央選択、`ascent.js` の高度計と移動、`horizon.js` の遠景。解放前の露出、タッチ中の選択、回転、到着とスキップを区別 | lower-branch、opening、ascent、ascent-motion、horizon、nebula、map-scroll、meteors、routes、resume-island、guide-ui、keyboard-flow、flight-controls、island-contract、world-vista |
+| 地図・分岐 | `map.js` の島配置と中央選択、`ascent.js` の高度計と移動、`horizon.js` の遠景。解放前の露出、タッチ中の選択、回転、到着とスキップを区別 | route-pick、lower-branch、opening、ascent、ascent-motion、horizon、nebula、map-scroll、meteors、routes、resume-island、guide-ui、keyboard-flow、flight-controls、island-contract、world-vista |
 | 英数字・指と入力 | `game.js` の `questions`、`keyboard.js` のキー表示と誤打、`focus.js` のプレイ中メニュー。F・J の突起と最初の2打、往復から単打への移行、同字連続、Shift両側を確認 | curriculum、twin-bridge、stages、return-motion、key-feedback、digit-input、group-target、press、focus、hands、hand-layout、hand-rotation、input-cost |
 | 日本語 | `romaji.js` が出題・想起・語の絵、`voyage.js` と `story.js` が文章、`phrases.js` が表示、`spelling.js` が綴りを扱う。単語戦内部の数値21と第21島のIDは別 | romaji、romaji-motion、recall、zenith、chart、arc、voyage、story、phrases、reading-layout、spelling、alternate |
 | [スターの表示](../game/visuals.md#スターの見せ方) | 合計が0・1桁・3桁のとき、絵の重複や数字の欠けがなく、読み上げで単位が分かるか確認する。名前の記号はそのまま残す。自己最高の更新では成績・地図・解放条件を照合する | star-symbol、wallet、star-album、results |
@@ -128,6 +128,7 @@
 - [飛び級の入力列](../game/visuals.md#飛び級の入力列)は、全8世界の最長列を狭い縦横で確認する。先頭・途中・末尾でミスしても位置と進捗が変わらず、打ち直すと次へ進むかを見る。別の綴り、Shift、記号、実際に打つ空白も試し、[復習](../../tests/encore.cjs)の表示も照合する。
 - 第17〜20島では、[固定順と抽選順](../../tests/drive-flow.cjs)の両方で、直前の語の絵が次のお題やヒントを隠さず、連打で前の絵が残らないかを見る。成績の12枚は出題順に読みと絵が一致し、最終語も含めて読み込みが完了したかを[第20島](../../tests/zenith.cjs)でも確かめる。
 - 第10島で光翼の完成と予告、第46島で終幕からの復帰を確認する。ノーマルをミスなしで終え、正確さ100%と★1が読み分けられるか、解放後もキーボと星座で数字や行き先が隠れないかを縦横で確かめる。
+- 第1・2世界で中指の島を先に終え、[分岐のおすすめ](../../tests/route-pick.cjs)が薬指の島だけに移ることを地図と成績の表示・読み上げ名で照合する。逆順でも試し、残り1島、未解放、再挑戦の島には付かないこと、狭い縦横で他の島にもフォーカスを移して選べることを確認する。
 - [第4世界の分岐](../../tests/lower-branch.cjs)は第22島の直後と片方だけ完走した状態を使う。第24島を先に選んだ場合も、再読込で記録が残り、両方を終えてから第25島へ進めるか確認する。
 - [音の検査](../../tests/equipped-audio.cjs)では「木の粒」の正誤の波形とコンボの節目を確認する。旧録画の装備と共有番号は[再生](../../tests/replay-outfit.cjs)と[符号の往復](../../tests/replay-link.cjs)で確認する。
 
