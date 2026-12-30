@@ -378,17 +378,21 @@
     <div class="eyebrow">PLAYERS</div>
     <h2 id="playerTitle">プレイヤーを選ぶ</h2>
     <div id="profiles"></div>
+    <section id="resetScope" aria-labelledby="selectedPlayer">
+      <div id="selectedPlayer">選択中　<strong></strong></div>
+      <button type="button" id="resetIslands" aria-describedby="selectedPlayer" aria-haspopup="dialog">島の進行をやり直す</button>
+      <button type="button" id="resetPlayer" aria-describedby="selectedPlayer" aria-haspopup="dialog">すべてやり直す</button>
+    </section>
     <p>プレイヤーを追加しても<span class="phrase">今の記録は残ります。</span></p>
     <form id="addPlayer">
       <input id="newName" aria-label="新しいプレイヤーの名前" required maxlength="10" placeholder="ニックネーム" autocomplete="off">
       <button class="primary">追加して遊ぶ</button>
     </form>
-    <button type="button" id="resetPlayer" aria-haspopup="dialog">最初からやり直す</button>
   </dialog>
-  <dialog id="resetDialog" aria-labelledby="resetTitle" aria-describedby="resetWarning">
-    <h2 id="resetTitle">このプレイヤーの記録を消しますか？</h2>
+  <dialog id="resetDialog" aria-labelledby="resetTitle resetTarget" aria-describedby="resetWarning">
+    <h2 id="resetTitle"></h2>
     <strong id="resetTarget"></strong>
-    <p id="resetWarning">島の進み具合、スター、練習日数、成績、リプレイ、練習の続きが消えます。コレクション、ドパ、購入品も消えます。名前とほかのプレイヤーの記録は残ります。<b>消した記録は元に戻せません。</b></p>
+    <p id="resetWarning"><span></span><b>消した記録は元に戻せません。</b></p>
     <p id="resetError" role="alert" hidden></p>
     <div class="options">
       <button type="button" id="resetCancel" autofocus>取り消し</button>

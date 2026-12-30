@@ -49,7 +49,7 @@
 
 `readRaw` と `makePlayer` は有効なプロフィールがない場合に旧形式 `dopada.worlds.v3` と `dopada.sky.v1` も参照する。`sameSave` はオブジェクトの項目順や空白を無視し、プレイヤーの配列順を区別する。`writeProfiles` は書き込み直前に前回の内容と照合し、同じ人の選択位置だけが変わった場合と、成績や所持品が変わった場合を区別する。進捗の競合を検出すると保存を止め、再読込を案内する。複数タブを同時にロックする仕組みはない。
 
-保存に失敗しても画面上だけで島の成績が進む場合がある。ドパの確定、購入、プレイヤーのリセットは保存成功を確認する。リセットは選んだ人の名前を残して初期化する。録画の保存に失敗したときは、従来の録画を保って成績等の保存を再試行する場合がある。再読み込み、ほかのプレイヤーへの切り替え、元のプレイヤーへの復帰を別々に試す。
+保存に失敗しても画面上だけで島の成績が進む場合がある。ドパの確定、購入、[プレイヤーの初期化](../game/manual.md#記録を消す前に)は保存成功を確認する。録画の保存に失敗したときは、従来の録画を保って成績等の保存を再試行する場合がある。再読み込み、ほかのプレイヤーへの切り替え、元のプレイヤーへの復帰を別々に試す。
 
 ## 機能ごとの責務と検査
 
@@ -91,7 +91,7 @@
 | 描画 | `sky3d.js`、`encounter.js`、`lights.js`、`dragon.js`、`manta.js`、`whale.js`、`whale-motion.js` のモデルと動き。`effects.js` の平面描画。練習・鑑賞・録画、画質変更、描画復帰を別に確認 | od-load、dragon、dragon-motion、whale、manta、swimming、flight、swoop、skyline、encounter、mirror-wave、fireworks、collection、companion-forms |
 | 音と光 | `game.js` の `emitCue` から `sound.js`・`star-tide.js`、`resonance.js`・`festival.js` へ。起動と購入の音は `score-entry` で区別する。技の音は `sky3d.js` から `tideSound` へ。ミュート、休止、再開、最終打、視差低減を切り分ける | sound、tide-sound、score-entry、sound-play、equipped-audio、tone-contract、star-tide、amber-sound、world-sound、resonance、festival、afterglow |
 | 装備・購入 | `dopa.js` の残高・権利・装備、`key-art.js`・`cosmic-art.js` の見た目。無料試用、購入、再選択、閉じたときのフォーカスを確認 | dopa、wallet、shop-play、key-art、cosmic-art |
-| 記録・初期化 | `game.js` の `makePlayer`・`writeProfiles`。別の人の記録、別タブの進捗と選択位置、保存失敗時の再試行を確認 | profile-conflict、reset |
+| 記録・初期化 | `game.js` の `makePlayer`・`writeProfiles`。島だけと全消去の両方で、同名を含む別の人の記録、取り消し・連打、別タブの進捗と選択位置、保存失敗を照合。島だけなら中断分と成長が消え、購入・装備・日数報酬が残るか、再読み込みと再解放を経て旧戦を含むベスト・完走記録・録画を確認する | profile-conflict、reset、reset-scope |
 | タイトルと地図 | `opening.js`、`map.js`、`game.js`。ロゴで戻り、プレイヤーや公開版QRを開く。アリーナは地図下部 | opening、navigation、stages |
 | 遊び方 | `index.html` の `#guideQuick`、`guide.css`、`game.js`。指の出発点、入力順、クリア後の進路の3項目を確認。`gf` は左人さし指で往復、`ef` は左中指から左人さし指へ交代、`g` だけなら枠は1つ。狭幅でローマ字の補足から末尾まで読み、ルール・設定・開発用表示の開閉、フォーカスと練習の復帰を試す | entry-guide、guide-ui、keyboard-flow |
 | [飛び級チャレンジ](../game/progression.md#飛び級チャレンジ) | `exam.js` と `game.js`。全8世界で出題範囲と合格で増える島を区別。全島未クリア、残り1島、途中にクリア済みの島がある場合に、絵・番号・読み上げと合格後の記録を照合。第3世界の10島と第7・8世界の指定記号は狭い縦横で操作まで確認 | exam |
@@ -107,7 +107,7 @@
 ### 練習日数と保存を確かめる
 
 - [practice-days.js](../../public/js/practice-days.js) の `profile` が有効な日付の重複を除き、`award` は端末の現地日付で判定する。[島の完走](../../public/js/game.js)と[ボス戦・指ガイド練習](../../public/js/boss.js)は成績と同じ書き込みで確定する。初回起動、鑑賞、飛び級チャレンジ、再生だけでは増えない。
-- 地図の「練習日数」を開く。日付を順不同で保存した架空例で、重複や存在しない日を除いた合計と、最後に練習した日を照合する。有効なうるう日、プレイヤー切替、リセット後の「記録なし」も確認する。地図のボタンや[共有リンク](../../tests/replay-link.cjs)に日付が出ないこと。
+- 地図の「練習日数」を開く。日付を順不同で保存した架空例で、重複や存在しない日を除いた合計と、最後に練習した日を照合する。有効なうるう日、プレイヤー切替、島の進行だけをやり直した後の記録の維持、全消去後の「記録なし」も確認する。地図のボタンや[共有リンク](../../tests/replay-link.cjs)に日付が出ないこと。
 - [無限演習場](../../public/js/endless.js)は規定100打ごとに保存を試みる。99打で止めた場合、100打到達時に保存できず翌日に休憩した場合、他の練習を挟んだ場合を分ける。再試行で数えるのは到達日。同日の二重加算、他の人への混入、競合後の上書きがないか[練習日数の検査](../../tests/practice-days.cjs)と[競合の検査](../../tests/profile-conflict.cjs)で切り分ける。
 - 外周の星座は30日で完成し、累計はその後も増える。録画に渡すのは外周の段階だけ。再生者の日付や累計を使って録画時の外観を補わない。
 

@@ -310,7 +310,8 @@ function makePlayer(name, data, old) {
   return { name, records, lastIsland, course:revised || relearn ? 2 : undefined,
     relearn:relearn || data?.relearn===true || undefined,
     days:window.practiceDays ? practiceDays.profile(data?.days) : data?.days,
-    dopa:data?.dopa ? dopa.wallet(data.dopa) : undefined, vowelFirst:data?.vowelFirst===true || undefined, newRoute:data?.newRoute===true || undefined,
+    dopa:data?.dopa ? dopa.wallet(data.dopa) : undefined, vowelFirst:data?.vowelFirst===true || undefined,
+    newRoute:typeof data?.newRoute==="boolean" ? data.newRoute : undefined,
     bossBest, bossClears:clears.length ? clears : undefined, ...replays, world:firstVisit ? 2 : region, style:"D" };
 }
 let lastSave = readRaw(saveKey);
@@ -386,16 +387,14 @@ function writeProfiles(next, action = "save") {
   const inherit = moved && (action === "save" || moved.index !== current);
   const stored = parseSave(raw)?.profiles;
   let output = next;
-  if (inherit) {
+  if ((action === "select" || action === "reset") && Array.isArray(stored) &&
+      stored.length === next.length && stored.every((p,i) => p?.name === next[i].name)) {
+    // 選択・初期化で、読込時に計算し直した他の人の世界番号などを書き出さない。
+    output = stored.slice();
+    output[current] = next[current];
+  } else if (inherit) {
     output = next.slice();
     output[moved.index] = {...next[moved.index],...moved.location};
-  } else if (action === "select") {
-    // 選択だけで、読込時に計算し直した他の人の世界番号などを書き出さない。
-    if (Array.isArray(stored) && stored.length === next.length &&
-        stored.every((p,i) => p?.name === next[i].name)) {
-      output = stored.slice();
-      output[current] = next[current];
-    }
   }
   const json = JSON.stringify({profiles:output,current});
   localStorage.setItem(saveKey,json);
@@ -426,24 +425,42 @@ function switchPlayer(index, persist = true) {
 }
 const resetDialog = $("#resetDialog");
 let resetTarget = null;
-$("#resetPlayer").onclick = event => {
+function playerLabel(index) {
+  const {name}=profiles[index];
+  return profiles.some((p,i)=>i!==index && p.name===name) ? name+"（"+(index+1)+"番目）" : name;
+}
+function askReset(event) {
   if (!players.open || resetDialog.open) return;
-  resetTarget = profiles[current];
-  $("#resetTarget").replaceChildren(resetTarget.name+"　",starValue(starCount()));
+  const islands = event.currentTarget === $("#resetIslands");
+  resetTarget = {player:profiles[current],islands};
+  $("#resetTitle").textContent = islands ? "島の進行をやり直しますか？" : "すべてやり直しますか？";
+  $("#resetTarget").replaceChildren(playerLabel(current)+"　",starValue(starCount()));
+  $("#resetWarning span").textContent = islands
+    ? "島の進行、スター、仲間や演出の成長、中断中の練習と戦いが消えます。ドパ、購入品、装備、練習日数とその報酬は残ります。ボスの自己ベスト、完走記録、リプレイは再解放後に使えます。"
+    : "このプレイヤーは名前だけが残ります。島の進行、スター、成長、練習日数と報酬、成績、リプレイ、中断中の練習と戦い、ドパ、購入品、装備が消えます。";
+  $("#resetConfirm").textContent = islands ? "島の進行を消す" : "全記録を消す";
   $("#resetError").hidden = true;
-  $("#resetPlayer").focus({preventScroll:true});
+  event.currentTarget.focus({preventScroll:true});
   guardRepeat(event,$("#resetConfirm"));
   resetDialog.showModal();
   $("#resetCancel").focus();
-};
+}
+$("#resetIslands").onclick = $("#resetPlayer").onclick = askReset;
 $("#resetCancel").onclick = () => resetDialog.close();
 resetDialog.onclose = () => {
   if (!resetDialog.open) resetTarget = null;
 };
 $("#resetConfirm").onclick = () => {
-  if (!resetDialog.open || !players.open || resetTarget !== profiles[current]) return;
+  if (!resetDialog.open || !players.open || resetTarget?.player !== profiles[current]) return;
   // 保存できるまで、島の進行も中断した練習もそのまま残す。
-  const fresh = makePlayer(resetTarget.name);
+  const {player,islands} = resetTarget;
+  const fresh = makePlayer(player.name);
+  if (islands) {
+    const {days,dopa,bossBest,bossClears} = player;
+    Object.assign(fresh,{days,dopa,bossBest,bossClears},battleReplays(player,maxStars));
+    // 旧戦を持つ人は再び10島に到達したときに戻す。再到達前の再初期化でも保持する。
+    fresh.newRoute = bossReady("eclipse1") ? false : player.newRoute;
+  }
   const updated = profiles.slice();
   updated[current] = fresh;
   try {
@@ -468,10 +485,12 @@ $("#resetConfirm").onclick = () => {
 };
 $("#player").onclick = () => {
   $("#profiles").replaceChildren();
+  $("#selectedPlayer strong").textContent = playerLabel(current);
   profiles.forEach((p,i) => {
     const button = document.createElement("button");
     button.className = "slate";
-    button.textContent = (i === current ? "✓ " : "") + p.name;
+    button.textContent = (i === current ? "✓ " : "") + playerLabel(i);
+    button.setAttribute("aria-pressed",String(i === current));
     const total = document.createElement("strong");
     total.append(starValue(starCount(p.records)));
     button.append(total);
@@ -1907,7 +1926,7 @@ function complete() {
   records[key] = Math.max(score,previous);
   if (s.focus) profiles[current].course=2;
   delete profiles[current].relearn;
-  if (!hadTen && clearedThrough(10)) profiles[current].newRoute=true;
+  if (!hadTen && clearedThrough(10)) profiles[current].newRoute ??= true;
   // 獲得額とクリア記録は一度の書き込みで確定する。
   const player=profiles[current], amount=dopa.reward(round);
   const updated=profiles.slice();
@@ -2286,7 +2305,7 @@ function passExam(w) {
   const total=starCount(scores);
   if (total===before) return {total,gain:0,news:[]};
   const next=profiles.slice(), player={...profiles[current],records:scores};
-  if (!clearedThrough(10) && bridgeKeys.slice(0,10).every(key=>scores[key])) player.newRoute=true;
+  if (!clearedThrough(10) && bridgeKeys.slice(0,10).every(key=>scores[key])) player.newRoute ??= true;
   if (!records["romaji-zenith"] && scores["romaji-zenith"]) player.vowelFirst=true;
   if (w>=6) {
     player.course=2;

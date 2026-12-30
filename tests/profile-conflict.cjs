@@ -98,15 +98,15 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
     console.log("別タブの切替・再消去からリセットを保護し、競合後の保存を停止 OK");
 
     // 対象の位置だけが変われば消去可。進捗まで変わった場合は消去しない。
-    for (const progress of [false,true]) {
+    for (const action of ["#resetPlayer","#resetIslands"]) for (const progress of [false,true]) {
       await openTabs();
-      await run((ui,progress)=>{
-        ui.click("#player"); ui.click("#resetPlayer");
+      await run((ui,progress,action)=>{
+        ui.click("#player"); ui.click(action);
         const other=ui.data();
         other.profiles[0].lastIsland="0-2";
         if(progress) other.profiles[0].records["0-2"]=2;
         peer.localStorage.setItem("dopada.profiles.v4",JSON.stringify(other));
-      },progress);
+      },progress,action);
       const latest=await run(ui=>ui.data());
       await run(ui=>ui.click("#resetConfirm"));
       if(progress) {
@@ -137,8 +137,8 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
       assert.deepEqual(moved.profiles[1],seeds[1],"選択で別プレイヤーの記録が変わった");
       assert.equal(moved.profiles[0].lastIsland,island);
       assert.equal(moved.profiles[0].world,region);
-      // 通常の完走・リセット時は従来どおり進行に合わせた世界番号を保存する。
-      moved.profiles[1].world=2;
+      // 完走で世界番号を正規化するが、初期化では選んでいない人の保存値に触れない。
+      if (!reset) moved.profiles[1].world=2;
       if (reset) {
         await run(ui=>ui.click("#resetConfirm"));
         assert.deepEqual(await run(ui=>ui.data().profiles[0].records),{});
