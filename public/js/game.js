@@ -201,8 +201,7 @@ function islandParts(text) {
   });
 }
 // 地図・レベル選択・成績で同じ島の練習内容を使う。
-function islandTopic(s,i,w,{gardenChoice,completed}={}) {
-  if (gardenChoice && s.id===gardenPaths[0]) return "おすすめ・長い語";
+function islandTopic(s,i,w,{completed}={}) {
   if (!worlds[w].linear && branches.includes(i)) {
     const letters=s.keys || [...new Set(s.steps.map(pair=>pair[0]))].join("");
     const finger=["","中指","薬指","小指"][i];

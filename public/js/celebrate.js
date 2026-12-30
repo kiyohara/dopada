@@ -24,15 +24,17 @@ window.celebrateResult = (() => {
 
   // 一覧の絵と同じ島IDを使う。番号は現在の並びから取り、保存には使わない。
   const numberOf = s => worlds.flatMap(w=>w.stages).indexOf(s)+1;
-  function routeButton({i,w},gardenChoice) {
+  function routeButton({i,w},recommended) {
     const s=worlds[w].stages[i], b=document.createElement("button");
     b.className="primary choice";
     b.innerHTML='<span class="isleArt" aria-hidden="true"></span>'+
-      '<span class="dest"><small></small><strong></strong><span class="routeKeys"></span></span>'+icon("go");
+      '<span class="dest"><span class="routeIndex"><small></small>'+
+      (recommended ? ' <span class="routeRecommend">おすすめ</span>' : '')+
+      '</span><strong></strong><span class="routeKeys"></span></span>'+icon("go");
     b.querySelector(".isleArt").dataset.isle=s.id;
     b.querySelector("small").textContent="第"+numberOf(s)+"島";
     b.querySelector("strong").textContent=s.name;
-    b.querySelector(".routeKeys").append(...islandParts(islandTopic(s,i,w,{gardenChoice}).replaceAll("　"," ")));
+    b.querySelector(".routeKeys").append(...islandParts(islandTopic(s,i,w).replaceAll("　"," ")));
     return b;
   }
 
@@ -181,7 +183,7 @@ window.celebrateResult = (() => {
 
   return function celebrateResult(r,info) {
     if(!dialog.open || !r?.count || r.boss || r.trial || r.playback || !info) return;
-    const {best,score:earned,choices,gardenChoice,travel}=info;
+    const {best,score:earned,choices,travel}=info;
     const level=Object.keys(modes).indexOf(r.hint)+1;
     const rate=Math.floor(100*r.count/(r.count+r.mistakes));
     const average=(Math.ceil(r.time/r.count/10)/100).toFixed(2);
@@ -193,9 +195,10 @@ window.celebrateResult = (() => {
     routeHeading(r,info);
     details(r,info,level,rate,average);
     const routes=$("#routes");
+    const pick=routeRecommendation(choices);
     routes.dataset.count=choices.length;
     routes.replaceChildren(...choices.map(c=>{
-      const b=routeButton(c,gardenChoice);
+      const b=routeButton(c,c.key===pick);
       b.onclick=event=>travel(event,c);
       return b;
     }));
