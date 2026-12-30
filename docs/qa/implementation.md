@@ -88,7 +88,7 @@
 | 共有する外観 | 共有用の呼び名、録画した装備、外周の段階と旧版再生。画像は共通の1枚 | replay-outfit、replay-share |
 | ODと仲間 | `drive.js` の昇格境界と編成、`arrival.js` の登場名、`kiibo.js` と `kiibo-art.js` の相棒。録画では記録時の★を使う | drive、drive-flow、combo、od-sync、growth、evolution、arrival、kiibo、kiibo-art、buddy |
 | 仲間の原版 | `sky-source.js` で各形態を遅延取得し、`sky-rig.js` で姿勢を復元。取得・復号・骨の移動と、画面に描かれた姿を分けて確認 | sky-source、sky-stage、sky-ascend、sky-tide、sky-cast、sky-meter |
-| 描画 | `sky3d.js`、`encounter.js`、`lights.js`、`dragon.js`、`manta.js`、`whale.js`、`whale-motion.js` のモデルと動き。`effects.js` の平面描画。練習・鑑賞・録画、画質変更、描画復帰を別に確認 | od-load、dragon、dragon-motion、whale、manta、swimming、flight、swoop、skyline、encounter、mirror-wave、fireworks、collection、companion-forms |
+| 描画 | `sky3d.js`、`encounter.js`、`lights.js`、`dragon.js`、`manta.js`、`whale.js`、`whale-motion.js` のモデルと動き。`effects.js` の平面描画。練習・鑑賞・録画、[3D画質オフと描画復帰](performance.md#4-描画経路画質と復帰)を別に確認 | render-off、od-load、dragon、dragon-motion、whale、manta、swimming、flight、swoop、skyline、encounter、mirror-wave、fireworks、collection、companion-forms |
 | 音と光 | `game.js` の `emitCue` から `sound.js`・`star-tide.js`、`resonance.js`・`festival.js` へ。起動と購入の音は `score-entry` で区別する。技の音は `sky3d.js` から `tideSound` へ。ミュート、休止、再開、最終打、視差低減を切り分ける | sound、tide-sound、score-entry、sound-play、equipped-audio、tone-contract、star-tide、amber-sound、world-sound、resonance、festival、afterglow |
 | 装備・購入 | `dopa.js` の残高・権利・装備、`key-art.js`・`cosmic-art.js` の見た目。無料試用、購入、再選択、閉じたときのフォーカスを確認 | dopa、wallet、shop-play、key-art、cosmic-art |
 | 記録・初期化 | `game.js` の `makePlayer`・`writeProfiles`。島だけと全消去の両方で、同名を含む別の人の記録、取り消し・連打、別タブの進捗と選択位置、保存失敗を照合。島だけなら中断分と成長が消え、購入・装備・日数報酬が残るか、再読み込みと再解放を経て旧戦を含むベスト・完走記録・録画を確認する | profile-conflict、reset、reset-scope |
