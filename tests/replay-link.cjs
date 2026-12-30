@@ -227,7 +227,7 @@ assert.equal(oldCode,2450);
 assert.equal(woodCode,2940);
 assert.equal(known.size,2940);
 const anonymous=roundTrip("training",equipped);
-assert.equal(link.encode("training",{...equipped,call:2,days:[4],balance:77}),anonymous);
+assert.equal(link.encode("training",{...equipped,call:2,days:[20000229,20000227],balance:77}),anonymous);
 for(const [key,example] of [...examples,["training",equipped]]) {
   for(const call of [0,1,link.calls.length-1]){
     const hash=link.encode(key,example,call);
