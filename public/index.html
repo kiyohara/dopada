@@ -292,6 +292,23 @@
     <img src="assets/dopada-qr.png" alt="DOPADAの公開版を開くQRコード">
     <p><span class="phrase">カメラで読み取ると公開版が開きます。</span><span class="phrase">名前や記録は共有されません。</span></p>
   </dialog>
+  <dialog id="mobileEntry" aria-labelledby="entryTitle" aria-describedby="entryInfo">
+    <h2 id="entryTitle">キーボードの準備</h2>
+    <p id="entryInfo"><span class="phrase">物理キーボードを接続して、</span><span class="phrase">タッチタイピングを練習します。</span></p>
+    <div class="entryLink">
+      <label for="entryURL">PCで遊ぶには、次のURLで<span class="phrase">公開版を開いてください。</span></label>
+      <input id="entryURL" type="text" readonly spellcheck="false" aria-label="DOPADA 公開版のURL">
+      <div>
+        <button id="entryCopy">URLをコピー</button>
+        <button id="entryShare" hidden>URLを共有</button>
+      </div>
+      <p id="entryStatus" role="status">記録は端末間で同期されません。</p>
+    </div>
+    <div class="options">
+      <button id="entryBack">タイトルに戻る</button>
+      <button id="entryOK" autofocus>OK　地図へ</button>
+    </div>
+  </dialog>
   <dialog id="collection" aria-labelledby="collectionTitle">
     <div class="collectionHead">
       <h2 id="collectionTitle">コレクション</h2>

@@ -94,15 +94,83 @@
     if (pilot.firstElementChild) pilot.firstElementChild.dataset.motion="hello";
   }
   const focus=()=>start.focus({preventScroll:true});
+  const entry=$("#mobileEntry"), ok=$("#entryOK");
+  const entryKey="dopada.keyboardNotice.v1";
+  let accepted=false;
+  function needsKeyboardNotice() {
+    if (accepted) return false;
+    const {userAgent,maxTouchPoints}=navigator;
+    const mobile=/Android|iPhone|iPod|iPad|Mobile|Tablet|Silk\//i.test(userAgent) || navigator.userAgentData?.mobile;
+    // デスクトップ用サイトを表示するiPadも対象。PCのウィンドウ幅だけでは判定しない。
+    const tablet=/Macintosh/.test(userAgent) && maxTouchPoints>1;
+    const touch=maxTouchPoints>0 || matchMedia("(any-pointer: coarse)").matches;
+    if (!tablet && !(mobile && (touch || Math.min(screen.width,screen.height)<=1024))) return false;
+    try { accepted=sessionStorage.getItem(entryKey)==="1"; } catch { /* このページ内だけで確認 */ }
+    return !accepted;
+  }
+  // 現在のアドレスや録画ではなく、公開版の固定URLだけを渡す。
+  const url=$('meta[property="og:url"]').content;
+  const field=$("#entryURL"), share=$("#entryShare"), status=$("#entryStatus");
+  const note=status.textContent;
+  let action=0;
+  function offerKeyboard(event) {
+    action++;
+    status.textContent=note;
+    field.value=url;
+    share.hidden=true;
+    try {
+      share.hidden=!(window.isSecureContext && navigator.share && (!navigator.canShare || navigator.canShare({url})));
+    } catch { /* 共有できない環境ではコピーだけを案内 */ }
+    guardRepeat(event,entry);
+    entry.showModal();
+    ok.focus({preventScroll:true});
+  }
+  field.onclick=()=>field.select();
+  $("#entryCopy").onclick=async()=>{
+    if (!entry.open) return;
+    const id=++action;
+    try {
+      await navigator.clipboard.writeText(url);
+      if (entry.open && id===action) status.textContent="URLをコピーしました。";
+    } catch {
+      if (!entry.open || id!==action) return;
+      field.focus();
+      field.select();
+      status.textContent="URLを長押ししてコピーしてください。";
+    }
+  };
+  share.onclick=async()=>{
+    if (!entry.open || share.hidden) return;
+    const id=++action;
+    status.textContent=note;
+    try { await navigator.share({url}); }
+    catch (error) {
+      if (entry.open && id===action && error?.name!=="AbortError") status.textContent="共有できません。URLをコピーしてください。";
+    }
+  };
+  $("#entryBack").onclick=entry.oncancel=event=>{
+    event.preventDefault();
+    guardRepeat(event,panel);
+    entry.close();
+    focus();
+  };
+  ok.onclick=event=>{
+    if (!entry.open || document.hidden) return;
+    accepted=true;
+    try { sessionStorage.setItem(entryKey,"1"); } catch { /* 保存できなくても進める */ }
+    entry.close();
+    launch(event);
+  };
   const observer=new MutationObserver(changes=>{
-    if (players.open || guide.open || shareDialog.open || !panel.open) return;
+    if (players.open || guide.open || shareDialog.open || entry.open || !panel.open) return;
     if (changes.some(c=>c.target===players)) sync();
     focus();
   });
   change.onclick=()=>$("#player").click();
   find("#openingHelp").onclick=()=>$("#help").click();
   function launch(event) {
-    if (!panel.open || players.open || guide.open || shareDialog.open || document.hidden) return;
+    if (!panel.open || players.open || guide.open || shareDialog.open || entry.open || document.hidden) return;
+    if (needsKeyboardNotice()) return offerKeyboard(event);
     guardRepeat(event,document);
     observer.disconnect();
     window.removeEventListener("keydown",choose,true);
@@ -117,9 +185,20 @@
   }
   function choose(event) {
     if (event.repeat && event.key==="Escape") event.preventDefault();
+    if (entry.open) {
+      if (event.repeat && ["Enter"," "].includes(event.key)) event.preventDefault();
+      return;
+    }
     if (players.open || guide.open || resetDialog.open || shareDialog.open) return;
+    // 連続した閉じる操作ではブラウザの cancel が取り消せない場合がある。
+    if (event.key==="Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat && !event.isComposing) launch(event);
+      return;
+    }
     if (event.key!=="Enter" && event.key!==" ") {
-      if (event.key!=="Escape" && !event.repeat && !event.isComposing &&
+      if (!event.repeat && !event.isComposing &&
           !event.altKey && !event.metaKey && !event.ctrlKey) cueTitle();
       return;
     }
@@ -135,7 +214,7 @@
   start.onclick=launch;
   panel.oncancel=e=>{e.preventDefault();launch(e);};
   panel.addEventListener("click",e=>{
-    if (!panel.open) return;
+    if (!panel.open || entry.open) return;
     if ((e.detail && sound.contains(e.target)) || !e.composedPath().some(n=>n.tagName==="BUTTON")) focus();
     cueTitle();
   });
