@@ -56,6 +56,9 @@ checkInChrome(async({read,send,tap,key,delay})=>{
   assert.deepEqual(await read(`[document.activeElement.id,$(".launchCrew").childElementCount,
     $(".launchPilot").dataset.level,$(".launchVersion").textContent===$("#buildVersion").textContent,
     $("#sound").ariaPressed,writes.length]`),["openingStart",0,"1",true,"false",0]);
+  await send("Input.dispatchMouseEvent",{type:"mousePressed",x:40,y:300,button:"left",clickCount:1});
+  await send("Input.dispatchMouseEvent",{type:"mouseReleased",x:40,y:300,button:"left",clickCount:1});
+  assert.ok(await read('$("#opening")?.open && document.activeElement===$("#openingStart") && !titleNotes'));
   await key("Enter",true);
   assert.ok(await read('!$("#opening") && !$("dialog[open]") && document.activeElement===$("#start") && !round && !writes.length'));
   assert.ok(await read(`$("#player").hidden && !$("#player").getClientRects().length &&
@@ -163,6 +166,8 @@ checkInChrome(async({read,send,tap,key,delay})=>{
   await delay(2600);
   await tap("#brand");
   assert.equal(await read("titleNotes"),1);
+  await tap("#openingLogo");
+  assert.ok(await read('$("#opening").open && titleNotes===1'));
   await key("Escape");
   await tap("#brand");
   assert.equal(await read("titleNotes"),1,"短い往復で合図が重複");
@@ -170,6 +175,6 @@ checkInChrome(async({read,send,tap,key,delay})=>{
   await key("Enter");
   assert.equal(await read('$("#sound").ariaPressed'),"false");
   await open("#replay=invalid");
-  assert.ok(await read('receivingReplay && $("#replayViewer").open && !$("#opening") && !writes.length'));
+  assert.ok(await read('receivingReplay && $("#replayViewer").open && !$("#opening") && !writes.length && !titleNotes'));
   console.log("初回・固定QRと版表示・ロゴ再訪・中断保持・Enter長押しと地図・解放段階・音・遊び方・切替と追加・動き低減・画面6種・匿名受信 OK");
 },false);

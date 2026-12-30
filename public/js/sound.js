@@ -9,7 +9,6 @@
   const score = window.dopadaScore;
   const techniques = window.dopadaTideSound;
   const lionRank = data => data.levels?.lion ?? (Number.isFinite(data.stars) ? itemLevel("lion",data.stars) : 0);
-  let titlePending = false;
   const tones = tide?.tones ?? [];
   const comboSteps = [3,7,12,16,40,100];
   window.dopadaTones = Object.freeze(["classic",...tones]);
@@ -806,14 +805,15 @@
   }
 
   function cue(type, data) {
-    // タイトル表示だけでは音源を開かない。保存済みONの復帰も同じ初回操作で鳴らす。
+    // 地図曲はタイトルの出入りを通して同じループを使う。
     if (type === "opening") {
-      titlePending = true;
+      if (enabled && !playing && score && !document.hidden && open(true)) {
+        const sound = score.get(audio,"opening");
+        play(sound,audio.currentTime,false,1,"opening");
+      }
       return;
     }
-    if (type === "openingLeave" || type === "start" || type === "mapLeave" || type === "disable")
-      titlePending = false;
-    if (type === "openingLeave") return;
+    if (type === "openingLeave") return stopKind("opening");
     // 成績画面からの復習は基準音のみ。試聴の停止や曲・コンボの制御を通さない。
     if (type === "encore") {
       if (enabled && !document.hidden && !inFinale && open(true))
@@ -893,14 +893,6 @@
       enabled = true;
       if (inFinale) return;
       if (data.active != null) playing = data.active && !finished;
-      if (titlePending && !playing && score && !document.hidden) {
-        titlePending = false;
-        if (open(true)) {
-          const sound = score.get(audio,"opening");
-          play(sound,audio.currentTime,false,1,"opening");
-        }
-        return mapMusic();
-      }
       if (onMap && !playing && tide) return mapMusic();
     }
     if (playing && (type === "resume" || type === "enable") &&

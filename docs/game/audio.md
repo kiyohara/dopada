@@ -118,7 +118,9 @@
 
 初回は OFF。保存済みの ON は表示に先に反映する。画面が見えている状態で最初のキー操作・タッチ終了・クリックを受けてから音を準備する。最初に音ボタンで OFF にした場合は一瞬だけ鳴ることも避ける。設定を保存できないときも、そのページ内では切り替えられる。
 
-[タイトル](../../public/js/opening.js)を表示しただけでは発音しない。合図を保留し、タイトルにいるうちに音が有効になれば地図曲と合わせて鳴らす。離脱後に持ち越さない。音 ON のまま地図から戻るときは、前にタイトルを閉じてから2.5秒未満の再訪で合図を抑える。
+起動時に[タイトル](../../public/js/opening.js)を表示しただけでは発音しない。音を ON で保存している場合、背景・ロゴのタップや文字キーなど、タイトルにとどまる最初の操作で合図を一度鳴らす。音が OFF なら鳴らさない。
+
+「地図へ」や Enter・スペース・Esc で直接地図に進むときは合図を省く。合図の途中で進んだときは合図だけを止め、地図曲は重ねずに続ける。音 ON のまま地図から戻るときは、前にタイトルを閉じてから2.5秒未満の再訪で合図を抑える。初めの操作が Esc だとブラウザが発音を保留する場合がある。その場合も地図は開き、次に音が許可された操作で地図曲だけが鳴る。
 
 | 操作 | 戻ったときの音 |
 | --- | --- |
@@ -210,7 +212,7 @@
 | [amber-sound.cjs](../../tests/amber-sound.cjs)・[finale.cjs](../../tests/finale.cjs) | 数字の世界、解放と終幕、重複やスキップ |
 | [score-twin.cjs](../../tests/score-twin.cjs)・[tide-sound.cjs](../../tests/tide-sound.cjs) | 記号の曲、総合戦、獅子の声と伴奏の強弱、大瀑布と極光の発音と停止 |
 | [ending-flow.cjs](../../tests/ending-flow.cjs) | 解放画面から終幕への切り替え、同時達成、見直しと成績への復帰 |
-| [score-entry.cjs](../../tests/score-entry.cjs) | タイトルでの最初の操作と離脱、決済成功時だけ鳴る獲得音 |
+| [score-entry.cjs](../../tests/score-entry.cjs) | タイトルにとどまる操作と地図への直行、合図の停止と地図曲の継続、決済成功時だけ鳴る獲得音 |
 | [opening.cjs](../../tests/opening.cjs)・[dopa.cjs](../../tests/dopa.cjs) | タイトルの再訪、試聴・購入・保存失敗と装備 |
 | [sound-play.cjs](../../tests/sound-play.cjs) | 本体での設定復元、通常・ローマ字・英字戦、非表示と再開、出力の重複 |
 | [replay-outfit.cjs](../../tests/replay-outfit.cjs)・[replay-share.cjs](../../tests/replay-share.cjs)・[replay-signal.cjs](../../tests/replay-signal.cjs) | 装備の復元、音付きと無音、共有と保存の分離、通信戦の記録 |
