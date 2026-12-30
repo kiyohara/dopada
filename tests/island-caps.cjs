@@ -17,6 +17,13 @@ function inspect(ui) {
     35:["Caps Lock","Shift","Shift"],36:["Shift"],37:["Shift"],38:["Shift",".",","],39:["!","?","Shift","!","?"],
     40:"-/-/",41:["Shift",..."8990()"],42:["Shift","2",'"'],43:"+=+=",44:"@:@:",45:["␣","スペース","␣"],46:"␣@:␣"
   };
+  const labels=["人さし指の練習","中指","薬指","小指","中段10キー","上段4キー","中指","薬指","小指","上段10キー",
+    "下段4キー","下段7キー","中段・上段の2文字","下段も使う2文字","3段の総復習","ひらがな","ひらがな2文字",
+    "ひらがな3文字","かな2文字の想起","かな3文字の想起"];
+  const mapKeys=["fj","dk","sl","a;","gh","ruty","ei","wo","qp","","vmbn","zxc"];
+  const samples=["","dk","sl","a;","gh","ruty","ei","wo","qp","ruei","vmbn","zxc","fjki","vmne","gfru",
+    "ka","neko","koneko","","","","","","","","","","kya","","","56","12","12345","star5",
+    ["Shift",..."FFJJ"],"fFjJ","Sky","Go,","Up!","A-1","(9)",'"Hi,"',"4+4=8","@B","Up␣3","B-C/D"];
   let n=0;
   const check=(ok,msg)=>{if(!ok) throw Error(innerWidth+"×"+innerHeight+" 第"+n+"島 "+msg);};
   function caps(selector,keys) {
@@ -37,10 +44,35 @@ function inspect(ui) {
     n++;
     choose(i,w,false);
     check(id()===s.id,"選択");
+    const topic=labels[n-1] || s.practice;
+    const button=$(".island[aria-pressed=true]"), label=button.querySelector(".mapTopic");
+    check(label.innerText.startsWith(topic) && button.ariaLabel.includes(label.textContent),"練習内容と読み上げ");
+    caps(".island[aria-pressed=true] .mapTopic",n===35 ? ["Shift"] : mapKeys[n-1] || "");
+    const box=label.closest(".label").getBoundingClientRect();
+    check(box.left>=0 && box.right<=$("#altitudeRail").getBoundingClientRect().left &&
+      parseFloat(getComputedStyle(label).fontSize)>=12,"地図の練習表示");
+    for(const peer of $$('.island[data-band="'+button.dataset.band+'"] .label')) {
+      const r=peer.getBoundingClientRect();
+      check(peer.contains(label) || r.right<box.left || box.right<r.left,"分岐の重なり");
+    }
+    for(const gate of $$(".hzGate b")) {
+      const r=gate.getBoundingClientRect();
+      check(r.right<=box.left || box.right<=r.left || box.bottom<=r.top || r.bottom<=box.top,"世界名との重なり");
+    }
     caps("#desc",examples[n-1]);
     check($("#desc").textContent===(s.example ? (s.practice||"キー例")+"　"+s.example : s.intro),"説明文の保持");
     check($("#desc").getBoundingClientRect().bottom<=innerHeight+1,"地図の下端");
     pickMode();
+    const summary=$("#missionTopic");
+    check(summary.innerText.startsWith(topic) && summary.getBoundingClientRect().bottom<=$("#missionTip").getBoundingClientRect().top+1,
+      "選択時の練習内容と案内");
+    const dialog=difficulty.getBoundingClientRect();
+    for(const e of [summary,document.activeElement]) {
+      const r=e.getBoundingClientRect();
+      check(r.top>=dialog.top-1 && r.bottom<=dialog.bottom+1,"初期位置での練習内容とレベルの表示");
+    }
+    caps("#missionTopic",samples[n-1]);
+    if(s.romaji && n>=19 && n<=30) check(summary.textContent.includes(s.pool?.[0] || s.example.split("　")[0]),"かなの例");
     caps("#missionTip",tips[n] || "");
     if(n===19 || n===20) check($("#missionTip .levelName")?.textContent==="マスター","レベル紋章");
     difficulty.close();
@@ -56,11 +88,11 @@ function inspect(ui) {
   check(n===46,"島数");
 }
 checkInChrome(async({read,run,send,load,seeds})=>{
-  const records=await read("Object.fromEntries(worlds.flatMap(w=>w.stages.map(s=>[s.id,1])))");
+  const records=await read("Object.fromEntries(worlds.flatMap(w=>w.stages.map(s=>[s.id,3])))");
   seeds.splice(0,seeds.length,{name:"Test",course:2,records});
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
   await load(true);
-  for(const [width,height] of [[1194,834],[834,1194],[320,568],[568,320]]) {
+  for(const [width,height] of [[1194,834],[834,1194],[320,568],[430,320],[480,320],[520,375],[540,320],[568,320]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await run(inspect);
   }

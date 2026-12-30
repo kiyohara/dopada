@@ -24,18 +24,6 @@ window.celebrateResult = (() => {
 
   // 一覧の絵と同じ島IDを使う。番号は現在の並びから取り、保存には使わない。
   const numberOf = s => worlds.flatMap(w=>w.stages).indexOf(s)+1;
-  function topic(s,i,w,{gardenChoice,completed}) {
-    if (gardenChoice && s.id===gardenPaths[0]) return "おすすめ・長い語";
-    if (!worlds[w].linear && branches.includes(i)) {
-      const letters=s.keys || [...new Set(s.steps.map(pair=>pair[0]))].join("");
-      const finger=["","中指","薬指","小指"][i];
-      return finger+(completed ? "の練習" : "")+"　"+[...letters.toLowerCase()].join("　");
-    }
-    return ({"0-0":"人さし指の練習　f　j","0-4":"中段10キー　g　h","1-0":"上段4キー　r　u　t　y","1-4":"上段10キー",
-      "extra-lower":"下段4キー　v　m　b　n","extra-lower-all":"下段7キー　z　x　c",
-      "extra-twin-bridge":"3段の総復習"})[s.id] || s.practice || s.example;
-  }
-
   function routeButton({i,w},gardenChoice) {
     const s=worlds[w].stages[i], b=document.createElement("button");
     b.className="primary choice";
@@ -44,7 +32,7 @@ window.celebrateResult = (() => {
     b.querySelector(".isleArt").dataset.isle=s.id;
     b.querySelector("small").textContent="第"+numberOf(s)+"島";
     b.querySelector("strong").textContent=s.name;
-    b.querySelector(".routeKeys").append(...islandParts(topic(s,i,w,{gardenChoice}).replaceAll("　"," ")));
+    b.querySelector(".routeKeys").append(...islandParts(islandTopic(s,i,w,{gardenChoice}).replaceAll("　"," ")));
     return b;
   }
 
@@ -148,7 +136,7 @@ window.celebrateResult = (() => {
   }
 
   function summary({alphabetComplete,allComplete},met) {
-    const practice=topic(stage(),selected,world,{completed:true});
+    const practice=islandTopic(stage(),selected,world,{completed:true});
     $("#resultChange .isleArt").dataset.isle=id();
     $("#summary strong").textContent=stage().name+(met ? "をクリア" : "を完走");
     const milestone=allComplete ? "全"+islandCount+"島クリア！" : alphabetComplete ? "英字26キー達成！" : "";

@@ -58,6 +58,7 @@ function drawAscent(opened) {
       const s = worlds[w].stages[i], best = records[key];
       const node = document.createElement("button");
       node.className = "island";
+      node.classList.toggle("triple",row.length===3);
       node.dataset.stage = key;
       node.dataset.band = band;
       if (connected) node.dataset.zone = w;
@@ -66,9 +67,12 @@ function drawAscent(opened) {
       node.classList.toggle("replayOnly",!connected);
       node.classList.toggle("cleared",!!best);
       const recommend = key===gardenPaths[0] && gardenPaths.every(k=>!records[k]);
-      node.setAttribute("aria-label",s.name+(recommend ? " おすすめ" : "")+(connected ? " " : " 再挑戦 ")+(best ? "自己最高レベル "+modeList[best-1].title : "挑戦可能"));
+      const topic=practiceTopic(s,i,w);
+      node.setAttribute("aria-label",s.name+"　"+topic+(recommend ? " おすすめ" : "")+(connected ? " " : " 再挑戦 ")+(best ? "自己最高レベル "+modeList[best-1].title : "挑戦可能"));
       node.innerHTML = '<span class="isleArt" aria-hidden="true" data-isle="'+key+'"></span>'+
-        '<span class="label">'+s.name+(best ? '<span class="mapStars" aria-hidden="true">'+levelName(best).outerHTML+'</span>' : '')+'</span>';
+        '<span class="label">'+s.name+'<span class="mapTopic"></span>'+
+        (best ? '<span class="mapStars" aria-hidden="true">'+levelName(best).outerHTML+'</span>' : '')+'</span>';
+      node.querySelector(".mapTopic").append(...islandParts(topic));
       if (recommend) {
         const tag = document.createElement("span");
         tag.className = "mapRecommend";
