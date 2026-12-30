@@ -10,7 +10,7 @@ const fixtures=[
   [586,81,"3e69f13fed88802f938e9611aac692ae5e8eca1d6bce6d55447f2cde27695332"],
   [858,97,"bbc13f11e53ed9326aadf82a8ff3ddc30cb1b0f2acdcb7f0ef1106f0f885bba7"],
 ];
-require("./results.cjs").checkInChrome(async ({send,load,run,read,tap,delay})=>{
+require("./results.cjs").checkInChrome(async ({send,load,run,read,tap,key,delay})=>{
   await load(true);
   for(const [length,side,hash] of fixtures) {
     const cells=await run((ui,n)=>{
@@ -40,7 +40,7 @@ require("./results.cjs").checkInChrome(async ({send,load,run,read,tap,delay})=>{
     ui.click("#makeLink");
     if($("#linkText").value || !$("#linkStatus").textContent.includes("配信版")) throw Error("直接起動");
     // ローカルファイルの検査ではURLの配信元だけを架空のものに置換。
-    replayLink.url=(key,data)=>"https://example.invalid/"+replayLink.encode(key,data);
+    replayLink.url=(...args)=>"https://example.invalid/"+replayLink.encode(...args);
     ui.click("#makeLink");
   });
   const press=async selector=>{
@@ -49,8 +49,18 @@ require("./results.cjs").checkInChrome(async ({send,load,run,read,tap,delay})=>{
     await tap(selector);
     await delay(80);
   };
-  for(const [width,height] of [[1194,834],[834,1194],[375,667],[667,375]]) {
+  for(const [width,height] of [[1194,834],[834,1194],[320,568],[568,320],[375,667],[667,375]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:2,mobile:true});
+    await press("#shuffleCall");
+    const name=await read('$("#callPreview").value');
+    await key("Enter");
+    assert.ok(await read('$("#callPreview").value!=="匿名" && !$("#callPair").hidden'));
+    assert.notEqual(await read('$("#callPreview").value'),name);
+    await key("Tab");
+    assert.ok(await read('document.activeElement===$("#callSky")'));
+    await key("Home");await key("Tab");await key("Home");
+    assert.equal(await read('$("#callPreview").value'),"蒼天の雷獅子");
+    await press("#makeLink");
     await press("#showLinkQR");
     await run(()=>{
       const share=$("#replayShare"),qr=$("#linkQR"),r=qr.getBoundingClientRect();
@@ -58,12 +68,28 @@ require("./results.cjs").checkInChrome(async ({send,load,run,read,tap,delay})=>{
       if(qr.hidden || r.width<200 || Math.abs(r.width-r.height)>1 ||
         r.top<dialog.top || r.bottom>dialog.bottom+1 || share.scrollWidth>share.clientWidth)
         throw Error("表示領域 "+innerWidth+"×"+innerHeight);
-      if(!replayLink.decode(new URL($("#linkText").value).hash)) throw Error("リンク");
+      if(replayLink.decode(new URL($("#linkText").value).hash)?.call!==128) throw Error("リンク");
       const reference=document.createElement("canvas");
       if(!replayQR.draw(reference,$("#linkText").value) || reference.toDataURL()!==qr.toDataURL())
         throw Error("表示中のQRと共有リンクが不一致");
     });
-    await press("#showLinkQR");
+    await read('$("#callSky").focus()');
+    await key("ArrowDown");await key("Tab");await key("ArrowDown");
+    assert.equal(await read('$("#callPreview").value'),"月影の飛龍");
+    assert.ok(await read('$("#linkQR").hidden && !$("#linkQR").width && !$("#linkText").value && $("#linkActions").hidden'));
+    await key("End");await read('$("#callSky").focus()');await key("End");
+    await run(()=>{
+      const box=$("#replayShare");
+      if(box.scrollWidth>box.clientWidth || $$(".replayCall select,.replayCall button,#callPreview").some(b=>
+          b.scrollWidth>b.clientWidth+1 || b.getBoundingClientRect().width<44)) throw Error("呼び名の幅 "+innerWidth);
+    });
+    await press("#makeLink");
+    assert.equal(await read('replayLink.decode(new URL($("#linkText").value).hash).call'),4223);
+    await press("#clearCall");
+    assert.ok(await read('!$("#linkText").value && $("#callPreview").value==="匿名" && $("#callPair").hidden && document.activeElement===$("#replayCall")'));
+    await press("#makeLink");
+    assert.ok(await read('!replayLink.decode(new URL($("#linkText").value).hash).call'));
+    await press("#showLinkQR");await press("#showLinkQR");
     assert.ok(await read('$("#linkQR").hidden && !$("#linkQR").width'));
   }
   await run(ui=>{

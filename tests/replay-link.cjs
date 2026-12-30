@@ -252,3 +252,44 @@ for(const code of [2449,2450,2939,2940,65535]){
   else assert.equal(decoded.data.outfit.tone,code===2449?"cat":"wood");
 }
 console.log("装備・外周の旧2450通りと木の粒490通り、旧版の匿名共有、候補外・不正値の拒否 OK");
+
+// 番号は共有時だけ付ける。旧6候補は同じ1バイト、組み合わせは2バイト。
+assert.deepEqual(plain(link.calls),["匿名","青い彗星","星の渡り鳥","光の航海士","銀河のしずく","月の探検家","流星の翼"]);
+const names=new Set(link.calls);
+for(let a=0;a<64;a++) for(let b=0;b<64;b++) {
+  const code=link.callCode(a,b),name=link.callName(code);
+  assert.equal(code,128+a*64+b);
+  assert.equal(name,link.skies[a]+"の"+link.emblems[b]);
+  assert.ok(!names.has(name));
+  names.add(name);
+  assert.equal(link.decode(link.encode("training",zero,code)).call,code);
+}
+assert.equal(link.callName(128),"蒼天の雷獅子");
+assert.equal(link.callName(193),"月影の飛龍");
+for(const bad of [-1,64,.5,"1",null]) {
+  assert.equal(link.callCode(bad,0),-1);
+  assert.equal(link.callCode(0,bad),-1);
+}
+for(const bad of [7,127,4224,128.5,"128","蒼天の雷獅子"]) {
+  assert.equal(link.callName(bad),"");
+  assert.equal(link.encode("training",zero,bad),null);
+}
+for(const bytes of [[127],[128,0],[129,0],[128,129,0],[128,33],[255,255,255,255]]) {
+  assert.equal(link.decode(frame([139,...raw.slice(1,6),...bytes,...raw.slice(6)])),null);
+}
+for(let v=1;v<=4;v++) for(let version=1;version<=3;version++) {
+  const key=version===3?"orrery":"training";
+  const data={...zero,v,stars:114,...(version===3?{questions:sequence,events:sequence.split("").map(()=>[0,0])}:{})};
+  if(v>=2) data.levels=plain(game.api.growthPlan.levels(114));
+  if(v===4) Object.assign(data,{outfit:equipped.outfit,dayStage:1});
+  const bytes=Buffer.from(link.encodeVersion(key,data,version).slice(prefix.length),"base64url").subarray(0,-4);
+  assert.equal(bytes[0],(v-1)*3+version);
+  const pos=(version===1?5:3)+(v>=2?1:0)+(v===4?2:0);
+  for(const call of [1,2,3,4,5,6,128,193,4223]) {
+    const extra=call<128?[call]:[128+(call%128),call>>7];
+    const hash=frame([128+bytes[0],...bytes.slice(1,pos),...extra,...bytes.slice(pos)]);
+    assert.equal(link.encodeVersion(key,data,version,call),hash);
+    assert.deepEqual(plain(link.decode(hash)),{key,data,call});
+  }
+}
+console.log("コールサイン4096組・旧6候補・全12形式と不正番号 OK");

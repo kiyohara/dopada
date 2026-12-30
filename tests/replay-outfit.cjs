@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict");
 const {checkInChrome}=require("./results.cjs");
 
-checkInChrome(async({seeds,load,send,read,run,delay})=>{
+checkInChrome(async({seeds,load,send,read,run,delay,key})=>{
   await send("Emulation.setDeviceMetricsOverride",{width:834,height:1194,deviceScaleFactor:1,mobile:true});
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
   const outfit={keyboard:"quasar",partner:"lilac",tone:"cat"};
@@ -97,5 +97,29 @@ checkInChrome(async({seeds,load,send,read,run,delay})=>{
   assert.equal(await read("dopa.tone()"),"wood");
   if(await read("!!window.practiceDays")) assert.equal(await read('$("#daySky").dataset.stage'),"0");
   assert.equal(await read("localStorage.getItem(saveKey)"),stored);
+  // 共有画面を閉じ、同じ端末で別プレイヤーの録画を開いても呼び名を引き継がない。
+  seeds.push({...seed,name:"SampleB",trainingReplay:recording});
+  await send("Emulation.setDeviceMetricsOverride",{width:568,height:320,deviceScaleFactor:1,mobile:true});
+  await load(true);
+  for(const index of [0,1,0]) {
+    await run((ui,i)=>{
+      switchPlayer(i);
+      battle.showMenu("training");
+      ui.click("#bossMenu .shareReplay");
+      if(current!==i || !$("#replayShare").open || $("#linkText").value ||
+          $("#replayCall").selectedIndex!==0 || !$("#callPair").hidden || !$("#callResult").hidden ||
+          $("#callSky").selectedIndex || $("#callEmblem").selectedIndex || !$("#linkQR").hidden ||
+          $("#linkTitle").getBoundingClientRect().top<$("#replayShare").getBoundingClientRect().top)
+        throw Error("別プレイヤーの共有初期状態");
+    },index);
+    await key("Tab");
+    assert.ok(await read('document.activeElement===$("#replayCall")'));
+    await key("End");
+    assert.equal(await read('$("#callPreview").value'),"蒼天の雷獅子");
+    await key("Tab");await key("Enter");
+    await key("Escape");
+    assert.ok(await read('!$("#replayShare").open && $("#bossMenu").open'));
+    await key("Escape");
+  }
   console.log("収録時の装備・匿名と候補・QR消去・別装備での再生と終了・紹介・共有受信・保存不変 OK");
 });

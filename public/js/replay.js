@@ -97,16 +97,30 @@ function createBattleReplay() {
   const share=$("#replayShare"), field=$("#linkText"), copy=$("#copyLink"), make=$("#makeLink");
   const notice=$("#linkStatus"), viewer=$("#replayViewer"), viewPlay=$("#viewerPlay");
   const actions=$("#linkActions"), send=$("#shareLink"), showQR=$("#showLinkQR"), qr=$("#linkQR");
-  const label=document.createElement("label"), call=document.createElement("select");
-  const scope=document.createElement("div");
-  label.className="replayCall";
-  label.append("コールサイン（任意）",call);
-  call.id="replayCall";
-  replayLink.calls.forEach((name,i)=>call.add(new Option(name,String(i))));
-  scope.className="replayLook";
-  make.before(scope,label);
+  const scope=share.querySelector(".replayLook"), call=$("#replayCall");
+  const sky=$("#callSky"), emblem=$("#callEmblem");
+  for(const [select,words] of [[call,replayLink.calls],[sky,replayLink.skies],[emblem,replayLink.emblems]]) {
+    words.forEach((name,i)=>select.add(new Option(name,String(i))));
+  }
+  call.add(new Option("言葉を組み合わせる","pair"));
+  function callNumber() {
+    return call.value==="pair" ? replayLink.callCode(sky.selectedIndex,emblem.selectedIndex) : call.selectedIndex;
+  }
   // 呼び名は作成時の選択だけ。変更したら直前のリンクとQRを破棄する。
-  call.onchange=()=>resetLink(false);
+  for(const select of [call,sky,emblem]) select.onchange=()=>resetLink(false);
+  $("#shuffleCall").onclick=()=>{
+    const pick=select=>Math.floor(Math.random()*select.length);
+    const a=pick(sky),b=pick(emblem);
+    const same=callNumber()===replayLink.callCode(a,b);
+    call.value="pair";
+    sky.selectedIndex=a;
+    emblem.selectedIndex=same ? (b+1)%emblem.length : b;
+    resetLink(false);
+  };
+  $("#clearCall").onclick=()=>{
+    resetLink();
+    call.focus();
+  };
   function appearance(data) {
     if(!data.outfit) return ["装備の記録がないため、標準の見た目とメカニカル音で再生します。"];
     const frame=data.dayStage ? data.dayStage+"段階" : "なし";
@@ -127,8 +141,11 @@ function createBattleReplay() {
     showQR.setAttribute("aria-expanded","false");
     showQR.textContent="再生用QR";
   }
-  function resetLink(clearCall=true) {
-    if(clearCall) call.selectedIndex=0;
+  function resetLink(anonymous=true) {
+    if(anonymous) call.selectedIndex=sky.selectedIndex=emblem.selectedIndex=0;
+    $("#callPair").hidden=call.value!=="pair";
+    $("#callResult").hidden=call.selectedIndex===0;
+    $("#callPreview").value=replayLink.callName(callNumber());
     sharing=0;
     operation++;
     actions.hidden=send.hidden=true;
@@ -240,7 +257,8 @@ function createBattleReplay() {
     const data=parsed && readBattleReplay(parsed.data,maxStars,parsed.key);
     if (data) {
       battle.useRecording(parsed.key);
-      $("#viewerTitle").textContent=parsed.call ? "リプレイ　"+replayLink.calls[parsed.call] : "匿名リプレイ";
+      $("#viewerTitle").textContent=parsed.call ? "リプレイ　"+replayLink.callName(parsed.call) : "匿名リプレイ";
+      $("#viewerCallNote").hidden=!parsed.call;
       $("#viewerNotice").replaceChildren(battles[parsed.key].name+"　",replayMode(data),"　再生しても記録やドパは変わりません。");
       const withSound=$("#viewerSound");
       for (const option of [withSound,viewPlay]) {
@@ -302,7 +320,7 @@ function createBattleReplay() {
           return;
         }
         const data=readBattleReplay(profiles[current][slot()],maxStars,battle.key);
-        const link=data && replayLink.url(battle.key,data,call.selectedIndex);
+        const link=data && replayLink.url(battle.key,data,callNumber());
         if (!link) {
           notice.textContent=location.protocol==="file:" ? "配信版で開くとリンクを作成できます。" : "このリプレイの共有リンクは作成できません。";
           return;
@@ -430,8 +448,11 @@ function createBattleReplay() {
     round=previous;
     if (dialog!==menu) window.practiceDays?.sync();
     if (dialog===viewer) {
-      if(summary) $("#viewerNotice").replaceChildren(battles[battle.key].name+"　再生完了\n",starValue(data.stars),...summary,
-        "\nこのリプレイは本人や成績を証明するものではありません。");
+      if(summary) {
+        $("#viewerCallNote").hidden=true;
+        $("#viewerNotice").replaceChildren(battles[battle.key].name+"　再生完了\n",starValue(data.stars),...summary,
+          "\nこのリプレイは本人や成績を証明するものではありません。");
+      }
       soundOnly("disable");
       $("#run").hidden=true;
       document.body.classList.remove("playing","hologram","romaji","recall","reading");
