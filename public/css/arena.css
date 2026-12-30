@@ -71,10 +71,10 @@
   #arenaList button {line-height:1.2}
   #arena h2 {font-size:1.1em}
 }
-/* 計算室を含む六つの入口を横長画面では二列にする。 */
+/* 総合戦の出現前も、低い横画面では入口を二列にする。 */
 @media (min-width:541px) and (max-height:480px) {
-  #arenaList:has([data-battle="orrery"]) {grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-  #arenaList:has([data-battle="orrery"]) button {grid-template-columns:1fr auto;gap:0 .2em;padding:.22em .42em;min-height:44px}
+  #arenaList {grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  #arenaList button {grid-template-columns:1fr auto;gap:0 .2em;padding:.22em .42em;min-height:44px}
   #arenaList button > span {grid-column:1/-1}
   #arenaList button > b {grid-area:1/2;font-size:.79em}
   #arenaList button:is(:disabled,.pending) > b {grid-area:3/1/4/-1}

@@ -51,7 +51,7 @@ checkInChrome(async({send,load,seeds,read,run,delay,tap})=>{
     await run(ui=>{
       if(!document.querySelector("#wordGate").hidden) throw Error("未解放の地図");
       ui.click("#lab");
-      if(!document.querySelector("[data-battle=words]").disabled) throw Error("未解放のアリーナ");
+      if(document.querySelector("[data-battle=words]") || bossReady("words")) throw Error("未解放のアリーナ");
       ui.click("#arena .close");
       ui.play("#start","romaji-zenith",3);
       ui.growth(60);

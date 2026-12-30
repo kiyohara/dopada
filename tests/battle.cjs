@@ -81,7 +81,7 @@ async function exercise({send,load,run,seeds,read,delay}) {
     ui.player(1);
     check(el("#bossGate").hidden && el("#wordGate").hidden,"★57でも未達の島がある");
     ui.click("#lab");
-    check(el("[data-battle=words]").disabled,"飛び地でことば戦が開いた");
+    check(!el("[data-battle=words]") && !bossReady("words"),"飛び地でことば戦が出現");
     ui.click("#arena .close");
     ui.player(0);
     ui.play("#start","extra-lower-all",1,28);ui.growth(34);

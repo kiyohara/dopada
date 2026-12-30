@@ -77,9 +77,38 @@ checkInChrome(async({send,seeds,load,run,read,key,tap})=>{
     ui.click("#bossGate");ui.click("#bossContinue");
     if(ui.text("#count")!=="1") throw Error("共通の続き");
     ui.click("#back");ui.click("#bossLeave");ui.player(1);ui.click("#lab");
-    if(!document.querySelector("[data-battle=keys]").disabled || document.querySelector("[data-battle=keys] .arenaScores") ||
+    if(ui.text("#arenaList").includes("巨影") || bossReady("keys") ||
        document.querySelector("[data-battle=eclipse1]") || ui.text("#arenaList").includes("再開") ||
        ui.text("[data-battle=training] .arenaScores")!=="自己ベスト未挑戦") throw Error("未解放・他プレイヤー");
   });
+  const entries=()=>read('$$("#arenaList button").map(b=>(b.dataset.battle || b.id)+(b.disabled?"?":""))');
+  const initial=["endlessEntry","training"];
+  assert.deepEqual(await entries(),initial);
+  await key("Escape");
+  // 各節目の直前・直後。点数だけでは経路を進めず、未解放の入口は生成しない。
+  const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
+  for(const n of [9,10,11,12,19,20,29,30,31,32,38,39,45,46]) {
+    seeds.splice(0,seeds.length,{name:"Test",newRoute:true,course:2,records:Object.fromEntries(ids.slice(0,n).map(id=>[id,1]))});
+    await load(true);
+    const before=await run(ui=>ui.data());
+    await tap("#lab");
+    const expected=[...initial];
+    if(n>=10) expected.push(n<12?"keys?":"keys");
+    if(n>=20) expected.push("words");
+    if(n>=30) expected.push("story");
+    if(n>=39) expected.push("orrery?");
+    if(n>=46) expected.push("signal");
+    if(n>=32) expected.push("calcGate");
+    assert.deepEqual(await entries(),expected,n+"島クリア");
+    await run(ui=>ui.focus("[data-battle=training]"));
+    if(n===10 || n===12) {
+      if(n===10) assert.match(await read('$("[data-battle=keys] b").innerText'),/七星の階段.*12島/);
+      await key("ArrowDown");
+      await run((ui,focus)=>ui.focus(focus),n===10?"#endlessEntry":"[data-battle=keys]");
+    }
+    await key("Escape");
+    await run(ui=>ui.focus("#lab"));
+    assert.deepEqual(await run(ui=>ui.data()),before);
+  }
   console.log("アリーナの配置・移動・高度・共通の続き・未解放 OK");
 });

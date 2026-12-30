@@ -10,7 +10,7 @@ checkInChrome(async({send,seeds,load,read,run,tap,delay})=>{
   seeds.splice(0,seeds.length,...[113,114,120].map((n,i)=>({name:"Test"+i,course:2,newRoute:true,records:records(n)})));
   await load(true);
   await tap("#lab");
-  assert.ok(await read('$("#arenaList [data-battle=orrery]").disabled && $("#arenaList [data-battle=orrery] b").textContent.includes("あと1") && $$("#arenaList [data-battle=orrery] b .starSymbol").length===2'));
+  assert.ok(await read('starCount()===113 && $("#orreryGate").hidden && !bossReady("orrery") && !$("[data-battle=orrery]")'));
   await run(ui=>{ui.click("#arena .close");ui.player(1);});
   for(const [width,height] of [[1194,834],[834,1194],[320,568],[568,320]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});

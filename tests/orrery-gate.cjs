@@ -22,6 +22,9 @@ checkInChrome(async({send,seeds,load,read,key,tap,delay})=>{
   assert.ok(await read('$("#bossMenu").open && battle.key==="orrery"'));
   await key("Escape");await key("Escape");
   await enter(39,113);
+  await tap("#lab");
+  assert.ok(await read('$("[data-battle=orrery]").disabled && $("[data-battle=orrery] b").innerText.includes("あと1") && $$("[data-battle=orrery] b .starSymbol").length===2'));
+  await key("Escape");
   assert.ok(await read('id()==="twin-40" && $("#orreryGate small").textContent==="あと1" && !!$("#orreryGate small .starSymbol")'));
   for(const [width,height] of [[1194,834],[834,1194],[320,568],[568,320],[430,320],[390,844],[768,1024]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
