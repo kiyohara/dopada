@@ -45,21 +45,31 @@ body:not(.playing) header #prizes:hover {box-shadow:inset 0 0 0 2px var(--sun)}
 #unlockCutin:is([data-effect="sticks"],[data-effect="confetti"]) #unlockArt {
   filter:drop-shadow(0 0 1.6dvh var(--light))
 }
-#resetPlayer {
-  margin-top:1em; min-height:44px; padding:0 1em; font-size:max(15px,1.4rem);
-  color:#ffb5af; text-decoration:underline; text-underline-offset:.28em
+#profiles button { overflow-wrap:anywhere }
+#profiles strong { flex:none }
+#profiles button[aria-pressed=true] { border-color:var(--mint); background:#0d4150 }
+#resetScope {
+  display:grid; grid-template-columns:1fr 1fr; gap:.6em; margin-top:.8em;
+  padding:.8em; border-radius:12px; background:#06182e; font-size:max(15px,1.45rem)
 }
+#selectedPlayer { grid-column:1/-1; color:var(--mint); overflow-wrap:anywhere }
+#selectedPlayer strong { color:white }
+#resetScope button {
+  border:1px solid #799bb7; border-radius:8px; min-height:44px; padding:.35em;
+}
+#resetScope #resetPlayer { color:#ffb5af; border-color:#b37b87 }
+#players #addPlayer { margin-top:1em; font-size:max(14px,1.4rem) }
 #resetDialog {
   width:min(92vw,530px); border:1px solid #ffaaa8; padding:clamp(16px,4vw,36px);
   border-radius:18px; background:linear-gradient(147deg,#243454,#101e39 65%,#351c36);
   font-size:clamp(16px,2vw,20px)
 }
-#resetDialog h2 { font-size:1.35em; margin:0 0 .8em }
+#resetDialog h2 { font-size:min(1.35em,5.5vw); margin:0 0 .8em }
 #resetTarget { display:block; overflow-wrap:anywhere; font-size:1.25em; color:var(--sun) }
 #resetDialog p { font-size:1em; text-align:left; margin:1em 0 }
 #resetWarning b,#resetError { display:block; color:#ffb7b0 }
 #resetDialog .options { gap:.7em; margin-top:1em }
-#resetDialog button { flex:1; min-height:50px; padding:.4em; border-radius:10px }
+#resetDialog button { flex:1; min-height:50px; padding:.4em 0; border-radius:10px }
 #resetCancel { background:var(--mint); color:#081a36 }
 #resetConfirm { border:1px solid #ff9494; color:#ffd3d1; background:#461f39 }
 #resetDialog button:focus-visible { outline:2px solid white; outline-offset:3px }
@@ -69,11 +79,27 @@ body:not(.playing) header #prizes:hover {box-shadow:inset 0 0 0 2px var(--sun)}
 @media(max-width:650px) {
   #players { width:94vw; padding:18px }
   #players h2 { font-size:22px }
-  #players #profiles { max-height:32dvh }
+  #players #profiles { max-height:23dvh }
   #players :is(button,input) { min-height:44px; font-size:15px }
-  #players input { min-width:0; font-size:16px }
+  #players input { min-width:0; width:55%; font-size:16px }
+  #players #addPlayer button { font-size:14px }
   #players #profiles strong,#players p { font-size:14px }
   #players .close { min-width:44px; font-size:22px }
+}
+@media(max-width:410px) {
+  #resetScope { grid-template-columns:1fr; gap:6px }
+}
+@media(max-height:550px) {
+  #players,#resetDialog { padding:10px 16px }
+  #players { width:min(94vw,640px) }
+  #players .eyebrow { display:none }
+  #players h2,#resetDialog h2 { font-size:19px; margin:0 0 6px }
+  #players .close { top:3px; right:5px; min-width:36px; min-height:36px }
+  #players #profiles { max-height:29dvh; gap:4px }
+  #players #profiles button { min-height:40px; padding:6px 10px }
+  #resetScope { padding:6px; margin-top:6px; gap:4px }
+  #players #addPlayer,#players > p,#resetDialog .options { margin-top:5px }
+  #resetDialog p { margin:6px 0; line-height:1.45 }
 }
 @media(max-height:560px) {
   #unlockCutin:has(#unlockMore:not([hidden])) #unlockArt { height:28dvh }
