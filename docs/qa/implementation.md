@@ -34,7 +34,7 @@
 
 1. **起動**　[game.js](../../public/js/game.js) の `makePlayer` が既知の島IDと★を復元する。最後に明示的に選択・プレイした島が解放済みなら優先し、未保存なら進行度を使う。通常は [タイトル](../../public/js/opening.js) でプレイヤーを選び、Enter またはタップで地図へ進む。`#replay=` 付きの起動は録画の受信画面に直行する。[起動検査](../../tests/opening.cjs) はタイトルから操作する。地図起点の共通検査で初回操作を観測するときは `load` に `{opening:true,mute:false}` を渡す。
 2. **選択**　`onRoute` は本線の到達可否、`unlocked` は旧記録による再挑戦も含めて判定する。`choose` は表示と選択を更新する。手動スクロールに追従するだけでは保存しない。
-3. **開始と中断**　`confirmRestart` は中断済みなら新規開始を確認する。`startStage` は新しいお題を作るか、同じプレイヤー・島または戦いの状態を再利用する。再開時には再抽選しない。
+3. **開始と中断**　`confirmRestart` は中断済みなら新規開始を確認する。`prepareStage` で出題を準備する。通常島でレベルを選ぶと、予告の後に初問を表示し、中断記録を置き換える。予告中に遊び方を開いたりタブを離れたりすると、復帰時に3から数え直す。中断再開は `startStage` で同じ出題を続ける。
 4. **入力**　`keydown` から `answer` へ進む。通常の英字とセミコロンは物理キーの位置を優先する。第35〜46島と通信戦では [shiftGuide.input](../../public/js/shift.js) が入力文字と Shift の状態を確認する。大文字は Shift が必要で、数字は上段の数字キーに限る。変換中・修飾キーの組み合わせ・長押しの扱いと、ダイアログや再生中のキー操作は分岐する。実際にどの指を使ったかは計測しない。
 5. **計時と確定**　`pauseClock` と `resumeClock` が実働時間を管理する。非表示時は通常練習を一時停止し、戦いは中断扱い、録画は停止する。最終正解で `complete` が一度だけ結果を確定する。カットインを閉じる操作で再採点しない。
 
@@ -65,6 +65,7 @@
 | 日本語 | `romaji.js` が出題・想起・語の絵、`voyage.js` と `story.js` が文章、`phrases.js` が表示、`spelling.js` が綴りを扱う。単語戦内部の数値21と第21島のIDは別 | romaji、romaji-motion、recall、zenith、chart、arc、voyage、story、phrases、reading-layout、spelling、alternate |
 | [スターの表示](../game/visuals.md#スターの見せ方) | 合計が0・1桁・3桁のとき、絵の重複や数字の欠けがなく、読み上げで単位が分かるか確認する。名前の記号はそのまま残す。自己最高の更新では成績・地図・解放条件を照合する | star-symbol、wallet、star-album、results |
 | [成績・解放](../../tests/level-flow.cjs) | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回のクリアと達成の印、報酬の純増、複数解放を区別し、詳細の数値と次の目標を判定前の値と照合する。今回の島と行き先の絵・名前を、それぞれ移動前後の地図と照合する | observation-sky、level-flow、results、result-motion、result-goal、result-play、result-view、result-sides、celebrate、stellar、progress、intent |
+| [島の開始合図](../game/visuals.md#一打の前後に見るもの) | 同期テストの時間短縮を外し（`load(true,{countdown:true})`）、タップと Enter で開始。予告中の早打ちや長押しが初問に残らず、START! と同時に出題・計時・ヒント判定が始まるか。予告中の Esc、遊び方、タブ移動、入り直しで古い合図が割り込まないか。再挑戦は START! のみ。第1島の地図からの直接入力、中断再開、飛び級、アリーナと区別する | stage-countdown、island-retry、keyboard-flow、resume-island |
 | 島の再挑戦・ミスの復習 | `game.js` の `#repeatIsland`・`#again`・`encore` と `celebrate.js` の案内。[成績からの操作](language.md#説明と挙動を突き合わせる)で、同じ島ですぐに再挑戦する操作、上位の条件確認、短い復習を区別する。タップと Enter で再挑戦し、開始は一度だけ、初打前は0打で、前の報酬と別の島の中断を保つことを確認する。[復習の打鍵](../game/visuals.md#キーボと復習)はキーが残る途中の一打と、かな・お題の切替直後、完了直後、非表示からの復帰を比較する。光が次のキーに移ったり、空いた位置に残ったりしないかを確認。途中で戻った場合も完了した場合も、成績、ドパ、練習日数が変わらないことを確かめる | island-retry、encore、result-play、result-view |
 | 想起の復習 | [入力待ち](../game/visuals.md#キーボと復習)は綴りの長さ・打鍵位置を変えても同じ「？」1個と案内だけか。画面・属性・読み上げを照合する。ノーマルとハードではスペース・各打2秒後・誤打で開示し、次の正解で再び伏せる。マスターではどの操作でも伏せる。縦横と狭幅で中央配置・キーボの位置・完了時と閉じた後の消去も確認する | encore |
 | 終幕 | `game.js` で完走と全島★3を判定し、`finale.js` で描画。初回・同時達成・再鑑賞・音の停止と復帰を確認 | finale、ending-flow、twin-world |

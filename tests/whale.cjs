@@ -240,7 +240,7 @@ function browser(chrome,gl,exercise,profiles,reduce=false,{size="1194,834",trace
     const index=path.join(root,"index.html");
     const script='<script>localStorage.setItem("dopada.profiles.v4",'+
       JSON.stringify(JSON.stringify({profiles,current:0}))+');'+
-      'window.addEventListener("load",async()=>{try{document.querySelector("#openingStart")?.click();await ('+exercise.toString()+')('+gl+','+reduce+','+trace+');document.title="PASS"}'+
+      'window.addEventListener("load",async()=>{try{window.playCountdown=done=>done();document.querySelector("#openingStart")?.click();await ('+exercise.toString()+')('+gl+','+reduce+','+trace+');document.title="PASS"}'+
       'catch(e){document.title="FAIL "+e.message}});</script>';
     fs.writeFileSync(index,read("index.html").replace("</body>",()=>script+"</body>"));
     const html=execFileSync(chrome,["--headless=new","--no-first-run","--disable-background-networking",

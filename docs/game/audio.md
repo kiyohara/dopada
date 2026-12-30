@@ -55,7 +55,7 @@
 | 軌道計算室 | 地図曲のまま。答えを最後の桁まで正しく入れたときだけ、装備音を試聴と同じ経路で1回鳴らす |
 | 飛び級チャレンジ | 島の練習曲や一打ごとの正誤音は鳴らない。合格で全島クリアになったときは通常の終幕が始まる |
 
-根拠は [game.js](../../public/js/game.js) の `startStage`・`emitCue`、[sound.js](../../public/js/sound.js) の `select`・`begin`、[boss.js](../../public/js/boss.js)、[endless.js](../../public/js/endless.js)、[calculation.js](../../public/js/calculation.js)、[exam.js](../../public/js/exam.js)。世界番号は内部では0から始まる。総合戦は `music: "orrery"`、通信戦は `music: "signal"` で選ぶ。
+根拠は [game.js](../../public/js/game.js) の `prepareStage`・`startStage`・`emitCue`、[sound.js](../../public/js/sound.js) の `select`・`begin`、[boss.js](../../public/js/boss.js)、[endless.js](../../public/js/endless.js)、[calculation.js](../../public/js/calculation.js)、[exam.js](../../public/js/exam.js)。世界番号は内部では0から始まる。総合戦は `music: "orrery"`、通信戦は `music: "signal"` で選ぶ。
 
 ### OD 表示と伴奏の読み方
 
