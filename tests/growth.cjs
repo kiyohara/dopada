@@ -78,6 +78,41 @@ function checkGuide(ui,limits) {
   }
 }
 
+// 仲間の段階を名前に添え、編成で変わる登場条件はその下に置く。同時解放でも操作案内を隠さない。
+function checkEntries(ui) {
+  const saved=records;
+  try {
+    finish.showModal();
+    const partners=milestones.filter(p=>p.watch);
+    if (partners.length!==16) throw Error("仲間の全段階");
+    for(const p of partners) {
+      const total=p.stars;
+      records={test:total};
+      setUnlock(p);
+      const level=boss=>driveLineup(total,boss).find(slot=>slot.partner===p.effect).entryLevel;
+      const a=level(false), b=level(true);
+      const expected=a===b ? "通常練習・アリーナともにオーバードライブがLv."+a+"になると登場" :
+        "オーバードライブでの登場条件通常練習Lv."+a+"／アリーナLv."+b;
+      const rect=id=>document.getElementById(id).getBoundingClientRect();
+      const name=rect("unlockName"), rank=rect("unlockRank"), entry=rect("unlockLevel");
+      if (ui.text("#unlockRank",true)!=="Lv."+p.rank || ui.text("#unlockLevel",true)!==expected ||
+          !rank.width || rank.left<name.right || rank.top>=name.bottom || entry.top<Math.max(rank.bottom,name.bottom) ||
+          !finish.getAttribute("aria-labelledby").includes("unlockRank") || cutin.offsetHeight>innerHeight+1 ||
+          [name,rank,entry].some(r=>r.left<0 || r.right>innerWidth))
+        throw Error(innerWidth+" ★"+total+" 仲間と登場条件");
+    }
+    records={test:28};
+    const [manta,crown]=newRewards(25,28);
+    setUnlock(manta,[crown]);
+    if (cutin.offsetHeight>innerHeight+1 || $("#unlockHint").getBoundingClientRect().bottom>innerHeight+1)
+      throw Error(innerWidth+" 同時解放の見切れ");
+  } finally {
+    finish.close();
+    setUnlock(null);
+    records=saved;
+  }
+}
+
 checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
   const cases = [
     [7,"dragon","天空の飛龍","紙吹雪","星空の大花火"],
@@ -115,6 +150,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
   // 全段階を架空の記録で表示。長い目標でも合計と同じ入口で読めること。
   for(const [w,h] of [[320,568],[390,844],[568,320],[667,375],[736,640],[834,1194],[1194,834]]) {
     await size(w,h);
+    await run(checkEntries);
     await run(()=>{
       const el=s=>document.querySelector(s), button=el("#prizes"), old=records;
       if(el("#relics,#badges") || !button.contains(el("#starTotal")) || !button.contains(el("#nextReward")))
@@ -168,9 +204,9 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     assert.equal(info[1],name);
     assert.ok(extra ? info[2].includes(extra) : !info[2]);
     assert.equal(info[4],1);
-    if (effect==="manta" && before<38) assert.match(info[3],/通常練習ODLv\.8.*アリーナODLv\.19/);
-    if (effect==="crown") assert.match(info[3],/Lv\.2.*通常練習ODLv\.2.*アリーナODLv\.2/);
-    if (effect==="manta" && before>=38) assert.match(info[3],/通常練習ODLv\.6.*アリーナODLv\.14/);
+    if (effect==="manta" && before<38) assert.match(info[3],/通常練習Lv\.8.*アリーナLv\.19/);
+    if (effect==="crown") assert.equal(info[3],"通常練習・アリーナともにオーバードライブがLv.2になると登場");
+    if (effect==="manta" && before>=38) assert.match(info[3],/通常練習Lv\.6.*アリーナLv\.14/);
     if ([17,30,51].includes(before)) assert.match(info[3],/上限アップ/);
     if (before===54) assert.match(info[3],/Lv.4/);
     await key("Enter",true);

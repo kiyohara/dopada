@@ -155,6 +155,8 @@ function harness(storage,prizes,mute) {
     check(b && !b.hidden && b.dataset.effect===effect && el("#resultPanel").hidden,"カットイン "+effect);
     focus("#unlockCutin");
     for(const key of ["Label","Name","Level","Hint"]) visible("#unlock"+key);
+    const companion=["dragon","crown","whale","manta","lion"].includes(effect);
+    check(el("#unlockRank").hidden===!companion,"仲間のレベル表示");
     if(effect==="kiibo") {
       visible("#kiiboUnlock");
       const level=threshold===6?2:threshold===20?3:4;
@@ -164,8 +166,19 @@ function harness(storage,prizes,mute) {
     }
     visible("#unlockArt");
     check(text("#unlockName")===name && Number(text("#unlockLabel").match(/条件★(\d+)/)?.[1])===threshold &&
-      (od ? text("#unlockLevel").includes("通常練習ODLv."+od) : text("#unlockLevel").includes("Lv."+(prizes.filter(([t,e])=>t<=threshold && e===effect).length+Number(["sticks","confetti"].includes(effect))))) && text("#unlockHint"),"解放内容 "+effect+" "+threshold+" "+text("#unlockLevel"));
-    if(effect==="crown") check(text("#unlockLevel").includes("アリーナODLv.2") && text("#unlockLabel").includes("進化"),"天冠への進化");
+      text("#unlockHint"),"解放内容 "+effect+" "+threshold);
+    if(companion) {
+      visible("#unlockRank");
+      const rank=companionRank(effect,finished.total);
+      const arena=driveLineup(finished.total,true).find(p=>p.partner===effect).entryLevel;
+      const expected=od===arena ? "通常練習・アリーナともにオーバードライブがLv."+od+"になると登場" :
+        "オーバードライブでの登場条件通常練習Lv."+od+"／アリーナLv."+arena;
+      check(text("#unlockRank")==="Lv."+rank && text("#unlockLevel")===expected,"登場条件 "+effect);
+    } else {
+      const level=prizes.filter(([t,e])=>t<=threshold && e===effect).length+Number(["sticks","confetti"].includes(effect));
+      check(text("#unlockLevel").includes(od ? "通常練習ODLv."+od : "Lv."+level),"演出の解放条件 "+effect);
+    }
+    if(effect==="crown") check(text("#unlockLabel").includes("進化"),"天冠への進化");
     const file=({60:"dragon-iii",75:"whale-iii",85:"manta-iii"})[threshold] ||
       (threshold===26?"manta-azure":threshold===42?"whale-crown":({manta:"manta",whale:"whale",dragon:"dragon",crown:"dragon-crown"})[effect] || "unlock-"+effect);
     const inline=effect==="sticks" || effect==="confetti" || effect==="pulse";
@@ -358,7 +371,8 @@ async function thresholds() {
         ui.player(index); ui.map(before); ui.play("#start",id,score,n);
       },index,threshold-1,id,score,n);
       if(effect==="manta" && score===3) await run(ui=>{
-        if(!document.querySelector("#unlockMore").checkVisibility() || ui.text("#unlockMore")!=="★28天冠の飛龍Lv.2")
+        if(!document.querySelector("#unlockMore").checkVisibility() ||
+          ui.text("#unlockMore")!=="★28天冠の飛龍Lv.2通常練習・アリーナともにオーバードライブがLv.2になると登場")
           throw Error("マンタと飛龍の同時解放");
       });
       await reveal(["tap","Enter","Escape"][i%3],"#routes button");
