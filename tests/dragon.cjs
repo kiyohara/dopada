@@ -200,7 +200,7 @@ async function exercise(gl,reduce) {
     if(get(selector).getAttribute("aria-pressed")!=="true") click(selector);
     click("#start");
     for(const retry of [false,true]) {
-      click("#modes button:nth-child("+score+")");
+      if(!retry) click("#modes button:nth-child("+score+")");
       const start=retry?total+score:total;
       practice(start,4); practice(start,5); typeTo(24);
       check(stars()===total+score && get("#finish").open,"最高のみ加算");

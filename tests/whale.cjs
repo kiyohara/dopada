@@ -198,7 +198,7 @@ async function exercise(gl) {
   check(!has("whale") && !has("whale3d") && !$("#prizeResult").classList.contains("discovered") &&
     $("#unlockCutin").hidden && !$("#resultPanel").hidden,"終了・再解放なし");
   $("#repeatIsland").click();
-  $("#modes button").click();
+  check(!$("#difficulty").open && round.count===0,"再挑戦を即開始");
   typeTo(11);
   check(round.lv===3 && !has("whale") && (!gl || sky.flying),"再挑戦時の飛龍");
   showMap(0);

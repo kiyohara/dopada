@@ -81,7 +81,7 @@ function exercise(reduce) {
     el("#start").click();
     for (const retry of [false,true]) {
       step = (pair ? "2文字" : "単打")+(retry ? " 再挑戦" : " 初回");
-      el(pair ? "#modes button:last-child" : "#modes button:first-child").click();
+      if(!retry) el(pair ? "#modes button:last-child" : "#modes button:first-child").click();
       check(!dialog.open && !effects(dialog).length && !effects(target).length,"開始時の残留");
       const before = writes;
       for (let i=0;i<24;i++) key(el("#target .current").textContent);

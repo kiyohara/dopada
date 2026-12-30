@@ -31,8 +31,8 @@ function install(ui,trio,pool) {
       const button='#islands [data-stage="'+id+'"]';
       if(!el(button)?.matches('[aria-pressed="true"]')) click(button);
       click("#start");
-    } else click("#repeatIsland");
-    // 再挑戦で地図の解放演出も乱数を使う。出題の抽選中だけ固定する。
+    }
+    // 同じレベルの再挑戦も、開始操作の中で一度だけ抽選する。
     const recall=romaji.recall;
     let draws=0;
     if(draw!=null) romaji.recall=(player,lesson)=>{
@@ -45,7 +45,7 @@ function install(ui,trio,pool) {
       } finally { Math.random=random; }
     };
     try {
-      click(mode?"#modes button:nth-child("+mode+")":"#continue");
+      click(!id?"#repeatIsland":mode?"#modes button:nth-child("+mode+")":"#continue");
     } finally { romaji.recall=recall; }
     if(draw!=null) check(draws===(mode?1:0),"新規・再挑戦は1回だけ抽選し、中断再開は再抽選しない");
     check(!el("dialog[open]") && !el("#run").hidden,"開始 "+id);
@@ -209,8 +209,12 @@ async function exercise({load,run,seeds,delay,key,tap,send}) {
     const best=guided===19?2:1;
     assert.deepEqual(await saved(),[{...records(18),"romaji-recall":best}]);
     await run(async (ui,words,draw)=>{
-      flow.start(null,1,draw);
-      flow.play(words,1);
+      flow.start(null,2,draw);
+      if(round.hint!=="delay") throw Error("再抽選で難度が変化");
+      for(let n=0;n<20;n++) {
+        ui.click("#recallHint"); flow.recall(2,true); ui.press(ui.nextKey());
+      }
+      flow.play(words,2,20);
       await flow.gallery(words,false,48);
     },second,otherDraw);
     assert.deepEqual(await saved(),[{...records(18),"romaji-recall":best}]);

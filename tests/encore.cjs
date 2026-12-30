@@ -163,9 +163,10 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       ui.click("#encoreStart");
       ui.click("#encore button");
       check(!review.open && saved===state(),"成績に戻る");
+      const snapshot=JSON.stringify(ui.data());
       ui.click("#repeatIsland");
-      ui.focus("#modes button:nth-child("+(n===19?3:1)+")");
-      check(!finish.open && $("#difficulty").open,"島全体の再挑戦");
+      check(!$("dialog[open]") && round.count===0 && round.hint===r.hint && !round.review &&
+        JSON.stringify(ui.data())===snapshot,"復習後は直前のレベルで島全体を即開始");
     },n,clean);
   }
   await run(ui=>{
