@@ -125,16 +125,18 @@ function selectCentralIsland() {
   if (!row) return false;
   const current = row.find(b=>b.dataset.stage===id());
   const focused = document.activeElement;
+  // キーボのボタン自体は選択先に同行するので、停止後もフォーカスを保つ。
+  const fixed = focused.matches("#map button:not(#kiiboTap)");
   if (current) {
     // Tab で別の段の入口を見た後、手動で元の島に戻った場合。
-    if (!focused.matches("#map button") || focused.style.top===current.style.top) return false;
+    if (!fixed || focused.style.top===current.style.top) return false;
     current.focus({preventScroll:true});
     return true;
   }
   const button = entryIsland(row);
   const next = ascentBands(worlds).flat().find(s=>s.key===button.dataset.stage);
   if (!next || !unlocked(next.i,next.w)) return false;
-  const refocus = focused.matches("#map button,#nextBand");
+  const refocus = fixed || focused.matches("#nextBand");
   choose(next.i,next.w,false);
   if (refocus) button.focus({preventScroll:true});
   return true;

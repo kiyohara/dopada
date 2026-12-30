@@ -2133,7 +2133,8 @@ window.addEventListener("keydown", event => {
     const synced = settleAscent();
     if (synced && ["Enter"," "].includes(event.key) && event.target.closest?.("#map button,#nextBand")) {
       event.preventDefault();
-      pickMode();
+      // キーボを決定したときは、移動先の島や相棒に操作を持ち越さない。
+      if (event.target !== $("#kiiboTap")) pickMode();
       return;
     }
     if (["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(event.key)) {
