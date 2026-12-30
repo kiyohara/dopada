@@ -5,9 +5,32 @@ const ids=Array.from({length:10},(_,i)=>Math.floor(i/5)+"-"+i%5).concat(
   "extra-lower","extra-lower-all","extra-pair","extra-lower-pair","extra-twin-bridge",
   "romaji-kana","romaji-word","romaji-trio","romaji-recall","romaji-zenith");
 
+async function preview(ui) {
+  ui.focus("#allWatch");
+  const images=[...document.querySelectorAll("#allWatch img")];
+  await Promise.all(images.map(img=>img.decode()));
+  const row=document.querySelector("#allWatch span").getBoundingClientRect();
+  let right=row.left;
+  const heights=images.map(img=>{
+    const box=img.getBoundingClientRect();
+    const scale=Math.min(box.width/img.naturalWidth,box.height/img.naturalHeight);
+    const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
+    const x=box.left+(box.width-w)/2,y=box.top+(box.height-h)/2;
+    // 獅子の透明余白を除いた外接範囲。ほかは画像全域に翼や尾が届く。
+    const lion=img.src.endsWith("/lion.webp");
+    const [l,t,r,b]=lion ? [.06,.18,.77,.79] : [0,0,1,1];
+    if(x+w*l<right-.5 || x+w*r>row.right+.5 || y+h*t<row.top-.5 || y+h*b>row.bottom+.5)
+      throw Error("集合の見切れ・重なり "+innerWidth+" "+img.getAttribute("src"));
+    right=x+w*r;
+    return h*(b-t);
+  });
+  if(!images.length || Math.min(...heights)<Math.max(...heights)*.7 || (images.length===1 && heights[0]<50))
+    throw Error("集合の大きさ "+heights);
+}
+
 checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
   seeds[1].records={};
-  for(const [width,height,total] of [[1194,834,33],[834,1194,17],[390,844,24],[568,320,32],[568,320,50],[390,844,42],[320,568,10],[768,1024,60],[1194,834,105],[834,1194,110]]) {
+  for(const [width,height,total] of [[1194,834,33],[834,1194,17],[390,844,24],[568,320,32],[568,320,50],[390,844,42],[320,568,10],[320,568,38],[768,1024,60],[1194,834,105],[834,1194,110]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     const order=total>60 ? await run(()=>worlds.flatMap(w=>w.stages.map(s=>s.id))) : ids;
     seeds[0].records=Object.fromEntries(order.slice(0,Math.ceil(total/3)).map((id,i)=>[id,Math.min(total-i*3,3)]));
@@ -67,7 +90,7 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
     await run(ui=>{ui.focus("#prizes"); document.querySelector("#collection").style.removeProperty("font-size");});
     await tap("#prizes");
     await tap("#theater");
-    await run(ui=>ui.focus("#allWatch"));
+    await run(preview);
     await key("Enter");
     await run((ui,total)=>{
       const names=Array.from(document.querySelectorAll("#crewStill[open] img"),im=>im.src.split("/").pop());
