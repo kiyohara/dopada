@@ -29,8 +29,28 @@ async function preview(ui) {
 }
 
 checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
+  // 種別ごとの解放順を固定し、獅子の同名4形態も区別する。
+  await run(()=>{
+    const forms=[
+      [[8,"天空の飛龍"],[28,"天冠の飛龍"],[60,"日輪の飛龍"],[100,"星核の飛龍"]],
+      [[15,"天空のクジラ"],[42,"星海のクジラ"],[75,"極光のクジラ"],[105,"銀河のクジラ"]],
+      [[26,"蒼穹のマンタ"],[50,"星環のマンタ"],[85,"天球のマンタ"],[110,"双極のマンタ"]],
+      [38,65,95,117].map(n=>[n,"天輪の獅子"])
+    ];
+    for(let n=0;n<=138;n++) {
+      drawShows(n);
+      const groups=forms.map(group=>group.filter(([at])=>at<=n).map(([,name],i)=>name+" Lv."+(i+1)).reverse())
+        .filter(group=>group.length);
+      const expected=groups.length ? ["集合ショー",...groups.map(g=>g[0]),
+        ...groups.flatMap(g=>g.slice(1).map(name=>name+" 進化前"))] : [];
+      const buttons=$$("#showChoices button");
+      if(buttons.length!==expected.length || new Set(buttons.map(b=>b.id)).size!==buttons.length ||
+        buttons.some((b,i)=>b.textContent!==expected[i])) throw Error("鑑賞順と形態名 "+n);
+    }
+  });
   seeds[1].records={};
-  for(const [width,height,total] of [[1194,834,33],[834,1194,17],[390,844,24],[568,320,32],[568,320,50],[390,844,42],[320,568,10],[320,568,38],[768,1024,60],[1194,834,105],[834,1194,110]]) {
+  seeds[0].course=2;
+  for(const [width,height,total] of [[1194,834,33],[834,1194,17],[834,1194,28],[320,568,138],[568,320,138],[390,844,24],[568,320,32],[568,320,50],[390,844,42],[320,568,10],[320,568,38],[768,1024,60],[1194,834,105],[834,1194,110]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     const order=total>60 ? await run(()=>worlds.flatMap(w=>w.stages.map(s=>s.id))) : ids;
     seeds[0].records=Object.fromEntries(order.slice(0,Math.ceil(total/3)).map((id,i)=>[id,Math.min(total-i*3,3)]));
@@ -94,25 +114,49 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
     await key("Enter");
     await run((ui,total)=>{
       const names=Array.from(document.querySelectorAll("#crewStill[open] img"),im=>im.src.split("/").pop());
-      const team=total>=28 ? ["whale.svg","dragon-crown.svg"] : total>=15 ? ["dragon.svg","whale.svg"] : ["dragon.svg"];
-      if(total>=26) team.push(total>=50?"manta.svg":"manta-azure.svg");
-      if(total>=42) team[0]="whale-crown.svg";
-      if(total>=60) team[1]="dragon-iii.svg";
+      const team=[total>=100?"dragon-iv.svg":total>=60?"dragon-iii.svg":total>=28?"dragon-crown.svg":"dragon.svg"];
+      if(total>=15) team.push(total>=105?"whale-iv.svg":total>=75?"whale-iii.svg":total>=42?"whale-crown.svg":"whale.svg");
+      if(total>=26) team.push(total>=110?"manta-iv.svg":total>=85?"manta-iii.svg":total>=50?"manta.svg":"manta-azure.svg");
       if(total>=38) team.push("lion.webp");
-      if(total>=75) team[0]=total>=105?"whale-iv.svg":"whale-iii.svg";
-      if(total>=85) team[2]=total>=110?"manta-iv.svg":"manta-iii.svg";
-      if(total>=100) team[1]="dragon-iv.svg";
-      if(names.join()!==team.join()) throw Error("集合の代替 "+names);
+      const preview=$$("#allWatch img").map(im=>im.src.split("/").pop());
+      const current=$$("#showChoices button:not(#allWatch) img").slice(0,team.length).map(im=>im.src.split("/").pop());
+      if([names,preview,current].some(list=>list.join()!==team.join())) throw Error("集合と現役の並び "+names);
     },total);
     async function back(selector) {
       await key("Escape"); await delay(45);
       await run((ui,s)=>ui.focus(s),selector);
     }
     await back("#allWatch");
-    await run(()=>{if(!$("#endingChoices").hidden) throw Error("途中の終幕表示");});
-    await key(total>=28?"ArrowUp":"ArrowDown");
-    // 進化前は末尾。先頭から戻ると閉じるボタンを経由する。
-    if(total>=28) await key("ArrowUp");
+    const watchIds=await run((ui,total)=>{
+      if($("#endingChoices").hidden!==(total<138)) throw Error("終幕表示");
+      const picker=$("#showPicker"), buttons=$$("#showChoices button:not(#allWatch)");
+      if(picker.scrollWidth>picker.clientWidth+1) throw Error("選択欄の横幅");
+      for(const button of buttons) {
+        if(button.scrollWidth>button.clientWidth+1 || !button.innerText.includes("Lv.") ||
+          button.innerText.replace(/\s/g,"")!==button.textContent.replace(/\s/g,""))
+          throw Error("形態の表示 "+button.id+" "+innerWidth);
+      }
+      return buttons.map(b=>b.id);
+    },total);
+    // 集合から逆向きには終幕（解放時）と閉じるボタンを経て末尾へ。
+    for(let i=0;i<(total===138?4:2);i++) await key("ArrowUp");
+    await run((ui,last)=>ui.focus("#"+last),watchIds.at(-1));
+    if(total===138) {
+      await key("Enter");
+      await run(ui=>{
+        ui.focus("#lionStill .close");
+        if(ui.text("#lionStill h2")!=="天輪の獅子Lv.1" || !ui.text("#lionStill .eyebrow").includes("進化前"))
+          throw Error("獅子の進化前の鑑賞");
+      });
+      await back("#lionFirstWatch");
+    }
+    for(let i=0;i<(total===138?4:2);i++) await key("ArrowDown");
+    await run(ui=>ui.focus("#allWatch"));
+    for(const id of watchIds) {
+      await key("ArrowDown");
+      await run((ui,id)=>ui.focus("#"+id),id);
+      if(id==="dragonWatch") break;
+    }
     await run(ui=>ui.focus("#dragonWatch"));
     await key("Enter");
     await run(ui=>ui.focus("#dragonStill .close"));
