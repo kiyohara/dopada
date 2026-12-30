@@ -130,5 +130,22 @@ checkInChrome(async({send,seeds,load,run,read,key,tap})=>{
     await run(ui=>ui.focus("#lab"));
     assert.deepEqual(await run(ui=>ui.data()),before);
   }
+  // 低い横画面でも見出しの下に全入口を収める。総合戦の予告時と通信戦の解放後。
+  await send("Emulation.setDeviceMetricsOverride",{width:568,height:320,deviceScaleFactor:1,mobile:true});
+  for(const [n,score] of [[39,1],[46,3]]) {
+    seeds.splice(0,seeds.length,{name:"Test",newRoute:true,course:2,records:Object.fromEntries(ids.slice(0,n).map(id=>[id,score]))});
+    await load(true);
+    await tap("#lab");
+    await checkClose();
+    await run(()=>{
+      const frame=document.querySelector("#arena").getBoundingClientRect();
+      for(const button of document.querySelectorAll("#arenaList button")) {
+        const r=button.getBoundingClientRect();
+        if(r.top<frame.top || r.bottom>frame.bottom || r.height<44)
+          throw Error("横画面で入口の見切れ "+button.textContent);
+      }
+    });
+    await key("Escape");
+  }
   console.log("アリーナの配置・移動・高度・共通の続き・未解放 OK");
 });
