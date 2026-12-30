@@ -39,6 +39,7 @@ function inspect(ui) {
   function stars(n) {
     check(document.querySelectorAll(".bossStars svg").length===5 &&
       document.querySelectorAll(".bossStars .found").length===n &&
+      document.querySelectorAll(".bossScars .split").length===n &&
       document.querySelectorAll(".bossPlate.broken").length===n,"奪還した星座 "+n);
   }
   function play(n) {
@@ -57,7 +58,7 @@ checkInChrome(async({send,run,tap,load,seeds,delay})=>{
   seeds[0].world=1;
   seeds[0].records=Object.fromEntries(Array.from({length:10},(_,i)=>[Math.floor(i/5)+"-"+i%5,3]));
   Object.assign(seeds[0].records,{"extra-lower":3,"extra-lower-all":3});
-  for(const [width,height,low] of [[1194,834],[834,1194,"reduce"],[768,768],[568,320,"light"],[320,568,"reduce"]]) {
+  for(const [width,height,low] of [[1194,834],[834,1194,"reduce"],[768,768],[568,320,"light"],[320,568,"reduce"],[375,667,"off"]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:low==="reduce"?"reduce":"no-preference"}]});
     await load(true);
@@ -66,7 +67,14 @@ checkInChrome(async({send,run,tap,load,seeds,delay})=>{
     await run((ui,low)=>{
       const {check,dialog,layout,stars,play}=window.artCheck;
       dialog("#bossMenu");
-      if(low==="light") document.querySelector("#quality").value="0";
+      if(low==="light" || low==="off") {
+        const q=document.querySelector("#quality");
+        q.value=low==="off"?"off":"0";
+        q.dispatchEvent(new Event("change"));
+      }
+      const quiet=low==="light" || low==="reduce";
+      const face=document.querySelector(".eclipseFace");
+      const shake=()=>face.getAnimations()[0];
       ui.click('#bossModes button[data-mode="always"]');
       layout();
       stars(0);
@@ -78,9 +86,25 @@ checkInChrome(async({send,run,tap,load,seeds,delay})=>{
       stars(0);
       const scene=document.querySelector(".eclipseScene");
       check(!scene.hidden && getComputedStyle(scene).display!=="none","戦闘中の巨影");
-      check(scene.getAnimations({subtree:true}).length===(low?0:2),"左右の打鍵反応・低減");
+      check(scene.getAnimations({subtree:true}).length===(quiet?0:2),"左右の打鍵反応・低減");
       play(1);
       stars(1);
+      const first=shake();
+      check(!!first===!quiet,"奪還時の衝撃・低減");
+      if(first) {
+        const position=s=>{
+          const {x,y}=document.querySelector(s).getBoundingClientRect();
+          return x+","+y;
+        };
+        const fixed=()=>["#target","#keyboard","#finger","#motion","#board .bossStars"].map(position).join();
+        first.currentTime=0;
+        const before=fixed(), origin=position(".eclipseFace");
+        first.currentTime=52;
+        check(position(".eclipseFace")!==origin && before===fixed(),"巨影だけ揺れる");
+      }
+      ui.press(ui.nextKey()==="z"?"v":"z");
+      stars(1);
+      check(shake()===first,"ミスで再発動しない");
       play(16);
       layout();
       check(!document.querySelector("dialog[open]"),"40打で自動停止");
@@ -91,22 +115,54 @@ checkInChrome(async({send,run,tap,load,seeds,delay})=>{
       ui.click("#bossResume");
       layout();
       stars(1);
+      check(!shake(),"再開で再発動しない");
       for(let n=2;n<=5;n++) {
         play([0,0,24,40,40,56][n]);
         stars(n);
+        check(!!shake()===!quiet,"各段階の衝撃 "+n);
         if(n<5) {
           layout();
-          if(!low) check(scene.querySelectorAll(".broken")[n-1].getAnimations().length===1,"鎧の破片");
+          if(!quiet) check(scene.querySelectorAll(".broken")[n-1].getAnimations().length===1,"鎧の破片");
         }
       }
       dialog("#bossResult");
-      check(scene.hidden && document.querySelector("#bossResult .bossStars"),"全星座の帰還");
+      check(scene.hidden && document.querySelector("#bossResult .bossStars") &&
+        face.parentNode.id==="bossResult","全星座の帰還");
     },low);
+    if(low==="off") {
+      await run(ui=>{
+        ui.click("#bossResult .watchReplay");
+        artCheck.stars(0);
+        artCheck.check(document.querySelector(".eclipseScene .eclipseFace").checkVisibility(),"再生開始");
+      });
+      for(let i=0;i<120 && !await run(()=>round.finished);i++) await delay(60);
+      await run(ui=>{
+        artCheck.check(round.playback && round.finished,"リプレイ最終打");
+        artCheck.stars(5);
+        ui.click("#stopReplay");
+        artCheck.stars(5);
+        artCheck.check(!document.querySelector(".eclipseFace").getAnimations().length,"結果復帰で再発動しない");
+        ui.click("#bossAgain");
+        ui.click("#bossModes button");
+        artCheck.stars(0);
+        ui.click("#back");
+        ui.click("#bossLeave");
+        ui.click("#lab");
+        ui.click("[data-battle=training]");
+        ui.click("#bossModes button");
+        artCheck.play(32);
+        artCheck.check(!document.querySelector(".bossScars .split") &&
+          !document.querySelector(".eclipseFace").getAnimations().length,"別の練習では割れない");
+      });
+      console.log(width+"×"+height+" 3Dオフ・リプレイ・再挑戦・別戦 OK");
+      continue;
+    }
     await delay(60);
     await run(ui=>{
       ui.click("#bossReturn");
       if(document.querySelector(".eclipseScene").checkVisibility() ||
-         document.querySelector(".bossStars").checkVisibility()) throw Error("地図に演出が残留");
+         document.querySelector(".bossStars").checkVisibility() ||
+         document.querySelector(".bossScars .split")) throw Error("地図に演出が残留");
     });
     console.log(width+"×"+height+" 入口・200打・中断・星座・帰還 OK");
   }

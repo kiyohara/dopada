@@ -44,7 +44,7 @@
   #bossFromResult { margin:0 }
 }
 
-/* 空の手前、仲間と鍵盤の奥。動くのは小さな光と外れる装甲だけ。 */
+/* 空の手前、仲間と鍵盤の奥。衝撃は巨影の本体だけに伝える。 */
 .eclipseScene { display:none; position:fixed; inset:0; overflow:hidden; pointer-events:none }
 .bossBattle .eclipseScene {
   display:block; background:radial-gradient(ellipse at 50% 29%,#c8285c70,transparent 72%);
@@ -63,6 +63,16 @@
   transform:translate(-50%,-46%); background:url(../assets/eclipse.svg) center/contain no-repeat;
 }
 .swoop .eclipseFace { opacity:.58 }
+.bossScars {
+  position:absolute; inset:0; width:100%; height:100%;
+  stroke:#ffabcb; stroke-width:2; stroke-linejoin:round;
+}
+.bossScars g:not(.split) { display:none }
+/* 最終打では成績を即座に出し、割れた装甲を文字の背後で薄くする。 */
+#bossResult .eclipseFace {
+  z-index:-1; pointer-events:none; width:98%; top:0; transform:translateX(-50%); opacity:.32;
+  mask-image:linear-gradient(90deg,black,#0004 32% 68%,black);
+}
 .bossPlate {
   position:absolute; width:20%; height:17%; left:9%; top:24%;
   clip-path:polygon(0 0,58% 43%,44% 15%,100% 70%,85% 100%,37% 80%);
