@@ -15,7 +15,7 @@ const sky = [
     steps:["GF","HJ","GF","HJ"], solo:"DKSLA;GHFJAHLSG;JDKFDLKS" },
 ];
 const ruins = [
-  { id:"1-0", name:"時空の門", symbol:"summit", intro:"人さし指で r・u・t・y。戻って f・j も打つ。",
+  { id:"1-0", name:"時空の門", symbol:"summit", intro:"人さし指で r・u・t・y と f・j を往復",
     steps:["RF","UJ","TF","YJ","RF","UJ","TF","YJ"], solo:"RUTYRYUT" },
   { id:"1-1", name:"水の庭園", symbol:"wind", intro:"中指で e・i から d・k に戻って打つ。",
     steps:["ED","IK","ED","IK","ED","IK","ED","IK"], solo:"EIIEIEEI" },
@@ -200,10 +200,43 @@ function islandParts(text) {
     return islandKeys(["Shift","Caps Lock","Enter","スペース"].includes(part) ? [part] : part);
   });
 }
+// 地図・レベル選択・成績で同じ島の練習内容を使う。
+function islandTopic(s,i,w,{gardenChoice,completed}={}) {
+  if (gardenChoice && s.id===gardenPaths[0]) return "おすすめ・長い語";
+  if (!worlds[w].linear && branches.includes(i)) {
+    const letters=s.keys || [...new Set(s.steps.map(pair=>pair[0]))].join("");
+    const finger=["","中指","薬指","小指"][i];
+    return finger+(completed ? "の練習" : "")+"　"+[...letters.toLowerCase()].join("　");
+  }
+  return ({"0-0":"人さし指の練習　f　j","0-4":"中段10キー　g　h","1-0":"上段4キー　r　u　t　y","1-4":"上段10キー",
+    "extra-lower":"下段4キー　v　m　b　n","extra-lower-all":"下段7キー　z　x　c",
+    "extra-twin-bridge":"3段の総復習"})[s.id] || s.practice || s.example || s.keys.toLowerCase();
+}
+
+function exampleParts(text) {
+  return text.split(/(\s+)/u).map(part=>/^[!-~␣]+$/u.test(part) ? islandKeys(part) : part);
+}
 function islandDescription(s) {
   if (!s.example) return islandParts(s.intro);
-  const examples=s.example.split(/(\s+)/u).map(part=>/^[!-~␣]+$/u.test(part) ? islandKeys(part) : part);
-  return [...islandParts(s.practice || "キー例"),"　",...examples];
+  return [...islandParts(s.practice || "キー例"),"　",...exampleParts(s.example)];
+}
+// 地図では横並びで比べられる長さに。選択画面では題名にキーがなければ教材から例を添える。
+function practiceTopic(s,i,w) {
+  if (s.pool) return "かな"+s.pool[0].length+"文字の想起";
+  return islandTopic(s,i,w).replaceAll("　"," ");
+}
+function missionTopic(s) {
+  // 最初の島は突起の案内に左右のキーが出る。往復・指別の島は題名にキーがある。
+  if (s.id==="0-0") return [islandTopic(s,selected,world).split("　")[0]];
+  const parts=islandParts(practiceTopic(s,selected,world));
+  if (s.solo || s.keys?.length===2) return parts;
+  // 想起では読みだけ。2文字の総合練習には段をまたぐ例も添える。
+  const examples=s.example?.split("　");
+  const example=s.pool?.[0] || examples?.[0] || s.keys?.slice(0,4).toLowerCase();
+  if (example) parts.push("　",...exampleParts(example));
+  const mixed={"extra-pair":2,"extra-lower-pair":1,"extra-twin-bridge":3}[s.id];
+  if (mixed) parts.push("　",islandKeys(examples[mixed]));
+  return parts;
 }
 let round = null, selected = 0;
 function id(i = selected, w = world) { return worlds[w].stages[i].id; }
@@ -973,6 +1006,7 @@ function pickMode(retryIndex) {
   $("#difficulty .sector").textContent="第"+(worlds.flatMap(w=>w.stages).indexOf(s)+1)+"島　／　"+n+"打";
   $("#difficulty .isleArt").dataset.isle=key;
   $("#islandBest").replaceChildren(levelName(goalIndex));
+  $("#missionTopic").replaceChildren(...missionTopic(s));
   let tip = key==="0-0" ?
     "画面を見たまま、指で突起を探します。左の人さし指は f、右は j です。" : s.solo ?
     "最初の"+s.steps.length+"組は元のキーも同じ指で打ちます。1文字表示に変わったら、指を戻すだけです。" :

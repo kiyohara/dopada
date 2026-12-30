@@ -72,8 +72,34 @@ button.island:active:not(:disabled) { scale:1 }
   padding:.35em .9em; border:1px solid #b1dfff; border-radius:.58em;
   background:linear-gradient(#153660fa,#05142def); box-shadow:0 4px 10px #06123255;
 }
+.mapTopic {font-size:max(12px,.84em); color:#96f9ee; margin:.14em 0}
+.island[aria-pressed=true] .mapTopic {color:#163859}
+.mapTopic kbd {color:#ebffff}
 .mapStars { font-size:.8em }
 .mapRecommend { font-size:.8em; color:var(--mint) }
+/* 高さの限られる地図では自己最高を島名の横へ。下の世界の境界を空ける。 */
+@container (height < 320px) {
+  #islands .label {
+    top:81%; grid-template-columns:auto auto; align-items:center; column-gap:.25em;
+    font-size:12px; line-height:1.18; padding:1px 3px;
+  }
+  .island .mapTopic {grid-column:1/-1; grid-row:2; margin:.1em 0 0}
+  .mapStars, .mapRecommend {font-size:11px}
+}
+@container (height < 320px) and (width < 430px) {
+  #islands .label {grid-template-columns:auto; padding:1px 4px; line-height:1.1}
+}
+@container (height < 320px) and (430px <= width < 520px) {
+  .island.triple .mapTopic {grid-column:1}
+  .island.triple .mapStars {grid-row:1/3; grid-column:2}
+  .island.triple .levelName::before {display:block; margin:auto}
+}
+@media (max-width:560px) and (orientation:landscape) {
+  #world #brief {padding-block:2px 4px; row-gap:4px}
+  #world #brief .details {display:block}
+  #brief .mapName {justify-content:center}
+  #brief #desc {text-align:center}
+}
 .island[aria-pressed=true] .mapRecommend { color:#174661 }
 .island[aria-pressed=true] .label {
   background:linear-gradient(#fff7aa,#ffcf3b); color:#0d2441; border-color:#fff5ba;
