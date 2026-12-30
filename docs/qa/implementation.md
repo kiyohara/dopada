@@ -83,7 +83,8 @@
 | 音と光 | `game.js` の `emitCue` から `sound.js`・`star-tide.js`、`resonance.js`・`festival.js` へ。起動と購入の音は `score-entry` で区別する。技の音は `sky3d.js` から `tideSound` へ。ミュート、休止、再開、最終打、視差低減を切り分ける | sound、tide-sound、score-entry、sound-play、equipped-audio、tone-contract、star-tide、amber-sound、world-sound、resonance、festival、afterglow |
 | 装備・購入 | `dopa.js` の残高・権利・装備、`key-art.js`・`cosmic-art.js` の見た目。無料試用、購入、再選択、閉じたときのフォーカスを確認 | dopa、wallet、shop-play、key-art、cosmic-art |
 | 記録・初期化 | `game.js` の `makePlayer`・`writeProfiles`。別の人の記録、別タブの進捗と選択位置、保存失敗時の再試行を確認 | profile-conflict、reset |
-| タイトルと地図 | `opening.js`、`map.js`、`game.js`。ロゴで戻り、プレイヤーや公開版QRを開く。アリーナは地図下部。遊び方の図解からルール・設定に移り、開発用の表示を試す | entry-guide、opening、navigation、stages |
+| タイトルと地図 | `opening.js`、`map.js`、`game.js`。ロゴで戻り、プレイヤーや公開版QRを開く。アリーナは地図下部 | opening、navigation、stages |
+| 遊び方 | `index.html` の `#guideQuick`、`guide.css`、`game.js`。指の出発点、入力順、クリア後の進路の3項目を確認。`gf` は左人さし指で往復、`ef` は左中指から左人さし指へ交代、`g` だけなら枠は1つ。狭幅でローマ字の補足から末尾まで読み、ルール・設定・開発用表示の開閉、フォーカスと練習の復帰を試す | entry-guide、guide-ui、keyboard-flow |
 | 飛び級チャレンジ | `exam.js` と `game.js`。世界ごとの課題、成績と解放 | exam |
 | 仲間の一覧 | `effects.js` と `sky3d.js`。立体表示と軽量時の静止画、個別鑑賞と復帰 | collection、collection-3d、growth-plan、star-album、growth-flow |
 | Shift案内 | `shift.js` の大小・配列、`motion.js` の反対側の手。通常の英字は従来どおり | shift |

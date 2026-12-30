@@ -18,19 +18,41 @@ checkInChrome(async({send,run,load,read,tap,key,delay})=>{
     await image.decode();
     if(image.naturalWidth!==1200 || image.naturalHeight!==630) throw Error("共有画像の寸法");
   });
-  for(const [width,height] of [[1194,834],[834,1194],[320,568],[568,320],[390,844]]){
+  for(const [width,height] of [[1194,834],[834,1194],[320,568],[568,320],[430,320],[390,844]]){
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await load(true,{opening:true});
     await tap("#openingHelp");
     await run(ui=>{
       ui.focus("#guideBody");
-      if($$(".flightDiagram").length!==4 || !$("#guideSettings").hidden || $("#guideDev").open)
+      const cards=$$("#guideQuick article");
+      if(cards.length!==3 || !$("#guideSettings").hidden || $("#guideDev").open)
         throw Error("図解の初期表示");
-      const [home,pair,single]=$$(".flightDiagram");
-      if(home.textContent!=="fj" || pair.textContent!=="g→f" || single.textContent!=="g" ||
-         single.children.length!==1 || !single.firstElementChild.matches("kbd") ||
-         !single.nextElementSibling.nextElementSibling.textContent.includes("f には指を置きます"))
-        throw Error("打つ文字だけを図示");
+      const [start,order,route]=cards;
+      if(!/ホームポジション.*指運び/.test(start.querySelector("h3").innerText) ||
+         start.querySelector(".bumps").textContent!=="fj" || !/突起.*左の人さし指は f、右は j/.test(start.innerText))
+        throw Error("指の出発点");
+      const rows=[...order.querySelectorAll(".flightExample")];
+      if(!order.querySelector("h3").innerText.includes("左から順に") || rows.length!==3 ||
+         origin.G!=="F" || origin.E!=="D" || fingers[home.indexOf("D")]!=="中指" || fingers[home.indexOf("F")]!=="人さし指")
+        throw Error("入力順と本編の運指");
+      const examples=[["g→f",/左の人さし指で g .*f に戻って打ちます/],
+        ["e→f",/左の中指で e .*左の人さし指で f/],["g",/左の人さし指で g .*f は押さずに指を戻します/]];
+      rows.forEach((row,i)=>{
+        const [keys,description]=examples[i], diagram=row.querySelector(".flightDiagram");
+        if(diagram.textContent!==keys || diagram.children.length!==keys.length ||
+           [...diagram.querySelectorAll("kbd")].map(k=>k.textContent).join("→")!==keys ||
+           !description.test(row.querySelector("p").innerText)) throw Error("キーと指の対応 "+keys);
+      });
+      if(!/最後まで打つとクリア.*成績画面で次の島.*地図では島を選び、Enter でレベル選択/s.test(route.innerText))
+        throw Error("島の進行");
+      const body=$("#guideBody");
+      if(body.scrollWidth>body.clientWidth+1 || (innerWidth>=800 && body.scrollHeight>body.clientHeight+1))
+        throw Error("図解の表示範囲 "+innerWidth);
+      for(const diagram of $$(".flightDiagram")) {
+        if(diagram.ariaHidden!=="true" || diagram.scrollWidth>diagram.clientWidth+1 ||
+           diagram.getBoundingClientRect().right>diagram.nextElementSibling.getBoundingClientRect().left)
+          throw Error("図と本文の干渉 "+innerWidth);
+      }
     });
     const panel=async n=>{
       await tap("#guideNav button:nth-child("+n+")");
