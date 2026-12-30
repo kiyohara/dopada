@@ -1,12 +1,12 @@
 /* 解放済みの絵を共用。鍵盤の奥で、中央の文字と反対側に余白を残す。 */
-#showcase .available canvas.lionStill {--art:url(../assets/lion/lion.webp)}
+#showcase .available canvas.lionStill {--art:url(../assets/lion.svg)}
 #unlockCutin[data-effect="lion"] {--light:#ffc85e;--rim:#ac3321}
 #unlockCutin[data-effect="lion"] #unlockArt {filter:drop-shadow(0 0 1.2dvh #ffa32c8a)}
 #arrivalName[data-partner="lion"] {--halo:#e45216;--ink:#ffeb89}
 #lionSky {
   display:none;position:fixed;pointer-events:none;top:19dvh;right:2vw;
   width:min(24vw,32dvh);height:23dvh;
-  background:url(../assets/lion/lion.webp) center/contain no-repeat;
+  background:url(../assets/lion.svg) center/contain no-repeat;
 }
 .playing.lion:not(.lion3d) #lionSky {display:block}
 @media(max-aspect-ratio:6/5) {
@@ -51,14 +51,12 @@
   position:absolute;width:30%;height:38%;object-fit:contain;
   left:2%;top:7%;--side:-38%;--rise:-24%;
 }
-.triumphWing img:nth-child(even) {left:auto;right:2%;--side:38%}
-.triumphWing img:nth-child(2) {scale:-1 1}
+.triumphWing img:nth-child(even) {left:auto;right:2%;--side:38%;scale:-1 1}
 .triumphWing img:nth-child(n+3) {top:51%;--rise:24%}
-.triumphWing img:last-child {scale:-1 1;width:35%;right:0;height:46%;top:48%}
 /* キーボの到着点は右上。舞台の縦横比でクジラの航路を切り替える。 */
 @container (aspect-ratio < 3/1) {
   .triumphWing img:nth-child(2) {top:32%;height:27%}
-  .triumphWing img:last-child {top:56%;height:40%}
+  .triumphWing img:last-child {top:59%}
 }
 @container (aspect-ratio < 6/5) {
   .triumphWing img:nth-child(2) {top:34%;height:25%;width:24%;right:0}
