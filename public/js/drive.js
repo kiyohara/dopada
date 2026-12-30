@@ -96,20 +96,58 @@ function driveLabel({level,full}) {
   return "Lv."+level+(full ? " MAX" : "");
 }
 
-// 第10島。最後の一巡は上段の各キーが一度ずつ出る。星を結ぶ順序は
-// 出題順やキー位置に依存させず、正解数だけから中断時の形を復元する。
-const drawLightwing=(()=>{
-  const points=[[46,44],[234,86],[331,162],[389,75],[475,50],
-    [450,151],[592,85],[754,26],[565,215],[397,287]];
+// 各世界の最終島。星は規定打数の順に結び、完成時だけガラスの面を開く。
+// 最後の線を戻す頂点と、面を閉じるための補助点は点灯数に含めない。
+const drawConstellation=(()=>{
+  const skies=[
+    {name:"天空の冠",points:[[165,265],[85,65],[262,157],[400,26],[538,157],
+      [715,65],[635,265],[522,285],[400,260],[278,285]],
+      facets:`<path fill="#ffdf79" d="M85 65L262 157L165 265ZM715 65L538 157L635 265ZM400 26L462 157L400 260L338 157Z"/>
+        <path fill="#2257a1" d="M165 265L262 157L400 260L538 157L635 265L522 285L400 260L278 285Z"/>`},
+    {name:"光翼",points:[[46,44],[234,86],[331,162],[389,75],[475,50],
+      [450,151],[592,85],[754,26],[565,215],[397,287]],close:2,finish:"331 162L269 194",
+      facets:`
+        <path fill="#17449f" d="M46 44L331 162L269 194ZM450 151L754 26L554 162L397 287Z"/>
+        <path fill="#aafffb" d="M234 86L46 44L303 132ZM450 151L592 85L754 26ZM331 162L450 151L397 287Z"/>
+        <path fill="#fff1b6" d="M389 75L475 50L450 151L407 123Z"/>
+        <path fill="#052242" d="M410 84L449 69L417 100Z"/>
+        <path fill="none" stroke="#fff9c4" stroke-width="5" d="M46 44L269 194L331 162L450 151L397 287M450 151L754 26"/>`},
+    {name:"星環",points:[[63,237],[270,148],[312,65],[410,30],[504,79],
+      [737,83],[530,172],[488,255],[390,290],[296,241]],
+      facets:`<path fill="#1b438c" d="M63 237L270 148L296 241ZM737 83L530 172L504 79ZM296 241L530 172L390 290Z"/>
+        <path fill="#ffeb98" d="M63 237L504 79L737 83L296 241Z"/>
+        <path fill="#45bdee" d="M63 237L737 83L296 241Z"/>`},
+    {name:"星渡りの帆",points:[[100,198],[277,161],[415,27],[415,171],[635,137],
+      [500,66],[500,186],[711,159],[552,264],[263,290]],
+      facets:`<path fill="#154695" d="M100 198L500 186L711 159L263 290Z"/>
+        <path fill="#ffef92" d="M277 161L415 27L415 171ZM500 66L635 137L500 186Z"/>`},
+    {name:"星鈴",points:[[155,227],[247,148],[282,78],[400,27],[518,78],
+      [553,148],[645,227],[477,227],[400,292],[323,227]],
+      facets:`<path fill="#fce580" d="M155 227L302 180H498L645 227ZM323 227H477L400 292Z"/>
+        <path fill="#fff9d5" d="M282 78L400 27L340 90L302 180L247 148Z"/>`},
+    {name:"閃光",points:[[130,140],[340,37],[514,37],[419,125],[700,100],
+      [442,280],[285,280],[382,185],[105,211],[222,141]],
+      facets:`<path fill="#ffdc70" d="M105 211L514 37L419 125L700 100L285 280L382 185Z"/>
+        <path fill="#fff7ca" d="M105 211L419 125L382 185Z"/>`},
+    {name:"双光",points:[[65,160],[232,38],[400,120],[568,38],[735,160],
+      [645,226],[568,282],[400,200],[232,282],[155,226]],
+      facets:`<path fill="#3755b4" d="M65 160L400 120L232 282ZM400 200L735 160L568 282Z"/>
+        <path fill="#fff09a" d="M400 120L568 38L735 160L568 115L400 200Z"/>`},
+    {name:"通信衛星",points:[[66,90],[277,90],[400,25],[523,90],[734,90],
+      [734,230],[523,230],[400,295],[277,230],[66,230]],
+      facets:`<path fill="#142f8a" stroke="#77ecff" stroke-width="8" d="M66 90H277V230H66ZM523 90H734V230H523ZM171 90V230M629 90V230M66 160H734"/>
+        <path fill="#ffe183" d="M400 25L523 160L400 295L277 160Z"/>
+        <path fill="#fffee5" d="M400 25L523 160H400L277 160Z"/>`},
+  ];
   let bird, observer;
 
-  function build() {
+  function build({points,facets,close=0,finish=points[close]}) {
     const panel=document.createElement("div");
     panel.className="skyBird";
     panel.setAttribute("aria-hidden","true");
     const stars=points.map(([x,y],i)=>{
       const [a,b]=points[i-1] || points[0];
-      const link=i ? '<path class="birdLine" pathLength="1" d="M'+a+' '+b+'L'+x+' '+y+(i===9?'L331 162':'')+'"/>' : "";
+      const link=i ? '<path class="birdLine" pathLength="1" d="M'+a+' '+b+'L'+x+' '+y+(i===9?'L'+points[close]:'')+'"/>' : "";
       return `<g class="birdStep">${link}
         <g transform="translate(${x} ${y})">
           <circle class="birdSocket" r="11"/>
@@ -132,12 +170,8 @@ const drawLightwing=(()=>{
         </linearGradient>
       </defs>
       <g class="birdGlass">
-        <path fill="url(#lightwingGlass)" d="M46 44L234 86L331 162L389 75L475 50L450 151L592 85L754 26L565 215L397 287L331 162L269 194Z"/>
-        <path fill="#17449f" d="M46 44L331 162L269 194ZM450 151L754 26L554 162L397 287Z"/>
-        <path fill="#aafffb" d="M234 86L46 44L303 132ZM450 151L592 85L754 26ZM331 162L450 151L397 287Z"/>
-        <path fill="#fff1b6" d="M389 75L475 50L450 151L407 123Z"/>
-        <path fill="#052242" d="M410 84L449 69L417 100Z"/>
-        <path fill="none" stroke="#fff9c4" stroke-width="5" d="M46 44L269 194L331 162L450 151L397 287M450 151L754 26"/>
+        <path fill="url(#lightwingGlass)" d="M${points.join("L")}L${finish}Z"/>
+        ${facets}
       </g>
       ${stars.join("")}
     </svg><span></span>`;
@@ -154,10 +188,12 @@ const drawLightwing=(()=>{
     // 最初の描画（再開を含む）でも、前の回の完成絵は使い回さない。
     if (bird && !r.od) clear();
     if (r.trial || r.boss || r.endless || r.playback ||
-        r.count<20 || id()!=="1-4") return;
-    const run=$("#run"), n=r.count-20;
+        selected!==worlds[world].stages.length-1 || !skies[world]) return;
+    const n=10-(r.sequence.length-r.count);
+    if (n<0) return;
+    const run=$("#run");
     if (!bird) {
-      bird=build();
+      bird=build(skies[world]);
       run.append(bird);
       observer=new MutationObserver(()=>{if (run.hidden) clear()});
       observer.observe(run,{attributes:true,attributeFilter:["hidden"]});
@@ -172,7 +208,7 @@ const drawLightwing=(()=>{
       // 採点やダイアログを待たせない。解放中は成績パネルごと非表示。
       bird.removeAttribute("aria-hidden");
       bird.setAttribute("role","img");
-      bird.setAttribute("aria-label","10個の星で光翼の星座が完成");
+      bird.setAttribute("aria-label","10個の星で"+skies[world].name+"の星座が完成");
       $("#resultScore").append(bird);
     }
   };
@@ -196,7 +232,7 @@ function drawDrive(r) {
     $("#progress i").style.width = (count/total*100)+"%";
   }
   drawCombo(r);
-  drawLightwing(r);
+  drawConstellation(r);
 
   const previous = r.od;
   r.od = r.plan.findLast(step=>count>=step.at);

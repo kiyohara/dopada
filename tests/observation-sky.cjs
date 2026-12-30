@@ -38,8 +38,8 @@ function layout(ui,result){
   check(b.width>0 && b.height>0 && b.left>=0 && b.right<=innerWidth+1 &&
     b.top>=0 && b.bottom<=innerHeight+1 && getComputedStyle(el(".skyBird")).pointerEvents==="none","表示領域");
   const protect=result?["#kiiboWin","#resultTitle","#earned","#resultMode","#coins",".seal",".reason",
-    "#bossPreview","#summary","#routes","#repeatIsland","#return"]:
-    ["#progress","#remaining","#level","#location","#target","#finger","#combo","#message","#kiiboPlay","#keyboard"];
+    "#bossPreview","#summary","#romajiGallery","#routes","#repeatIsland","#return"]:
+    ["#progress","#remaining","#level","#location","#target","#finger","#romajiReading","#recallHint","#romajiReward","#combo","#message","#kiiboPlay","#keyboard"];
   for(const s of protect){
     const r=box(s);
     check(!r.width || !r.height || r.right<=b.left+1 || r.left>=b.right-1 ||
@@ -47,7 +47,11 @@ function layout(ui,result){
   }
   const star=box(".birdStep.lit .birdStar path");
   check(star.width>2 && star.height>2,"星の大きさ");
-  if(result) check(box(".birdGlass").width>0 && box("#repeatIsland").height>=43,"完成と操作");
+  if(result){
+    const d=el("#finish");
+    check(box(".birdGlass").width>0 && box("#repeatIsland").height>=43,"完成と操作");
+    check(d.scrollHeight<=d.clientHeight+1 && d.scrollWidth<=d.clientWidth+1,"成績のはみ出し");
+  }
 }
 
 checkInChrome(async({seeds,load,send,read,run,delay})=>{
@@ -104,5 +108,59 @@ checkInChrome(async({seeds,load,send,read,run,delay})=>{
     for(let i=0;i<24;i++) ui.press(ui.nextKey());
     if(document.querySelector(".skyBird")) throw Error("別島への持ち越し");
   });
-  console.log("第10島の星座・誤打・再開・連打・進化と成績・静止・低減・別島・縦横12画面 OK");
+  // 島数・打数が異なる実データで、規定の残り打数を基準に追う。
+  await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  seeds.splice(0,seeds.length,{name:"Test",records:{}});
+  const shapes=new Set();
+  for (const no of [5,10,20,25,30,34,40,46]){
+    await load(true);
+    await run((ui,no)=>{
+      const islands=worlds.flatMap(w=>w.stages);
+      for(const s of islands.slice(0,no-1)) records[s.id]=1;
+      profiles[current].newRoute=true;
+      world=worlds.findIndex(w=>w.stages.at(-1)===islands[no-1]);
+      selected=worlds[world].stages.length-1;
+      startStage(false,"none");
+      round.time=31840;
+      for(let i=0;i<300 && round.count<round.sequence.length-6;i++){
+        if(i%2===0) answer("~",{code:"KeyG"},undefined,true);
+        answer(round.spell?.view().next ?? round.sequence[round.count]);
+        const n=10-(round.sequence.length-round.count);
+        const sky=document.querySelector(".skyBird");
+        if(n<0 ? sky : !sky || sky.querySelectorAll(".lit").length!==n) throw Error(no+"島の点灯 "+n);
+      }
+      if(round.count!==round.sequence.length-6) throw Error(no+"島の残り6打");
+      if(no===20 && document.querySelector("#romajiReward").hidden) throw Error("完成絵なし");
+    },no);
+    const measure=async result=>{
+      for(const [width,height] of [[1194,669],[834,1194],[768,1024],[320,568],[568,320]]){
+        await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+        await run(layout,result);
+        if(!result && no===20){
+          await run(()=>document.body.classList.remove("reading"));
+          await run(layout,false);
+          await run(()=>document.body.classList.add("reading"));
+        }
+      }
+    };
+    await measure(false);
+    shapes.add(await run((ui,no)=>{
+      // 「ん」を n で完成したときも、画面の残り規定打数と一致する。
+      for(let i=0;i<10 && !round.finished;i++){
+        answer(round.spell?.view().next ?? round.sequence[round.count]);
+        const left=round.sequence.length-round.count;
+        if(document.querySelectorAll(".skyBird .lit").length!==10-left) throw Error(no+"島の残り"+left);
+      }
+      if(!cutin.hidden) revealResult();
+      document.querySelector("#finale[open]")?.close();
+      const sky=document.querySelector("#finish:modal #resultScore .skyBird[role=img]");
+      if(!sky || !sky.ariaLabel.includes("星座が完成") || sky.getAnimations({subtree:true}).length)
+        throw Error(no+"島の静止した完成形");
+      if(no===10 && !sky.ariaLabel.includes("光翼")) throw Error("観測所の光翼");
+      return sky.querySelector(".birdGlass path").getAttribute("d");
+    },no));
+    await measure(true);
+  }
+  assert.equal(shapes.size,8);
+  console.log("全8世界の星座・誤打・再開・連打・進化と成績・静止・低減・別島・縦横 OK");
 });

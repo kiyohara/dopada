@@ -63,7 +63,7 @@
 }
 #finish:is(.allComplete,.twinComplete) #summary strong {color:#ffed9d}
 
-/* ことばの絵と観測所の完成形は今回の成績と同じ側に残す。 */
+/* ことばの絵と星座の完成形は今回の成績と同じ側に残す。 */
 #resultScore:has(#romajiGallery:not([hidden]),.skyBird) .headline {flex-direction:row}
 #resultScore:has(#romajiGallery:not([hidden]),.skyBird) .celebrateOrbit::before,
 #resultScore:has(#romajiGallery:not([hidden]),.skyBird) .celebrateOrbit::after {display:none}
@@ -150,6 +150,13 @@
   grid-column:2; flex-direction:column; justify-content:flex-start; padding-left:var(--pad); border:0;
 }
 
+/* 完成したことばが並ぶ島では、島名と星座を同じ行に収める。 */
+#resultPanel #resultScore:has(> .skyBird):has(#romajiGallery:not([hidden])) {
+  display:grid; grid-template-columns:3fr 2fr; justify-items:center;
+}
+#resultScore:has(> .skyBird):has(#romajiGallery:not([hidden])) > :not(#resultTitle,.skyBird) {grid-column:1/-1}
+#resultScore:has(#romajiGallery:not([hidden])) > .skyBird {order:-2; height:min(4.2dvh,2em)}
+
 /* 詳細の閉じるボタンとコレクションへの入口 */
 #resultDetails .close {width:44px; height:44px; top:.4em; right:.4em; font-size:24px}
 #resultDetails h2 {margin:0 1.8em .65em; font-size:1.35em}
@@ -201,6 +208,7 @@
   #romajiGallery img {height:min(11vw,9dvh)}
   #romajiGallery:has(figure:nth-child(7)) img {height:min(9vw,6dvh)}
   #resultScore > .skyBird {height:8dvh}
+  #resultScore:has(> .skyBird):has(#romajiGallery:not([hidden])) #rank {width:min(23vw,16dvh)}
   /* 完成したことばとボス戦の入口が並ぶときも、下の操作まで画面内に収める。 */
   #resultPanel:has(#romajiGallery:not([hidden])):has(#bossFromResult:not([hidden])) {
     --gap:clamp(4px,.7dvh,9px);
