@@ -19,7 +19,6 @@ function createExams() {
   gate.setAttribute("aria-haspopup","dialog");
   $("#atlasTitle").append(gate);
   dialog.id="exam";
-  dialog.setAttribute("aria-labelledby","examTitle");
   document.body.append(dialog);
   const shortcut=gate.cloneNode(true);
   shortcut.id="examHere";
@@ -38,9 +37,11 @@ function createExams() {
   function render(title,html) {
     dialog.innerHTML='<h2 id="examTitle"></h2>'+html;
     el("h2").textContent=title;
-    dialog.scrollTop=0;
+    dialog.setAttribute("aria-labelledby",el("#examRegion")?"examTitle examRegion":"examTitle");
     if(!dialog.open) dialog.showModal();
     (el("[tabindex='-1']") || el("button")).focus({preventScroll:true});
+    // showModal が先頭のボタンまでスクロールしても見出しから読めるようにする。
+    dialog.scrollTop=0;
   }
   function leave(){
     run=null;
@@ -61,9 +62,12 @@ function createExams() {
     $('.island[aria-pressed="true"]')?.focus({preventScroll:true});
   }
   // 途中の世界や旧版の飛び地では、通過する範囲と加算する島数が異なる。
+  function firstIsland(w){
+    return 1+worlds.slice(0,w).reduce((n,r)=>n+r.stages.length,0);
+  }
   function scope(w){
     const stages=worlds[w].stages;
-    const first=1+worlds.slice(0,w).reduce((n,r)=>n+r.stages.length,0);
+    const first=firstIsland(w);
     return `<div class="examScope">WORLD 0${w+1}　/　第${first}〜${first+stages.length-1}島</div>
       <strong class="examWorld">${worlds[w].name}</strong>`;
   }
@@ -79,17 +83,27 @@ function createExams() {
       return steps ? {label,steps:steps.split("."),keys:steps.replaceAll(".","")} : {keys:label};
     });
     const n=parts.reduce((sum,p)=>sum+p.keys.length,0);
-    const missing=worlds[w].stages.filter(s=>!records[s.id]).length;
+    const {name,stages}=worlds[w], first=firstIsland(w);
+    const missing=stages.filter(s=>!records[s.id]).length;
+    const all=missing===stages.length;
+    const islands=stages.map((s,i)=>{
+      const done=!!records[s.id], state=done?"クリア済":"対象";
+      return `<li class="${done?"cleared":""}" aria-label="第${first+i}島、${state}">
+        <i class="isleArt" data-isle="${s.id}" aria-hidden="true"></i>
+        <b><span>第</span>${first+i}島</b>${all?"":`<small>${done?"<span>クリア</span>済":state}</small>`}
+      </li>`;
+    });
     render("飛び級チャレンジ",`
       <section class="examRoute">
-        <i aria-hidden="true" class="isleArt" data-isle="${id(0,w)}"></i>
-        <div>${scope(w)}<span>合格で ${starHTML("＋"+missing)}</span></div>
+        <h3 id="examRegion"><span>WORLD 0${w+1}</span> ${name} <span>第${first}〜${first+stages.length-1}島</span></h3>
+        <ol role="list" aria-label="${all?"すべての島が対象":"島ごとの対象とクリア状況"}">${islands.join("")}</ol>
+        <div class="examGain">合格で${all?"全":"残り"}${missing}島をクリア　${starHTML("＋"+missing)}</div>
       </section>
       <p class="examRule"><span>合格条件</span> <span>正確さ90%以上・平均2秒以内</span>
-        ${w>=6?"<br>「"+focusLabel(focus(w).join(""))+"」を各1回以上、一発正解":""}</p>
-      <p>未クリアの${missing}島は${levelName(1).outerHTML}クリア。各島に${starHTML(1)}ずつ。${w===worlds.length-1?"全島クリア！":"次の世界へ進めます。"}<br>
-        仲間やアリーナの解放にも反映します。<br>
-        各島の自己最高レベルと練習の続きは残ります。ドパは増えません。</p>
+        ${w>=6?"<br>「"+focusLabel(focus(w).join(""))+"」を<span>各1回以上、一発正解</span>":""}</p>
+      <p>対象は${levelName(1).outerHTML}クリアで${starHTML(1)}ずつ。<span class="phrase">${w===worlds.length-1?"全島クリア！":"次の世界へ進めます。"}</span><br>
+        仲間・アリーナの解放に反映。<span class="phrase">ドパは増えません。</span><br>
+        各島の自己最高レベルと<span class="phrase">練習の続きは残ります。</span></p>
       <div class="examActions"><button data-exam="${w}">${n}打に挑戦</button>${back()}</div>`);
     el("[data-exam]").onclick=()=>begin(w,parts,n);
     el("#examBack").onclick=leave;
