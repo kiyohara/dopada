@@ -627,7 +627,10 @@ function albumEntries(total) {
   const entries=milestones.map(p=>{
     const earned=earnedRank(p,total);
     const name=p.effect==="lion" && p.rank>1 ? "獅子の"+lionPowers[p.rank] : p.name;
-    return {id:p.effect==="crown" ? "dragon" : p.effect,at:p.stars,rank:p.rank,name,
+    const former=(p.watch || p.effect==="kiibo") && p.rank<companionRank(p.effect,total);
+    const trigger=former ? (p.watch ? "進化前・個別鑑賞のみ" : "進化前・図鑑での再演のみ") :
+      p.timing ? "" : cardTiming(p,total);
+    return {id:p.effect==="crown" ? "dragon" : p.effect,at:p.stars,rank:p.rank,name,trigger,title:p.name,
       art:p.art || "",earned,carried:earned && p.stars>total,timing:timingLabel(p,total)};
   });
   const {min,name}=battles.orrery;
