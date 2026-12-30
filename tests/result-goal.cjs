@@ -52,9 +52,8 @@ function attempt(ui,miss,elapsed,expected,mode=3,score=expected?2:3) {
   if(r.top<0 || r.bottom>innerHeight+1 || r.left<0 || r.right>innerWidth+1 || goal.scrollWidth>goal.clientWidth+1)
     throw Error("見切れ "+goal.outerHTML);
   ui.click("#resultDetails .close");
-  ui.click("#repeatIsland");
-  ui.focus("#modes button:nth-child("+mode+")");
-  ui.click("#difficulty .close");
+  if(ui.text("#repeatIsland")!==levels[mode]+"に再挑戦") throw Error("挑戦レベルが変化");
+  ui.click("#return");
 }
 
 checkInChrome(async({send,load,run,seeds})=>{

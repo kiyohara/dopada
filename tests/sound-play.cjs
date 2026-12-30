@@ -248,10 +248,11 @@ async function practice(ui) {
   check(events.filter(e=>e.type==="kiibo" && e.voice==="win").length===1 &&
     events.at(-1).voice==="win","祝福の重複または欠落");
   await audible("通常完走");
+  const retryAt=events.length;
   ui.click("#repeatIsland");
-  event("mapEnter");
-  await audible("再挑戦の難度選択");
-  ui.click("#modes button");
+  const retry=events.slice(retryAt);
+  check(!retry.some(e=>["mapEnter","mapLeave"].includes(e.type)) &&
+    retry.filter(e=>e.type==="start").length===1,"再挑戦で地図音や重複開始なし");
   event("start");
   hit(1);
   await audible("再挑戦");

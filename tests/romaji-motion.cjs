@@ -280,8 +280,7 @@ async function exercise(gl,reduce,light) {
   stopped();
   check($("#repeatIsland").checkVisibility(),"この島をもう一度の表示");
   $("#repeatIsland").click();
-  check($("#difficulty").open,"再挑戦の難易度");
-  $("#modes button").click();
+  check(!$("#difficulty").open,"レベル選択を挟まない");
   check(round.count===0 && reward.hidden && !sky.cast,"再挑戦");
   guideAt("n");
   $("#back").click();

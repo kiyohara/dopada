@@ -62,12 +62,8 @@ checkInChrome(async({send,read,run,load,seeds,key})=>{
         !ui.text(".firstRule",true).includes("時間にかかわらず")) throw Error("今回・合計・自己最高の区別");
       ui.click("#resultDetails .close");
       ui.click("#repeatIsland");
-      ui.focus("#modes button:last-child");
-      ui.click("#backToResult");
-      ui.focus("#repeatIsland");
-      if(ui.text("#coins",true)!=="+53" || ui.text("#resultMode",true)!=="ハードクリア")
-        throw Error("再挑戦選択からの結果復帰");
-      ui.click("#repeatIsland");
+      if(get("dialog[open]") || round.count!==0 || round.hint!=="none" || ui.text("#mode")!=="マスター")
+        throw Error("ハード認定後もマスターで即開始");
       if(JSON.stringify(ui.data())!==before) throw Error("詳細や再挑戦による記録変更");
     },best,gain);
     await key("Escape");

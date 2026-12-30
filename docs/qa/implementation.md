@@ -62,7 +62,7 @@
 | 日本語 | `romaji.js` が出題・想起・語の絵、`voyage.js` と `story.js` が文章、`phrases.js` が表示、`spelling.js` が綴りを扱う。単語戦内部の数値21と第21島のIDは別 | romaji、romaji-motion、recall、zenith、chart、arc、voyage、story、phrases、reading-layout、spelling、alternate |
 | [スターの表示](../game/visuals.md#スターの見せ方) | 合計が0・1桁・3桁のとき、絵の重複や数字の欠けがなく、読み上げで単位が分かるか確認する。名前の記号はそのまま残す。自己最高の更新では成績・地図・解放条件を照合する | star-symbol、wallet、star-album、results |
 | [成績・解放](../../tests/level-flow.cjs) | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回のクリアと達成の印、報酬の純増、複数解放を区別し、詳細の数値と次の目標を判定前の値と照合する。今回の島と行き先の絵・名前を、それぞれ移動前後の地図と照合する | observation-sky、level-flow、results、result-motion、result-goal、result-play、result-view、result-sides、celebrate、stellar、progress、intent |
-| 島の再挑戦・ミスの復習 | `game.js` の `retryIsland` と `encore`、`celebrate.js` の案内。[成績からの操作](language.md#説明と挙動を突き合わせる)で、難易度の選択と短い復習を区別する。[復習の打鍵](../game/visuals.md#キーボと復習)はキーが残る途中の一打と、かな・お題の切替直後、完了直後、非表示からの復帰を比較する。光が次のキーに移ったり、空いた位置に残ったりしないかを確認。途中で戻った場合も完了した場合も、成績、ドパ、練習日数が変わらないことを確かめる | encore、result-play、result-view |
+| 島の再挑戦・ミスの復習 | `game.js` の `#repeatIsland`・`#again`・`encore` と `celebrate.js` の案内。[成績からの操作](language.md#説明と挙動を突き合わせる)で、同じ島ですぐに再挑戦する操作、上位の条件確認、短い復習を区別する。タップと Enter で再挑戦し、開始は一度だけ、初打前は0打で、前の報酬と別の島の中断を保つことを確認する。[復習の打鍵](../game/visuals.md#キーボと復習)はキーが残る途中の一打と、かな・お題の切替直後、完了直後、非表示からの復帰を比較する。光が次のキーに移ったり、空いた位置に残ったりしないかを確認。途中で戻った場合も完了した場合も、成績、ドパ、練習日数が変わらないことを確かめる | island-retry、encore、result-play、result-view |
 | 終幕 | `game.js` で完走と全島★3を判定し、`finale.js` で描画。初回・同時達成・再鑑賞・音の停止と復帰を確認 | finale、ending-flow、twin-world |
 | 無限演習場 | `endless.js` と `game.js` の規定打数、節目ごとの保存・失敗・中断、`trainer.js` の演出を確認 | endless、endless-flow、endless-controls、lower-route、trainer |
 | 総合戦の入口 | `boss.js` で第40島の表示と★114到達を別々に判定。`map.js` の左右操作とアリーナ直通、挑戦後の位置を確認 | orrery-gate、orrery |

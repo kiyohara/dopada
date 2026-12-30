@@ -172,7 +172,8 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
   });
   assert.notDeepEqual(first,second);
   await run(ui=>{
-    ui.click("#repeatIsland");ui.focus("#modes button:nth-child(2)");ui.click("#modes button:nth-child(2)");
+    ui.click("#repeatIsland");
+    if(round.hint!=="delay" || round.count || document.querySelector("dialog[open]")) throw Error("認定後もハードで即開始");
     for(let n=0;n<19;n++) {ui.click("#recallHint");lesson.play(n+1);}
     lesson.play();
     if(!ui.detailText("#record").includes("29/48") || ui.text("#resultMode")!=="ハードクリア") throw Error("ハードの境界");

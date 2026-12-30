@@ -339,9 +339,9 @@ function exercise(test,storage,profiles) {
         text("#keyboard .key.base b")===base.toLowerCase() && text("#motion")===base.toLowerCase()+("zxcvbnm".includes(key)?key:""),"戻り先と指先 "+key);
     } else check(!document.querySelector("#keyboard .key.base"),"ホーム復帰 "+key);
   }
-  function extra(s,mode=0,{interrupt=false,retry=false}={}) {
+  function extra(s,mode=0,{interrupt=false,higher=false}={}) {
     const length=s===seven?28:24;
-    click(retry?"#repeatIsland":s);
+    click(higher?"#again":s);
     check(el("#continue").hidden,"中断記録の混入 "+s);
     begin(mode);
     check(text("#location")===names[entries.indexOf(s)],"選択した練習 "+s);
@@ -435,10 +435,10 @@ function exercise(test,storage,profiles) {
   click("#resultMore");
   check(text("#prizeResult").includes("天空のクジラ"),"下段2文字で★15");
   click("#prizeResult"); el("#whaleWatch"); click("#collection .close"); click("#resultDetails .close");
-  extra(mixed,1,{retry:true}); click("#return"); savedScores(3,1,2);
+  extra(mixed,1,{higher:true}); click("#return"); savedScores(3,1,2);
   player(4); map(); total(36);
   extra(seven,2); total(39);
-  extra(seven,0,{retry:true}); click("#return"); total(39);
+  click("#return"); extra(seven,0); click("#return"); total(39);
   extra(mixed,2); click("#return"); total(42); order(15);
   savedScores(4,3,3);
   player(5); order(15); total(14);

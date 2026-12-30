@@ -783,15 +783,11 @@ function choose(i,w = world,center = true) {
   if (center) centerAscent(id());
   kiibo.follow($('.island[aria-pressed="true"]'),starCount());
 }
-function showMap(i, opened = [], from = null) {
-  dopa.sync(!from);
-  window.practiceDays?.sync();
-  const returning = !!round;
+// 地図に戻るときと、画面を切り替えずに同じ島をやり直すときに共通の後始末。
+function clearStage() {
+  delete $("#difficulty .isleArt").dataset.isle;
   playMenu.hide();
   kiibo.stop();
-  updatePrizes();
-  $("#nickname").textContent = profiles[current].name;
-  $("#player").setAttribute("aria-label","プレイヤー切り替え　"+profiles[current].name);
   if (round) {
     pauseClock("stop");
     document.body.classList.remove("reading");
@@ -812,10 +808,19 @@ function showMap(i, opened = [], from = null) {
   clearTimeout(hintTimer);
   document.body.className = "";
   $("#flight").classList.remove("hit");
+  $("#particles").replaceChildren();
+}
+function showMap(i, opened = [], from = null) {
+  dopa.sync(!from);
+  window.practiceDays?.sync();
+  const returning = !!round;
+  clearStage();
+  updatePrizes();
+  $("#nickname").textContent = profiles[current].name;
+  $("#player").setAttribute("aria-label","プレイヤー切り替え　"+profiles[current].name);
   $("#world").hidden = $("#brand").hidden = false;
   $("#run").hidden = $("#back").hidden = true;
   setMapAudio(true);
-  $("#particles").replaceChildren();
   drawAscent(opened);
   battle.placeGate();
   $("#bossFromResult").hidden = true;
@@ -2083,9 +2088,9 @@ finish.oncancel = event => {
   else returnToMap();
 };
 // レベル選択中も完走済みのラウンドはそのまま。成績に戻っても再採点しない。
-function retryIsland(button,index) {
+function chooseHigherLevel(button) {
   finish.close();
-  pickMode(index);
+  pickMode(Math.min(2,records[id()]));
   $("#backToResult").onclick=()=>{
     difficulty.close();
     finish.classList.add("islandResult");
@@ -2102,8 +2107,16 @@ difficulty.oncancel=event=>{
   event.preventDefault();
   leaveLevelPicker();
 };
-$("#again").onclick = event => retryIsland(event.currentTarget,Math.min(2,records[id()]));
-$("#repeatIsland").onclick = event => retryIsland(event.currentTarget,Object.keys(modes).indexOf(round.hint));
+$("#again").onclick = event => chooseHigherLevel(event.currentTarget);
+$("#repeatIsland").onclick = event => {
+  if (!finish.open || !cutin.hidden || !round?.finished || document.hidden) return;
+  // 認定や自己最高が異なる場合も、直前に選んだレベルで新しい問題を始める。
+  const mode=round.hint;
+  guardRepeat(event,$("#run"));
+  closeResult();
+  clearStage();
+  startStage(false,mode);
+};
 $("#endingAgain").onclick = () => watchEnding(starCount()===maxStars?"perfect":"clear",true);
 $("#resultMore").onclick = event => {
   event.currentTarget.focus({preventScroll:true});

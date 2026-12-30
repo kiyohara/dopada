@@ -21,7 +21,8 @@ checkInChrome(async({load,seeds,run,read,key,delay,send})=>{
     await delay(350);
     if(boss) await key("ArrowRight");
     await key("Enter");
-    assert.ok(await read('document.querySelector("'+(boss?"#bossMenu":"#difficulty")+'").open'),"再挑戦"+boss);
+    if(boss) assert.ok(await read('$("#bossMenu").open'),"模擬戦の選択");
+    else assert.ok(await read('!$("dialog[open]") && !$("#run").hidden && round.hint==="always" && round.count===0'),"通常島の即再挑戦");
   }
   for(const [width,height] of [[320,568],[1194,834]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});

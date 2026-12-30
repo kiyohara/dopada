@@ -85,7 +85,7 @@ checkInChrome(async({seeds,load,send,read,run,delay})=>{
   });
   await delay(1500);
   await sizesCheck(true);
-  await run(ui=>{ui.click("#repeatIsland");ui.click("#modes button")});
+  await run(ui=>{ui.click("#repeatIsland");if(round.count || round.finished) throw Error("再挑戦の開始");});
   assert.equal(await read('document.querySelector(".skyBird")'),null);
   await run(ui=>{ui.click("#back");ui.player(1)});
   for(const quiet of [true,false]){

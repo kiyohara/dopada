@@ -106,8 +106,11 @@ function harness(storage,prizes,mute) {
       const b=el('#islands [data-stage="'+id+'"]');
       if(b.getAttribute("aria-pressed")!=="true") b.click();
     }
-    if(button) click(button);
-    if(mode) click("#modes button:nth-child("+mode+")");
+    if(button && button!=="started") click(button);
+    if(button==="#repeatIsland" || button==="started") {
+      check(!el("dialog[open]") && text("#mode")===["","ノーマル","ハード","マスター"][mode] &&
+        text("#count")==="0","同じレベルを直接開始 "+id);
+    } else if(mode) click("#modes button:nth-child("+mode+")");
     const before=sum(), best=records()[id]||0, gain=Math.max(0,score-best);
     const saved=localStorage.getItem(storage), start=writes;
     check(!el("#finish").open && !el("#run").hidden,"練習開始");
@@ -369,15 +372,15 @@ async function thresholds() {
         // 連打の抑止が終われば、実際のタップで再挑戦できる。
         await delay(410);
         await tap("#repeatIsland");
-        assert.ok(await read('document.querySelector("#difficulty").open'));
+        assert.ok(await read('!document.querySelector("dialog[open]") && !document.querySelector("#run").hidden'));
       }
       await run((ui,id,score,n,total,tapped)=>{
-        ui.play(tapped?null:"#repeatIsland",id,score,n); ui.result(); // 同点
+        ui.play(tapped?"started":"#repeatIsland",id,score,n); ui.result(); // 同点
         if(score===3) {
           if(tapped) { // マスターで3問誤打。難易度と今回の★は一致しない。
             ui.play("#repeatIsland",id,2,n,3); ui.result();
           }
-          ui.play("#repeatIsland",id,1,n); ui.result(); // 自己ベストより低い
+          ui.click("#return"); ui.play("#start",id,1,n); ui.result(); // レベルを変えて自己ベストより低い結果
         }
         ui.click("#return"); ui.map(total);
       },id,score,n,threshold-1+score,i===0);
@@ -398,7 +401,10 @@ async function thresholds() {
   });
   await delay(450);
   await key("Enter");
-  await run(ui=>{ui.click("#difficulty .close");ui.map(4);});
+  await run(ui=>{
+    if(document.querySelector("dialog[open]") || round.count!==0 || round.hint!=="none") throw Error("Enterでの即再挑戦");
+    ui.click("#back");ui.map(4,"0-1");
+  });
   await send("Emulation.setDeviceMetricsOverride",{width:540,height:900,deviceScaleFactor:1,mobile:true});
   await run(ui=>{
     ui.play("#start","0-0",2);
