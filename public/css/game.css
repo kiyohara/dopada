@@ -259,7 +259,7 @@ dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
   border-radius:1rem; font-size:1.5rem; height:auto;
 }
 #modes strong,#profiles strong { color:var(--sun); font-size:1.95rem }
-#modes span {flex:1}
+#modes button > span {flex:1}
 #modes b { display:block; font-size:2rem; margin-bottom:.28rem }
 #modes svg {color:var(--mint)}
 #profiles button:hover { background:#104256; border-color:var(--mint) }
@@ -876,9 +876,9 @@ body[data-lv="5"] #energy rect {filter:none}
   background:#081735; border:1px solid #6087ae; border-radius:.64em; font-size:.92em;
 }
 #prizeResult b { color:var(--sun); white-space:nowrap }
-#prizeResult span { color:#cff2ff; text-wrap:balance }
+#prizeResult > span { color:#cff2ff; text-wrap:balance }
 #prizeResult.discovered { border-color:#ffde6b; background:linear-gradient(110deg,#342662,#14507a,#392467) }
-#prizeResult.discovered span { color:white }
+#prizeResult.discovered > span { color:white }
 /* 全島達成は今回の成績と区別し、演出解放時には結果に戻ってから橋を灯す。 */
 #finish.twinComplete:not(.cutin) {
   border-color:#ffe695;

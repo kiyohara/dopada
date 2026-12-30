@@ -82,7 +82,7 @@
 }
 #openingPlayer b {overflow:hidden; text-overflow:ellipsis; max-width:14em}
 #openingPlayer small {color:#ffdc82; font-size:.92em}
-#openingPlayer span {color:#8cf9ff; font-size:max(13px,.81em); border-left:1px solid #88d6ff70; padding-left:.9em}
+#openingPlayer > span {color:#8cf9ff; font-size:max(13px,.81em); border-left:1px solid #88d6ff70; padding-left:.9em}
 #opening #openingHint {
   position:absolute; left:0; bottom:max(4%,env(safe-area-inset-bottom)); width:100%; margin:0;
   color:#b6ccea; font-size:max(13px,.88em); font-weight:600;
@@ -96,7 +96,7 @@
   .launchActions {flex-direction:column;top:75%;width:100%;gap:clamp(14px,2.3dvh,26px)}
   #openingStart,#openingPlayer {width:min(88%,25em);height:clamp(46px,7.2dvh,82px)}
   #openingPlayer {min-width:0; padding:0 .7em;gap:.53em}
-  #openingPlayer :is(small,span) {flex-shrink:0}
+  #openingPlayer > :is(small,span) {flex-shrink:0}
   .launchCrew img,.launch-dragon:nth-last-child(3),.launchCrew .launch-whale {top:14%;height:24%;width:32%}
   .launchCrew.quartet img:is(.launch-manta,.launch-lion) {
     top:max(10%,3% + 50px);height:min(13%,20% - 50px);width:25%;

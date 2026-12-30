@@ -1,4 +1,21 @@
-/* 進行と残高は独立した入口。★を含む合計値は読み上げ・記録照合用に保つ。 */
+/* スターは本文の文字サイズに合わせ、数値と一緒に折り返す。 */
+.starValue {display:inline-block; white-space:nowrap; font-variant-numeric:tabular-nums}
+.starSymbol {
+  display:inline-block; width:1.04em; height:1.04em; flex:none;
+  vertical-align:-.13em; background:url(../assets/star-symbol.svg) center / contain no-repeat;
+  pointer-events:none;
+}
+.starValue > .starSymbol {margin-inline-end:.09em}
+.starSymbol.isEmpty {
+  --outline:polygon(50% 6%,65% 33%,96% 40%,73% 63%,79% 94%,50% 79%,21% 94%,27% 63%,4% 40%,35% 33%);
+  background:#b8cce3; clip-path:var(--outline);
+}
+.starSymbol.isEmpty::before {
+  content:""; display:block; width:100%; height:100%; transform:scale(.64);
+  background:#112340; clip-path:var(--outline);
+}
+
+/* 進行と残高は独立した入口。 */
 .playing #wallet { display:none }
 body:not(.playing) header #wallet {
   display:grid; flex:none; gap:0; align-content:center; justify-items:center;
@@ -7,11 +24,7 @@ body:not(.playing) header #wallet {
   box-shadow:inset 0 0 0 1px #66ffe4ad;
 }
 body:not(.playing) header #wallet:hover {box-shadow:inset 0 0 0 2px var(--mint)}
-#starTotal {
-  justify-self:center; text-align:left; background:url(../assets/star-medal.svg) left center / 1.05em 1.05em no-repeat;
-}
-#starTotal:not([data-number])::first-letter { color:transparent; text-shadow:none }
-#starTotal[data-number] {padding-left:1.14em}
+#starTotal {justify-self:center; text-align:left; white-space:nowrap}
 #dopaTotal {
   display:block; color:#80ffeb; font:bold 1.35em/1.12 Arial,sans-serif;
   background:url(../assets/dopa-coin.svg) left center / 1.08em 1.08em no-repeat;
