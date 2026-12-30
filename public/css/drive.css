@@ -183,7 +183,7 @@ body:has(#finish[open]) #levelUp { visibility:hidden }
 #combo[data-rank="6"]::after {opacity:.76}
 #combo span {position:relative;z-index:1}
 
-/* 星の観測所。進捗バーの下に独立した観測窓を置く。 */
+/* 各世界の最終島。進捗バーの下に独立した観測窓を置く。 */
 .skyBird {pointer-events:none;user-select:none}
 #run > .skyBird {
   position:fixed; z-index:2; top:max(1.95rem,2.55dvh); left:50%; transform:translateX(-50%);
@@ -214,6 +214,26 @@ body:has(#finish[open]) #levelUp { visibility:hidden }
 }
 @media(max-height:560px) {
   #run > .skyBird {top:12px; height:9dvh; width:min(38vw,39dvh)}
+}
+/* 上部に島名・コンボが並ぶときは、その下に星座を置く。 */
+@media(max-aspect-ratio:4/5) {
+  #run:has(.groupKeys) > .skyBird {top:max(62px,9dvh);height:9dvh}
+}
+@media(max-width:610px) and (max-aspect-ratio:4/5) {
+  .reading #run > .skyBird {top:max(62px,11dvh);height:7dvh}
+}
+/* 単語の完成絵と左右に分け、語の切り替えでも星は動かさない。 */
+@media(min-width:561px) and (max-width:780px),(orientation:landscape) and (max-height:560px) {
+  [data-lesson="20"]:not(.reading) #run > .skyBird {left:60%;width:min(36vw,33dvh)}
+}
+@media(min-width:781px) and (min-height:561px) {
+  [data-lesson="20"]:not(.reading) #run > .skyBird {left:auto;right:50%;transform:none;width:min(32vw,33dvh)}
+}
+@media(min-width:611px),(min-aspect-ratio:4/5) {
+  body.reading:not(.menuOpen) #run:has(> .skyBird) #romajiReward {left:51%;transform:none}
+  [data-lesson="20"].reading #run > .skyBird {
+    left:auto;right:51%;transform:none;width:min(28vw,33dvh);
+  }
 }
 @media(prefers-reduced-motion:no-preference) {
   body:not(.lightFX) #run > .skyBird:not(.still) .fresh .birdLine {animation:linkStar .22s ease-out}
