@@ -138,8 +138,25 @@ const skyShow = (() => {
       if (document.body.classList.contains("dragon")) jump($("#flight"));
     }
   }
+  const off=()=>$("#quality").value==="off";
+  // 手動で3Dへ戻したときも、コンテキスト復旧時と同じ編成を再構築する。
+  function restore() {
+    const pending=window.skyPreload(round?.stars ?? starCount());
+    if ($("#collection").open) {
+      previewPrizes(starCount());
+      pending?.then(()=>{
+        if ($("#collection").open && !lost && !cinema.open) previewPrizes(starCount());
+      });
+    }
+    // 休止中にも編成だけ戻す。resume が非表示・ヘルプ中の描画を抑え、閉じた後に再開する。
+    else if (round && !round.finished && !finish.open && (round.lv>=3 || round.partner)) {
+      $("#flight").classList.remove("hit");
+      start(round.lv);
+      refreshSky();
+    }
+  }
   function prepare() {
-    if (failed || lost) return false;
+    if (off() || failed || lost) return false;
     if (renderer) return true;
     try {
       const antialias=!!supportsRig();
@@ -178,19 +195,7 @@ const skyShow = (() => {
       });
       canvas.addEventListener("webglcontextrestored",()=>{
         lost=false;
-        const pending=window.skyPreload(round?.stars ?? starCount());
-        if ($("#collection").open) {
-          previewPrizes(starCount());
-          pending?.then(()=>{
-            if ($("#collection").open && !lost && !cinema.open) previewPrizes(starCount());
-          });
-        }
-        // 休止中にも編成だけ戻す。resume が非表示・ヘルプ中の描画を抑え、閉じた後に再開する。
-        else if (round && !round.finished && !finish.open && (round.lv>=3 || round.partner)) {
-          $("#flight").classList.remove("hit");
-          start(round.lv);
-          refreshSky();
-        }
+        if (!off()) restore();
       });
       // 初回の打鍵時にシェーダーのコンパイルを待たせない。
       renderer.setSize(8,8,false);
@@ -737,13 +742,23 @@ const skyShow = (() => {
     }
   }
   $("#quality").onchange=event=>{
+    if (off()) {
+      // 通信済みのデータは再利用し、未実行の生成予約と描画だけを取り消す。
+      preloadTicket++;
+      quality=null;
+      fallback();
+      if ($("#collection").open && !lost) previewPrizes(starCount());
+      return;
+    }
+    const restarting=quality===null;
     quality=event.target.value==="auto" ? (cast?2:1) : Number(event.target.value);
+    if (restarting) return restore();
     resume();
     if ($("#collection").open) previewPrizes(starCount());
   };
   const formsFor=total=>Object.fromEntries(drivePartners(total).filter(id=>id!=="lion").map(id=>[kindOf(id),formLevel(id,total)]));
   window.skyPreload=total=>{
-    if (!supportsRig() || cinema.open || lost || failed) return;
+    if (off() || !supportsRig() || cinema.open || lost || failed) return;
     if (active && round && total!==round.stars) return;
     const ticket=++preloadTicket;
     const forms=formsFor(total);
