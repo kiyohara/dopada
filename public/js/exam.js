@@ -89,7 +89,7 @@ function createExams() {
         ${w>=6?"<br>「"+focusLabel(focus(w).join(""))+"」を各1回以上、一発正解":""}</p>
       <p>未クリアの${missing}島に${starHTML(1)}ずつ。${w===worlds.length-1?"全島クリア！":"次の世界へ進めます。"}<br>
         仲間やアリーナの解放にも反映します。<br>
-        各島の自己最高と練習の続きは残ります。ドパは増えません。</p>
+        各島の自己最高レベルと練習の続きは残ります。ドパは増えません。</p>
       <div class="examActions"><button data-exam="${w}">${n}打に挑戦</button>${back()}</div>`);
     el("[data-exam]").onclick=()=>begin(w,parts,n);
     el("#examBack").onclick=leave;

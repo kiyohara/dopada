@@ -143,7 +143,7 @@ window.celebrateResult = (() => {
     const elapsed="プレイ時間 "+(Math.ceil(r.time/100)/10).toFixed(1)+"秒";
     const islandNumber="第"+numberOf(stage())+"島";
     $("#resultTitle").textContent=islandNumber+"　"+stage().name;
-    $("#resultMode").textContent=labels[r.hint]+(earned===level ? " CLEAR" : " 完走・条件未達");
+    $("#resultMode").textContent=labels[r.hint]+(earned===level ? " CLEAR" : " 挑戦・"+Object.values(modes)[earned-1].title+"クリア");
     $(".celebrateAccuracy strong").textContent=rate;
     $(".celebrateCombo b").textContent=r.bestCombo;
     $(".celebrateCombo").setAttribute("aria-label","最高コンボ "+r.bestCombo);

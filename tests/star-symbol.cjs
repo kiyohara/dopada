@@ -45,8 +45,13 @@ checkInChrome(async({load,send,run,read,seeds})=>{
         "地図の自己最高");
       expect(get("#best").ariaLabel.includes("1スター") && get("#best").querySelectorAll(".starSymbol").length===3,
         "選択島");
-      expect(get("#guide .flightDiagram.trail").textContent.includes("★") &&
-        get("#guide").querySelectorAll(".starSymbol").length>=10,"航路の装飾と数量を区別");
+      const trail=get("#guide .flightDiagram.trail");
+      expect(trail.ariaHidden==="true" && trail.querySelectorAll(".starSymbol").length===1 &&
+        !get("#guide").textContent.includes("★") && get("#guide").querySelectorAll(".starValue .starSymbol").length>=10,
+        "航路の装飾と数量を区別");
+      ui.click("#prizes");
+      expect(get("#starRule").textContent.includes("各島の自己最高レベルに応じたスターを合計"),"合計の説明");
+      ui.click("#collection .close");
     },name);
     assert.deepEqual(await run(ui=>ui.data()),before);
     const ax=await send("Accessibility.getFullAXTree");

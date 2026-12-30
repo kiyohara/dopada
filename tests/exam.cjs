@@ -37,7 +37,7 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
     const text=await read('$("#exam").textContent');
     assert.equal(await read('$(".examRoute .starSymbol")?.parentElement.textContent'),"＋"+gain);
     const range=["1〜5","6〜10","11〜20","21〜25","26〜30","31〜34","35〜40","41〜46"][i];
-    for(const expected of ["飛び級チャレンジ",await read("worlds["+i+"].name"),"第"+range+"島","合格で ＋"+gain,"90%","2秒","ドパ"])
+    for(const expected of ["飛び級チャレンジ",await read("worlds["+i+"].name"),"第"+range+"島","合格で ＋"+gain,"90%","2秒","各島の自己最高レベル","ドパ"])
       assert.ok(text.includes(expected),expected+" / "+text);
     assert.ok(!text.includes("試験一覧"));
   };
