@@ -1957,6 +1957,7 @@ function complete() {
   if (round.advance && key==="amber-32") arenaNews.push("アリーナに「軌道計算室」が開いた");
   const twinComplete = round.advance && key === bridgeId && bridgeReady(records);
   const allComplete = round.advance && journeyComplete();
+  const starRoute = !round.advance || allComplete ? starDestination() : null;
   // 最後の島で★もそろったときは、上位の終幕だけを自動再生する。
   if (before<maxStars && total===maxStars) round.ending="perfect";
   else if (allComplete) round.ending="clear";
@@ -1978,7 +1979,7 @@ function complete() {
   setUnlock(prize,passed.filter(p => p !== prize));
   encore.offer(round);
   finish.showModal();
-  window.celebrateResult(round,{score,previous,best,credited,choices,gardenChoice,travel,
+  window.celebrateResult(round,{score,previous,best,credited,choices,starRoute,gardenChoice,travel,
     opened,arenaNews,alphabetComplete,allComplete,
     total,gain,coins:credited ? amount : 0,balance:dopa.wallet(player.dopa).balance,tip:starTip(round,score,best)});
   focusResult();

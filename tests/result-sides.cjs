@@ -50,6 +50,7 @@ checkInChrome(async({run,send,seeds,load})=>{
       check(!/次の|への道|新しい世界|順番|あと\d島/.test(text("#summary")),"左に進路");
       const cards=$$("#routes button");
       check(cards.length===choices.length,"選択肢数");
+      check($("#starRoute").hidden===!!choices.length,"初回のスター集めは全島完走時のみ");
       const title=text("#routeTitle"), note=$("#routeNote").hidden ? "" : text("#routeNote");
       const next=islands[choices[0]-1];
       if (choices.length===1 && ![3,8,23].includes(no)) check(title===next.name+"への道が開いた",title);
@@ -59,6 +60,7 @@ checkInChrome(async({run,send,seeds,load})=>{
       check(zone ? note.includes(zone.name) : !note.includes("新しい世界"),"次の世界");
       if(no===12) check(text("#summary").includes("英字26キー達成") && note.includes("星をのむ巨影"),"英字とボス");
       if(!next) {
+        check(text("#starRoute")==="スター集め第1島"+islands[0].name,"全島完走後のスター集め");
         check(title==="次の行動" && text("#summary").includes("全46島クリア") &&
           !$("#endingAgain").hidden && note.includes("通信塔"),"終点");
         ui.click("#return");

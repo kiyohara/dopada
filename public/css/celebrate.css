@@ -125,6 +125,12 @@
   background:linear-gradient(120deg,#21416c,#182b50); border:1px solid #79acdc;
   box-shadow:inset 0 .05em #ebffff26;
 }
+#resultPanel #starRoute {
+  flex-wrap:wrap; gap:.15em .8em; border-color:#c5a665;
+  background:linear-gradient(115deg,#483859,#1c2e56);
+}
+#starRoute span {color:#ffe496; white-space:nowrap}
+#starRoute .starSymbol {margin-right:.25em}
 #resultPanel .options {
   grid-column:1/-1; border-top:1px solid #b6d4fa44; margin:0;
   padding-top:var(--gap); gap:var(--gap); align-items:stretch;
@@ -272,8 +278,17 @@
   #routes .choice .isleArt {width:min(30%,19dvh)}
   #resultPanel .options {padding-top:0; border:none}
 }
-/* 低い横画面では島番号と名前を横に並べ、キーの行と操作の高さを保つ。 */
-@media(max-height:360px) and (min-width:561px) {
+/* 低い横画面の3分岐でも、スター集めと今の島の挑戦を1行に収める。 */
+@media(max-height:420px) and (min-width:561px) {
+  #resultPanel #resultActions:has(#routes[data-count="3"] + #starRoute:not([hidden])):has(#again:not([hidden])) {
+    display:grid; grid-template-columns:53% 1fr;
+  }
+  #resultActions > :not(#starRoute,#again) {grid-column:1/-1}
+  #resultPanel #routes[data-count="3"] + #starRoute:not([hidden]),
+  #resultPanel #routes[data-count="3"] + #starRoute:not([hidden]) ~ #again {
+    display:block; padding:.15em; font-size:12px;
+  }
+  #routes[data-count="3"] + #starRoute b {display:block}
   #routes[data-count="3"] .dest {
     grid-template-columns:auto 1fr; gap:1px .45em; align-items:baseline;
   }
