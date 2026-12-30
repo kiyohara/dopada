@@ -31,6 +31,9 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
       if (range.getClientRects().length!==1) throw Error("タブ改行");
       if ($$(".kbo-diadem").length<1) throw Error("星冠");
       await Promise.all($$(".folioCard img").map(img=>img.decode()));
+      const waves=$$('.folioCard[data-item="pulse"] img');
+      if (new Set(waves.map(img=>img.src)).size!==8 ||
+          $("#showcase [data-effect=pulse] img").src!==keyPulse.art(8)) throw Error("波紋の段階とコレクション");
       for (const id of ["dragon","whale","manta"]) {
         const card=$('.folioCard[data-item="'+id+'"][data-rank="4"]');
         if (!card.querySelector("img").src.endsWith("/"+id+"-iv.svg")) throw Error("第4形態");
@@ -42,9 +45,21 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
     await key("Escape");
     await delay(60);
     await run(ui=>ui.focus(".folioCard"));
-    for (const id of ["kiibo","dragon","whale","manta"]) {
-      await run((ui,id)=>$('.folioCard[data-item="'+id+'"][data-rank="4"]').click(),id);
-      await run(()=>{
+    for (const id of ["kiibo","dragon","whale","manta","pulse"]) {
+      await run((ui,id)=>{
+        const rank=id==="pulse"?1:4;
+        $('.folioCard[data-item="'+id+'"][data-rank="'+rank+'"]').click();
+      },id);
+      await run(async()=>{
+        if ($(".folioCutin[data-effect=pulse]")) {
+          const img=$(".folioCutin img");
+          await img.decode();
+          const art=img.getBoundingClientRect();
+          if(img.src!==keyPulse.art(1) || img.src!==$('.folioCard[data-item=pulse][data-rank="1"] img').src ||
+             art.width<1 || art.height<1 || art.left<0 || art.right>innerWidth+1 ||
+             art.top<$(".folioLabel").getBoundingClientRect().bottom-1 ||
+             art.bottom>$(".folioCutin strong").getBoundingClientRect().top+1) throw Error("波紋の再演");
+        }
         const box=$(".folioReturn").getBoundingClientRect();
         if (box.bottom>innerHeight || $(".folioLabel").getBoundingClientRect().top<0 ||
             !$(".folioCutin .folioArt").offsetHeight) throw Error("再演の見切れ");
@@ -85,6 +100,25 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
   await motion("reduce");
   await tap(".folioCard");
   await run(()=>{if ($("#albumReplay").getAnimations({subtree:true}).length) throw Error("低減時の再演");});
+  // 2スターから一つ増やして、初回解放の絵と図鑑の共通部品を照合。
+  seeds.splice(0,seeds.length,{name:"Test",records:{"0-0":2},course:2,lastIsland:"0-0"});
+  await size(320,568);
+  await load(true);
+  await run(async ui=>{
+    ui.click("#start");ui.click("#modes button:nth-child(3)");
+    for(let i=0;i<24;i++) ui.press(ui.nextKey());
+    const img=$("#unlockArt");
+    if(!$("#finish.cutin #unlockCutin[data-effect=pulse]") || img.src!==keyPulse.art(1))
+      throw Error("波紋の初回解放");
+    await img.decode();
+    const svg=new DOMParser().parseFromString(decodeURIComponent(img.src.slice(img.src.indexOf(",")+1)),"image/svg+xml");
+    const rings=[...svg.querySelectorAll("ellipse[stroke]")];
+    const width=svg.documentElement.viewBox.baseVal.width;
+    if (rings.filter(r=>r.rx.baseVal.value*2>width/2).length<2) throw Error("Lv.1のキーを囲む大きな波紋");
+    if(!img.offsetWidth || $("#unlockCutin").getAnimations({subtree:true}).length)
+      throw Error("波紋の動き低減");
+  });
+  await size(834,1194);
   await open(0);
   await motion("no-preference");
   await load(true);
