@@ -127,3 +127,35 @@
   @keyframes crewRush {from {opacity:0;translate:0 -8%}}
   @keyframes typeRise {from {scale:.79;opacity:.54;translate:0 15%}}
 }
+
+/* 地図へ進むときだけ開く。URLは選択して手動コピーもできる。 */
+#mobileEntry {
+  width:min(94vw,540px); max-width:none; max-height:95dvh; padding:clamp(14px,4vw,30px);
+  font-size:clamp(16px,2.1vmin,19px); border:1px solid #73e9eb; border-radius:20px;
+  background:radial-gradient(ellipse at top,#164962,transparent 65%),#071832;
+}
+#mobileEntry h2 { font-size:1.35em; margin:0 0 .4em }
+#mobileEntry p { font-size:inherit; line-height:1.5; margin:0; text-wrap:balance }
+#mobileEntry .entryLink {
+  background:#041127a6; border-radius:12px; font-size:.9em; margin:1em 0;
+  padding:1em .6em; text-wrap:balance; color:#d2e6ff;
+}
+#mobileEntry label { color:var(--mint); line-height:1.5 }
+#entryURL {
+  width:100%; min-height:36px; display:block; margin:.35em auto; padding:6px 0; border:0; background:none;
+  color:white; font:600 clamp(14px,4.2vw,18px) Arial,sans-serif; text-align:center;
+  -webkit-user-select:text; user-select:text;
+}
+#mobileEntry :is(.entryLink div,.options) { display:flex; justify-content:center; gap:.6em; margin:0 }
+#mobileEntry button { min-height:44px; padding:.45em; flex:1; border:1px solid #8aaccf; border-radius:10px }
+#mobileEntry .entryLink button { color:var(--mint); background:#113552; border-color:#3f8199 }
+#mobileEntry .entryLink div { margin-bottom:.6em }
+#mobileEntry #entryOK { background:var(--sun); color:var(--night); border-color:transparent }
+#mobileEntry :focus-visible { outline:2px solid white; outline-offset:2px }
+@media (max-height:500px) {
+  #mobileEntry { width:min(96vw,800px); font-size:15px; padding:10px 16px }
+  #mobileEntry h2 { font-size:18px; margin:0 0 4px }
+  #mobileEntry .entryLink { padding:6px 10px; margin:7px 0; font-size:14px }
+  #entryURL { margin:0; font-size:16px }
+  #mobileEntry .entryLink div { margin-bottom:3px }
+}
