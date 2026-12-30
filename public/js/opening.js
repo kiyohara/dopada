@@ -59,15 +59,21 @@
 
   // ボタンを複製せず、閉じるときに元の位置へ返す。QRの入口はタイトルだけ。
   const mark=document.createComment("sound"), qrMark=document.createComment("qr");
-  let lastLeave=-Infinity;
+  let lastLeave=-Infinity, cued=false;
+  // 音の設定復帰とは分け、タイトルに留まる操作でだけ合図を鳴らす。
+  function cueTitle() {
+    if (cued || !panel.open || document.hidden || sound.getAttribute("aria-pressed")!=="true") return;
+    cued=true;
+    soundOnly("opening");
+  }
   function sync() {
     const total=starCount();
     shareGame.hidden=false;
     find("#openingPlayer b").textContent=profiles[current].name;
     find("#openingPlayer small").replaceChildren(starValue(total));
     find("#openingHint").textContent=total ?
-      "Enter またはタップで、冒険の続きへ。" :
-      "キーボードをつないで、最初の島へ。";
+      "「地図へ」ボタンか Enter で冒険の続きへ。" :
+      "キーボードをつないで「地図へ」を選択。";
     const ships=[];
     for (const effect of ["dragon","whale","manta","lion"]) {
       const level=companionRank(effect,total);
@@ -112,7 +118,11 @@
   function choose(event) {
     if (event.repeat && event.key==="Escape") event.preventDefault();
     if (players.open || guide.open || resetDialog.open || shareDialog.open) return;
-    if (event.key!=="Enter" && event.key!==" ") return;
+    if (event.key!=="Enter" && event.key!==" ") {
+      if (event.key!=="Escape" && !event.repeat && !event.isComposing &&
+          !event.altKey && !event.metaKey && !event.ctrlKey) cueTitle();
+      return;
+    }
     if (event.repeat || event.isComposing || event.altKey || event.metaKey || event.ctrlKey) {
       event.preventDefault();
       return;
@@ -125,8 +135,9 @@
   start.onclick=launch;
   panel.oncancel=e=>{e.preventDefault();launch(e);};
   panel.addEventListener("click",e=>{
-    if (e.detail && sound.contains(e.target)) focus();
-    if (!e.composedPath().some(n=>n.tagName==="BUTTON")) launch(e);
+    if (!panel.open) return;
+    if ((e.detail && sound.contains(e.target)) || !e.composedPath().some(n=>n.tagName==="BUTTON")) focus();
+    cueTitle();
   });
   function show(event) {
     if (round || $("#world").inert || $("dialog[open]")) return;
@@ -144,11 +155,8 @@
     document.body.append(panel);
     panel.showModal();
     // 初回は操作による復帰を待つ。地図曲は続け、短い往復で合図を重ねない。
-    const on=sound.getAttribute("aria-pressed")==="true";
-    if (!on || performance.now()-lastLeave>=2500) {
-      soundOnly("opening");
-      if (event && on && !pendingSound) soundOnly("enable",{active:false});
-    }
+    cued=performance.now()-lastLeave<2500;
+    if (event) cueTitle();
     focus();
     window.addEventListener("keydown",choose,true);
   }

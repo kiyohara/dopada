@@ -5,11 +5,12 @@ const {checkInChrome}=require("./results.cjs");
 checkInChrome(async({send,seeds,load,key,read,run,tap,delay})=>{
   await send("Emulation.setDeviceMetricsOverride",{width:1194,height:834,deviceScaleFactor:1,mobile:true});
   await send("Page.addScriptToEvaluateOnNewDocument",{source:`
-    window.started=[];window.live=new Set();
+    window.started=[];window.live=new Set();window.loops=[];
     const proto=AudioBufferSourceNode.prototype,{start,disconnect}=proto;
     proto.start=function(...args){
       start.apply(this,args);
       started.push(this.buffer);live.add(this);
+      if(this.loop) loops.push(this);
       this.addEventListener("ended",()=>live.delete(this),{once:true});
     };
     proto.disconnect=function(...args){live.delete(this);disconnect.apply(this,args)};
@@ -26,7 +27,17 @@ checkInChrome(async({send,seeds,load,key,read,run,tap,delay})=>{
     await load(true,{mute:false,opening:true});
     assert.ok(await read("document.querySelector('#opening').open && started.length===0"));
   }
-  await title(false);await key("Enter");
+  async function waitForMapMusic() {
+    for (let n=0;n<100 && !await read("loops.length");n++) await delay(25);
+  }
+  async function mapOnly(intros) {
+    await waitForMapMusic();
+    assert.deepEqual(await read(`[!!$("#opening"),document.activeElement.id,countSound("opening"),
+      loops.length,live.size,live.has(loops[0])]`),[false,"start",intros,1,1,true]);
+  }
+  await title(false);await tap("#openingLogo");await key("f",true);
+  assert.ok(await read('$("#opening").open && !started.length && $("#sound").ariaPressed==="false"'));
+  await key("Enter");
   assert.equal(await read("started.length"),0);
   await tap("#sound");await delay(400);
   assert.equal(await read("countSound('opening')"),0,"退場後の持ち越し");
@@ -36,8 +47,23 @@ checkInChrome(async({send,seeds,load,key,read,run,tap,delay})=>{
   assert.equal(await read("countSound('opening')"),1);
   await tap("#sound");await delay(400);
   assert.equal(await read("live.size"),0);
-  await title(true);await key("Enter",true);await delay(100);
-  assert.ok(await read("!document.querySelector('#opening') && countSound('opening')===1"));
+  // 合図の再生中に進む。先に始まっていた地図曲のノードだけを残す。
+  await title(true);await tap("#openingLogo");
+  assert.ok(await read('$("#opening").open && countSound("opening")===1'));
+  await tap(".launchTag");await key("f",true);
+  await waitForMapMusic();
+  assert.ok(await read(`$("#opening").open && document.activeElement.id==="openingStart" &&
+    countSound("opening")===1 && live.size===2 && live.has(loops[0])`));
+  await tap("#openingStart");await mapOnly(1);
+  await title(true);await key("f",true);
+  assert.ok(await read('$("#opening").open && countSound("opening")===1'));
+  await key("Escape");await mapOnly(1);
+  for (const close of ["Enter"," ","Escape","tap"]) {
+    await title(true);
+    if (close==="tap") await tap("#openingStart");
+    else await key(close,true);
+    await mapOnly(0);
+  }
   await run(ui=>{
     const check=(n,msg)=>{if(countSound("purchase")!==n) throw Error(msg);};
     ui.click("#wallet");
