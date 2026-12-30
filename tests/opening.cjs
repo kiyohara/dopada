@@ -74,7 +74,7 @@ checkInChrome(async({read,send,tap,key,delay})=>{
   await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
   await open("#normal");
   const expected=["assets/dragon-iv.svg","assets/whale-iv.svg","assets/manta-iv.svg"];
-  if(await read("starCount()>=38")) expected.push("assets/lion/lion.webp");
+  if(await read("starCount()>=38")) expected.push("assets/lion.svg");
   assert.deepEqual(await read(`Array.from($$(".launchCrew img"),n=>n.getAttribute("src"))`),expected);
   assert.ok(await read('!$("#opening").getAnimations({subtree:true}).length && $("#sound").ariaPressed==="true"'));
   await tap("#sound");

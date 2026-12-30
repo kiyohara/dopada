@@ -45,12 +45,18 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
     await key("Escape");
     await delay(60);
     await run(ui=>ui.focus(".folioCard"));
-    for (const id of ["kiibo","dragon","whale","manta","pulse"]) {
+    for (const id of ["kiibo","dragon","whale","manta","lion","pulse"]) {
       await run((ui,id)=>{
         const rank=id==="pulse"?1:4;
         $('.folioCard[data-item="'+id+'"][data-rank="'+rank+'"]').click();
       },id);
       await run(async()=>{
+        if ($(".folioCutin[data-effect=lion]")) {
+          const img=$(".folioCutin img");
+          await img.decode();
+          if(!img.src.endsWith("/assets/lion.svg") || img.src!==$('.folioCard[data-item=lion][data-rank="4"] img').src)
+            throw Error("獅子の再演");
+        }
         if ($(".folioCutin[data-effect=pulse]")) {
           const img=$(".folioCutin img");
           await img.decode();

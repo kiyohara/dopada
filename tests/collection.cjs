@@ -16,13 +16,10 @@ async function preview(ui) {
     const scale=Math.min(box.width/img.naturalWidth,box.height/img.naturalHeight);
     const w=img.naturalWidth*scale,h=img.naturalHeight*scale;
     const x=box.left+(box.width-w)/2,y=box.top+(box.height-h)/2;
-    // 獅子の透明余白を除いた外接範囲。ほかは画像全域に翼や尾が届く。
-    const lion=img.src.endsWith("/lion.webp");
-    const [l,t,r,b]=lion ? [.06,.18,.77,.79] : [0,0,1,1];
-    if(x+w*l<right-.5 || x+w*r>row.right+.5 || y+h*t<row.top-.5 || y+h*b>row.bottom+.5)
+    if(x<right-.5 || x+w>row.right+.5 || y<row.top-.5 || y+h>row.bottom+.5)
       throw Error("集合の見切れ・重なり "+innerWidth+" "+img.getAttribute("src"));
-    right=x+w*r;
-    return h*(b-t);
+    right=x+w;
+    return h;
   });
   if(!images.length || Math.min(...heights)<Math.max(...heights)*.7 || (images.length===1 && heights[0]<50))
     throw Error("集合の大きさ "+heights);
@@ -69,7 +66,7 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
         dragon:"dragon.svg",crown:total>=100?"dragon-iv.svg":total>=60?"dragon-iii.svg":"dragon-crown.svg",
         whale:total>=105?"whale-iv.svg":total>=75?"whale-iii.svg":total>=42?"whale-crown.svg":"whale.svg",
         manta:total>=110?"manta-iv.svg":total>=85?"manta-iii.svg":total>=50?"manta.svg":"manta-azure.svg",
-        lion:"lion/lion.webp"
+        lion:"lion.svg"
       };
       for(const panel of list.querySelectorAll(".companion.available canvas")) {
         const expected=document.createElement("div").style;
@@ -117,7 +114,7 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       const team=[total>=100?"dragon-iv.svg":total>=60?"dragon-iii.svg":total>=28?"dragon-crown.svg":"dragon.svg"];
       if(total>=15) team.push(total>=105?"whale-iv.svg":total>=75?"whale-iii.svg":total>=42?"whale-crown.svg":"whale.svg");
       if(total>=26) team.push(total>=110?"manta-iv.svg":total>=85?"manta-iii.svg":total>=50?"manta.svg":"manta-azure.svg");
-      if(total>=38) team.push("lion.webp");
+      if(total>=38) team.push("lion.svg");
       const preview=$$("#allWatch img").map(im=>im.src.split("/").pop());
       const current=$$("#showChoices button:not(#allWatch) img").slice(0,team.length).map(im=>im.src.split("/").pop());
       if([names,preview,current].some(list=>list.join()!==team.join())) throw Error("集合と現役の並び "+names);

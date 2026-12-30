@@ -94,12 +94,13 @@ const difficulty = $("#difficulty"), players = $("#players");
 const prizes = [
   { level:2, name:"虹色キーボード", effect:"rainbow", art:"assets/unlock-rainbow.svg" },
   { level:4, name:"ミラーボール", effect:"disco", art:"assets/unlock-disco.svg" },
+  // 仲間の art はタイトル・選択・解放と再演・静止代替で共用。動く一覧・練習・ショー本体は3D。
   { name:"天空の飛龍", effect:"dragon", art:"assets/dragon.svg", watch:"watchDragon" },
   { level:5, name:"星空の大花火", effect:"fireworks", art:"assets/unlock-fireworks.svg" },
   { name:"天空のクジラ", effect:"whale", art:"assets/whale.svg", watch:"watchWhale" },
   { name:"天冠の飛龍", effect:"crown", art:"assets/dragon-crown.svg", watch:"watchCrown" },
   { name:"蒼穹のマンタ", effect:"manta", art:"assets/manta-azure.svg", watch:"watchManta" },
-  { name:"天輪の獅子", effect:"lion", art:"assets/lion/lion.webp", watch:"watchLion" },
+  { name:"天輪の獅子", effect:"lion", art:"assets/lion.svg", watch:"watchLion" },
 ].map(p => ({ ...p, stars:p.effect === "crown" ? itemSteps.dragon[1] : itemSteps[p.effect][0] }));
 const evolvedForm = {
   whale:{name:"星海のクジラ",art:"assets/whale-crown.svg"},

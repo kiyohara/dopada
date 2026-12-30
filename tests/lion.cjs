@@ -56,7 +56,7 @@ checkInChrome(async({read,run,send,load})=>{
     state.add("playing");
     if(visible()) throw Error("未解放時の獅子");
     state.add("lion");
-    if(!visible()) throw Error("静止画の代替");
+    if(!visible() || !getComputedStyle($("#lionSky")).backgroundImage.includes("/assets/lion.svg")) throw Error("静止画の代替");
     state.add("lion3d");
     if(visible()) throw Error("獅子の二重表示");
     state.remove("playing","lion","lion3d");
@@ -89,7 +89,7 @@ checkInChrome(async({read,run,send,load})=>{
       mountTriumph($(".finaleStage"));
     });
     await read('Promise.all(Array.from($$(".triumphWing img"),i=>i.decode())).then(()=>true)');
-    assert.ok(await read(`$$(".triumphWing img").length===4 &&
+    assert.ok(await read(`$$(".triumphWing img").length===4 && $(".triumphWing img:last-child").src.endsWith("/assets/lion.svg") &&
       !$(".triumphWing").getAnimations({subtree:true}).length &&
       Array.from($$(".triumphWing img")).every(i=>i.getBoundingClientRect().height>0)`));
     await run(()=>new Promise(resolve=>{

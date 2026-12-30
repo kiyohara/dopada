@@ -174,8 +174,7 @@ body:not(.playing) header #prizes:hover {box-shadow:inset 0 0 0 2px var(--sun)}
   height:auto; aspect-ratio:var(--ratio);
 }
 #allWatch img[src*="/whale"] { --ratio:2.08; object-position:50% 60% }
-/* 獅子は正方形の中央約6割に体が収まり、左に尾、右に広い透明余白がある。 */
-#allWatch img[src$="/lion.webp"] { --ratio:1.35; transform:translate(8%,1%) scale(1.54) }
+#allWatch img[src$="/lion.svg"] { --ratio:1.42 }
 #showChoices button:hover,#theater:hover { filter:brightness(1.23) }
 #crewImages img { min-width:0; width:auto; max-width:100%; flex:1; height:46dvh }
 @media(max-width:960px),(max-aspect-ratio:1/1) {

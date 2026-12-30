@@ -51,7 +51,7 @@
       let img=portraits.get(id);
       if(!img) {
         img=new Image();
-        img.src={lion:"assets/lion/lion.webp",crown:"assets/dragon-iv.svg",dragon:"assets/dragon-iv.svg",
+        img.src={lion:"assets/lion.svg",crown:"assets/dragon-iv.svg",dragon:"assets/dragon-iv.svg",
           manta:"assets/manta-iv.svg",whale:"assets/whale-iv.svg"}[id];
         portraits.set(id,img);
         // 静止設定では読み込み後の一枚だけ描き直す。
