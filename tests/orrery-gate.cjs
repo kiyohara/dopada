@@ -18,11 +18,13 @@ checkInChrome(async({send,seeds,load,read,key,tap,delay})=>{
   await enter(38,114);
   assert.ok(await read('$("#orreryGate").hidden && !$(".island[data-stage=twin-40]")'));
   await tap("#lab");
+  await tap("#arenaBoss");
   await tap("[data-battle=orrery]");
   assert.ok(await read('$("#bossMenu").open && battle.key==="orrery"'));
   await key("Escape");await key("Escape");
   await enter(39,113);
   await tap("#lab");
+  await tap("#arenaBoss");
   assert.ok(await read('$("[data-battle=orrery]").disabled && $("[data-battle=orrery] b").innerText.includes("あと1") && $$("[data-battle=orrery] b .starSymbol").length===2'));
   await key("Escape");
   assert.ok(await read('id()==="twin-40" && $("#orreryGate small").textContent==="あと1" && !!$("#orreryGate small .starSymbol")'));

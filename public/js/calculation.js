@@ -123,8 +123,7 @@ const calculation = (() => {
     clearTimeout(timer);
     session=null;
     pilot.replaceChildren();
-    openArena();
-    $("#calcGate")?.focus();
+    openArena("calcGate");
   });
   return {entry,ready};
 })();

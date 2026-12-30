@@ -699,8 +699,11 @@
     <button class="square close" aria-label="地図へ戻る">×</button>
     <div class="eyebrow">DOPADA　/　ARENA</div>
     <h2 id="arenaTitle">アリーナ</h2>
-    <div id="arenaList"></div>
-    <p>ボス戦と指ガイド練習では、<span class="phrase">自己ベストと</span><span class="phrase">直近のリプレイを記録します。</span><span class="phrase">スターは変わりません。</span></p>
+    <div id="arenaTabs" role="tablist" aria-label="アリーナの種目" hidden></div>
+    <div id="arenaPanel">
+      <div id="arenaList"></div>
+      <p id="arenaNote"></p>
+    </div>
   </dialog>
   <dialog id="calculation" aria-labelledby="calcTitle">
     <button class="square close" aria-label="アリーナに戻る">×</button>

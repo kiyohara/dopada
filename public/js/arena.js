@@ -1,7 +1,7 @@
 "use strict";
 
 // 島を選び直さずに同じ戦いの入口へ。戻るときは閲覧中の高度を復元する。
-function openArena(focus="training") {
+function openArena(focus) {
   const arena=$("#arena");
   if (round || arena.open || !$("#skipTrip").hidden) return;
   // 挑戦できる戦いは常に表示。予告は第10島のクリア後と第40島の地図出現後だけ。
@@ -47,7 +47,6 @@ function openArena(focus="training") {
     return button;
   });
   // 旧戦は過去の記録を探す人向けに一覧と分ける。
-  arena.querySelector("[data-battle=eclipse1]")?.remove();
   const archive=entries.find(b=>b.dataset.battle==="eclipse1");
   if (archive) {
     const scores=archive.querySelector(".arenaScores");
@@ -55,12 +54,61 @@ function openArena(focus="training") {
     archive.className="slate";
     archive.replaceChildren("旧戦の記録",scores);
     archive.setAttribute("aria-haspopup","dialog");
-    archive.style.cssText="font:inherit;padding:.45em .9em;margin-left:.6em";
-    arena.querySelector("p").append(archive);
   }
-  $("#arenaList").replaceChildren(...entries.filter(b=>b!==archive));
-  $("#arenaList").prepend(endless.entry());
-  if (calculation.ready()) $("#arenaList").append(calculation.entry());
+  const tabs=$("#arenaTabs"), panel=$("#arenaPanel"), note=$("#arenaNote");
+  const training=entries.find(b=>b.dataset.battle==="training");
+  const bosses=entries.filter(b=>b!==training && b!==archive);
+  const practice=endless.entry();
+  const bonus=calculation.ready() ? calculation.entry() : null;
+  const groups=[
+    {id:"arenaPractice",name:"練習",items:[practice,training],
+      hint:"指ガイド練習では自己ベストと直近のリプレイを記録します。"},
+  ];
+  if (bosses.length || archive) groups.push({id:"arenaBoss",name:"ボス",items:bosses,archive,
+    hint:bosses.some(b=>!b.disabled) || archive ? "戦いごとに自己ベストと直近のリプレイを記録します。" :
+      "解放条件を満たすと挑戦できます。"});
+  if (bonus) groups.push({id:"arenaBonus",name:"おまけ",items:[bonus],
+    hint:"全12問のクリアでドパを獲得できます。"});
+
+  // 一覧は表示する種目だけ差し替え、戻るときは元の入口を選ぶ。
+  function select(group) {
+    for (const tab of tabs.children) {
+      const active=tab.id===group.id;
+      tab.setAttribute("aria-selected",active);
+      tab.tabIndex=active ? 0 : -1;
+    }
+    if (!tabs.hidden) panel.setAttribute("aria-labelledby",group.id);
+    $("#arenaList").replaceChildren(...group.items);
+    const stars=document.createElement("span");
+    stars.className="phrase";
+    stars.textContent="スターは変わりません。";
+    const guide=document.createElement("span");
+    guide.append(group.hint,stars);
+    note.replaceChildren(guide);
+    if (group.archive) note.append(group.archive);
+    panel.tabIndex=panel.querySelector("button:enabled") ? -1 : 0;
+    panel.scrollTop=0;
+  }
+  tabs.replaceChildren();
+  tabs.hidden=groups.length===1;
+  if (tabs.hidden) {
+    panel.removeAttribute("role");
+    panel.removeAttribute("aria-labelledby");
+  } else {
+    panel.setAttribute("role","tabpanel");
+    for (const group of groups) {
+      const tab=document.createElement("button");
+      tab.id=group.id;
+      tab.textContent=group.name;
+      tab.setAttribute("role","tab");
+      tab.setAttribute("aria-controls",panel.id);
+      tab.onclick=()=>{select(group);tab.focus();};
+      tabs.append(tab);
+    }
+  }
+  const target=focus==="endless" ? practice : focus==="calcGate" ? bonus :
+    entries.find(b=>b.dataset.battle===focus && !b.disabled);
+  select(groups.find(g=>g.items.includes(target) || (target && g.archive===target)) || groups[0]);
   arena.showModal();
-  (focus==="endless" ? $("#endlessEntry") : entries.find(b=>b.dataset.battle===focus) || entries[0]).focus();
+  (target || tabs.firstElementChild || training).focus();
 }

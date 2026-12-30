@@ -37,7 +37,7 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
       });
       light(type,data);
     };
-    ui.click("#lab");ui.click("[data-battle=eclipse1]");ui.click("#bossMenu .watchReplay");
+    ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=eclipse1]");ui.click("#bossMenu .watchReplay");
     if(document.querySelector("#glass").hidden || !document.querySelector("#contact")) throw Error("ガラスの手");
     if(lastMotion[2]!=="V") throw Error("誤打した指の位置");
   });
@@ -106,7 +106,7 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
         wings.push([[...document.body.classList].filter(c=>["manta","crown","dragon","whale"].includes(c)).join(),data.arrival]);
       light(type,data);
     };
-    ui.click("#lab");ui.click("[data-battle=eclipse1]");ui.click("#bossMenu .watchReplay");
+    ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=eclipse1]");ui.click("#bossMenu .watchReplay");
   });
   for(let n=0;n<400 && !await read("wings.length>=6");n++) await delay(50);
   assert.deepEqual(await read("wings"),[["",""],["dragon","dragon"],["dragon",""],["dragon",""],["whale","whale"],["whale",""]]);

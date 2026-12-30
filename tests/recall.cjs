@@ -214,7 +214,7 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
     for(const mode of ["always","delay","none"]) {
       await setup(all);
       await run((ui,battle,mode)=>{
-        ui.click("#lab");ui.click("[data-battle="+battle+"]");ui.click("#bossModes [data-mode="+mode+"]");
+        ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle="+battle+"]");ui.click("#bossModes [data-mode="+mode+"]");
         if(!round.recall || round.shown) throw Error("想起開始");
       },battle,mode);
       await key(" ",true);
@@ -229,7 +229,7 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
       seeds[0][battle+"Replay"]=oldReplay;
       await load(true);
       await run((ui,battle)=>{
-        ui.click("#lab");ui.click("[data-battle="+battle+"]");ui.click("#bossMenu .watchReplay");
+        ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle="+battle+"]");ui.click("#bossMenu .watchReplay");
       },battle);
       await delay(180);
       await run(ui=>{

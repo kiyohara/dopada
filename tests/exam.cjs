@@ -132,8 +132,10 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
     if(i===1 || i===2){
       await key("Enter");
       await tap("#lab");
+      assert.ok(await read('$("#arenaPractice").ariaSelected==="true" && !!$("[data-battle=training]")'));
+      await tap("#arenaBoss");
       assert.deepEqual(await read('$$("[data-battle]").map(b=>b.dataset.battle+(b.disabled?"?":""))'),
-        i===1 ? ["training","keys?"] : ["training","keys","words"]);
+        i===1 ? ["keys?"] : ["keys","words"]);
       await key("Escape");
       await list();
     } else if(i===0){
