@@ -4,16 +4,32 @@ const {checkInChrome}=require("./results.cjs");
 const {records}=require("./drive-flow.cjs");
 
 checkInChrome(async({send,seeds,load,run,read,key,tap})=>{
-  const checkClose=()=>run(()=>{
+  const checkLayout=()=>run(()=>{
     const close=document.querySelector("#arena .close");
     const box=close.getBoundingClientRect();
     if(box.width<44 || box.height<44 || !close.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))
       throw Error("アリーナを閉じる操作域 "+innerWidth);
-    for(const b of document.querySelectorAll("#arenaList button")) {
-      const r=b.getBoundingClientRect();
+    const list=document.querySelector("#arenaList");
+    const columns=innerWidth>=541 && innerHeight<=480 ? 2 : 1;
+    const gap=parseFloat(getComputedStyle(list).rowGap);
+    const buttons=[...list.children];
+    const boxes=buttons.map(b=>b.getBoundingClientRect());
+    for(const [i,b] of buttons.entries()) {
+      const r=boxes[i];
       if(r.top<box.bottom && r.bottom>box.top && r.left<box.right && r.right>box.left)
         throw Error("閉じるボタンと入口の重なり "+innerWidth+" "+b.textContent);
+      if(i%columns) {
+        if(Math.abs(r.top-boxes[i-1].top)>1 || r.left<boxes[i-1].right)
+          throw Error("左右の段ずれ "+innerWidth);
+        continue;
+      }
+      const space=r.top-(i ? boxes[i-columns].bottom : list.getBoundingClientRect().top);
+      const boundary=i===2 && b.dataset.battle;
+      if(boundary ? space<gap+2 : Math.abs(space-(i ? gap : 0))>1)
+        throw Error("練習とボス戦の間隔 "+innerWidth+" "+i+" "+space);
     }
+    if(Math.abs(list.getBoundingClientRect().bottom-boxes.at(-1).bottom)>1)
+      throw Error("末尾の余白 "+innerWidth);
   });
   seeds.splice(0,seeds.length,{name:"Test0",world:2,records:records(20),
     bossBest:{training:{always:7654},keys:{always:10000,delay:0},words:{none:8901},eclipse1:{delay:2345}}},{name:"Test1",records:{}});
@@ -21,7 +37,7 @@ checkInChrome(async({send,seeds,load,run,read,key,tap})=>{
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await load(true);
     await tap("#lab");
-    await checkClose();
+    await checkLayout();
     await run(ui=>{
       ui.focus("[data-battle=training]");
       if(document.querySelector("#arenaList [data-battle=eclipse1]")) throw Error("旧戦の混在");
@@ -101,7 +117,7 @@ checkInChrome(async({send,seeds,load,run,read,key,tap})=>{
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await tap("#lab");
     assert.deepEqual(await entries(),initial);
-    await checkClose();
+    await checkLayout();
     await tap("#arena .close");
     assert.ok(await read('!$("#arena").open && !round'));
   }
@@ -122,6 +138,7 @@ checkInChrome(async({send,seeds,load,run,read,key,tap})=>{
     assert.deepEqual(await entries(),expected,n+"島クリア");
     await run(ui=>ui.focus("[data-battle=training]"));
     if(n===10 || n===12) {
+      await checkLayout();
       if(n===10) assert.match(await read('$("[data-battle=keys] b").innerText'),/七星の階段.*12島/);
       await key("ArrowDown");
       await run((ui,focus)=>ui.focus(focus),n===10?"#endlessEntry":"[data-battle=keys]");
@@ -130,13 +147,13 @@ checkInChrome(async({send,seeds,load,run,read,key,tap})=>{
     await run(ui=>ui.focus("#lab"));
     assert.deepEqual(await run(ui=>ui.data()),before);
   }
-  // 低い横画面でも見出しの下に全入口を収める。総合戦の予告時と通信戦の解放後。
+  // 低い横画面でも見出しの下に全入口を収める。予告だけの段と全解放時も確認。
   await send("Emulation.setDeviceMetricsOverride",{width:568,height:320,deviceScaleFactor:1,mobile:true});
-  for(const [n,score] of [[39,1],[46,3]]) {
+  for(const [n,score] of [[10,1],[39,1],[46,3]]) {
     seeds.splice(0,seeds.length,{name:"Test",newRoute:true,course:2,records:Object.fromEntries(ids.slice(0,n).map(id=>[id,score]))});
     await load(true);
     await tap("#lab");
-    await checkClose();
+    await checkLayout();
     await run(()=>{
       const frame=document.querySelector("#arena").getBoundingClientRect();
       for(const button of document.querySelectorAll("#arenaList button")) {
