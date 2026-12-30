@@ -149,16 +149,24 @@ body:not(.playing) header #prizes:hover {box-shadow:inset 0 0 0 2px var(--sun)}
 #showPicker small { display:block; color:#c5daef; margin-top:1em; font-size:.88em }
 #endingChoices:not([hidden]) { display:flex; flex-wrap:wrap; gap:.5em; margin-top:.8em }
 #endingChoices button { flex:auto; min-width:0; min-height:44px; font-size:1em; color:#ffdf86; border-color:#ffce77 }
-#showChoices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7em }
+#showChoices { --show-height:clamp(60px,12dvh,155px); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7em }
 #showChoices button {
   background:radial-gradient(ellipse at 50% 20%,#214975,#0a1836); border:1px solid #77b4d9;
   border-radius:.7em; min-height:48px; flex-direction:column; padding:.5em; gap:.3em;
 }
 #showChoices span,#crewImages { display:flex; justify-content:center; width:100% }
-#showChoices img { width:30%; height:clamp(60px,12dvh,155px); object-fit:contain }
-#showChoices button:not(#allWatch) img { width:100% }
+#showChoices img { width:100%; height:var(--show-height); object-fit:contain }
 #showChoices button:nth-child(2):last-child { grid-column:1/-1 }
 #showChoices #allWatch { grid-column:1/-1; color:#ffe495; border-color:#ffdd95; background:radial-gradient(ellipse at 50% 0,#573770,#171939) }
+/* 集合だけ、絵の実幅に合わせた枠を人数に応じて等比で縮める。 */
+#allWatch span { align-items:center; gap:2%; padding-inline:1%; overflow:clip }
+#allWatch img {
+  --ratio:1.76; width:calc(var(--ratio) * var(--show-height)); min-width:0;
+  height:auto; aspect-ratio:var(--ratio);
+}
+#allWatch img[src*="/whale"] { --ratio:2.08; object-position:50% 60% }
+/* 獅子は正方形の中央約6割に体が収まり、左に尾、右に広い透明余白がある。 */
+#allWatch img[src$="/lion.webp"] { --ratio:1.35; transform:translate(8%,1%) scale(1.54) }
 #showChoices button:hover,#theater:hover { filter:brightness(1.23) }
 #crewImages img { min-width:0; width:auto; max-width:100%; flex:1; height:46dvh }
 @media(max-width:960px),(max-aspect-ratio:1/1) {
@@ -197,8 +205,8 @@ body:not(.playing) header #prizes:hover {box-shadow:inset 0 0 0 2px var(--sun)}
   #showPicker p,#showPicker small {margin:.35em auto}
   #showChoices button {flex-direction:row; padding:.2em}
   #showChoices span {width:28%}
-  #showChoices img {height:40px}
-  #showChoices #allWatch span {width:45%}
+  #showChoices {--show-height:40px}
+  #showChoices #allWatch span {width:fit-content; max-width:70%}
   #crewImages {flex-direction:row}
   #crewImages img {height:44dvh;flex:1}
 }
