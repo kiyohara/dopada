@@ -31,7 +31,7 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
   await tap("#prizes");
   await run(ui=>{
     if(ui.text('#showcase [data-effect=kiibo] strong')!=="Lv.1" ||
-       ui.text('#showcase [data-effect=kiibo] small')!=="★6でLv.2") throw Error("初期形態");
+       ui.text('#showcase [data-effect=kiibo] .rewardGoal')!=="次はLv.2合計★6あと★6") throw Error("初期形態");
     ui.click("#collection .close");ui.player(1);
     ui.play("#start","0-2",1);
     ui.cutin();

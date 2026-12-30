@@ -153,8 +153,8 @@ async function rewards({run,load,key,delay},setup) {
         const row='#showcase > [data-effect="'+effect+'"]';
         const n=steps.filter(t=>t<=total).length;
         if(!el(row)?.checkVisibility() || ui.text(row+" strong")!==(n?"Lv."+n:"未解放") ||
-          (n && steps[n] ? ui.text(row+" small")!=="★"+steps[n]+"でLv."+(n+1) :
-            ui.text(row+" .rewardGoal")!==(n ? "MAX" : "解放まであと★"+(steps[0]-total))))
+          ui.text(row+" .rewardGoal")!==(steps[n] ?
+            "次はLv."+(n+1)+"合計★"+steps[n]+"あと★"+(steps[n]-total) : "MAX"))
           throw Error("コレクション ★"+total+" "+effect+" "+el(row)?.textContent);
       }
       if(!!el("#dragonWatch")!==(total>=8) || !!el("#crownWatch")!==(total>=28))
