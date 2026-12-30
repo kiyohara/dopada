@@ -89,10 +89,87 @@ const kiibo = (() => {
       {transform:"none"}
     ],{duration:400,easing:"cubic-bezier(.24,.65,.33,1)"});
   }
+  // 絵は選択中の島に同行。操作面だけを同じ航路上に置き、島のボタンから独立させる。
+  const tap=document.getElementById("kiiboTap"), tip=document.getElementById("kiiboTip");
+  const viewport=document.getElementById("map"), journey=document.getElementById("journey");
+  const tips=["f と j の突起が目印","打ったら指をホームへ","目線は次のキーへ","連打は一打ずつ指を離す"];
+  let replies=0, dismiss, press;
+  function clearTip() {
+    press=null;
+    if (!dismiss) return;
+    clearTimeout(dismiss);
+    dismiss=null;
+    tip.textContent="";
+    tap.classList.remove("reply");
+  }
+  function alignTap() {
+    clearTip();
+    const island=map.closest(".island");
+    tap.hidden=!island || !map.offsetWidth;
+    if (tap.hidden) return;
+    const base=journey.getBoundingClientRect(), box=island.getBoundingClientRect();
+    tap.style.left=box.left-base.left+map.offsetLeft+map.offsetWidth/2+"px";
+    tap.style.top=box.top-base.top+map.offsetTop+map.offsetHeight/2+"px";
+    tap.style.width=Math.max(44,map.offsetWidth)+"px";
+  }
+  const resize=new ResizeObserver(alignTap);
+  resize.observe(viewport);
+  resize.observe(map);
+  function advise(line) {
+    const box=tap.getBoundingClientRect(), area=viewport.getBoundingClientRect();
+    const center=box.left+box.width/2;
+    tip.textContent=line;
+    const w=tip.offsetWidth, h=tip.offsetHeight;
+    const right=document.getElementById("altitudeRail").getBoundingClientRect().left-6;
+    // 現在地の旗より上、または左右の空きに収める。余白がないときは身振りだけ。
+    const island=map.parentElement;
+    const above=island.getBoundingClientRect().top-parseFloat(getComputedStyle(island).fontSize)*2.6-h-9;
+    const middle=box.top+(box.height-h)/2;
+    const obstacles=[...journey.querySelectorAll(".label,.hzGate b,button[aria-haspopup]:not([hidden])")]
+      .map(node=>node.getBoundingClientRect());
+    const spot=[
+      [Math.max(area.left+6,Math.min(center-w/2,right-w)),above,"above"],
+      [box.right+10,middle,"right"],
+      [box.left-10-w,middle,"left"]
+    ].find(([x,y])=>x>=area.left+5 && x+w<=right && y>=area.top+5 && y+h<=area.bottom-5 &&
+      !obstacles.some(r=>r.right>x-5 && r.left<x+w+5 && r.bottom>y-4 && r.top<y+h+5));
+    if (!spot) { tip.textContent=""; return; }
+    const [x,y,side]=spot;
+    tip.dataset.side=side;
+    const base=journey.getBoundingClientRect();
+    tip.style.left=x-base.left+"px";
+    tip.style.top=y-base.top+"px";
+    tip.style.setProperty("--tail",Math.max(16,Math.min(center-x,w-16))+"px");
+  }
+  tap.onpointerdown=e=>{
+    if (!e.isPrimary || e.button!==0) return;
+    tap.setPointerCapture(e.pointerId);
+    press=flight?.playState==="running" ? null : e;
+  };
+  tap.onpointermove=e=>{
+    if (press?.pointerId===e.pointerId && Math.hypot(e.clientX-press.clientX,e.clientY-press.clientY)>8) press=null;
+  };
+  tap.onpointercancel=clearTip;
+  tap.onclick=e=>{
+    if ((e.detail && !press) || tap.hidden || document.hidden || document.querySelector("dialog[open]") ||
+        !map.closest(".island") || flight?.playState==="running") return;
+    clearTip();
+    act(map,["cheer","spin","hello","win"][replies%4]);
+    tap.classList.add("reply");
+    if (replies%2===0) advise(tips[(replies/2)%tips.length]);
+    replies++;
+    dismiss=setTimeout(clearTip,2200);
+  };
+  viewport.addEventListener("scroll",clearTip);
+  document.addEventListener("visibilitychange",clearTip);
+  const leave=e=>{if (dismiss && e.target!==tap) clearTip();};
+  document.addEventListener("pointerdown",leave,true);
+  document.addEventListener("keydown",leave,true);
   function land(island) {
     map.style.removeProperty("transform");
     map.classList.toggle("inward",parseFloat(island.style.left)>70);
     island.append(map);
+    alignTap();
     act(map,"hello");
   }
   function follow(island,stars) {
@@ -109,10 +186,12 @@ const kiibo = (() => {
   function board(layer) {
     flight?.cancel();
     layer.append(map);
+    alignTap();
     act(map,"boost");
     return map;
   }
   function launch() {
+    clearTip();
     stop();
     departure=map.getBoundingClientRect();
     flight?.cancel();

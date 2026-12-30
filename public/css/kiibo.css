@@ -6,6 +6,33 @@
 .island:only-child #kiiboMap {width:min(33%,18cqh)}
 #kiiboMap.inward {left:-4%}
 .ascentBeacon #kiiboMap {left:0;top:0;width:min(10cqw,13cqh)}
+#kiiboTap {
+  position:absolute; z-index:2; aspect-ratio:1; transform:translate(-50%,-50%);
+  border-radius:50%; touch-action:pan-y;
+}
+#kiiboTap:active:not(:disabled) {scale:1}
+#kiiboTap:focus-visible {outline:3px solid var(--sun); outline-offset:1px}
+#kiiboTap.reply::after {
+  content:""; position:absolute; inset:4%; border-radius:50%; pointer-events:none;
+  border:2px solid #9dfff0; box-shadow:0 0 10px #46fff6,inset 0 0 8px #46fff6;
+}
+#kiiboTip {
+  position:absolute; z-index:3; pointer-events:none; white-space:nowrap;
+  font-size:clamp(13px,1.6cqw,21px); line-height:1.35; color:#082b4b;
+  padding:.5em .85em; border-radius:1.15em; background:#ddfffa;
+  box-shadow:0 0 0 2px #59dec8,0 4px 14px #00173ca6;
+}
+#kiiboTip:empty {display:none}
+#kiiboTip::after {
+  content:""; position:absolute; top:100%; left:var(--tail); transform:translate(-50%,-50%) rotate(45deg);
+  width:12px; height:12px; background:#ddfffa;
+}
+#kiiboTip[data-side="right"]::after {left:0; top:50%}
+#kiiboTip[data-side="left"]::after {left:100%; top:50%}
+@media(prefers-reduced-motion:no-preference) {
+  #kiiboTap.reply::after {animation:kiiboReply .64s ease-out forwards}
+  @keyframes kiiboReply {from {transform:scale(.65)} to {transform:scale(1.25); opacity:0}}
+}
 #kiiboPlay {
   position:absolute; z-index:3; bottom:calc(100% + .28rem); left:10%;
   width:min(7.6vw,10.5dvh);
