@@ -4,6 +4,9 @@
   font-size:clamp(14px,min(2.5vw,2.4dvh),18px);
 }
 #arena h2 {margin:.2em 0 .6em;font-size:1.8em}
+/* 一覧を詰める高さでも閉じるボタンの操作域は見出し内に収める。 */
+#arena .close {width:44px;height:44px;top:4px;right:10px;font-size:23px}
+#arena #arenaTitle {min-height:37px;display:grid;place-items:center}
 #arena p {margin:1em 0 0;color:#bdd4eb;font-size:.86em}
 #arenaList {display:grid;gap:.7em}
 #arenaList button {
@@ -71,10 +74,10 @@
   #arenaList button {line-height:1.2}
   #arena h2 {font-size:1.1em}
 }
-/* 計算室を含む六つの入口を横長画面では二列にする。 */
+/* 総合戦の出現前も、低い横画面では入口を二列にする。 */
 @media (min-width:541px) and (max-height:480px) {
-  #arenaList:has([data-battle="orrery"]) {grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-  #arenaList:has([data-battle="orrery"]) button {grid-template-columns:1fr auto;gap:0 .2em;padding:.22em .42em;min-height:44px}
+  #arenaList {grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+  #arenaList button {grid-template-columns:1fr auto;gap:0 .2em;padding:.22em .42em;min-height:44px}
   #arenaList button > span {grid-column:1/-1}
   #arenaList button > b {grid-area:1/2;font-size:.79em}
   #arenaList button:is(:disabled,.pending) > b {grid-area:3/1/4/-1}

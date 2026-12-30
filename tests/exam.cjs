@@ -107,7 +107,14 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
     }
     assert.ok(await read('$("#examNext").textContent==="次の世界へ" && $("#examChain").textContent==="次の飛び級に挑戦"'));
     await delay(410);
-    if(i===0){
+    if(i===1 || i===2){
+      await key("Enter");
+      await tap("#lab");
+      assert.deepEqual(await read('$$("[data-battle]").map(b=>b.dataset.battle+(b.disabled?"?":""))'),
+        i===1 ? ["training","keys?"] : ["training","keys","words"]);
+      await key("Escape");
+      await list();
+    } else if(i===0){
       await key("Enter");
       assert.deepEqual(await read('[world,selected,id(),$("#examHere").hidden]'),[1,0,"1-0",false]);
       await read('choose(0,0)');

@@ -68,6 +68,7 @@
 | 想起の復習 | [入力待ち](../game/visuals.md#キーボと復習)は綴りの長さ・打鍵位置を変えても同じ「？」1個と案内だけか。画面・属性・読み上げを照合する。ノーマルとハードではスペース・各打2秒後・誤打で開示し、次の正解で再び伏せる。マスターではどの操作でも伏せる。縦横と狭幅で中央配置・キーボの位置・完了時と閉じた後の消去も確認する | encore |
 | 終幕 | `game.js` で完走と全島★3を判定し、`finale.js` で描画。初回・同時達成・再鑑賞・音の停止と復帰を確認 | finale、ending-flow、twin-world |
 | 無限演習場 | `endless.js` と `game.js` の規定打数、節目ごとの保存・失敗・中断、`trainer.js` の演出を確認 | endless、endless-flow、endless-controls、lower-route、trainer |
+| [アリーナの予告](../game/progression.md#アリーナ) | 第10島クリアで英字戦の条件が見え、第1〜12島完走で選べる。合計★113では第40島の表示前後で総合戦の予告なし／あと1を比較。★114なら表示前でも挑戦可。閉じるボタンと先頭の入口が重ならないこと、飛び級・プレイヤー変更・戦いからの復帰時の項目とフォーカスも確認 | arena、keys、orrery、orrery-gate、exam |
 | 総合戦の入口 | `boss.js` で第40島の表示と★114到達を別々に判定。`map.js` の左右操作とアリーナ直通、挑戦後の位置を確認 | orrery-gate、orrery |
 | 通信戦 | 第46島をクリアしてアリーナから挑戦。★114の総合戦と別枠で得点と直近の144打を保存 | replay-signal、course-transfer |
 | 記号と成長 | 第38〜46島の記号・空白、背景・終幕、仲間の交代時の共演 | symbol-course、symbol-art、sky-ensemble |

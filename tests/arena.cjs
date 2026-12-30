@@ -4,12 +4,24 @@ const {checkInChrome}=require("./results.cjs");
 const {records}=require("./drive-flow.cjs");
 
 checkInChrome(async({send,seeds,load,run,read,key,tap})=>{
+  const checkClose=()=>run(()=>{
+    const close=document.querySelector("#arena .close");
+    const box=close.getBoundingClientRect();
+    if(box.width<44 || box.height<44 || !close.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)))
+      throw Error("アリーナを閉じる操作域 "+innerWidth);
+    for(const b of document.querySelectorAll("#arenaList button")) {
+      const r=b.getBoundingClientRect();
+      if(r.top<box.bottom && r.bottom>box.top && r.left<box.right && r.right>box.left)
+        throw Error("閉じるボタンと入口の重なり "+innerWidth+" "+b.textContent);
+    }
+  });
   seeds.splice(0,seeds.length,{name:"Test0",world:2,records:records(20),
     bossBest:{training:{always:7654},keys:{always:10000,delay:0},words:{none:8901},eclipse1:{delay:2345}}},{name:"Test1",records:{}});
   for(const [width,height] of [[1194,834],[834,1194],[320,568],[375,667],[568,320]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await load(true);
     await tap("#lab");
+    await checkClose();
     await run(ui=>{
       ui.focus("[data-battle=training]");
       if(document.querySelector("#arenaList [data-battle=eclipse1]")) throw Error("旧戦の混在");
@@ -77,9 +89,46 @@ checkInChrome(async({send,seeds,load,run,read,key,tap})=>{
     ui.click("#bossGate");ui.click("#bossContinue");
     if(ui.text("#count")!=="1") throw Error("共通の続き");
     ui.click("#back");ui.click("#bossLeave");ui.player(1);ui.click("#lab");
-    if(!document.querySelector("[data-battle=keys]").disabled || document.querySelector("[data-battle=keys] .arenaScores") ||
+    if(ui.text("#arenaList").includes("巨影") || bossReady("keys") ||
        document.querySelector("[data-battle=eclipse1]") || ui.text("#arenaList").includes("再開") ||
        ui.text("[data-battle=training] .arenaScores")!=="自己ベスト未挑戦") throw Error("未解放・他プレイヤー");
   });
+  const entries=()=>read('$$("#arenaList button").map(b=>(b.dataset.battle || b.id)+(b.disabled?"?":""))');
+  const initial=["endlessEntry","training"];
+  assert.deepEqual(await entries(),initial);
+  await key("Escape");
+  for(const [width,height] of [[1194,834],[834,1194],[568,320],[320,568]]) {
+    await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+    await tap("#lab");
+    assert.deepEqual(await entries(),initial);
+    await checkClose();
+    await tap("#arena .close");
+    assert.ok(await read('!$("#arena").open && !round'));
+  }
+  // 各節目の直前・直後。点数だけでは経路を進めず、未解放の入口は生成しない。
+  const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
+  for(const n of [9,10,11,12,19,20,29,30,31,32,38,39,45,46]) {
+    seeds.splice(0,seeds.length,{name:"Test",newRoute:true,course:2,records:Object.fromEntries(ids.slice(0,n).map(id=>[id,1]))});
+    await load(true);
+    const before=await run(ui=>ui.data());
+    await tap("#lab");
+    const expected=[...initial];
+    if(n>=10) expected.push(n<12?"keys?":"keys");
+    if(n>=20) expected.push("words");
+    if(n>=30) expected.push("story");
+    if(n>=39) expected.push("orrery?");
+    if(n>=46) expected.push("signal");
+    if(n>=32) expected.push("calcGate");
+    assert.deepEqual(await entries(),expected,n+"島クリア");
+    await run(ui=>ui.focus("[data-battle=training]"));
+    if(n===10 || n===12) {
+      if(n===10) assert.match(await read('$("[data-battle=keys] b").innerText'),/七星の階段.*12島/);
+      await key("ArrowDown");
+      await run((ui,focus)=>ui.focus(focus),n===10?"#endlessEntry":"[data-battle=keys]");
+    }
+    await key("Escape");
+    await run(ui=>ui.focus("#lab"));
+    assert.deepEqual(await run(ui=>ui.data()),before);
+  }
   console.log("アリーナの配置・移動・高度・共通の続き・未解放 OK");
 });

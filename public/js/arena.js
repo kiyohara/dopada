@@ -4,7 +4,10 @@
 function openArena(focus="training") {
   const arena=$("#arena");
   if (round || arena.open || !$("#skipTrip").hidden) return;
-  const entries=Object.entries(battles).filter(([k])=>!["eclipse1","signal"].includes(k) || bossReady(k)).map(([key,info])=>{
+  // 挑戦できる戦いは常に表示。予告は第10島のクリア後と第40島の地図出現後だけ。
+  const entries=Object.entries(battles).filter(([key])=>
+    bossReady(key) || (key==="keys" && records["1-4"]) || (key==="orrery" && !$("#orreryGate").hidden)
+  ).map(([key,info])=>{
     const button=document.createElement("button");
     button.dataset.battle=key;
     button.disabled=!bossReady(key);
