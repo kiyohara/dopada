@@ -1530,6 +1530,9 @@ const encore=(()=>{
   document.body.append(panel);
   const find=s=>panel.querySelector(s);
   const reading=find(".echoText"), keyRow=find(".echoKeys");
+  const waiting=document.createElement("span");
+  waiting.className="echoWait";
+  waiting.innerHTML='<span class="glyph masked" aria-hidden="true">？</span>ローマ字で入力';
   let deck,at,index,spell,done,total,timer,reaction,release;
 
   function miss(r) {
@@ -1611,7 +1614,10 @@ const encore=(()=>{
       while (n>=card.steps[focus].length) n-=card.steps[focus++].length;
       row(reading,text.match(/.[ゃゅょ]?/gu),focus,false);
       // 通常問題の綴りは見本。想起ではヒントを出すまで属性にも答えを残さない。
-      row(keyRow,round.recall && !visible ? [] : [...view.keys.toLowerCase()],view.index,true);
+      if (round.recall && !visible) {
+        delete keyRow.dataset.length;
+        keyRow.replaceChildren(waiting);
+      } else row(keyRow,[...view.keys.toLowerCase()],view.index,true);
     } else row(reading,[...text.replaceAll(" ","␣")],index,true);
     find(".echoCount").textContent=(card.apply?"応用":"復習")+"　"+done+" / "+total+" 打";
     const key=card.text[index];

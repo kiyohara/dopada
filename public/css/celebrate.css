@@ -341,6 +341,14 @@
   box-shadow:0 .12em var(--side),0 .16em var(--edge),0 .18em .34em var(--glow);
   --dip:translateY(.12em) scale(.98);
 }
+#encore .echoWait {
+  display:flex; align-items:center; gap:.85em; white-space:nowrap;
+  color:#c0d9ef; font-weight:700; pointer-events:none;
+}
+#encore .glyph.masked {
+  color:#dfedff; background:linear-gradient(135deg,#365577,#152243);
+  border:clamp(1px,.08em,3px) dashed #7db1de;
+}
 #encore .glyph.current::before {
   background:linear-gradient(currentColor,currentColor) center bottom .07em / 34% .055em no-repeat,
     var(--reflection);
