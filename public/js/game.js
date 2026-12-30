@@ -1893,6 +1893,63 @@ const encore=(()=>{
   return {miss,offer,navigate};
 })();
 
+// 採点と保存の後、解放・終幕・成績に進む前に一度だけ表示する。
+function playIslandFinish(done) {
+  const played=round;
+  const dialog=document.createElement("dialog");
+  const place=document.createElement("span"), word=document.createElement("strong");
+  const last=selected===worlds[world].stages.length-1;
+  const bird=last && $("#resultScore > .skyBird");
+  dialog.id="islandFinish";
+  dialog.classList.toggle("worldClear",last);
+  place.className="finishPlace";
+  word.className="finishWord";
+  place.textContent=last ? "WORLD "+(world+1)+"　"+worlds[world].name : stage().name;
+  word.textContent=last ? "WORLD CLEAR!" : "FINISH!";
+  dialog.setAttribute("aria-label",place.textContent+(last ? " クリア" : " 完走"));
+  dialog.append(place);
+  if (bird) dialog.append(bird);
+  dialog.append(word);
+  document.body.append(dialog);
+
+  let timer, started, remaining=last ? 1600 : 800;
+  function advance(event) {
+    if (!dialog.isConnected) return;
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange",visibility);
+    dialog.close();
+    dialog.remove();
+    if (played!==round) return;
+    if (bird) $("#resultScore").append(bird);
+    if (event) {
+      guardRepeat(event,document);
+      round.resultReady=new Event("ready").timeStamp+350;
+    }
+    done();
+  }
+  function visibility() {
+    if (document.hidden && timer!=null) {
+      clearTimeout(timer);
+      remaining-=performance.now()-started;
+      timer=null;
+    } else if (!document.hidden && timer==null) {
+      started=performance.now();
+      timer=setTimeout(advance,remaining);
+    }
+  }
+  dialog.onclick=advance;
+  dialog.oncancel=event=>{event.preventDefault();advance(event);};
+  dialog.onkeydown=event=>{
+    if (event.metaKey || event.ctrlKey || event.altKey || !["Enter"," ","Escape"].includes(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat && !event.isComposing) advance(event);
+  };
+  dialog.showModal();
+  document.addEventListener("visibilitychange",visibility);
+  visibility();
+}
+
 function complete() {
   clearStartCue();
   if (round.finished) return;
@@ -1995,16 +2052,18 @@ function complete() {
   $("#message").textContent = "CLEAR";
   renderMotion("A");
   ignoreTapUntil = 0;
-  setUnlock(prize,passed.filter(p => p !== prize));
   encore.offer(round);
-  finish.showModal();
-  window.celebrateResult(round,{score,previous,best,credited,choices,starRoute,gardenChoice,travel,
-    opened,arenaNews,alphabetComplete,allComplete,
-    total,gain,coins:credited ? amount : 0,balance:dopa.wallet(player.dopa).balance,tip:starTip(round,score,best)});
-  focusResult();
   emitCue("finish");
-  if (prize) emitCue("unlock",{upper:passed.some(p=>p.watch && p.rank===3)});
-  showEnding();
+  playIslandFinish(()=>{
+    setUnlock(prize,passed.filter(p => p !== prize));
+    finish.showModal();
+    window.celebrateResult(round,{score,previous,best,credited,choices,starRoute,gardenChoice,travel,
+      opened,arenaNews,alphabetComplete,allComplete,
+      total,gain,coins:credited ? amount : 0,balance:dopa.wallet(player.dopa).balance,tip:starTip(round,score,best)});
+    focusResult();
+    if (prize) emitCue("unlock",{upper:passed.some(p=>p.watch && p.rank===3)});
+    showEnding();
+  });
 }
 function answer(letter,event,acceptedAt,recordedMiss=false) {
   // ヘルプを閉じた直後は close 通知よりキー入力が先に届くことがある。

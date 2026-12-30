@@ -263,7 +263,7 @@ async function run(fn,...args) {
 async function enterMap() {
   await read('document.querySelector("#openingStart")?.click()');
 }
-async function load(seed=false,{mute=true,opening=false,countdown=false}={}) {
+async function load(seed=false,{mute=true,opening=false,countdown=false,islandFinish=false}={}) {
   if(seed) await read("localStorage.setItem("+JSON.stringify(storage)+","+JSON.stringify(JSON.stringify({current:0,profiles:seeds}))+")");
   // セーブを注入するのは初回のみ。ページ再読み込みでメモリ上の状態を破棄する。
   await read("window.ui=null");
@@ -273,6 +273,11 @@ async function load(seed=false,{mute=true,opening=false,countdown=false}={}) {
     if(await read('document.readyState==="complete" && window.ui===undefined && !!document.querySelector("#nickname")?.textContent')) {
       // 同期で打鍵を進める検査は予告の時間だけ短縮。実時間は stage-countdown.cjs で検査する。
       if(!countdown) await read("window.playCountdown=done=>done();true");
+      // 成績を同期で検査する場合も完走画面を実際に開き、タップで送る。自動送りは island-finish.cjs で検査。
+      if(!islandFinish) await read(`(()=>{
+        const play=playIslandFinish;
+        window.playIslandFinish=done=>{ play(done); document.querySelector("#islandFinish").click(); };
+      })()`);
       if(!opening) await enterMap();
       await read("window.ui=("+harness.toString()+")("+JSON.stringify(storage)+","+JSON.stringify([...prizes,...upgrades])+","+mute+");true");
       return;

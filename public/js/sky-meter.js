@@ -115,7 +115,7 @@
   function report(r) {
     const host = document.querySelector(r.replay ?
       "#bossResult[open], #bossMenu[open], #replayViewer[open]" :
-      "#finish[open] #resultPanel, #bossResult[open]");
+      "#finish[open] #resultPanel, body:has(#islandFinish[open]) #resultPanel, #bossResult[open]");
     if (!host) return;
     const box = document.createElement("details");
     box.className = "skyReport"+(r.replay ? " skyReplay" : "");
