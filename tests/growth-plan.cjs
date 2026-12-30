@@ -91,7 +91,7 @@ checkInChrome(async({seeds,load,run,read,key,send})=>{
   assert.equal(await read('new Set(entries.map(e=>e.at)).size'),53);
   assert.equal(await read('entries.filter(e=>e.at<=40).length'),23);
   assert.equal(await read('!!entries.find(e=>e.id==="manta" && e.rank===2).carried'),false);
-  assert.equal(await read('ui.text("#mantaStill h2")'),"蒼穹のマンタ");
+  assert.equal(await read('ui.text("#mantaStill h2")'),"蒼穹のマンタLv.1");
   assert.deepEqual(await run(ui=>ui.data()),initial);
   await load();
   await run(ui=>ui.player(1));

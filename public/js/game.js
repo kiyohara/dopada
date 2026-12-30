@@ -713,11 +713,13 @@ function drawShows(total) {
   choices.replaceChildren();
   $("#crewImages").replaceChildren();
   if(total<dragonPrize.stars) return;
-  // 各種の現役は一枠。過去の全形態も個別に鑑賞できる。
+  // 練習の登場順で種別ごとにまとめる。天冠以降も初代の飛龍と同じ枠。
   const earned=milestones.filter(p=>p.watch && earnedRank(p,total));
-  const team=prizes.flatMap(prize=>earned.filter(p=>p.effect===prize.effect &&
-    p.rank===companionRank(p.effect,total)));
-  const history=earned.filter(p=>!team.includes(p)).reverse();
+  const forms=drivePartners(total).map(effect=>earned
+    .filter(p=>p.effect===effect || (effect==="crown" && p.effect==="dragon"))
+    .sort((a,b)=>b.rank-a.rank));
+  const team=forms.map(group=>group[0]);
+  const history=forms.flatMap(group=>group.slice(1));
   for(const prize of [null,...team,...history]) {
     const former=history.includes(prize);
     const button=document.createElement("button");
@@ -725,20 +727,20 @@ function drawShows(total) {
     button.id=(prize?.effect || "all")+suffix+"Watch";
     button.setAttribute("aria-haspopup","dialog");
     const cast=prize ? [prize] : team;
-    const title=prize?.effect==="lion" ? prize.name+" Lv."+prize.rank :
-      prize ? prize.name+(former ? "（進化前）" : "") : "集合ショー";
-    button.innerHTML='<span>'+cast.map(p=>'<img alt="" src="'+p.art+'">').join("")+'</span>'+title;
+    const level=prize ? "Lv."+prize.rank : "";
+    button.innerHTML='<span>'+cast.map(p=>'<img alt="" src="'+p.art+'">').join("")+'</span>'+
+      (prize ? "<b>"+prize.name+" <strong>"+level+(former ? " <em>進化前</em>" : "")+"</strong></b>" : "集合ショー");
     button.onclick=()=>{
       if(!picker.open || !$("#collection").open || !choices.contains(button) ||
          cast.some(p=>!earnedRank(p,starCount())) || $("#cinema[open],.skyStill[open]")) return;
       button.focus({preventScroll:true});
       if(prize) {
         const still=$("#"+prize.effect+"Still");
-        const caption=prize.effect==="lion" ? lionPowers[prize.rank] :
+        const caption=prize.effect==="lion" ? (former ? "進化前・" : "")+lionPowers[prize.rank] :
           former ? "進化前・個別鑑賞" : timingLabel(prize,total);
         const label=still.querySelector(".eyebrow");
         if (label) label.replaceChildren(prize.stars>total ? "旧版で取得済み" : starValue(prize.stars),"　"+caption);
-        still.querySelector("h2").textContent=prize.effect==="lion" ? title : prize.name;
+        still.querySelector("h2").textContent=prize.name+" "+level;
         still.querySelector(".close").setAttribute("aria-label",still.querySelector("h2").textContent+"の鑑賞を閉じる");
         still.querySelector("img").src=prize.art;
         still.querySelector("img").alt=prize.name;
