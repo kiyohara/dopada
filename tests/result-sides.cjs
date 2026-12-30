@@ -16,6 +16,12 @@ checkInChrome(async({run,send,seeds,load})=>{
       const check=(ok,message)=>{if(!ok) throw Error("第"+no+"島 "+message);};
       const islands=worlds.flatMap(w=>w.stages);
       const current=islands[no-1];
+      const caps=(node,n)=>{
+        const keys=["fj","dk","sl","a;","gh","ruty","ei","wo","qp","","vmbn","zxc"];
+        const expected=n===35 ? ["Shift"] : [...(keys[n-1] || "")];
+        const actual=[...node.querySelectorAll("kbd")].map(k=>k.innerText);
+        check(JSON.stringify(actual)===JSON.stringify(expected),"第"+n+"島のキー枠 "+actual);
+      };
       const art=node=>{
         const style=getComputedStyle(node);
         check(style.backgroundImage!=="none","島絵がない");
@@ -40,6 +46,7 @@ checkInChrome(async({run,send,seeds,load})=>{
         "上段4キーruty","中指の練習ei","薬指の練習wo","小指の練習qp","上段10キー","下段4キーvmbn","下段7キーzxc"];
       const practice=skills[no-1] || (no===15?"3段の総復習":current.practice);
       check(text("#summary span").startsWith(practice.replace(/\s+/g,"")),"練習内容");
+      caps($("#summary"),no);
       check(!/次の|への道|新しい世界|順番|あと\d島/.test(text("#summary")),"左に進路");
       const cards=$$("#routes button");
       check(cards.length===choices.length,"選択肢数");
@@ -59,6 +66,7 @@ checkInChrome(async({run,send,seeds,load})=>{
       }
       const pictures=cards.map((card,i)=>{
         const s=islands[choices[i]-1];
+        caps(card,choices[i]);
         check(card.querySelector("strong").innerText===s.name && card.querySelector("small").innerText==="第"+choices[i]+"島","右の島名");
         return art(card.querySelector(".isleArt"));
       });

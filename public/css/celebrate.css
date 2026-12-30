@@ -100,10 +100,15 @@
 #routes .dest {display:grid; min-width:0; gap:.24em; overflow-wrap:anywhere}
 #routes small {color:#b7cde9; font-size:max(.8em,12px)}
 #routes strong {font-weight:700; font-size:1.18em}
-#routes kbd {
-  display:inline-block; min-width:1.32em; font:700 1.16em/1.35 Arial,sans-serif;
+.islandKeys {display:inline-block; white-space:nowrap}
+.islandKeys kbd + kbd {margin-left:.1em}
+#desc:has(.islandKeys) {text-wrap:balance}
+#difficulty.combined #missionTip:has(.islandKeys) {text-wrap:wrap}
+.islandKeys kbd {
+  display:inline-block; min-width:1.32em; padding:0 .12em; font:700 1em/1.24 Arial,sans-serif;
   text-align:center; background:#061934; border:1px solid #89b6c89e; border-radius:.25em;
 }
+#routes kbd {font-size:1.16em; line-height:1.35}
 #routes .routeKeys {font-size:max(.88em,12px); color:#8ff5ee; white-space:normal}
 #routes svg,#prizeResult svg {height:1.05em; width:1.05em; flex:none; margin-left:auto; color:#81eaff}
 #routes .choice:only-child {flex-direction:column; justify-content:center; gap:.6em; text-align:center}
