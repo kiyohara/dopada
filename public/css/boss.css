@@ -251,3 +251,7 @@
 #orreryGate svg { color:#abf6ff; filter:drop-shadow(0 0 4px #997bee) }
 #orreryGate[aria-disabled=true] { cursor:default; background:#181635; border-color:#958eb7 }
 #orreryGate[aria-disabled=true] svg { opacity:.55; filter:none }
+#journey .bossMark {
+  position:absolute; top:-.35em; left:-.35em; pointer-events:none;
+  width:clamp(24px,2em,42px); height:auto; filter:drop-shadow(0 2px 3px #020b24);
+}

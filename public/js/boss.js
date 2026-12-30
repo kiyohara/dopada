@@ -33,6 +33,7 @@ const battles = {
     detail:"中段と上段の総合戦",lock:"星の観測所までの10島をクリア",guide:"中段と上段を1文字ずつ。"},
 };
 const mapBattle="keys";
+const bossGates={keys:"#bossGate",words:"#wordGate",story:"#storyGate",orrery:"#orreryGate"};
 const keyDeck="ABCDEFGHIJKLMNOPQRSTUVWXYZ;";
 function trainingKeys() {
   const row="RTYUEIWOQP";
@@ -99,7 +100,7 @@ function bossReady(key=mapBattle) {
 
 function createBossBattle() {
   let bossKey=mapBattle, origin=null;
-  const gates = {keys:$("#bossGate"),words:$("#wordGate"),story:$("#storyGate"),orrery:$("#orreryGate")};
+  const gates = Object.fromEntries(Object.entries(bossGates).map(([key,selector])=>[key,$(selector)]));
   const menu = $("#bossMenu");
   const intermission = $("#bossBreak"), result = $("#bossResult");
   const number = n => n.toLocaleString("ja-JP");
@@ -108,18 +109,25 @@ function createBossBattle() {
 
   function placeGate() {
     replay.clear();
+    const player=profiles[current];
     for (const [key,gate] of Object.entries(gates)) {
       const stage = key==="orrery" ? "twin-40" : key==="story" ? "story-bells" :
         key==="words" ? "romaji-zenith" : "extra-lower-all";
       const island = $('.island[data-stage="'+stage+'"]'), ready = bossReady(key);
       // 総合戦は島を表示したら、★が足りなくても必要数を読めるようにする。
       gate.hidden = !island || (!ready && key!=="orrery");
+      gate.querySelector(".bossMark")?.remove();
+      gate.removeAttribute("aria-label");
       if (gate.hidden) continue;
       gate.style.top = island.style.top;
       gate.setAttribute("aria-disabled",String(!ready));
       const label=gate.querySelector("small");
       if (!ready) label.replaceChildren("あと",starValue(battles[key].min-starCount()));
       else label.textContent=attempts().has(key) ? "つづきあり" : key==="orrery" ? "総合戦" : "ボス戦";
+      if (ready && (player.bossBest?.[key] || player.bossClears?.includes(key))) {
+        gate.append($("#bossMark").content.cloneNode(true));
+        gate.setAttribute("aria-label",battles[key].name+"　完走済み　"+label.textContent);
+      }
     }
     // プレイヤー切替・リセット後に前の人の点数や「つづき」を残さない。
     $("#bossModes").replaceChildren();
@@ -264,10 +272,13 @@ function createBossBattle() {
     const bossBest=improved ? {...player.bossBest,[bossKey]:{...player.bossBest?.[bossKey],[training?"always":hint]:points}} : player.bossBest;
     // 録画を外して再試行するときも、同じ完走で日数を再計算しない。
     const days=window.practiceDays?.award(player,round) ?? player.days;
-    const saveResult=improved || amount || days!==player.days;
+    // 参考点だけでも完走は残す。録画が残せない場合も得点と同じ保存単位で扱う。
+    const firstClear=gates[bossKey] && !bossBest?.[bossKey] && !player.bossClears?.includes(bossKey);
+    const saveResult=improved || firstClear || amount || days!==player.days;
     let failure="", warning=recording ? "" : "今回のリプレイは記録できませんでした。";
     function commit(data) {
       updated[current]={...player,bossBest,days,[slot]:data};
+      if (firstClear) updated[current].bossClears=[...player.bossClears || [],bossKey];
       if (amount) updated[current].dopa=dopa.credit(player,amount);
       if (!writeProfiles(updated)) { failure=conflictNotice; return; }
       Object.assign(player,updated[current]);

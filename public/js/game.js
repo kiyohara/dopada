@@ -303,11 +303,15 @@ function makePlayer(name, data, old) {
   // 買い物や計算室の報酬だけで現在地を書き換えない。
   if (Number.isInteger(data?.world) && data.world>=3 && data.world<region &&
       worlds[data.world].stages.some(s=>s.id===lastIsland)) region=data.world;
+  // 自己ベスト（0点を含む）がない旧記録では、検証済みの完走録画から補い、録画の削除後も残す。
+  const bossBest=bossRecords(data?.bossBest), replays=battleReplays(data,maxStars);
+  const clears=Object.keys(bossGates).filter(key=>!bossBest?.[key] &&
+    (replays[battles[key].slot] || (Array.isArray(data?.bossClears) && data.bossClears.includes(key))));
   return { name, records, lastIsland, course:revised || relearn ? 2 : undefined,
     relearn:relearn || data?.relearn===true || undefined,
     days:window.practiceDays ? practiceDays.profile(data?.days) : data?.days,
-    dopa:data?.dopa ? dopa.wallet(data.dopa) : undefined, vowelFirst:data?.vowelFirst===true || undefined, newRoute:data?.newRoute===true || undefined, bossBest:bossRecords(data?.bossBest),
-    ...battleReplays(data,maxStars), world:firstVisit ? 2 : region, style:"D" };
+    dopa:data?.dopa ? dopa.wallet(data.dopa) : undefined, vowelFirst:data?.vowelFirst===true || undefined, newRoute:data?.newRoute===true || undefined,
+    bossBest, bossClears:clears.length ? clears : undefined, ...replays, world:firstVisit ? 2 : region, style:"D" };
 }
 let lastSave = readRaw(saveKey);
 const saved = parseSave(lastSave);
