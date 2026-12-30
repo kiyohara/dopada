@@ -1,4 +1,4 @@
-// 日付は端末内での重複判定専用。再生には外観の段階だけを使う。
+// 日付は端末内での重複判定と詳細表示に使う。再生には外観の段階だけを使う。
 (() => {
   "use strict";
   const goals=[1,2,3,5,7,10,14,20,30];
@@ -33,6 +33,7 @@
     <button autofocus class="square close" aria-label="閉じる">×</button>
     <h2 id="dayTitle">練習日数</h2>
     <strong></strong>
+    <p class="dayLast">最後に練習した日　<b></b></p>
     <div class="dayChart" aria-hidden="true"></div>
     <p class="dayGrowth"></p>
     <p>島の練習・ボス戦・指ガイド練習のいずれかを完走すると、1日分を記録します。無限演習場では規定100打で1日分です。</p>
@@ -77,6 +78,10 @@
     const player=profiles[current], total=count(player), rank=stage(player);
     button.querySelector("b").textContent=total+"日";
     dialog.querySelector("strong").textContent="合計 "+total+"日"+(rank?"　"+names[rank-1]:"");
+    // 検証済みの年月日を数値で比較し、記録順やタイムゾーンに依存しない。
+    const last=player.days?.reduce((latest,day)=>Math.max(latest,day),0);
+    dialog.querySelector(".dayLast b").textContent=last ?
+      Math.floor(last/10000)+"年"+Math.floor(last/100)%100+"月"+last%100+"日" : "記録なし";
     dialog.querySelector(".dayChart").innerHTML=rank ? chart(rank) : "";
     dialog.querySelector(".dayGrowth").textContent=rank<goals.length ?
       "次は合計"+goals[rank]+"日で「"+names[rank]+"」" : "30日達成　天の川が完成！";

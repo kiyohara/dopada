@@ -8,6 +8,7 @@ checkInChrome(async({seeds,send,read,run,tap,key,load})=>{
   seeds.splice(0,seeds.length,{name:"Test",course:2,records:{}},
     {name:"Guest",course:2,days,records:{}});
   const saved=()=>read("ui.data().profiles[current].days || []");
+  const latest=()=>read('$("#dayDetails .dayLast b").textContent');
   const date=day=>run((ui,d)=>{
     const Real=window.clockBase ??= Date;
     window.Date=class extends Real {
@@ -50,6 +51,7 @@ checkInChrome(async({seeds,send,read,run,tap,key,load})=>{
   }
   await tap("#practiceDays");
   assert.ok(await read('$("#dayDetails").open && $("#dayDetails").textContent.includes("合計 0日")'));
+  assert.equal(await latest(),"記録なし");
   await key("Escape");
   assert.ok(await read('!$("#dayDetails").open && !round'));
   for(const [day,n] of [[28,1],[28,1],[29,2],[28,2]]) {
@@ -57,10 +59,11 @@ checkInChrome(async({seeds,send,read,run,tap,key,load})=>{
     await island();
     assert.equal((await saved()).length,n);
     await load();
+    assert.equal(await latest(),n===1?"2000年2月28日":"2000年2月29日");
   }
   await run(ui=>{
     switchPlayer(1);
-    if(ui.text("#practiceDays")!=="練習日数30日") throw Error("切替");
+    if(ui.text("#practiceDays")!=="練習日数30日" || ui.text(".dayLast b")!=="2001年1月30日") throw Error("切替");
     startStage();
     if($("#daySky").dataset.stage!=="9" || !$("#daySky i")) throw Error("天の川");
     round.playback={};
@@ -78,7 +81,7 @@ checkInChrome(async({seeds,send,read,run,tap,key,load})=>{
     if(getComputedStyle($("#daySky i")).animationName!=="none") throw Error("低減");
     showMap(0);
     ui.click("#player");ui.click("#resetPlayer");ui.click("#resetConfirm");
-    if(ui.text("#practiceDays")!=="練習日数0日") throw Error("初期化");
+    if(ui.text("#practiceDays")!=="練習日数0日" || ui.text(".dayLast b")!=="記録なし") throw Error("初期化");
     switchPlayer(0);
     if(ui.text("#practiceDays")!=="練習日数2日") throw Error("初期化の波及");
   });
@@ -91,6 +94,7 @@ checkInChrome(async({seeds,send,read,run,tap,key,load})=>{
   });
   assert.deepEqual(await saved(),[20000228,20000229,20000227]);
   await load();
+  assert.equal(await latest(),"2000年2月29日");
   await date(26);
   await tap("#lab");
   await tap("#endlessEntry");
@@ -140,12 +144,17 @@ checkInChrome(async({seeds,send,read,run,tap,key,load})=>{
         d.scrollWidth>d.clientWidth+1 || d.getBoundingClientRect().bottom>innerHeight+1)
         throw Error("日数の幅と閉じる操作 "+innerWidth);
       const result=[d.querySelector("strong").innerText,d.querySelector(".dayGrowth").innerText,d.innerText];
+      const last=d.querySelector(".dayLast").getBoundingClientRect();
+      if(!last.height || last.top<d.querySelector("strong").getBoundingClientRect().bottom-1 ||
+         last.bottom>d.querySelector(".dayChart").getBoundingClientRect().top+1 ||
+         last.bottom>d.getBoundingClientRect().bottom) throw Error("最終練習日の配置 "+innerWidth);
       d.scrollTop=d.scrollHeight;
       if(d.lastElementChild.getBoundingClientRect().bottom>d.getBoundingClientRect().bottom+1)
         throw Error("日数の説明の末尾");
       return result;
     });
     assert.equal(total.replace(/\s+/g,""),"合計"+n+"日"+now);
+    assert.ok(body.replace(/\s+/g,"").includes("最後に練習した日"+(n?"2001年1月"+n+"日":"記録なし")));
     if(next) {
       assert.ok(growth.includes(next) && growth.includes("合計"+goal+"日"),growth);
     } else {
@@ -168,5 +177,20 @@ checkInChrome(async({seeds,send,read,run,tap,key,load})=>{
       assert.equal(await read('$("#practiceDays b").textContent'),"31日");
     }
   }
-  console.log("練習日数・星座・中断と保存再試行 OK");
+  // 旧記録に順序の違いや無効な日付があっても、表示のために書き戻さない。
+  for(const [raw,total,last] of [
+    [[20010229,20010431,null,"20020202"],0,"記録なし"],
+    [[20000229,20001231,20001231,20000101,20010229],3,"2000年12月31日"]
+  ]) {
+    seeds.splice(0,seeds.length,{name:"Test",course:2,records:{},days:raw});
+    await send("Emulation.setDeviceMetricsOverride",{width:320,height:568,deviceScaleFactor:1,mobile:true});
+    await load(true);
+    await tap("#practiceDays");
+    assert.equal(await latest(),last);
+    assert.equal(await run(ui=>ui.text("#practiceDays")),"練習日数"+total+"日");
+    assert.ok(await read('$("#dayDetails").scrollWidth<=$("#dayDetails").clientWidth+1'));
+    await key("Escape");
+    assert.deepEqual(await saved(),raw);
+  }
+  console.log("練習日数・最終練習日・星座・中断と保存再試行 OK");
 });
