@@ -20,7 +20,7 @@ function checkMode(ui,focus) {
   const b=document.activeElement, rect=b.getBoundingClientRect();
   const recommended=document.querySelector("#modes .recommended");
   if (recommended!==document.querySelector("#modes button") ||
-      !getComputedStyle(recommended.querySelector("b"),"::after").content.includes("おすすめ"))
+      recommended.querySelector(".tip")?.innerText!=="おすすめ" || document.querySelectorAll("#modes .tip").length!==1)
     throw Error("推薦の変更");
   if(getComputedStyle(b).outlineStyle==="none" || rect.top<0 || rect.bottom>innerHeight+1)
     throw Error("選択枠の見切れ");

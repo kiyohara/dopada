@@ -129,7 +129,7 @@ const endless=(()=>{
       <p role="status">${saveConflict ? conflictNotice : unpaid ? unpaid+" ドパを保存できませんでした。ブラウザの保存設定を確認してください。" :
         "規定100打ごとに100ドパを獲得します。スターとリプレイは残りません。"}</p>
       ${done?"":'<p class="endlessNote">このページを閉じると、続きから再開できません。<br>保存済みのドパは残ります。</p>'}
-      ${done?"":'<label>ヒント <select id="endlessHint"><option value="always">ノーマル（手動・自動）</option><option value="delay">ハード（自動のみ）</option><option value="none">マスター（なし）</option></select></label>'}
+      ${done?"":'<label>ヒント <select id="endlessHint"><option value="always">手動・自動</option><option value="delay">自動のみ</option><option value="none">なし</option></select></label>'}
       <div class="endlessActions">${done?'<button class="primary" id="endlessExit">アリーナへ</button>':
         '<button class="primary" id="endlessResume">再開</button><button class="slate" id="endlessSuspend">あとで続ける</button><button class="slate" id="endlessFinish">終了する</button>'}</div>`;
     if (done) $("#endlessExit").onclick=leave;
@@ -138,7 +138,7 @@ const endless=(()=>{
       choice.value=r.hint;
       choice.onchange=()=>{
         r.hint=choice.value;
-        $("#mode").textContent=modes[r.hint].title;
+        $("#mode").replaceChildren(...levelParts(modes[r.hint].title));
         updateRomajiHelp();
       };
       $("#endlessResume").onclick=resume;

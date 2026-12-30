@@ -32,7 +32,7 @@ function layout(ui,no,branches) {
   check(routes.children.length===branches,"進路数");
   const hero=box(el("#kiiboWin"));
   check(hero.width>=68,"相棒の大きさ");
-  check(box(el(".celebrateAccuracy strong")).height>box(el("#playTime")).height*1.5,"数字の強弱");
+  check(parseFloat(getComputedStyle(el("#resultMode")).fontSize)>parseFloat(getComputedStyle(el("#earned")).fontSize),"クリア名の強調");
   const art=[...dialog.querySelectorAll(".isleArt")];
   check(art.length===branches+1,"進路と案内の絵");
   for(const node of art) {
@@ -40,7 +40,7 @@ function layout(ui,no,branches) {
     check(getComputedStyle(node).backgroundImage!=="none" && r.width>28 &&
       Math.abs(r.width-1.5*r.height)<2,"島絵の比率 "+node.dataset.isle);
   }
-  const items=[...dialog.querySelectorAll("#resultTitle,#kiiboWin,.score,#resultBest,#resultChange,.skyBird,#bossPreview,#romajiGallery,#routeTitle,#routeNote,#resultPanel button")];
+  const items=[...dialog.querySelectorAll("#resultTitle,#kiiboWin,.score,.reason,#resultChange,.skyBird,#bossPreview,#romajiGallery,#routeTitle,#routeNote,#resultPanel button")];
   const visible=items.filter(node=>box(node).width);
   for(const [i,node] of visible.entries()) {
     const r=box(node);
@@ -94,9 +94,9 @@ checkInChrome(async({run,load,send,key,delay,seeds})=>{
         const prize=document.querySelector("#prizeResult");
         if (!prize.checkVisibility() || prize.scrollWidth>prize.clientWidth+1)
           throw Error("コレクションと合計の見切れ "+innerWidth);
-        if (!d || d.scrollWidth>d.clientWidth+1 || d.querySelectorAll(".grade.reached").length!==1 ||
-            d.querySelectorAll(".grade").length!==3 || d.querySelector(".close").offsetHeight<44)
-          throw Error("詳細の段階表・操作 "+innerWidth);
+        if (!d || d.scrollWidth>d.clientWidth+1 || d.querySelectorAll(".aim #resultBest .levelName").length!==1 ||
+            d.querySelectorAll(".scale .levelName").length!==3 || d.querySelector(".close").offsetHeight<44)
+          throw Error("詳細のレベル・操作 "+innerWidth);
       });
     }
     await key("Escape");

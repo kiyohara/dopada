@@ -18,22 +18,34 @@ function attempt(ui,miss,elapsed,expected,mode=3,score=expected?2:3) {
       ui.press(ui.nextKey());
     }
   } finally { delete performance.now; }
-  if(!ui.text("#resultBest").includes("自己最高★3") ||
-     el("#earned").ariaLabel!=="今回のスター "+score+"個") throw Error("今回と最高");
-  if(mode>1 && ui.text("#resultMode")!==((mode===3?"MASTER":"HARD")+(score===mode?"CLEAR":"挑戦・"+(score===2?"ハード":"ノーマル")+"クリア")))
-    throw Error("今回の難易度と達成判定");
+  const levels=["","ノーマル","ハード","マスター"];
+  if(ui.detailText("#resultBest")!=="マスター" || ui.text("#earned")!=="★+0" ||
+     ui.text("#resultMode")!==levels[score]+"クリア") throw Error("今回と最高");
+  const met=score===mode;
+  if(el(".seal").checkVisibility()!==met || el(".reason").checkVisibility()===met)
+    throw Error("達成の有無");
+  if(!met) {
+    const reason=ui.text(".reason",true);
+    if(!reason.startsWith(levels[mode]) || !el(".reason mark") ||
+        (mode===3 && (miss>2)!==reason.includes("必要90%以上")) ||
+        (mode===3 && (elapsed>48000)!==reason.includes("2秒以内")) ||
+        (mode===2 && !reason.includes("ヒント前の一発正解14打（必要15打以上）")))
+      throw Error("今回の不足 "+reason);
+  }
   const badge=el("#resultMode");
   if(badge.scrollWidth>badge.clientWidth+1 || badge.getBoundingClientRect().height>2*parseFloat(getComputedStyle(badge).lineHeight)+1)
-    throw Error("挑戦とクリアの表示幅 "+innerWidth+" "+badge.innerText);
+    throw Error("クリアの表示幅 "+innerWidth+" "+badge.innerText);
   if(el("#summary strong").innerText!=="はじまりの島を"+(score===mode?"クリア":"完走"))
     throw Error("今回の達成と左見出しの不一致");
-  if(mode===1 && (ui.text("#earned")!=="★" || !ui.text(".celebrateAccuracy").includes("100%") ||
-      ui.text("#resultMode")!=="NORMALCLEAR")) throw Error("ノーマル満点と獲得★の区別");
+  if(mode===1 && (!ui.detailText(".celebrateAccuracy").includes("100%") ||
+      !ui.detailText("#record").includes("集計外"))) throw Error("ノーマル満点と獲得の区別");
   if(!el("#again").hidden) throw Error("取得済みの★を次の目標にしない");
   ui.click("#resultMore");
   const goal=el("#goal");
-  const message=score===3 ? "マスターの条件を達成！" : "自己最高のマスターはそのままです。"+(expected?"　今回の課題　"+expected:"");
-  if(goal.innerText!==message || !goal.checkVisibility() || !el(".ladder").innerText.includes("NORMAL など、どの難易度でも完走で獲得"))
+  const message=score===3 ? "この島はマスタークリア！ 次はほかの島へ。" :
+    expected ? levels[score+1]+"へ　"+expected : "マスターでミスなしに挑戦";
+  if(goal.textContent!==message || !goal.checkVisibility() ||
+      el(".outcome small").hidden!==met || (!met && !el(".outcome small").innerText.includes(levels[mode])))
     throw Error("未達条件 "+miss+" "+elapsed+" "+goal.innerText);
   goal.scrollIntoView({block:"nearest"});
   const r=goal.getBoundingClientRect();

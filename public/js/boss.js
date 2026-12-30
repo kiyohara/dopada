@@ -151,14 +151,16 @@ function createBossBattle() {
     const pending = attempts().get(bossKey);
     const resume = $("#bossContinue");
     resume.hidden = !pending;
-    resume.textContent = pending ? "つづきから　"+modes[pending.hint].title+"　"+pending.count+" / "+total+(pending.reason ? "　参考点" : "") : "";
+    resume.replaceChildren();
+    if (pending) resume.append("つづきから　",...levelParts(modes[pending.hint].title),"　"+pending.count+" / "+total+(pending.reason ? "　参考点" : ""));
     const labels = {always:"常に指ガイド",delay:"2秒後かミスでヒント",none:"ヒントなし"};
     if (key==="words" || key==="story") labels.always="必要なときにヒント";
     $("#bossModes").replaceChildren(...Object.entries(modes).slice(0,training?1:3).map(([mode,m])=>{
       const button = document.createElement("button");
       button.dataset.mode = mode;
       button.innerHTML = "<strong>"+m.title+"</strong><span>"+labels[mode]+"</span><small>"+record(mode)+"</small>";
-      if(training) button.innerHTML="<strong>最初から</strong><span>ヒントは変更可能</span><small>"+record(mode)+"</small>";
+      if (!training) button.querySelector("strong").replaceChildren(...levelParts(m.title));
+      else button.innerHTML="<strong>最初から</strong><span>ヒントは変更可能</span><small>"+record(mode)+"</small>";
       button.onclick = () => confirmRestart(key,mode,menu,()=>enter(mode,false));
       return button;
     }));
@@ -287,9 +289,9 @@ function createBossBattle() {
     const seconds = time/1000;
     const bonus = Math.min(1,total/2/seconds);
     $("#bossScore").textContent = number(points)+" 点";
-    $("#bossBest").textContent = (training?"指ガイド練習":modes[hint].title)+"　"+record(hint)+
-      (improved && !failure ? (previous == null ? "　初記録！" : "　自己ベスト更新！") : "");
-    if (amount && !failure) $("#bossBest").textContent+="　+"+amount+" ドパ";
+    $("#bossBest").replaceChildren(...levelParts(training?"指ガイド練習":modes[hint].title),"　"+record(hint)+
+      (improved && !failure ? (previous == null ? "　初記録！" : "　自己ベスト更新！") : ""));
+    if (amount && !failure) $("#bossBest").append("　+"+amount+" ドパ");
     const stats = [["正確さ",(accuracy*100).toFixed(1)+"%"],["ミス",mistakes+" 回"],
       ["タイム",seconds.toFixed(1)+" 秒"],["最高コンボ",bestCombo]];
     $("#bossStats").innerHTML = stats.map(([label,value])=>"<span>"+label+"<b>"+value+"</b></span>").join("");

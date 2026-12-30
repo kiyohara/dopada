@@ -35,7 +35,7 @@ checkInChrome(async({run,send,seeds,load})=>{
       document.querySelector("#finale[open]")?.close();
       check(finish.open && round.finished && !round.mistakes,"完走");
       check(art($("#resultChange .isleArt"))===before && text("#summary strong")===current.name+"をクリア","左の島");
-      check(text("#again")==="第"+no+"島でHARDに挑戦","上位難易度の対象");
+      check(text("#again")==="第"+no+"島でハードに挑戦","上位難易度の対象");
       const skills=["人さし指の練習fj","中指の練習dk","薬指の練習sl","小指の練習a;","中段10キーgh",
         "上段4キーruty","中指の練習ei","薬指の練習wo","小指の練習qp","上段10キー","下段4キーvmbn","下段7キーzxc"];
       const practice=skills[no-1] || (no===15?"3段の総復習":current.practice);

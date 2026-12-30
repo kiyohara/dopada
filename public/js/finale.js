@@ -241,8 +241,8 @@
       model.dataset.motion=["boost","cheer","win"][part];
       const [stamp,title,note]=captions[part];
       find("strong").replaceChildren(...(Array.isArray(stamp) ? stamp : [stamp]));
-      find("h2").textContent=title;
-      find("p").textContent=note;
+      find("h2").replaceChildren(...levelParts(title));
+      find("p").replaceChildren(...levelParts(note));
       find(".finaleSignal").hidden=part!==2;
       if(part===2) {
         const hint=document.createElement("span");

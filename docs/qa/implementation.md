@@ -25,7 +25,8 @@
 - 対象の状態を架空データで作り、利用者が見る順で画面を開く。隠れた要素も含む `textContent` の一致だけで合格にしない。表示中の文と絵を読み、別の要素が覆っていないか、スクロールで操作先まで届くかを確認する。詳細の中に置く情報は開いた後に確かめる。
 - [操作名の点検メモ](action-wording.md)は初見観察の後に参照する。ボタンの表示と読み上げ名をそれぞれ確認し、選択画面を開く操作と、その場で実行する操作を区別する。候補の文言を合否の基準にしない。
 - 表示した行き先と、タップやキーで実際に移った先を照合する。戻ったときの選択、記録の変化も確かめる。予告なら、条件を満たす前に開始できず、解放済みのときに予告が残らないことも見る。
-- 例えば自己最高★3の島をノーマルで完走し、今回の★1と最高★3を読めるか、さらに★2を獲得するよう促されないか、再読み込み後も最高が保たれるかを別々に記す。自動検査で通った条件と実機で未確認の点を分ける。
+- [レベル名と紋章](../game/visuals.md#レベル名と紋章)は通常島だけでなく、案内、再開確認、アリーナ、再生、解放でも確かめる。文中の名前が紋章と分離せず、読み上げ名が重複しないか。レベル名と同じ名前のプレイヤーやお題はそのままか。
+- 自己最高レベルがマスターの島で、マスターに挑戦してハードクリアした場合を試す。成績で実績と必要値、スター＋0・ドパの増分、詳細で今回の不足と過去の最高、再読み込み後も同じ最高を確認する。初回のハード挑戦で24打中ヒント前が12打なら、ミス0でもノーマルクリアであと3打。条件が二つ以上足りない例も縦横で見る。
 
 ## 起動から結果まで
 
@@ -60,7 +61,7 @@
 | 英数字・指と入力 | `game.js` の `questions`、`keyboard.js` のキー表示と誤打、`focus.js` のプレイ中メニュー。F・J の突起と最初の2打、往復から単打への移行、同字連続、Shift両側を確認 | curriculum、twin-bridge、stages、return-motion、key-feedback、digit-input、group-target、press、focus、hands、hand-layout、hand-rotation、input-cost |
 | 日本語 | `romaji.js` が出題・想起・語の絵、`voyage.js` と `story.js` が文章、`phrases.js` が表示、`spelling.js` が綴りを扱う。単語戦内部の数値21と第21島のIDは別 | romaji、romaji-motion、recall、zenith、chart、arc、voyage、story、phrases、reading-layout、spelling、alternate |
 | [スターの表示](../game/visuals.md#スターの見せ方) | 合計が0・1桁・3桁のとき、絵の重複や数字の欠けがなく、読み上げで単位が分かるか確認する。名前の記号はそのまま残す。自己最高の更新では成績・地図・解放条件を照合する | star-symbol、wallet、star-album、results |
-| 成績・解放 | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回の正確さと所要時間、獲得★、自己最高、純増、複数解放を区別する。次の目標は自己最高と照合する。今回の島と行き先の絵・名前を、それぞれ移動前後の地図と照合する | observation-sky、results、result-motion、result-goal、result-play、result-view、result-sides、celebrate、stellar、progress、intent |
+| [成績・解放](../../tests/level-flow.cjs) | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回のクリアと達成の印、報酬の純増、複数解放を区別し、詳細の数値と次の目標を判定前の値と照合する。今回の島と行き先の絵・名前を、それぞれ移動前後の地図と照合する | observation-sky、results、result-motion、result-goal、result-play、result-view、result-sides、celebrate、stellar、progress、intent |
 | 島の再挑戦・ミスの復習 | `game.js` の `retryIsland` と `encore`、`celebrate.js` の案内。[成績からの操作](language.md#説明と挙動を突き合わせる)で、難易度の選択と短い復習を区別する。復習の途中で戻った場合も完了した場合も、成績、ドパ、練習日数が変わらないことを確かめる | encore、result-play、result-view |
 | 終幕 | `game.js` で完走と全島★3を判定し、`finale.js` で描画。初回・同時達成・再鑑賞・音の停止と復帰を確認 | finale、ending-flow、twin-world |
 | 無限演習場 | `endless.js` と `game.js` の規定打数、節目ごとの保存・失敗・中断、`trainer.js` の演出を確認 | endless、endless-flow、endless-controls、lower-route、trainer |
@@ -128,7 +129,7 @@
 島の判定は [game.js](../../public/js/game.js) で、最後の一打を正解したときの `answer` → `complete` → `rating` の順で追う。再生とボス戦は `complete` の中で先に分岐し、島の採点には進まない。画面上で丸めた正確さは判定に使わない。
 
 1. 第38〜46島では、ヒント前の一発正解が規定打数の60%以上で、かつ指定の記号ごとに一発正解が2回以上必要。どちらかが不足すれば★1。対象は [twin-world.js](../../public/js/twin-world.js) の `focus` で確認する。第46島では実際に打つ空白も含む。[飛び級チャレンジ](../../public/js/exam.js)の対象記号は各1回以上で、島の判定とは異なる。
-2. 手順1で★1が確定しなかった場合と第1〜37島は、[難易度別の判定](../game/progression.md#とドパ)に従う。ノーマルは★1。★3はマスターで正確さ90%以上かつ規定1打平均2秒以内の場合に限る。ハードとマスターの★2判定では、一発正解に数える時間の違いに注意する。
+2. 手順1で★1が確定しなかった場合と第1〜37島は、[レベル別の判定](../game/progression.md#とドパ)に従う。ノーマルは★1。★3はマスターで正確さ90%以上かつ規定1打平均2秒以内の場合に限る。ハードとマスターの★2判定では、一発正解に数える時間の違いに注意する。
 3. 各島の最高値だけを合算する。ドパの計算は [dopa.js](../../public/js/dopa.js) の `reward` を参照。指ガイド練習とリプレイの獲得額はゼロで、島の★は買い物で減らない。
 
 戦いは `bossReady` で判定する。指ガイド練習100打、12島後の200打、20島後の216打、30島後の物語431打を区別する。移行対象の旧戦200打は独立した保存枠を持つ。`bossScore` は規定打数、実働時間、誤打から算出する。中断などで参考点になれば自己ベストを更新しない。指ガイド練習は共通のベスト枠、それ以外は難易度別。録画は各戦の直近の記録で、最高得点の記録とは限らない。

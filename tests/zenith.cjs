@@ -45,7 +45,7 @@ function observe(ui,pool) {
   }
   function result(stars,first) {
     check(el("#finish.romajiResult:modal") && el("#romajiReward").hidden && el("#routes button") &&
-      ui.text("#earned")===stars && !el("#finish").classList.contains("allComplete") &&
+      ui.text("#resultMode")===["","ノーマルクリア","ハードクリア","マスタークリア"][stars.length] && !el("#finish").classList.contains("allComplete") &&
       (!first || ui.text("#routes strong")==="青の入り江"),"達成と採点 "+ui.text("#summary"));
     const words=[...document.querySelectorAll("#romajiGallery figure")].map(f=>{
       const title=f.querySelector("figcaption").textContent;
@@ -111,7 +111,7 @@ checkInChrome(async({run,send,load,seeds})=>{
     if (ui.text("#unlockName")!=="日輪の飛龍") throw Error("飛龍の進化");
     ui.click("#unlockCutin");
     const notice=ui.detailText("#prizeResult");
-    if (!notice.includes("合計★60") || notice.includes("挑戦完了")) throw Error("★60の結果");
+    if (!ui.detailText("#resultStars").startsWith("60（") || notice.includes("挑戦完了")) throw Error("★60の結果");
     const words=zenith.result("★★★",false);
     ui.click("#return");ui.map(60,"romaji-zenith");
     if (!ui.text("#nextReward").includes("あと★"+(63-60))) throw Error("★60の地図");

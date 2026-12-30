@@ -23,7 +23,7 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
         for(let i=0;i<total;i++) ui.press(ui.nextKey());
       } finally { Storage.prototype.setItem=write; }
       if(!document.querySelector("#unlockCutin").hidden) ui.click("#unlockCutin");
-      if(!document.querySelector("#finish:modal .celebrateAccuracy").checkVisibility()) throw Error("成績");
+      if(!document.querySelector("#finish:modal #resultMode").checkVisibility()) throw Error("成績");
     },ids[n-1],mode,fail);
   }
   const shown=selector=>read('document.querySelector('+JSON.stringify(selector)+')?.checkVisibility() ?? false');
@@ -34,23 +34,29 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
   },selector);
   for (const n of [1,6]) {
     await finish(n);
-    assert.equal(await visibleText("#resultMode"),"NORMALCLEAR");
-    assert.equal(await visibleText(".celebrateAccuracy"),"今回の正確さ100%");
-    assert.equal(await visibleText("#resultMiss"),"MISS0");
-    assert.equal(await visibleText(".celebrateCombo"),"最高24COMBO");
-    assert.match(await visibleText("#playTime"),/^プレイ時間\d+\.\d秒$/);
-    assert.equal(await visibleText("#earned"),"★");
-    assert.equal(await visibleText("#repeatIsland"),"この島をもう一度");
+    assert.equal(await visibleText("#resultMode"),"ノーマルクリア");
+    assert.ok(await shown(".seal"));
+    assert.equal(await shown(".reason"),false);
+    assert.equal(await shown(".celebrateAccuracy"),false);
+    assert.equal(await visibleText("#earned"),"★+1");
+    assert.equal(await visibleText("#coins"),"+72");
+    assert.equal(await visibleText("#repeatIsland"),"ノーマルに再挑戦");
     assert.equal(await shown("#encoreStart"),false);
     assert.ok(await shown("#resultChange .isleArt[data-isle]"));
     assert.ok(await visibleText("#summary strong"));
     assert.deepEqual(await read('[...document.querySelectorAll("#routes .isleArt")].map(e=>e.dataset.isle)'),ids.slice(n,n+3));
     assert.equal(await visibleText("#routes .routeKeys"),n===1?"中指dk":"中指ei");
     await run(ui=>{ui.focus("#routes button");ui.click("#resultMore");});
-    assert.match(await visibleText("#record"),/平均\d+\.\d{2}秒/);
-    assert.equal(await visibleText(".grade.reached"),"★1自己最高NORMALなど、どの難易度でも完走で獲得");
-    assert.match(await visibleText("#driveSummary"),/OD.*ドパ/);
-    assert.match(await visibleText("#prizeResult"),/合計★\d+（\+1）コレクション/);
+    assert.equal(await visibleText(".celebrateAccuracy"),"正確さ100%");
+    assert.equal(await visibleText("#resultMiss"),"ミス0回");
+    assert.equal(await visibleText(".celebrateCombo"),"最高コンボ24");
+    assert.match(await visibleText("#playTime"),/^プレイ時間\d+\.\d秒$/);
+    assert.match(await visibleText("#record"),/平均1打\d+\.\d{2}秒/);
+    assert.equal(await visibleText("#resultBest"),"ノーマル");
+    assert.match(await visibleText("#driveSummary"),/OD/);
+    assert.equal(await visibleText("#resultDopa"),"72（+72）");
+    assert.match(await visibleText("#resultStars"),/^\d+（\+1）$/);
+    assert.equal(await visibleText("#prizeResult b"),"コレクション");
     await delay(400);
     await key("Escape");
     await delay(60);
@@ -61,7 +67,7 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
   async function retryFourth(mode,index) {
     assert.equal(await visibleText("#routes small"),"第5島");
     assert.equal(await visibleText("#again"),"第4島で"+mode+"に挑戦");
-    assert.equal(await visibleText("#repeatIsland"),"この島をもう一度");
+    assert.equal(await visibleText("#repeatIsland"),(index===2?"ノーマル":"ハード")+"に再挑戦");
     await run((ui,n)=>{
       ui.click("#again");
       ui.focus("#modes button:nth-child("+n+")");
@@ -72,14 +78,14 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
   assert.equal(await visibleText("#summary"),"氷晶の峰をクリア小指の練習a;");
   assert.equal(await visibleText("#routeTitle"),"天空城への道が開いた");
   assert.equal(await shown("#routeNote"),false);
-  await retryFourth("HARD",2);
+  await retryFourth("ハード",2);
   await finish(4,4,2);
-  assert.match(await visibleText("#resultBest"),/自己最高更新/);
+  assert.match(await run(ui=>ui.detailText("#resultBest")),/ハード更新/);
   assert.equal(await visibleText("#summary"),"氷晶の峰をクリア小指の練習a;");
   assert.equal(await visibleText("#routeTitle"),"次の島へ");
   assert.equal(await visibleText("#routes strong"),"天空城");
   assert.equal(await shown("#routeNote"),false);
-  await retryFourth("MASTER",3);
+  await retryFourth("マスター",3);
   await finish(10);
   assert.ok(await shown("#resultScore .skyBird"));
   assert.match(await visibleText("#bossPreview"),/第12島.*星をのむ巨影/);
@@ -91,15 +97,17 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
   await finish(10,12);
   assert.equal(await shown("#bossPreview"),false);
   await finish(1,1,1,2);
-  assert.equal(await visibleText("#again"),"第1島でMASTERに挑戦");
+  assert.equal(await visibleText("#again"),"第1島でマスターに挑戦");
   await run(ui=>{ui.focus("#again");ui.click("#resultMore");});
-  assert.equal(await read('document.querySelectorAll(".grade.reached").length'),1);
-  assert.match(await visibleText(".grade.reached"),/^★2自己最高HARD.*MASTER/);
+  assert.equal(await visibleText("#resultBest"),"ハード");
+  assert.equal(await visibleText("#resultStars"),"2（+0）");
+  assert.match(await visibleText("#goal"),/マスター/);
   await run(ui=>{ui.click("#resultDetails .close");ui.click("#again");ui.focus("#modes button:nth-child(3)");});
   await finish(1,1,2,1,true);
-  assert.match(await visibleText("#resultBest"),/未保存.*★2/);
+  assert.match(await run(ui=>ui.detailText("#resultBest")),/ハード.*未保存/);
   assert.doesNotMatch(await visibleText("#summary"),/自己最高更新/);
-  assert.match(await run(ui=>ui.detailText("#driveSummary")),/ドパ未保存/);
+  assert.match(await visibleText("#rewardWarning"),/未保存.*ドパ/);
+  assert.equal(await visibleText("#coins"),"+0");
   await load();
   assert.equal(await run(ui=>ui.data().profiles[0].records["0-0"]),1);
   console.log("3分岐と画像・時間・詳細と復帰・光翼と予告・自己最高からの再挑戦・保存失敗 OK");

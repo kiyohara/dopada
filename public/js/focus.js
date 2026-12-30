@@ -10,7 +10,7 @@ function createPlayMenu() {
   const header = $("header");
   const controls = "header button,header select,#recallHint";
   const choices = {
-    difficulty:"#continue,#modes button",
+    difficulty:"#continue,#modes button,#backToResult",
     arena:"#arenaList button",
     bossMenu:"#bossContinue,#bossModes button,.replayActions button",
     eraseReplay:"button",

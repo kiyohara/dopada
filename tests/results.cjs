@@ -190,23 +190,26 @@ function harness(storage,prizes,mute) {
     stable();
     const {score,mode,best,gain,n,total,unlock}=finished;
     const highest=Math.max(best,score);
-    initial ??= highest===3 ? "#repeatIsland" : "#again";
+    const repeatOnly=highest===3 || highest+1===mode;
+    initial ??= repeatOnly ? "#repeatIsland" : "#again";
     check(!el("#finish.cutin") && el("#unlockCutin").hidden && !el("#resultPanel").hidden &&
       !el("#unlockArt").hasAttribute("src") && !el("#unlockCutin").dataset.effect &&
       el("#finish").getAttribute("aria-labelledby")==="resultTitle","通常結果へ");
     focus(initial);
     for(const id of ["resultScore","resultChange","resultActions"]) check(el("#resultPanel #"+id),"結果区分 "+id);
     for(const s of ["#resultTitle","#resultMode","#repeatIsland","#return","#resultMore",initial,
-      "#summary","#earned","#resultBest",".celebrateAccuracy","#resultMiss","#playTime"]) visible(s);
-    check(text("#earned")==="★".repeat(score) && text("#resultMode").startsWith(["","NORMAL","HARD","MASTER"][mode]),
-      "今回の星と難易度 "+score);
-    check(text("#resultBest").includes("★"+highest),"今回と自己最高の分離");
-    check(el("#again").hidden===(highest===3),"次の難易度の有無");
-    if(score===1) check(text("#resultMiss b")==="1","ミス数");
+      "#summary","#earned","#coins"]) visible(s);
+    const labels=["","ノーマル","ハード","マスター"];
+    check(text("#earned")==="★+"+gain && text("#resultMode")===labels[score]+"クリア" &&
+      text("#repeatIsland")===labels[mode]+"に再挑戦","今回のクリアと報酬 "+score);
+    check(el(".seal").hidden===(score!==mode) && el(".reason").hidden===(score===mode),"達成と理由の区別");
+    check(detailText("#resultBest .levelName")===labels[highest],"今回と自己最高の分離");
+    check(el("#again").hidden===repeatOnly,"次の難易度の有無");
+    if(score===1) check(detailText("#resultMiss b")==="1回","ミス数");
     if(mode===2) check(detailText("#record").includes(n+"/"+n),"ヒント前の正解数");
-    if(mode===3) check(text(".celebrateAccuracy").includes(score===3?"100%":"88%"),"正確さ");
+    if(mode===3) check(detailText(".celebrateAccuracy").includes(score===3?"100%":"88%"),"正確さ");
     const info=detailText("#prizeResult");
-    check(Number(info.match(/合計★(\d+)/)?.[1])===total && Number(info.match(/\+(\d+)/)?.[1])===gain,"合計と純増 "+total);
+    check(detailText("#resultStars")===total+"（+"+gain+"）","合計と純増 "+total);
     const next=milestones.find(([threshold])=>threshold>total);
     check(el("#prizeResult").classList.contains("discovered")===!!unlock && (!unlock || info.includes(unlock[2])),
       "新規解放名と一覧導線");
@@ -391,7 +394,7 @@ async function thresholds() {
   // 最高★1を★3に更新しても、増分は2。既に越えた★2は再通知しない。
   await run(ui=>{
     ui.player(1); ui.map(2); ui.play("#start","0-1",3); ui.growth(3); ui.result();
-    if(!ui.text("#resultBest").includes("自己最高更新")) throw Error("記録更新");
+    if(!ui.detailText("#resultBest").includes("更新！")) throw Error("記録更新");
   });
   await delay(450);
   await key("Enter");

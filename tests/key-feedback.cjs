@@ -221,8 +221,8 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
   await correct(true);
   await clean();
   await shift("Left",false);
-  assert.equal(await text("#earned"),"★");
-  assert.equal(await text("#resultMiss b"),String(mistakes),"除外キーとミス数");
+  assert.equal(await text("#resultMode"),"ノーマルクリア");
+  assert.equal(await run(ui=>ui.detailText("#resultMiss b")),mistakes+"回","除外キーとミス数");
   assert.equal(await run(ui=>ui.data().profiles[0].records["0-0"]),2);
   before.local["dopada.profiles.v4"].profiles[0].style="D";
   before.local["dopada.profiles.v4"].profiles[0].days=[
@@ -371,8 +371,8 @@ async function exercise({send,run,read,load,key,tap,delay,seeds}) {
     }
     await correct();
   }
-  assert.equal(await text("#earned"),"★★★");
-  assert.match(await text(".celebrateAccuracy"),/正確さ92%/);
+  assert.equal(await text("#resultMode"),"マスタークリア");
+  assert.match(await run(ui=>ui.detailText(".celebrateAccuracy")),/正確さ92%/);
   assert.equal(await run(ui=>ui.data().profiles[0].records["extra-pair"]),3);
   assert.deepEqual(await run(ui=>ui.data()),expected,"最高記録更新後の保存内容");
   await clean();

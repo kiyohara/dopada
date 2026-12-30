@@ -13,7 +13,7 @@ checkInChrome(async({seeds,send,run,load,key})=>{
   assert.deepEqual(sample,[72,60,67,0,0,0]);
   await run(ui=>{
     ui.play("#start","0-0",1);
-    if(!/\+70ドパ$/.test(ui.detailText("#driveSummary")) || ui.data().profiles[0].dopa.balance!==70) throw Error("通常報酬");
+    if(ui.detailText("#resultDopa")!=="70（+70）" || ui.data().profiles[0].dopa.balance!==70) throw Error("通常報酬");
     ui.press("a");
     if(ui.data().profiles[0].dopa.balance!==70) throw Error("二重加算");
     ui.click("#return");

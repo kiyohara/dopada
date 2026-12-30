@@ -128,7 +128,7 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
         if(ms===2000) lesson.revealed(); else lesson.masked();
         lesson.play(1); lesson.masked(); lesson.play();
         const expected=ms===2000?"47/48":"48/48";
-        if(!ui.detailText("#record").includes(expected) || ui.text("#earned")!=="★★")
+        if(!ui.detailText("#record").includes(expected) || ui.text("#resultMode")!=="ハードクリア")
           throw Error(ms+"msの自力正解 "+ui.detailText("#record"));
       } finally { performance.now=clock; }
     },elapsed);
@@ -149,7 +149,7 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
   });
   const first=await run(ui=>{
     lesson.play();
-    if(ui.text("#earned")!=="★" || document.querySelector("#finish.allComplete") ||
+    if(ui.text("#resultMode")!=="ノーマルクリア" || document.querySelector("#finish.allComplete") ||
       !ui.text("#routeTitle").includes("星環の頂") || ui.text("#routes strong")!=="星環の頂") throw Error("ノーマルと次の島");
     return lesson.gallery();
   });
@@ -166,16 +166,16 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
     ui.press("x");lesson.revealed();lesson.play(3);lesson.masked();
     for(let n=3;n<20;n++) {ui.click("#recallHint");lesson.revealed();lesson.play(n+1);}
     lesson.play();
-    if(!ui.detailText("#record").includes("28/48") || ui.text("#earned")!=="★" ||
+    if(!ui.detailText("#record").includes("28/48") || ui.text("#resultMode")!=="ノーマルクリア" ||
         document.querySelector("#finish.allComplete")) throw Error("ヒント後の採点 "+ui.detailText("#record"));
     return lesson.gallery();
   });
   assert.notDeepEqual(first,second);
   await run(ui=>{
-    ui.click("#again");ui.click("#modes button:nth-child(2)");
+    ui.click("#repeatIsland");ui.focus("#modes button:nth-child(2)");ui.click("#modes button:nth-child(2)");
     for(let n=0;n<19;n++) {ui.click("#recallHint");lesson.play(n+1);}
     lesson.play();
-    if(!ui.detailText("#record").includes("29/48") || ui.text("#earned")!=="★★") throw Error("ハードの境界");
+    if(!ui.detailText("#record").includes("29/48") || ui.text("#resultMode")!=="ハードクリア") throw Error("ハードの境界");
   });
   console.log("想起・手動/2秒/誤打ヒント・プレイヤー別の再開・再抽選・28打と29打の境界 OK");
 
@@ -199,7 +199,7 @@ checkInChrome(async({run,load,seeds,key,delay,send})=>{
     if(document.querySelector("#unlockCutin").hidden || !ui.text("#unlockName").includes("ミラーボール"))
       throw Error("★57でミラーボールを強化");
     ui.click("#unlockCutin");
-    if(ui.text("#earned")!=="★★★" || !ui.detailText("#prizeResult").includes("★57")) throw Error("マスター");
+    if(ui.text("#resultMode")!=="マスタークリア" || !ui.detailText("#resultStars").startsWith("57（")) throw Error("マスター");
     const result=lesson.gallery();
     ui.click("#return");ui.map(57,"romaji-recall");
     return result;

@@ -13,7 +13,7 @@ function openArena(focus="training") {
     button.classList.toggle("pending",!!pending);
     const player=profiles[current], replay=player[info.slot], training=key==="training";
     const status=button.disabled ? (remaining>0 ? "合計"+starHTML(info.min)+"で解放　あと"+starHTML(remaining) : info.lock) : pending ?
-      "再開 "+(training ? "" : modes[pending.hint].title+" ")+pending.count+" / "+info.total :
+      "再開 "+(training ? "" : levelName(Object.keys(modes).indexOf(pending.hint)+1).outerHTML+" ")+pending.count+" / "+info.total :
       replay ? "挑戦・リプレイ" : "挑戦する";
     button.innerHTML='<strong>'+info.name+'</strong><span>'+info.detail+'　'+info.total+'打</span><b>'+status+'</b>';
     if (!button.disabled) {
@@ -27,7 +27,7 @@ function openArena(focus="training") {
         const label=training ? "自己ベスト" : modes[mode].title;
         const value=best!=null ? best.toLocaleString("ja-JP")+"点" :
           active ? "中断中" : played ? "未記録" : "未挑戦";
-        entry.textContent=label+" ";
+        entry.append(...levelParts(label)," ");
         const score=document.createElement("strong");
         score.textContent=value;
         if (best!=null) score.className="recorded";

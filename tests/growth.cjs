@@ -177,7 +177,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     await run((ui,total,name,extra,next,limits)=>{
       const info = ui.detailText("#prizeResult");
       if (!document.querySelector("#finish[open] #unlockCutin[hidden]") ||
-          !info.includes("合計★"+total+"（+3）") || ![name,extra,next].every(s=>info.includes(s)))
+          ui.detailText("#resultStars")!==total+"（+3）" || ![name,extra,next].every(s=>info.includes(s)))
         throw Error("一括解放の結果 "+info);
       ui.click("#resultMore");ui.click("#prizeResult");
       for (const [effect,steps] of Object.entries(limits)) {

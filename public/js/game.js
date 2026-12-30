@@ -160,10 +160,26 @@ function newRewards(before,total) {
 }
 const starCount = (scores = records) => Object.values(scores).reduce((a,b)=>a+b,0);
 const modes = {
-  always: { title:"ノーマル", goal:(n,s) => s.pool ? "迷ったらヒントを使って"+n+"打に挑戦" : "指ガイドを見ながら "+n+(s.romaji ? " 打" : " 文字")+"に挑戦" },
-  delay: { title:"ハード", goal:(n,s) => "2秒後のヒントが出る前に "+Math.ceil(.6*n)+(s.romaji ? " 打" : " 文字")+"以上を一発正解" },
-  none: { title:"マスター", goal:() => "ヒントなしで正確さ90%以上・平均2秒以内" },
+  always: { title:"ノーマル" },
+  delay: { title:"ハード" },
+  none: { title:"マスター" },
 };
+const modeList=Object.values(modes);
+function levelName(level) {
+  if (!level) return "未クリア";
+  const badge=document.createElement("span");
+  badge.className="levelName";
+  badge.dataset.rank=level;
+  badge.textContent=modeList[level-1].title;
+  return badge;
+}
+// 説明文専用。プレイヤー名・お題・保存内容は走査しない。
+function levelParts(text) {
+  return text.split(/(ノーマル|ハード|マスター)/).map(part=>{
+    const index=modeList.findIndex(m=>m.title===part);
+    return index<0 ? part : levelName(index+1);
+  });
+}
 let round = null, selected = 0;
 function id(i = selected, w = world) { return worlds[w].stages[i].id; }
 // 橋より先に島を追加しても、前提は元の14島に固定する。
@@ -191,9 +207,6 @@ function starValue(n,hidden=false) {
 }
 // 固定の画面テンプレートで使う場合も、値はテキストとして組み立てる。
 function starHTML(n) { return starValue(n).outerHTML; }
-function stars(n) {
-  return starSymbol(false,true).outerHTML.repeat(n)+starSymbol(true,true).outerHTML.repeat(3-n);
-}
 // 受信専用画面は端末のプロフィールと音設定を読み書きしない。
 const receivingReplay=globalThis.location?.hash?.startsWith("#replay=");
 function readRaw(key) {
@@ -505,6 +518,9 @@ function nextPrizeParts(total,format=starValue) {
   if (prize) return [rewardTitle(prize)+" まで あと",format(prize.stars-total)];
   return total < maxStars ? ["全島マスターまで あと",format(maxStars-total)] : ["全島マスター　挑戦完了！"];
 }
+function nextPrizeDisplay(total) {
+  return nextPrizeParts(total).flatMap(p=>typeof p==="string" ? levelParts(p) : p);
+}
 function nextPrize(total) {
   return nextPrizeParts(total,n=>n+"スター").join("");
 }
@@ -516,7 +532,7 @@ function updatePrizes() {
   $("#prizes").title = nextPrize(total);
   const next = upcomingReward(total);
   $("#nextReward").innerHTML = total < maxStars ?
-    "<b>あと "+starValue((next?.stars ?? maxStars)-total,true).outerHTML+"</b><span>"+(next ? rewardTitle(next) : "全島マスター")+"</span>" :
+    "<b>あと "+starValue((next?.stars ?? maxStars)-total,true).outerHTML+"</b><span>"+(next ? rewardTitle(next) : "スター全獲得")+"</span>" :
     "<b>MAX</b><span>挑戦完了！</span>";
 }
 // ★で変わるアイテムの段階と、練習内の正解数は別々に案内する。
@@ -698,15 +714,15 @@ function replayIsland() {
 function openCollection() {
   const total = starCount(), collection = $("#collection");
   if (collection.open) return;
-  $("#starGoal").replaceChildren("合計 ",starValue(total),"　／　",...nextPrizeParts(total));
-  $("#starRule").replaceChildren("各島の自己最高レベルに応じたスターを合計。ノーマルからハードに上がると＋1。全"+islandCount+"島で最大",starValue(maxStars),"！");
+  $("#starGoal").replaceChildren("合計 ",starValue(total),"　／　",...nextPrizeDisplay(total));
+  $("#starRule").replaceChildren(...levelParts("各島の自己最高レベルに応じたスターを合計。ノーマルからハードに上がると＋1。全"+islandCount+"島で最大"),starValue(maxStars),"！");
   drawCollection(total);
   drawShows(total);
   const button = $("#challenge"), replay = replayIsland();
   button.hidden = finish.open || !replay;
   if (replay) {
     const {w,i,best} = replay;
-    button.textContent = worlds[w].stages[i].name+"で "+(best===1?"ハード":"マスター")+" に挑戦 ≫";
+    button.replaceChildren(worlds[w].stages[i].name+"で ",levelName(best+1)," に挑戦 ≫");
     button.onclick = () => {
       collection.close();
       world = w;
@@ -752,9 +768,9 @@ function choose(i,w = world,center = true) {
   $("#stageNo").textContent = onRoute(i) ? "WORLD 0"+(world+1)+"   /   STAGE "+String(i+1).padStart(2,"0") : "クリア済みの島　／　再挑戦";
   $("#name").textContent = s.name;
   const best=records[id()] || 0;
-  $("#best").innerHTML=stars(best);
+  $("#best").replaceChildren("自己最高レベル ",levelName(best));
   $("#best").setAttribute("role","img");
-  $("#best").setAttribute("aria-label",best ? "自己最高 "+best+"スター" : "未クリア");
+  $("#best").setAttribute("aria-label",$("#best").textContent);
   $("#desc").textContent = s.example ? (s.practice || "キー例")+"　"+s.example : s.intro;
   if (profiles[current].relearn && !center) {
     $("#desc").textContent="第38〜40島が新しくなり、旧3島のスターを除いて合計を再計算しました。";
@@ -888,8 +904,8 @@ function confirmRestart(key,mode,menu,begin) {
   if (!pending) return begin();
   const prompt=$("#restartPrompt"), player=current;
   if (prompt.open) return;
-  $("#restartNotice").textContent=modes[pending.hint].title+"の続き（"+pending.count+" / "+
-    pending.sequence.length+"打）を消して、"+modes[mode].title+"を最初から始めます。";
+  $("#restartNotice").replaceChildren(...levelParts(modes[pending.hint].title+"の続き（"+pending.count+" / "+
+    pending.sequence.length+"打）を消して、"+modes[mode].title+"を最初から始めます。"));
   $("#keepAttempt").onclick=()=>prompt.close();
   $("#replaceAttempt").onclick=()=>{
     if (!prompt.open || !menu.open || document.hidden || current!==player || attempts().get(key)!==pending) return;
@@ -912,12 +928,17 @@ $("#restartPrompt").onkeydown=event=>{
   }
 };
 function pickMode(retryIndex) {
-  rememberIsland();
+  const retry=retryIndex!=null;
+  if (!retry) rememberIsland();
+  $("#backToResult").hidden=!retry;
   layoutControl("#layoutOption",stage().romaji);
   const s = stage(), n = lengthOf(s);
   if (s.romaji >= 17) romaji.preload(s.romaji);
   const key = id(), goalIndex = records[key] || 0;
-  $("#mission").textContent = s.name+"　/　自己最高レベル　"+(Object.values(modes)[goalIndex-1]?.title ?? "未クリア");
+  $("#mission").textContent=s.name;
+  $("#difficulty .sector").textContent="第"+(worlds.flatMap(w=>w.stages).indexOf(s)+1)+"島　／　"+n+"打";
+  $("#difficulty .isleArt").dataset.isle=key;
+  $("#islandBest").replaceChildren(levelName(goalIndex));
   $("#missionTip").textContent = key==="0-0" ?
     "画面を見たまま、指で突起を探します。左の人さし指は f、右は j です。" : s.solo ?
     "最初の"+s.steps.length+"組は元のキーも同じ指で打ちます。1文字表示に変わったら、指を戻すだけです。" :
@@ -925,24 +946,42 @@ function pickMode(retryIndex) {
   if (key===gardenPaths[1] && !records[gardenPaths[0]]) {
     $("#missionTip").textContent="「は・へ・を」は ha・he・wo。空白は不要です。「ふ」は hu / fu、「し」は si / shi。";
   }
-  if (s.focus) $("#missionTip").textContent+=" ハード・マスターの追加条件は、「"+focusLabel(s.focus)+"」を各2回、ヒントなしで一発正解することです。";
+  if (s.focus) $("#missionTip").textContent+=" 重点記号「"+focusLabel(s.focus)+"」";
+  $("#missionTip").replaceChildren(...levelParts($("#missionTip").textContent));
   const resume = $("#continue"), previous = attempts().get(key);
   resume.hidden = !previous;
   if (previous) {
-    resume.textContent = "▶ つづきから　"+modes[previous.hint].title+"　"+previous.count+" / "+n;
+    resume.replaceChildren(...levelParts("▶ つづきから　"+modes[previous.hint].title+"　"+previous.count+" / "+n));
     resume.onclick = () => { difficulty.close(); startStage(false,previous.hint,true); };
   }
-  $("#modes").replaceChildren();
-  Object.entries(modes).forEach(([mode,m],i) => {
-    const b = document.createElement("button");
-    b.innerHTML = '<strong aria-hidden="true">'+stars(i+1)+'</strong><span><b>'+m.title+'</b>'+m.goal(n,s)+'</span>'+icon("go");
-    b.classList.toggle("recommended",(retryIndex ?? goalIndex) === i);
-    b.onclick = () => confirmRestart(key,mode,difficulty,()=>{ difficulty.close(); startStage(false,mode); });
-    $("#modes").append(b);
+  const need=Math.ceil(.6*n);
+  const focus=s.focus ? "・重点記号ごとに一発正解2回以上" : "";
+  const rules=["最後まで打つ","一発正解 "+need+" / "+n+"打以上（6割）"+focus,
+    "正確さ90%以上・平均1打2秒以内"+(s.focus ? "・一発正解"+need+"打以上"+focus : "")];
+  const recall=s.recall || s.pool || s.romaji===21;
+  const hints=[recall ? "手動・自動ヒント" : "いつもヒント",recall ? "手動・2秒後かミスでヒント" : "2秒後かミスでヒント","ヒントなし"];
+  const cards=Object.keys(modes).map((mode,i)=>{
+    const b=document.createElement("button");
+    b.dataset.level=i+1;
+    b.innerHTML='<span class="choice"><b></b><small></small></span><span class="rule"></span>';
+    b.querySelector("b").append(levelName(i+1));
+    if (goalIndex===i) {
+      b.classList.add("recommended");
+      b.querySelector("b").insertAdjacentHTML("afterend",'<span class="tip">おすすめ</span>');
+    }
+    b.querySelector("small").textContent=hints[i];
+    b.querySelector(".rule").textContent=rules[i];
+    b.onclick = () => confirmRestart(key,mode,difficulty,()=>{
+      difficulty.close();
+      if (retry) returnToMap();
+      startStage(false,mode);
+    });
+    return b;
   });
-  $("#difficultyTitle").textContent = previous ? "再開または難易度を選択" : "難易度を選択";
+  $("#modes").replaceChildren(...cards);
+  $("#difficultyTitle").textContent=previous ? "再開またはレベルを選択" : "チャレンジするレベル";
   difficulty.showModal();
-  (previous ? resume : $("#modes .recommended") || $("#modes button")).focus();
+  (previous ? resume : cards[retryIndex ?? Math.min(2,goalIndex)]).focus();
 }
 $("#start").onclick = () => { settleAscent(); pickMode(); };
 $("#lab").onclick = () => { settleAscent(); openArena(); };
@@ -1081,11 +1120,12 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function updateRomajiHelp() {
-  $("#romajiHelp").textContent = round.recall ?
+  const help=round.recall ?
     "下線のかなをローマ字で入力します。"+(round.hint === "none" ? "マスターはヒントなし。" :
     (round.boss || round.endless) && round.hint==="delay" ? "ハードでは2秒後かミスしたときに次の英字が表示されます。" :
     "次の英字は2秒後かミスしたときに表示されます。ヒントボタンかスペースキーでも確認できます。") :
     "英字を左から順に打ちます。かなの刻印は使いません。指は元のキーに置くだけです。変換や確定のためにスペースや Enter を押す必要はありません。";
+  $("#romajiHelp").replaceChildren(...levelParts(help));
 }
 
 function startStage(trial = false, mode = "always", resume = false, boss = false, recording = null, infinite = false) {
@@ -1101,7 +1141,7 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   if (!boss && s.romaji >= 17) romaji.preload(s.romaji);
   $("#timing").hidden = !trial || !!recording;
   $("#mode").hidden = trial;
-  $("#mode").textContent = modes[mode].title;
+  $("#mode").replaceChildren(...levelParts(modes[mode].title));
   round = previous || {
     // 中断から再開するときも練習開始時の世界の曲を使う。
     musicWorld:boss || trial || infinite ? null : world,
@@ -1368,15 +1408,18 @@ function rating(r) {
 // 増やせる星は自己最高、今回の課題は規定打数での判定から示す。
 function starTip(r,score,best) {
   const n = r.sequence.length;
-  if (score===3) return "マスターの条件を達成！";
+  if (score===3) return starCount()===maxStars ? "全島でマスタークリア！" : "この島はマスタークリア！ 次はほかの島へ。";
   const need=Math.ceil(n*.6);
-  const next=best===3 ? "自己最高のマスターはそのままです。" :
-    best===2 ? "マスターで正確さ90%以上・平均2秒以内" :
-    "ハードでヒント前に"+need+"打を一発正解"+(r.focus?"し、重点も各2回達成":"");
-  if (r.hint==="always" || (r.hint==="delay" && score===2)) return next;
-  const prefix=score<best ? next+"　今回の課題　" : (score===1 ? "ハード" : "マスター")+"へ　";
+  if (r.hint==="always" || (r.hint==="delay" && score===2)) {
+    if (best===3) return "マスターでミスなしに挑戦";
+    const focus=r.focus ? "、重点「"+focusLabel(r.focus)+"」も各2回以上" : "";
+    if (best===2) return "マスターで正確さ90%以上・平均1打2秒以内"+
+      (r.focus ? "。一発正解"+need+"打以上"+focus : "");
+    return "ハードでヒント前に一発正解"+need+"打以上"+focus;
+  }
+  const prefix=(score===1 && !r.focus ? modes.delay : modes[r.hint]).title+"へ　";
   if (score===1) {
-    if (r.focus && missingFocus(r)) return prefix+"「"+focusLabel(missingFocus(r))+"」を各2回ヒント前に一発正解";
+    if (r.focus && missingFocus(r)) return prefix+"「"+focusLabel(missingFocus(r))+"」を各2回"+(r.hint==="delay"?"ヒント前に":"")+"一発正解";
     const cue = r.hint==="delay" ? "ヒント前の一発正解" : "一発正解";
     return prefix+cue+"をあと"+(need-r.unaided)+"打（目標"+need+"打）";
   }
@@ -1760,10 +1803,10 @@ function complete() {
   prizeButton.hidden = $("#resultChange").hidden = false;
   const news = passed.map(p => rewardTitle(p)+(p.rank === 1 ? " 解放！" : " 達成！")).join("　");
   prizeButton.innerHTML = "<b></b><span></span>"+icon("go");
-  prizeButton.querySelector("b").append("合計 ",starValue(total),"（+"+gain+"）　コレクション");
+  prizeButton.querySelector("b").textContent="コレクション";
   const notice=prizeButton.querySelector(":scope > span");
   if (news) notice.append(news,document.createElement("br"));
-  notice.append(...nextPrizeParts(total));
+  notice.append(...nextPrizeDisplay(total));
   opened = locked.filter(({i,w}) => unlocked(i,w)).map(s => s.key);
   const best = records[key];
   const choices = destinations();
@@ -1803,7 +1846,7 @@ function complete() {
   finish.showModal();
   window.celebrateResult(round,{score,previous,best,credited,choices,gardenChoice,travel,
     opened,arenaNews,alphabetComplete,allComplete,
-    amount:credited ? "+"+amount+" ドパ" : "ドパ未保存",tip:starTip(round,score,best)});
+    total,gain,coins:credited ? amount : 0,balance:dopa.wallet(player.dopa).balance,tip:starTip(round,score,best)});
   focusResult();
   emitCue("finish");
   if (prize) emitCue("unlock",{upper:passed.some(p=>p.watch && p.rank===3)});
@@ -2053,13 +2096,28 @@ finish.oncancel = event => {
   if (!cutin.hidden) revealResult();
   else returnToMap();
 };
-function retryIsland(retryIndex) {
-  closeResult();
-  showMap(selected);
-  pickMode(retryIndex);
+// レベル選択中も完走済みのラウンドはそのまま。成績に戻っても再採点しない。
+function retryIsland(button,index) {
+  finish.close();
+  pickMode(index);
+  $("#backToResult").onclick=()=>{
+    difficulty.close();
+    finish.classList.add("islandResult");
+    finish.showModal();
+    button.focus();
+  };
 }
-$("#again").onclick = () => retryIsland(Math.min(2,records[id()]));
-$("#repeatIsland").onclick = () => retryIsland(Object.keys(modes).indexOf(round.hint));
+function leaveLevelPicker() {
+  difficulty.close();
+  if (!$("#backToResult").hidden) returnToMap();
+}
+$("#difficulty .close").onclick=leaveLevelPicker;
+difficulty.oncancel=event=>{
+  event.preventDefault();
+  leaveLevelPicker();
+};
+$("#again").onclick = event => retryIsland(event.currentTarget,Math.min(2,records[id()]));
+$("#repeatIsland").onclick = event => retryIsland(event.currentTarget,Object.keys(modes).indexOf(round.hint));
 $("#endingAgain").onclick = () => watchEnding(starCount()===maxStars?"perfect":"clear",true);
 $("#resultMore").onclick = event => {
   event.currentTarget.focus({preventScroll:true});

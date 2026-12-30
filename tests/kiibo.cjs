@@ -53,7 +53,7 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
   assert.equal(await level(),2);
   await run(ui=>{
     ui.play("#start","0-2",2);
-    if(!ui.text("#resultBest").includes("自己最高更新") || document.querySelector("#kiiboWin > span").dataset.motion!=="win")
+    if(!ui.detailText("#resultBest").includes("更新！") || document.querySelector("#kiiboWin > span").dataset.motion!=="win")
       throw Error("自己ベストの祝福");
     ui.click("#return");
     ui.player(2);
@@ -62,7 +62,7 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
     if(ui.text("#unlockMore")!=="★22鍵盤の波紋Lv.2") throw Error("飛び越しと同時解放");
     ui.click("#unlockCutin");ui.click("#return");
     ui.play("#start","1-2",1);
-    if(!document.querySelector("#unlockCutin").hidden || ui.text("#resultBest").includes("更新")) throw Error("誤祝い");
+    if(!document.querySelector("#unlockCutin").hidden || ui.detailText("#resultBest").includes("更新")) throw Error("誤祝い");
     ui.click("#return");
   });
   assert.equal(await level(),3);

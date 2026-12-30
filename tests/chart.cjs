@@ -86,7 +86,7 @@ checkInChrome(async ({send,load,seeds,run,key,delay,tap})=>{
     if (ui.text("#unlockName")!=="日輪の飛龍") throw Error("飛龍の進化");
     ui.click("#unlockCutin");
     await flow.gallery(list,true,61);
-    if(ui.text("#routes strong")!=="青の入り江" || ui.text("#earned")!=="★★★" || ui.detailText("#prizeResult").includes("挑戦完了"))
+    if(ui.text("#routes strong")!=="青の入り江" || ui.text("#resultMode")!=="マスタークリア" || ui.detailText("#prizeResult").includes("挑戦完了"))
       throw Error("最終島の★60達成");
     ui.click("#return");
     ui.map(60,"romaji-zenith");
@@ -101,7 +101,7 @@ checkInChrome(async ({send,load,seeds,run,key,delay,tap})=>{
     ui.press("e");
     flow.play(list,1,2,72,3);
     await flow.gallery(list,true,69);
-    if(ui.text("#earned")!=="★" || ui.detailText("#prizeResult").includes("挑戦完了")) throw Error("全島と★60の区別");
+    if(ui.text("#resultMode")!=="ノーマルクリア" || ui.detailText("#prizeResult").includes("挑戦完了")) throw Error("全島と★60の区別");
     ui.click("#return");
     ui.player(0);
   },other);
