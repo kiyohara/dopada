@@ -69,6 +69,7 @@
 | 終幕 | `game.js` で完走と全島★3を判定し、`finale.js` で描画。初回・同時達成・再鑑賞・音の停止と復帰を確認 | finale、ending-flow、twin-world |
 | 無限演習場 | `endless.js` と `game.js` の規定打数、節目ごとの保存・失敗・中断、`trainer.js` の演出を確認 | endless、endless-flow、endless-controls、lower-route、trainer |
 | [アリーナの予告](../game/progression.md#アリーナ) | 第10島クリアで英字戦の条件が見え、第1〜12島完走で選べる。合計★113では第40島の表示前後で総合戦の予告なし／あと1を比較。★114なら表示前でも挑戦可。閉じるボタンと先頭の入口が重ならないこと、飛び級・プレイヤー変更・戦いからの復帰時の項目とフォーカスも確認 | arena、keys、orrery、orrery-gate、exam |
+| [中央揃えの説明](../game/visuals.md#中央揃えの説明) | アリーナ下部を旧戦の記録あり・なしで比較。行数が変わる前後で語尾だけが残らず、狭い縦横でも文末と旧戦ボタンまでスクロールできるか。ほかの案内でも文字切れ・横溢れがなく、読み上げ順と操作が変わらないか確認 | interface-language、arena、実画面 |
 | [アリーナの余白](../game/visuals.md#アリーナの余白) | 初期の練習2項目に空き段がなく、予告・解放後は最初のボスの手前だけ間隔が広がるか。横2列で左右の上端、全解放時の最下段とタップ域、旧戦への移動と一覧への復帰を確認 | arena、orrery、endless |
 | 総合戦の入口 | `boss.js` で第40島の表示と★114到達を別々に判定。`map.js` の左右操作とアリーナ直通、挑戦後の位置を確認 | orrery-gate、orrery |
 | 通信戦 | 第46島をクリアしてアリーナから挑戦。★114の総合戦と別枠で得点と直近の144打を保存 | replay-signal、course-transfer |
