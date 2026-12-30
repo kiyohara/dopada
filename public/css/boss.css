@@ -165,7 +165,7 @@
 #bossContinue {color:#ffde89;border-color:currentColor;width:100%}
 #bossModes button { display:grid; padding:.85em .28em; gap:.44em }
 #bossModes strong { font-size:1.13em }
-#bossModes span { font-size:.84em; color:#c9e9ff }
+#bossModes button > span { font-size:.84em; color:#c9e9ff }
 #bossModes small { font-size:.82em; color:#ffdf8c }
 #bossModes button:first-child {border-color:#86f4e4;background:linear-gradient(145deg,#1a515b,#111b35)}
 #bossModes button:hover,:is(#bossGate,#wordGate,#storyGate,#orreryGate):hover,#bossFromResult:hover {border-color:white;filter:brightness(1.2)}

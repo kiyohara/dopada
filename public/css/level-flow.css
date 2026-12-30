@@ -1,0 +1,213 @@
+/* 紋章はレベル名に添える。達成の印、所持品の絵とは形を分ける。 */
+.levelName[data-rank] {display:inline-block; white-space:nowrap; letter-spacing:0}
+.levelName[data-rank="1"] {--crest:url("../assets/level-normal.svg")}
+.levelName[data-rank="2"] {--crest:url("../assets/level-hard.svg")}
+.levelName[data-rank="3"] {--crest:url("../assets/level-master.svg")}
+.levelName[data-rank]::before, #resultScore .seal::before, .coinSymbol {
+  display:inline-block; flex:none; width:1.3em; height:1.3em;
+  vertical-align:-.28em; background:center / contain no-repeat; pointer-events:none;
+}
+.levelName[data-rank]::before {content:""; background-image:var(--crest); margin-right:.14em}
+#resultScore .seal::before {content:""; background-image:url("../assets/level-clear.svg")}
+.coinSymbol {background-image:url("../assets/dopa-coin.svg")}
+#best, .mapStars {letter-spacing:0}
+
+/* 選択。島の絵・自己最高と、挑戦するレベル・条件をひとつの窓に。 */
+#difficulty.combined, #resultDetails.review {
+  width:min(95vw,61em); max-width:none; max-height:96dvh; padding:1.35em 1.5em 1em;
+  font-size:clamp(14px,min(1.7vw,2.43dvh),20px); font-weight:600; line-height:1.45;
+  color:#f2faff; border:1px solid #669bc6; border-radius:1.4em;
+  background:radial-gradient(ellipse at 19% 29%,#205e9280,transparent 48%),
+    radial-gradient(ellipse at 96% 102%,#332c6888,transparent 52%),linear-gradient(140deg,#10294c,#04132a 65%,#0a1834);
+  box-shadow:inset 0 2px #c1fcff40,inset 0 -3px #27518566,0 1em 4em #000b25;
+}
+#difficulty.combined .close {width:44px; height:44px; font-size:22px; top:.38em; right:.38em}
+#difficulty .port {display:grid; grid-template-columns:minmax(0,39fr) minmax(0,61fr); align-items:center; gap:1.4em}
+#difficulty .sector, #resultDetails.review h3 {color:#82f4e6; letter-spacing:.05em; font-size:.96em; margin:0}
+#difficulty #mission {font-size:1.95em; line-height:1.25; margin:.18em 0; letter-spacing:0; text-wrap:balance}
+.portIsland .isleArt {width:min(100%,39dvh); margin:auto; filter:drop-shadow(0 .45em 1em #41c7ff33)}
+.portIsland .history {
+  display:flex; align-items:center; justify-content:center; gap:.8em; flex-wrap:wrap;
+  margin:.6em auto; padding:.55em .25em; background:#08163285;
+  border-block:1px solid #76c6ff44; color:#d0e4fb;
+}
+.portIsland dt {font-size:.9em}
+#islandBest {color:#ffe493; margin:0; font-size:1.24em; font-weight:900}
+#difficulty.combined p {margin:.55em 0; font-size:.96em; line-height:1.45; text-wrap:pretty}
+#difficulty .pickLevel > h2 + p {margin-right:42px; text-wrap:balance}
+#difficulty .pickLevel {text-align:left; padding-left:1.35em; border-left:1px solid #76c6ff47}
+#difficulty #difficultyTitle {font-size:1.48em; line-height:1.25; padding-right:44px; margin:0}
+#difficulty #modes {display:grid; gap:.72em; margin:.82em 0}
+#difficulty #modes button, #difficulty.combined #continue {
+  position:relative; width:100%; min-height:44px; height:auto;
+  padding:.63em .85em; border-radius:.78em; font-size:1em; line-height:1.35;
+  white-space:normal; text-align:left; border-width:1px;
+}
+#difficulty #modes button {
+  display:grid; grid-template-columns:.87em minmax(0,1fr); gap:.18em .65em; align-items:center;
+}
+#difficulty #modes button:not(:focus,:hover) {
+  background:linear-gradient(110deg,#13375c,#0a1d39); border-color:#6395c6;
+}
+#difficulty #modes button::before {
+  content:""; grid-row:1/3; width:.72em; height:.72em; border-radius:50%; border:1.5px solid #91aed5;
+}
+#difficulty #modes button:focus::before {border-color:var(--sun); background:var(--sun); box-shadow:0 0 .6em #ffcb56a6}
+#difficulty #modes button::after {position:absolute; right:.72em; top:.72em; font-size:max(.8em,12px)}
+#difficulty #modes .choice {display:flex; align-items:center; flex-wrap:wrap; gap:.2em .56em; padding-right:4.45em}
+#difficulty #modes b {font-size:1.22em; padding:0; margin:0}
+#difficulty #modes .tip {font-size:max(.76em,12px); border:1px solid; border-radius:1em; padding:.08em .45em; color:#85ffe2}
+#difficulty #modes small {margin-left:auto; color:#d5edff; font-size:max(.82em,12px)}
+#difficulty #modes .rule {color:#d2e8ff; font-size:max(.9em,13px); font-weight:600; text-wrap:pretty}
+#difficulty.combined .notice, #resultDetails.review .notice {font-size:max(.84em,13px); color:#bfd6ed; margin:.55em 0 0}
+#difficulty.combined .notice b {color:#fff}
+#difficulty #layoutOption {display:block; margin-top:.6em; font-size:.96em}
+#difficulty .keyNav {margin-top:1em}
+#difficulty #continue {margin:0; gap:.5em; flex-wrap:wrap}
+#difficulty #backToResult {margin-left:.72em; min-height:44px; padding:.45em 1em; font-size:1.05em}
+
+@media (max-width:740px), (max-aspect-ratio:9/10) {
+  #difficulty.combined {width:min(96vw,40em); padding:1em; font-size:clamp(14px,2.65vw,20px)}
+  #difficulty .port {grid-template-columns:100%; gap:.95em}
+  .portIsland {display:grid; grid-template-columns:30% 1fr; column-gap:.6em; align-items:center; text-align:left}
+  .portIsland .isleArt {grid-column:1; grid-row:1/4; width:100%}
+  #difficulty .sector, #difficulty #mission {padding-right:41px}
+  #difficulty #mission {font-size:1.5em}
+  .portIsland .history {margin:.2em 0; gap:.28em .55em; padding:.3em; font-size:.9em}
+  #difficulty.combined #missionTip {grid-column:1/-1; text-align:center; margin:.25em 0 0}
+  #difficulty .pickLevel > h2 + p {margin-right:0}
+  #difficulty .pickLevel {border-left:0; padding:0}
+  #difficulty #difficultyTitle {padding:0; font-size:1.22em}
+}
+@media (max-height:560px) and (min-width:561px) {
+  #difficulty.combined {width:min(96vw,64em); font-size:13px; padding:.75em 1em}
+  #difficulty .port {grid-template-columns:minmax(0,34fr) minmax(0,66fr); gap:1em}
+  #difficulty .portIsland {display:block; text-align:center}
+  #difficulty .portIsland .isleArt {width:min(90%,38dvh)}
+  #difficulty .sector, #difficulty #mission {padding:0}
+  #difficulty #difficultyTitle {font-size:1.28em; padding-right:44px}
+  #difficulty .pickLevel > h2 + p {margin-right:42px}
+  #difficulty #modes {gap:9px; margin:.5em 0}
+  #difficulty #modes button {padding:.3em .55em}
+  #difficulty #modes button::after {top:.25em; right:.4em}
+  #difficulty .keyNav {margin-top:0}
+  #difficulty #backToResult {margin-left:.42em}
+  #difficulty.combined p {margin-block:.28em; line-height:1.3}
+  #difficulty #modes .choice {gap:.2em .38em}
+}
+@media (max-width:500px) {
+  #difficulty.combined {padding:.85em}
+  #difficulty #modes button {padding:.48em .55em; gap:.2em .36em}
+  #difficulty #modes .choice {padding-right:54px; gap:.16em .35em}
+  #difficulty #modes button::after {right:.4em; top:.52em}
+  #difficulty #modes small {margin-left:0}
+  #difficulty #backToResult {display:flex; margin:.4em auto 0}
+}
+
+/* 結果。達成したクリア名と純増、届かなかった条件を進路の左に置く。 */
+#resultScore .seal {
+  display:inline-flex; align-items:center; gap:.32em; padding:.18em .86em;
+  border:1px solid #f0c66b9c; border-radius:2em; color:#ffe89c;
+  background:linear-gradient(100deg,#7548249e,#272140); font-size:max(.88em,13px); font-weight:800;
+}
+#resultScore #resultMode, #resultDetails .outcome strong {
+  font-size:2.12em; font-weight:900; line-height:1.3;
+  color:#90fff0; text-shadow:0 .05em #165481,0 0 .55em #24bbff66;
+  letter-spacing:0; white-space:nowrap;
+}
+#resultScore .earn {display:flex; gap:.66em; margin:.18em 0}
+#resultScore .earn b {
+  display:flex; justify-content:center; align-items:center; gap:.25em;
+  min-width:4.1em; padding:.14em .52em; font-size:1.4em; line-height:1.16; font-weight:900;
+  color:#ffdf81; border:1px solid #ffd96e55; border-radius:.5em; background:#031630b3; letter-spacing:0;
+}
+#resultScore .earn #coins {color:#96ffed; border-color:#84fff555}
+#resultScore .reason {
+  width:100%; padding:.5em; border:1px solid #ffac6770; border-radius:.72em;
+  background:linear-gradient(115deg,#492c38d6,#322b44da);
+  font-size:max(.94em,13px); line-height:1.45; text-wrap:balance;
+}
+#resultScore .reason > b {display:block; color:#ffdfac}
+#resultScore .reason mark {color:#ffe48d; background:none; font-size:1.1em; font-weight:900; white-space:nowrap}
+#rewardWarning {font-size:max(.86em,13px); color:#ffdfac}
+
+@media (min-width:861px) and (min-aspect-ratio:1/1) {
+  #resultScore:has(#romajiGallery:not([hidden]),.skyBird) #resultMode {font-size:min(2.12em,3.12vw)}
+}
+
+/* 詳細。今回の記録、自己最高と目標、全島の合計を区切る。 */
+#resultDetails .split {display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:.85em; text-align:left}
+#resultDetails .split > section:first-child, #resultDetails .aim > div, #resultDetails .wallet > div {
+  padding:.85em 1.05em; border:1px solid #80c1ff47; border-radius:.9em;
+  background:linear-gradient(125deg,#14375a9c,#061532ce);
+}
+#resultDetails .outcome {display:flex; align-items:center; flex-wrap:wrap; gap:.14em .42em; margin:.24em 0 .5em}
+#resultDetails .outcome strong {font-size:1.55em}
+#resultDetails .outcome small {font-size:max(.84em,13px); color:#cde2fb}
+#resultDetails .stats {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:1em}
+#resultDetails .stats > div {
+  display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:.24em;
+  padding:.42em 0; border-top:1px solid #9ac3e638; font-size:1em; color:#c5d9f1; letter-spacing:0; line-height:1.3;
+}
+#resultDetails .stats span {font-size:max(.84em,12px); margin:0}
+#resultDetails .stats b {
+  font-size:1.14em; font-weight:800; line-height:1.18; white-space:nowrap; color:#fff; margin-left:auto;
+}
+#resultDetails .stats .celebrateAccuracy b {color:#91fff3}
+#resultDetails #driveSummary {font-size:max(.86em,13px); margin-top:.6em}
+#resultDetails .aim {display:grid; grid-template-rows:auto 1fr; gap:.85em}
+#resultDetails .aim > div:first-child {
+  background:radial-gradient(ellipse at 18% 120%,#624829bd,transparent 75%),#221f36;
+  border-color:#ffdb7880;
+}
+#resultDetails .aim > div:first-child h3 {color:#ffe4a1}
+#resultDetails #resultBest {display:block; font-size:1.56em; color:#ffe07a; margin-top:.24em}
+#resultDetails .next p {margin:.42em 0 0; font-size:1.12em; font-weight:750; text-wrap:balance}
+#resultDetails.review #walletTitle {margin:.9em 0 .52em; color:#d6e7fa}
+#resultDetails .wallet {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.85em}
+#resultDetails .wallet > div {
+  display:flex; align-items:center; justify-content:center; gap:.75em; text-align:left; padding:.54em;
+}
+#resultDetails .wallet dl, #resultDetails .wallet dd {margin:0}
+#resultDetails .wallet dt {font-size:max(.85em,12px); color:#d6e7fa}
+#resultDetails .wallet dd {font-size:1.6em; line-height:1.25; color:#ffdf81; font-weight:900}
+#resultDetails .wallet div+div dd {color:#97fff0}
+#resultDetails .wallet small {font-size:.66em; white-space:nowrap}
+#resultDetails .wallet :is(.starSymbol,.coinSymbol) {width:2.6em; height:2.6em}
+#resultDetails.review #prizeResult {margin-top:.7em}
+
+@media (max-width:860px), (max-height:560px) {
+  #resultScore #resultMode {font-size:clamp(17px,3.12vw,1.92em)}
+  #resultScore .earn b {font-size:1.25em}
+  #resultScore .reason {padding:.25em; line-height:1.3}
+  #resultDetails.review {padding:1em}
+  #resultDetails .stats {column-gap:.75em}
+}
+@media (max-width:630px), (max-aspect-ratio:9/10) {
+  #resultDetails.review {font-size:clamp(14px,2.5vw,20px); width:min(96vw,40em)}
+  #resultDetails .split {grid-template-columns:100%}
+  #resultDetails .aim {grid-template-rows:auto; grid-template-columns:1fr 1.25fr}
+  #resultDetails #resultBest {font-size:1.24em}
+  #resultDetails .next p {font-size:1em}
+  #resultScore #resultMode {font-size:clamp(17px,5vw,2em)}
+}
+@media (max-width:520px) {
+  #resultDetails.review {padding:.9em .7em}
+  #resultDetails .aim {grid-template-columns:100%}
+  #resultDetails .split > section:first-child, #resultDetails .aim > div {padding:.55em .65em}
+  #resultDetails .wallet, #resultDetails .split, #resultDetails .aim {gap:.5em}
+  #resultDetails .wallet > div {gap:.32em; padding:.45em .2em}
+  #resultDetails .wallet :is(.starSymbol,.coinSymbol) {height:1.65em; width:1.65em}
+  #resultDetails .wallet dd {font-size:1.28em; overflow-wrap:anywhere}
+  #resultDetails.review #walletTitle {font-size:13px; letter-spacing:0}
+  #resultDetails .stats b {font-size:1em}
+  #resultScore .earn b {font-size:14px; min-width:0}
+}
+@media (max-height:470px) and (min-width:561px) {
+  #resultScore #resultMode {font-size:min(3.05vw,21px)}
+  #resultDetails .split > section:first-child, #resultDetails .aim > div {padding:.52em .68em}
+  #resultDetails .stats > div {padding:.28em 0}
+  #resultScore .earn {margin:0}
+  #resultScore .reason {font-size:12px}
+  #resultScore .seal {padding-block:0}
+}

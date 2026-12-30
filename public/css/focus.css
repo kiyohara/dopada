@@ -130,12 +130,6 @@
 }
 
 /* おすすめは固定の札。Enter の対象だけに金枠と選択中の印を付ける。 */
-#modes .recommended b::after {
-  content:"おすすめ"; display:inline-block; vertical-align:middle; margin-left:.7em;
-  font-size:max(11px,.7em); padding:.1em .48em; border:1px solid; border-radius:1em;
-  color:var(--mint); white-space:nowrap;
-}
-#modes button svg {display:none}
 #difficulty :is(#modes button,#continue)::after {
   content:"選択中"; visibility:hidden; white-space:nowrap;
   font-size:max(12px,.88em); color:#111d36; background:var(--sun); padding:.25em .45em; border-radius:.4em;

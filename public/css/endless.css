@@ -42,7 +42,7 @@
 }
 @media (max-height:665px) {
   #arenaList:has(#endlessEntry) button {padding-block:.1em;line-height:1.15;gap:0 .25em}
-  #arenaList:has(#endlessEntry) .arenaScores span {padding-block:.05em}
+  #arenaList:has(#endlessEntry) .arenaScores > span {padding-block:.05em}
   #arena:has(#endlessEntry) p {font-size:11px;line-height:1.2}
 }
 #endlessReport .endlessNote { color:#a2efff }

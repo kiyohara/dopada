@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="plume" x2=".24" y2="1">
+      <stop stop-color="#eaffff"/><stop offset=".4" stop-color="#40ffde"/><stop offset="1" stop-color="#059bbd"/>
+    </linearGradient>
+  </defs>
+  <path id="pinion" fill="url(#plume)" stroke="#a1fff2" d="M21 19 2 7Q2 17 9 20L17 24 5 21Q8 29 17 30L21 30 12 32Q16 38 23 36Z"/>
+  <use href="#pinion" transform="translate(48) scale(-1 1)"/>
+  <path fill="#075a72" d="M2 7 21 19 19 23ZM46 7 27 19 29 23Z" opacity=".56"/>
+  <path fill="#093750" stroke="#87ffdf" stroke-width="2" d="M24 13 31 26 24 41 17 26Z"/>
+  <path fill="#dcfffa" d="M24 19 28 26 24 34 20 26Z"/>
+</svg>
