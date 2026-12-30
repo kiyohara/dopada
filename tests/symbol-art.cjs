@@ -58,12 +58,14 @@ checkInChrome(async({seeds,send,read,load,run,delay})=>{
   assert.deepEqual(await visible(),[0,0,0,0]);
   await run(ui=>{
     ui.click("#lab");
+    if(document.querySelector("#arenaBoss")) ui.click("#arenaBoss");
     if ($('[data-battle="signal"]')) throw Error("未解放の通信戦");
     ui.click("#arena .close");
   });
   await player(2);
   await run(ui=>{
     ui.click("#lab");
+    ui.click("#arenaBoss");
     ui.click('[data-battle="signal"]');
     if (!getComputedStyle($("#bossMenu"),"::before").backgroundImage.includes("signal.svg"))
       throw Error("通信戦の入口");

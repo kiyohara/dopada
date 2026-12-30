@@ -14,7 +14,7 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
     const {click,press,nextKey}=ui;
     let now=500;
     performance.now=()=>now;
-    click("#lab");click("[data-battle=eclipse1]");
+    click("#lab");click("#arenaBoss");click("[data-battle=eclipse1]");
     click("#bossModes button[data-mode=none]");
     const check=(ok,label)=>{if(!ok) throw Error(label);};
     let questions="";
@@ -41,7 +41,7 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
         click("#back");click("#bossLeave");
         now+=60000;
         check(!ui.data().profiles[0].bossReplay,"途中で保存");
-        click("#lab");click("[data-battle=eclipse1]");click("#bossContinue");
+        click("#lab");click("#arenaBoss");click("[data-battle=eclipse1]");click("#bossContinue");
       }
       now+=i===0 ? 400 : 20;
       questions+=nextKey();
@@ -88,12 +88,12 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
   seeds[0].bossBest={eclipse1:{always:7500}};
   await load(true);
   await run(ui=>{
-    ui.player(1);ui.click("#lab");ui.click("[data-battle=eclipse1]");
+    ui.player(1);ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=eclipse1]");
     if(!document.querySelector("#bossMenu .watchReplay").hidden) throw Error("他のプレイヤーのリプレイ");
     ui.click("#bossMenu .close");ui.click("#arena .close");ui.player(0);
     ui.click("#start");ui.click("#modes button");ui.press(ui.nextKey());ui.click("#back");
-    ui.click("#lab");ui.click("[data-battle=eclipse1]");ui.click("#bossModes button");ui.press(ui.nextKey());ui.press(ui.nextKey());
-    ui.click("#back");ui.click("#bossLeave");ui.click("#lab");ui.click("[data-battle=eclipse1]");
+    ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=eclipse1]");ui.click("#bossModes button");ui.press(ui.nextKey());ui.press(ui.nextKey());
+    ui.click("#back");ui.click("#bossLeave");ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=eclipse1]");
     window.pendingKey=ui.text("#bossContinue");
   });
   const before=await snapshot();
@@ -128,7 +128,7 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
     ui.click("#back");ui.click("#bossLeave");
     ui.click("#start");ui.click("#continue");
     if(ui.text("#count")!=="1") throw Error("通常の再開");
-    ui.click("#back");ui.click("#lab");ui.click("[data-battle=eclipse1]");
+    ui.click("#back");ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=eclipse1]");
   });
   console.log("端末内読戻し・再生の速度と訂正・自然終了・再試行・記録と両方の続きの保護 OK");
 
@@ -153,7 +153,7 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
   seeds[0].bossReplay=first;
   seeds[1].bossReplay={...first,mode:"delay"};
   await load(true);
-  await run(ui=>{ui.player(1);ui.click("#lab");ui.click("[data-battle=eclipse1]");});
+  await run(ui=>{ui.player(1);ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=eclipse1]");});
   const pair=await snapshot();
   assert.equal(pair.profiles[1].bossReplay.mode,"delay");
   await run(ui=>{ui.click("#bossMenu .eraseReplay");ui.click("#eraseConfirm");});
@@ -167,7 +167,7 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
     {...first,events:first.events.map((e,i)=>i===1 ? [500,first.questions[1]===";" ? 43 : first.questions.charCodeAt(1)-63] : e)}]) {
     seeds[0].bossReplay=data;
     await load(true);
-    assert.ok(await run(ui=>{ui.click("#lab");ui.click("[data-battle=eclipse1]");return document.querySelector("#bossMenu .watchReplay").hidden;}));
+    assert.ok(await run(ui=>{ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=eclipse1]");return document.querySelector("#bossMenu .watchReplay").hidden;}));
   }
   seeds[0].bossReplay=first;
   await load(true);
@@ -184,7 +184,7 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
       if(k==="dopada.profiles.v4" && JSON.parse(v).profiles[0].bossReplay?.mode==="always") throw Error("容量不足");
       return write.call(this,k,v);
     };
-    ui.click("#lab");ui.click("[data-battle=eclipse1]");ui.click("#bossModes button");
+    ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=eclipse1]");ui.click("#bossModes button");
     for(let i=0;i<200;i++) ui.press(ui.nextKey());
     Storage.prototype.setItem=write;
     if(!ui.text("#bossResult .replayActions small").includes("前回")) throw Error("前回分の案内");

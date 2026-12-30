@@ -65,6 +65,7 @@ checkInChrome(async({send,read,run,key,tap,load,seeds,delay})=>{
     await run(ui=>ui.focus("#continue"));
     await key("Escape");
     await tap("#lab");
+    await mouse("#arenaBoss");
     await mouse("[data-battle=keys]");
     const boss=await layout();
     await hints(false);

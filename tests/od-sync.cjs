@@ -90,7 +90,7 @@ checkInChrome(async({seeds,send,load,run})=>{
         };
       }
       if(battle) {
-        ui.click("#lab");ui.click("[data-battle="+battle+"]");ui.click("#bossModes button");
+        ui.click("#lab");if(battle!=="training") ui.click("#arenaBoss");ui.click("[data-battle="+battle+"]");ui.click("#bossModes button");
       } else {
         const first=document.querySelector('[data-stage="0-0"]');
         if(first.getAttribute("aria-pressed")!=="true") first.click();

@@ -11,6 +11,7 @@ async function measure(ui,level,interval) {
   quality.value="1";
   quality.dispatchEvent(new Event("change"));
   ui.click("#lab");
+  ui.click("#arenaBoss");
   ui.click("[data-battle=keys]");
   let seed=42;
   const random=Math.random;

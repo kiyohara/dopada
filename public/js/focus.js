@@ -11,7 +11,7 @@ function createPlayMenu() {
   const controls = "header button,header select,#recallHint";
   const choices = {
     difficulty:"#continue,#modes button,#backToResult",
-    arena:"#arenaList button",
+    arena:'#arenaTabs [aria-selected="true"],#arenaPanel[tabindex="0"],#arenaList button,#arenaNote button',
     bossMenu:"#bossContinue,#bossModes button,.replayActions button",
     eraseReplay:"button",
     bossBreak:"button",
@@ -89,6 +89,12 @@ function createPlayMenu() {
     if (!dialog && arrow && (!inMenu || event.target===hint)) return false;
     event.preventDefault();
     if (!dialog) show();
+    if (dialog?.id==="arena" && (key==="ArrowLeft" || key==="ArrowRight") && !$("#arenaTabs").hidden) {
+      const tabs=$$("#arenaTabs button");
+      const index=tabs.findIndex(b=>b.getAttribute("aria-selected")==="true");
+      tabs[(index+(key==="ArrowLeft"?-1:1)+tabs.length)%tabs.length].click();
+      return true;
+    }
     const selector = dialog ? choices[dialog.id] : controls;
     const buttons = [...(dialog || document).querySelectorAll(selector)]
       .filter(b=>!b.disabled && b.getClientRects().length);

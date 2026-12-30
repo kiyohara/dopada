@@ -10,11 +10,13 @@ checkInChrome(async({send,seeds,load,read,run,tap,delay})=>{
   seeds.splice(0,seeds.length,...[113,114,120].map((n,i)=>({name:"Test"+i,course:2,newRoute:true,records:records(n)})));
   await load(true);
   await tap("#lab");
+  await tap("#arenaBoss");
   assert.ok(await read('starCount()===113 && $("#orreryGate").hidden && !bossReady("orrery") && !$("[data-battle=orrery]")'));
   await run(ui=>{ui.click("#arena .close");ui.player(1);});
   for(const [width,height] of [[1194,834],[834,1194],[320,568],[568,320]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await tap("#lab");
+    await tap("#arenaBoss");
     await run(ui=>{
       for(const b of document.querySelectorAll("#arenaList button")) {
         const box=b.getBoundingClientRect();
@@ -55,7 +57,7 @@ checkInChrome(async({send,seeds,load,read,run,tap,delay})=>{
         level=round.od.level;
       }
     };
-    ui.click("#lab");ui.click("[data-battle=orrery]");ui.click("#bossModes [data-mode=always]");
+    ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=orrery]");ui.click("#bossModes [data-mode=always]");
     playTo(144);
     if(!$("#bossResult").open || !round.od.full || !round.finished) throw Error("終端");
     for(const series of [shots,beats]) {
@@ -86,13 +88,14 @@ checkInChrome(async({send,seeds,load,read,run,tap,delay})=>{
     playTo(24);ui.press("x");
     if(round.count!==24||round.mistakes!==1) throw Error("誤打の後退");
     ui.click("#back");ui.click("#bossLeave");ui.player(2);ui.click("#lab");
+    ui.click("#arenaBoss");
     if(!bossReady("orrery") || document.querySelector("[data-battle=orrery]").classList.contains("pending")) throw Error("中断混在");
-    ui.click("#arena .close");ui.player(1);ui.click("#lab");ui.click("[data-battle=orrery]");ui.click("#bossContinue");
+    ui.click("#arena .close");ui.player(1);ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=orrery]");ui.click("#bossContinue");
     if(round.count!==24||round.mistakes!==1||round.hint!=="delay") throw Error("中断復帰");
     playTo(144);
     if(ui.data().profiles[1].bossBest.orrery.delay!=null) throw Error("参考点を記録");
   });
-  await run(ui=>{ui.click("#bossReturn");ui.click("#lab");ui.click("[data-battle=keys]");});
+  await run(ui=>{ui.click("#bossReturn");ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=keys]");});
   assert.match(await read('$("#bossClear").textContent'),/5つの星座/);
   await load();
   assert.ok(await read('starCount()===114 && profiles[current].orreryReplay.mode==="delay" && profiles[current].bossBest.orrery.always===10000'));

@@ -132,7 +132,7 @@ checkInChrome(async ({send,load,read,run,key,delay,seeds})=>{
   seeds[0].records = require("./drive-flow.cjs").records(12);
   await load(true);
   await run(ui=>{
-    ui.click("#lab"); ui.click("[data-battle=keys]"); ui.click("#bossModes button");
+    ui.click("#lab");ui.click("#arenaBoss"); ui.click("[data-battle=keys]"); ui.click("#bossModes button");
     ui.press(ui.nextKey());
     Object.defineProperty(document,"hidden",{configurable:true,value:true});
     document.dispatchEvent(new Event("visibilitychange"));

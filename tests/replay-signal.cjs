@@ -17,7 +17,7 @@ checkInChrome(async({send,seeds,load,read,run,delay})=>{
   for(const useUS of [false,true]) {
     await load(true);
     await run((ui,us)=>{
-      ui.click("#lab");ui.click("[data-battle=signal]");ui.click("#bossModes button");
+      ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=signal]");ui.click("#bossModes button");
       if(($("#shiftLayout").textContent==="US")!==us) ui.click("#shiftLayout");
       for(const letter of round.sequence) {
         if(letter!=="@" && letter!==":") { answer(letter); continue; }
@@ -36,7 +36,7 @@ checkInChrome(async({send,seeds,load,read,run,delay})=>{
   await load(true);
   const result=await run(ui=>{
     const {click,data}=ui;
-    click("#lab");click("[data-battle=signal]");click("#bossModes button");
+    click("#lab");click("#arenaBoss");click("[data-battle=signal]");click("#bossModes button");
     if(!round.boss || !round.twin || round.sequence.length!==144 || !round.groups.every(s=>s.length===4))
       throw Error("通信戦の問題構成");
     const type=key=>{
@@ -83,7 +83,7 @@ checkInChrome(async({send,seeds,load,read,run,delay})=>{
   assert(await read('document.querySelector("#bossResult").open'));
   await load();
   await run(ui=>{
-    ui.click("#lab");ui.click("[data-battle=signal]");ui.click("#bossMenu .watchReplay");
+    ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=signal]");ui.click("#bossMenu .watchReplay");
   });
   for(let n=0;n<100 && !await read("round?.finished");n++) await delay(50);
   assert(await read("round.finished && round.count===144 && round.mistakes===2"));

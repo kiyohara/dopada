@@ -51,6 +51,7 @@ checkInChrome(async({send,load,seeds,read,run,delay,tap})=>{
     await run(ui=>{
       if(!document.querySelector("#wordGate").hidden) throw Error("未解放の地図");
       ui.click("#lab");
+      ui.click("#arenaBoss");
       if(document.querySelector("[data-battle=words]") || bossReady("words")) throw Error("未解放のアリーナ");
       ui.click("#arena .close");
       ui.play("#start","romaji-zenith",3);
@@ -92,7 +93,7 @@ checkInChrome(async({send,load,seeds,read,run,delay,tap})=>{
     ui.press("z");
     if(!document.querySelector(".mistyped") || ui.text("#target .current")!==k) throw Error("誤打の案内");
     ui.click("#back");ui.click("#bossLeave");
-    ui.click("#lab");ui.click("[data-battle=words]");ui.click("#bossContinue");
+    ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=words]");ui.click("#bossContinue");
     if(ui.text("#count")!=="5" || word!==ui.text("#romajiReading") || preview!==ui.text("#message") ||
        ui.nextKey()!==k || !document.querySelector("#target .done")) throw Error("3文字目の再開");
     ui.press(k);
@@ -108,7 +109,7 @@ checkInChrome(async({send,load,seeds,read,run,delay,tap})=>{
   assert.deepEqual(data.profiles[0].bossBest,{keys:{none:7100},words:{none:10000}});
   await load();
   await run(ui=>{
-    ui.click("#lab");ui.click("[data-battle=words]");ui.click("#bossMenu .watchReplay");
+    ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=words]");ui.click("#bossMenu .watchReplay");
     if(!document.body.matches(".replaying.romaji") || !document.querySelector(".key.active")) throw Error("再生ガイド");
   });
   for(let i=0;i<300 && !await read('document.querySelector("#bossMenu").open');i++) await delay(50);

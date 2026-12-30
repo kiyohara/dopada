@@ -81,6 +81,7 @@ async function exercise({send,load,run,seeds,read,delay}) {
     ui.player(1);
     check(el("#bossGate").hidden && el("#wordGate").hidden,"★57でも未達の島がある");
     ui.click("#lab");
+    if(document.querySelector("#arenaBoss")) ui.click("#arenaBoss");
     check(!el("[data-battle=words]") && !bossReady("words"),"飛び地でことば戦が出現");
     ui.click("#arena .close");
     ui.player(0);
@@ -147,6 +148,7 @@ async function exercise({send,load,run,seeds,read,delay}) {
       "再開後は参考点・中断中は計時しない");
     ui.click("#bossReturn");
     ui.click("#lab");
+    ui.click("#arenaBoss");
     check(ui.text("[data-battle=keys] .arenaScores")==="ノーマル10,000点ハード未記録マスター9,000点",
       "参考点のみの難度と自己ベストを分ける");
     ui.click("#arena .close");

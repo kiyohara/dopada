@@ -13,7 +13,7 @@ checkInChrome(async({seeds,send,run,read,load,key,delay,tap})=>{
   await run(ui=>{
     ui.map(90,"amber-31");
     ui.click("#lab");
-    if($("#calcGate") || !bossReady("story")) throw Error("初期解放");
+    if($("#arenaBonus") || $("#calcGate") || !bossReady("story")) throw Error("初期解放");
     $("#arena").close();
   });
   const tasks=["566547744567765454676754","129038831209093212893081","1234567890098765432124681357","a1j7f4k8star5nova6m2n3sky90"];
@@ -60,6 +60,7 @@ checkInChrome(async({seeds,send,run,read,load,key,delay,tap})=>{
       }
       ui.click("#return");
       ui.click("#lab");
+      if(num>=32) ui.click("#arenaBonus");
       check(!!$("#calcGate")===(num>=32),"計算の入口");
       $("#arena").close();
     },index,letters);
@@ -74,6 +75,7 @@ checkInChrome(async({seeds,send,run,read,load,key,delay,tap})=>{
   await load(true);
   await run(ui=>{
     ui.click("#lab");
+    ui.click("#arenaBonus");
     ui.click("#calcGate");
   });
   const initial=await run(ui=>ui.data());
@@ -105,7 +107,7 @@ checkInChrome(async({seeds,send,run,read,load,key,delay,tap})=>{
       ui.click('[data-region="5"]');
       ui.click("#lab");
     });
-    await delay(320);
+    await tap("#arenaBonus");
     await read('$("#calcGate").scrollIntoView({block:"center",behavior:"instant"})');
     await tap("#calcGate");
     await delay(320);
@@ -173,6 +175,7 @@ checkInChrome(async({seeds,send,run,read,load,key,delay,tap})=>{
   await load();
   await run((ui,answers)=>{
     ui.click("#lab");
+    ui.click("#arenaBonus");
     ui.click("#calcGate");
     const save=Storage.prototype.setItem, wait=window.setTimeout;
     let writes=0;
@@ -193,7 +196,7 @@ checkInChrome(async({seeds,send,run,read,load,key,delay,tap})=>{
   await run(ui=>{
     ui.player(1);
     ui.click("#lab");
-    if($("#calcGate") || $('[data-stage="amber-31"]')) throw Error("別の人への引継ぎ");
+    if($("#arenaBonus") || $("#calcGate") || $('[data-stage="amber-31"]')) throw Error("別の人への引継ぎ");
   });
   console.log("12問・誤答と訂正・完成式・連打抑止・完走報酬1回・別人 OK");
 });

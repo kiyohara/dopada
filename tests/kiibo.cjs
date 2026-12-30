@@ -112,7 +112,7 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
   });
   // 実際に K と連続正解を含むリプレイを最後まで追う。
   await run(async ui=>{
-    ui.click("#lab");ui.click("[data-battle=keys]");ui.click("#bossModes button");
+    ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=keys]");ui.click("#bossModes button");
     let k=false;
     for(let n=0;n<200;n++) {
       const ch=ui.nextKey();
@@ -179,7 +179,7 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
     await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
     for(const name of ["training","keys","words","eclipse1"]) {
       await run((ui,name)=>{
-        ui.click("#lab");ui.click("[data-battle="+name+"]");
+        ui.click("#lab");if(name!=="training") ui.click("#arenaBoss");ui.click("[data-battle="+name+"]");
         ui.click(name==="training" ? "#bossModes button" : "#bossModes [data-mode=none]");
         if(document.querySelector("#restartPrompt").open) ui.click("#replaceAttempt");
         if(document.querySelector("#kiiboPlay").getAnimations({subtree:true}).length) throw Error("低減");

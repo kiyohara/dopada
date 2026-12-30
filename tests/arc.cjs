@@ -67,7 +67,7 @@ checkInChrome(async({seeds,load,run,send,tap,delay,key})=>{
   await load(false);
   await run(ui=>{
     const before=ui.data().profiles[0].dopa.balance;
-    ui.click("#lab"); ui.click("[data-battle=story]"); ui.click("#bossMenu .watchReplay");
+    ui.click("#lab");ui.click("#arenaBoss"); ui.click("[data-battle=story]"); ui.click("#bossMenu .watchReplay");
     if(!round.playback || !document.body.matches(".reading")) throw Error("録画復元");
     ui.click("#stopReplay");
     if(ui.data().profiles[0].dopa.balance!==before || document.body.matches(".reading")) throw Error("再生後の復帰");

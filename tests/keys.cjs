@@ -10,21 +10,23 @@ checkInChrome(async({load,seeds,run,read,delay})=>{
   await run(ui=>{
     ui.play("#start","1-4",1,30);ui.growth(28);ui.click("#return");
     ui.click("#lab");
+    ui.click("#arenaBoss");
     if(document.querySelector("[data-battle=eclipse1]") || !document.querySelector("[data-battle=keys]").disabled)
       throw Error("10島で新規プレイヤーに開放");
   });
   await load();
   await run(ui=>{
     ui.click("#lab");
+    ui.click("#arenaBoss");
     if(document.querySelector("[data-battle=eclipse1]")) throw Error("再読込で旧戦が出現");
-    ui.click("#arena .close");ui.player(1);ui.click("#lab");ui.click("[data-battle=eclipse1]");
+    ui.click("#arena .close");ui.player(1);ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=eclipse1]");
     if(!ui.text("#bossModes").includes("6,200")) throw Error("旧記録");
     ui.click("#bossModes button");ui.press(ui.nextKey());ui.click("#back");ui.click("#bossLeave");
     ui.click("#bossGate");
     if(!document.querySelector("#bossContinue").hidden || ui.text("#bossModes").includes("6,200")) throw Error("混在");
     ui.click("#bossModes button");
     for(let i=0;i<200;i++) ui.press(ui.nextKey());
-    ui.click("#bossReturn");ui.click("#lab");ui.click("[data-battle=eclipse1]");ui.click("#bossContinue");
+    ui.click("#bossReturn");ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=eclipse1]");ui.click("#bossContinue");
     if(ui.text("#count")!=="1") throw Error("旧戦の続き");
     ui.click("#back");ui.click("#bossLeave");
   });
@@ -43,7 +45,7 @@ checkInChrome(async({load,seeds,run,read,delay})=>{
     const map=document.querySelector("#map");
     map.scrollTop=155;
     const top=map.scrollTop;
-    ui.click("#lab");ui.click("[data-battle=keys]");ui.click("#bossMenu .watchReplay");
+    ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=keys]");ui.click("#bossMenu .watchReplay");
     ui.click("#stopReplay");ui.click("#bossMenu .close");ui.click("#arena .close");
     if(!top || Math.abs(map.scrollTop-top)>1) throw Error("再生停止後の高度 "+top+" → "+map.scrollTop);
   });

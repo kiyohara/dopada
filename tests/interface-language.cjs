@@ -77,8 +77,8 @@ checkInChrome(async({load,seeds,read,run,tap,key,send,delay})=>{
       }
       assert.ok(await read('(()=>{const el=document.querySelector("'+box+'");return el.clientWidth>0 && el.scrollWidth<=el.clientWidth+1})()'),box+" "+w);
       if(box==="#arena"){
-        await checkPhrase("#arena > p","スターは変わりません。");
-        assert.match(await read('$("#arena > p").innerText'),/ボス戦と指ガイド練習.*自己ベスト.*リプレイ/);
+        await checkPhrase("#arenaNote","スターは変わりません。");
+        assert.match(await read('$("#arenaNote").innerText'),/指ガイド練習.*自己ベスト.*リプレイ/);
         await tap("[data-battle=training]");
         const guide=await read('$("#bossMenu p").innerText');
         inspect("指ガイド練習",guide);

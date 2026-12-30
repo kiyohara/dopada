@@ -51,7 +51,7 @@ checkInChrome(async({seeds,read,run,load})=>{
   assert.deepEqual((await state()).slice(0,4),[114,true,false,false]);
   assert.equal(await read("passExam(6)"),null);
   await run(ui=>{
-    ui.click("#lab");ui.click("[data-battle=orrery]");ui.click("#bossMenu .watchReplay");
+    ui.click("#lab");ui.click("#arenaBoss");ui.click("[data-battle=orrery]");ui.click("#bossMenu .watchReplay");
     if (!round.playback || round.stars!==120 || itemLevel("ensemble",120)!==0)
       throw Error("再解放後の旧総合戦");
   });
