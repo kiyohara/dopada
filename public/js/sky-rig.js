@@ -109,11 +109,19 @@
     });
     const duration = last-first;
     let disposed = false;
-    function seek(t) {
+    const rotation=new T.Quaternion(), vector=new T.Vector3();
+    function seek(t, next=0, blend=0) {
       check(!disposed && Number.isFinite(t), "seek");
       // 初キーが0秒でない場合も、末尾をループさせず最終キーまで再生する。
       const time = Math.min(last, first + Math.max(0, t));
-      for (const {dest, curve} of tracks) dest.fromArray(curve.evaluate(time));
+      for (const {dest, curve} of tracks) {
+        dest.fromArray(curve.evaluate(time));
+        if (blend>0) {
+          const value=curve.evaluate(first+next);
+          if (dest.isQuaternion) dest.slerp(rotation.fromArray(value),blend);
+          else dest.lerp(vector.fromArray(value),blend);
+        }
+      }
       for (const part of parts) part.restore();
       root.updateWorldMatrix(true, false);
       root.updateMatrixWorld(true);
