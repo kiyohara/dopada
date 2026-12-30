@@ -1584,23 +1584,14 @@ const encore=(()=>{
   }
   function clearReaction() {
     clearTimeout(release);
-    if (!reaction) return;
-    if (reaction.classList.contains("echoStrike")) reaction.remove();
-    else reaction.classList.remove("hit","miss");
+    reaction?.classList.remove("hit","miss");
     reaction=null;
   }
-  function respond(cell,box,correct) {
-    // お題が切り替わったら前の位置に光だけを残す。次の文字には反応を付けない。
-    if (cell) reaction=cell;
-    else {
-      const origin=panel.getBoundingClientRect();
-      reaction=document.createElement("span");
-      reaction.className="echoStrike";
-      reaction.setAttribute("aria-hidden","true");
-      Object.assign(reaction.style,{position:"absolute",left:(box.left-origin.left-panel.clientLeft)+"px",
-        top:(box.top-origin.top-panel.clientTop)+"px",width:box.width+"px",height:box.height+"px"});
-      panel.append(reaction);
-    }
+  document.addEventListener("visibilitychange",()=>{
+    if (document.hidden) clearReaction();
+  });
+  function respond(cell,correct) {
+    reaction=cell;
     reaction.classList.add(correct?"hit":"miss");
     release=setTimeout(clearReaction,300);
   }
@@ -1704,16 +1695,11 @@ const encore=(()=>{
     if (!correct) {
       react("miss","ここからもう一度！");
       render(true);
-      return respond(keyRow.querySelector(".current") || reading.querySelector(".current"),null,false);
+      return respond(keyRow.querySelector(".current") || reading.querySelector(".current"),false);
     }
-    // 「ん」の任意の2打目は、すでに表示された次の音を押したことにしない。
-    const pressed=extraN ? reading.querySelector(".current").previousElementSibling :
-      keyRow.querySelector(".current") || reading.querySelector(".current");
-    const box=pressed.getBoundingClientRect();
     const progress=hit ? hit.progress : index+1;
     done+=progress-index;
     index=progress;
-    let cell;
     if (done===total) {
       clearTimeout(timer);
       panel.classList.add("complete");
@@ -1729,10 +1715,10 @@ const encore=(()=>{
     } else {
       react("idle","いいね！");
       render();
+      // 同じ組に残った入力済みキーだけを押す。任意の n は前の音に属する。
       const struck=(spell ? keyRow : reading).children[hit ? hit.strike : index-1];
-      if (!extraN && struck?.classList.contains("done") && pressed.classList.contains("glyph")) cell=struck;
+      if (!extraN && struck?.matches(".glyph.done")) respond(struck,true);
     }
-    respond(cell,box,true);
   }
   function navigate(event) {
     if (panel.open) { input(event);return true; }

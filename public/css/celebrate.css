@@ -347,18 +347,9 @@
 }
 #encore .glyph.done {box-shadow:0 .06em var(--edge),inset 0 .14em .24em #021422}
 #encore .miss {outline:2px dashed #ffad99; outline-offset:2px}
-/* 切替時は次の文字の上にキーを重ねず、押した位置の外周だけを光らせる。 */
-#encore .echoStrike {
-  position:absolute; pointer-events:none; border-radius:18%;
-  --side:transparent; --edge:transparent; --dip:translateY(2px);
-}
 #encore .hit {
   animation:none !important; color:#ebffff;
   outline:2px solid var(--mint); outline-offset:1px; box-shadow:0 0 .6em #63ffea99;
-}
-#encore .echoStrike.hit {
-  outline:none;
-  box-shadow:0 4px 2px -2px var(--mint),0 7px 10px -2px #63ffea;
 }
 @media(prefers-reduced-motion:no-preference) {
   #encore .hit {animation:keyPress .19s ease-out,echoGlow .28s ease-out both !important}
