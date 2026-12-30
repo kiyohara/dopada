@@ -20,8 +20,11 @@ function attempt(ui,miss,elapsed,expected,mode=3,score=expected?2:3) {
   } finally { delete performance.now; }
   if(!ui.text("#resultBest").includes("自己最高★3") ||
      el("#earned").ariaLabel!=="今回のスター "+score+"個") throw Error("今回と最高");
-  if(mode>1 && ui.text("#resultMode")!==((mode===3?"MASTER":"HARD")+(score===mode?"CLEAR":"完走・条件未達")))
+  if(mode>1 && ui.text("#resultMode")!==((mode===3?"MASTER":"HARD")+(score===mode?"CLEAR":"挑戦・"+(score===2?"ハード":"ノーマル")+"クリア")))
     throw Error("今回の難易度と達成判定");
+  const badge=el("#resultMode");
+  if(badge.scrollWidth>badge.clientWidth+1 || badge.getBoundingClientRect().height>2*parseFloat(getComputedStyle(badge).lineHeight)+1)
+    throw Error("挑戦とクリアの表示幅 "+innerWidth+" "+badge.innerText);
   if(el("#summary strong").innerText!=="はじまりの島を"+(score===mode?"クリア":"完走"))
     throw Error("今回の達成と左見出しの不一致");
   if(mode===1 && (ui.text("#earned")!=="★" || !ui.text(".celebrateAccuracy").includes("100%") ||
@@ -44,7 +47,7 @@ function attempt(ui,miss,elapsed,expected,mode=3,score=expected?2:3) {
 
 checkInChrome(async({send,load,run,seeds})=>{
   seeds.splice(0,seeds.length,{name:"Test0",world:0,records:{"0-0":3}});
-  for(const [width,height] of [[1194,834],[834,1194],[360,640],[740,390]]) {
+  for(const [width,height] of [[1194,834],[834,1194],[360,640],[740,390],[320,568],[568,320]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await load(true);
     await run(attempt,3,48000,"ミスをあと1回減らす（2回以内）");

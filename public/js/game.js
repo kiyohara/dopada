@@ -699,7 +699,7 @@ function openCollection() {
   const total = starCount(), collection = $("#collection");
   if (collection.open) return;
   $("#starGoal").replaceChildren("合計 ",starValue(total),"　／　",...nextPrizeParts(total));
-  $("#starRule").replaceChildren("各島の自己最高を合計。ノーマルからハードに更新すると＋1。全"+islandCount+"島で最大",starValue(maxStars),"！");
+  $("#starRule").replaceChildren("各島の自己最高レベルに応じたスターを合計。ノーマルからハードに上がると＋1。全"+islandCount+"島で最大",starValue(maxStars),"！");
   drawCollection(total);
   drawShows(total);
   const button = $("#challenge"), replay = replayIsland();
