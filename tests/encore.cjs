@@ -96,8 +96,13 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       inspect();
       const before=count();
       const row=r.spell?$(".echoKeys"):$(".echoText");
-      const masked=()=>check(!row.childNodes.length && !review.querySelector("[data-glyph]") &&
-        (review.matches(".complete") || !$(".echoHelp").textContent) && row.getBoundingClientRect().height>0,"想起マスターでの非開示");
+      const masked=()=>{
+        const wait=row.querySelector(".echoWait");
+        const complete=review.matches(".complete");
+        check(!review.querySelector("[data-glyph]") && !row.hasAttribute("data-length") &&
+          (complete ? !row.childNodes.length : !$(".echoHelp").textContent && wait?.innerText.replace(/\s/g,"")==="？ローマ字で入力") &&
+          row.getBoundingClientRect().height>0,"想起マスターでの非開示");
+      };
       if(n===19) masked();
       else check(row.querySelector(".glyph.current"),"今回のキー");
       const sounds=[];
@@ -108,7 +113,7 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       check(review.querySelectorAll(".current.miss").length===1 && !review.querySelector(".hit"),"誤打の反応");
       if(n===19) masked();
       type("Escape");
-      check(!review.querySelector(".hit,.miss,.echoStrike"),"閉じたときの反応解除");
+      check(!review.querySelector(".hit,.miss,.echoStrike,.echoWait"),"閉じたときの反応解除");
       check(!$("#encore").open && first===document.activeElement && saved===state(),"復帰");
       ui.click("#encoreStart");
       inspect();
@@ -120,7 +125,7 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
         type("f"); check(count()===before,"大小");
       }
       if(n===19) {
-        type(" ");check(!$(".echoHelp").textContent,"マスター");
+        type(" ");masked();check(!$(".echoHelp").textContent,"マスター");
       }
       const forms=new Map();
       if(r.spell) r.readings.join("").replaceAll(" ","").match(/.[ゃゅょ]?/gu)
@@ -234,9 +239,9 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       send("f");send("Enter");
       check(!panel.open && voices.length===end && JSON.stringify(localStorage)===saved,"終了後・復帰・保存");
       // かなの別綴り、促音と拗音、任意の n。規定打数と実打数は区別する。
-      const practice=(text,steps,recall)=>{
+      const practice=(text,steps,recall,hint="always")=>{
         const card={text,steps};
-        Object.assign(round,{spell:true,review:[{target:card,example:card}],recall,hint:"always"});
+        Object.assign(round,{spell:true,review:[{target:card,example:card}],recall,hint});
         ui.click("#encoreStart");
       };
       const row=$(".echoKeys");
@@ -265,13 +270,27 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       strike("o",false);
       quiet("かな切替");
       send("Escape");
+      // 1～4打のどの位置でも、文字・属性・読み上げ内容を変えない。
+      let hiddenMarkup;
+      const waiting=label=>{
+        const group=row.querySelector(".echoWait"), cap=row.querySelector(".glyph.masked");
+        check(group?.checkVisibility() && cap?.getAttribute("aria-hidden")==="true" &&
+          row.textContent==="？ローマ字で入力" && row.querySelectorAll(".glyph").length===1 &&
+          !row.hasAttribute("data-length") && !row.querySelector("[data-glyph],[tabindex],[role],button,.current,.done,.hit,.miss") &&
+          !panel.querySelector(".echoStrike"),label);
+        hiddenMarkup ??=row.outerHTML;
+        check(hiddenMarkup===row.outerHTML,"入力待ちに綴り・位置の差 "+label);
+        const a=row.getBoundingClientRect(), b=group.getBoundingClientRect();
+        check(Math.abs(a.x+a.width/2-b.x-b.width/2)<1 && Math.abs(a.y+a.height/2-b.y-b.height/2)<1 &&
+          b.width<=a.width && b.height<=a.height && getComputedStyle(group).pointerEvents==="none","中央の非操作表示");
+      };
       practice("んか",["NN","KA"],true);
-      check(!row.childElementCount,"想起の初期非開示");
+      waiting("想起の初期非開示");
       const before=voices.length;
       send(" ");
       check(row.textContent==="n" && voices.length===before,"手動ヒントは無音");
       strike("n",false);
-      check(!row.childElementCount,"次のかなは非開示");
+      waiting("次のかなは非開示");
       quiet("想起の綴りが消えた後");
       const progress=$(".echoCount").textContent;
       strike("n",false);
@@ -280,15 +299,36 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       strike("x",true);
       check(row.querySelector(".current.miss")?.textContent==="k","誤打ヒント");
       strike("k",false);
-      check(!row.childElementCount,"訂正後の非開示");
+      waiting("訂正後の非開示");
       quiet("訂正と再非開示");
       strike("a",false);
+      send("Escape");
+      practice("っしょ",["S","SYO"],true,"delay");
+      waiting("ハードの4打");
+      send(" ");
+      check(row.textContent==="ssyo","ハードの手動ヒント");
+      strike("s",false);
+      waiting("促音の次打");
+      strike("x",true);
+      check(row.querySelector(".current.miss")?.textContent==="s","ハードの誤打ヒント");
+      strike("s",false);
+      waiting("ハードの訂正");
+      send("Escape");
+      practice("しょ",["SYO"],true,"none");
+      const silent=calls.length;
+      waiting("マスターの3打");
+      send(" ");
+      await new Promise(resolve=>setTimeout(resolve,2100));
+      waiting("マスターはスペース・2秒後も非開示");
+      check(calls.length===silent,"待機は無音");
       send("Escape");
       practice("し",["SI"],true);
       const top=$(".echoCrew > span").getBoundingClientRect().top;
       const emitted=calls.length;
-      check(!row.childElementCount,"自動ヒントの待機");
-      await new Promise(resolve=>setTimeout(resolve,2100));
+      waiting("自動ヒントの待機");
+      await new Promise(resolve=>setTimeout(resolve,1500));
+      waiting("2秒前は非開示");
+      await new Promise(resolve=>setTimeout(resolve,650));
       check(row.textContent==="si" && calls.length===emitted &&
         $(".echoCrew > span").getBoundingClientRect().top===top,"2秒ヒントは無音・位置固定");
       send("Escape");
