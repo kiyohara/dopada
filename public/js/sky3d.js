@@ -418,9 +418,15 @@ const skyShow = (() => {
     const mirror=exit ? exit.sign<0 : reverse();
     const seconds=exit ? exit.duration+entryTime/flightRate : 0;
     const time=exit ? exit.age+seconds*exit.rate : entryTime;
-    const enter=Math.max(0,1-time/.32)**3;
-    const leave=exit ? (seconds/exit.duration)**2 : 0;
-    return {time,mirror,x:(mirror?-1:1)*2.4*(leave-enter)};
+    const leave=exit ? 2.4*(seconds/exit.duration)**2 : 0;
+    const side=mirror ? -1 : 1;
+    const member=exit ? exit.id : lead;
+    if (member==="lion") return {time,mirror,x:side*(leave-2.4*Math.max(0,1-time/.32)**3)};
+    // 原版の冒頭で飛龍とマンタは左、クジラは右を向く。奥から頭を先に入れ、
+    // 元の旋回に速度差なく合流する。途中で交代しても同じ時計で進める。
+    const approach=Math.max(0,1-time/.92)**2;
+    const entry=member==="whale" ? -1.55 : 1.52;
+    return {time,mirror,x:side*(entry*approach+leave),scale:1-.38*approach,y:.13*approach};
   }
   function renderBackground() {
     for (const object of scene.children) if (object.visible) object.updateMatrixWorld(true);

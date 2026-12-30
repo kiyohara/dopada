@@ -26,10 +26,18 @@ async function exercise(ui,still,part) {
   const check=(ok,msg)=>{if(!ok) throw Error(msg);};
   const sky=window.skyTest, cinema=$("#cinema"), canvas=$("#show3d");
   const logs=[],requests=[],poses=new Map();
+  const entry=[];
   const frames=[],orig=THREE.SkinnedMesh.prototype.onAfterRender;
   THREE.SkinnedMesh.prototype.onAfterRender=function(renderer,...args) {
     if (renderer.domElement===canvas && !canvas.hidden && !renderer.getRenderTarget()) {
       poses.set(this.skeleton,Array.from(this.skeleton.boneMatrices).join(","));
+      // 実際のカメラで頭と胴を投影。マンタは胴と尾の付け根で進行方向を測る。
+      if (part==="practice" && !still && !sky.exit && sky.entry<.4 && entry.at(-1)?.t!==sky.entry) {
+        const [scene,camera]=args;
+        const names=sky.target==="whale"?["Rostrum","Spine"]:sky.target==="manta"?["Core","T3"]:["Skull","Thorax"];
+        const [head,back]=names.map(name=>scene.getObjectByName(name)?.getWorldPosition(new THREE.Vector3()).project(camera).x);
+        if (head!=null && back!=null) entry.push({t:sky.entry,head,back});
+      }
     }
     orig.call(this,renderer,...args);
   };
@@ -138,10 +146,17 @@ async function exercise(ui,still,part) {
         $("#bossModes button[data-mode=none]").click();
       } else startStage(false,"always");
       for(const [i,n] of (boss?[8,56,104]:[2,7,12]).entries()) {
+        entry.length=0;
         typeTo(n);
         if (!still && i) check(sky.exit,"退場の欠落");
         if (!still) for(let j=0;j<4 && (sky.exit || sky.entry<.22);j++) sky.tick(125);
         verify(subjects[i],3);
+        if (!still) {
+          const [a,b]=entry.slice(-2);
+          check(a && b && (b.head-a.head)*(a.head-a.back)>0,"姿勢と進入方向 "+subjects[i]);
+          // 画面幅は2。登場直後でも100msで幅の1/4以上を滑らない。
+          check(Math.abs(b.head-a.head)<5*(b.t-a.t),"進入速度 "+subjects[i]);
+        }
         if (i===0 && !still) {
           for(let j=0;j<5;j++) sky.tick(100);
           check(frames.some(f=>f.fire && f.kind==="dragon" && f.source==="glb"),"炎");
