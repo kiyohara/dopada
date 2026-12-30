@@ -5,7 +5,9 @@
   font-size:clamp(12px,1.35rem,17px); margin-top:.85em; color:#c5e0fc;
   line-height:1.8; text-align:center; text-wrap:balance;
 }
-.keyNav span {display:inline-block}
+/* 読み上げと操作位置を保ったまま、案内の文字だけを切り替える。 */
+:root:not(.menuKeys) .keyHints {opacity:0;pointer-events:none;user-select:none}
+.keyHints span {display:inline-block}
 .keyNav kbd {
   background:#08162e; color:white; border:1px solid #6085a3; border-bottom-width:2px;
   font:800 .98em Arial,sans-serif; border-radius:.35em; padding:.13em .42em;
@@ -92,7 +94,7 @@
   #modes b,#modes strong {font-size:16px}
   #modes svg {width:16px; height:16px}
   #difficulty p {font-size:13px; line-height:1.4; margin-top:12px}
-  .keyNav span {display:block}
+  .keyHints span {display:block}
 }
 @media(max-height:480px) and (min-width:560px) {
   #difficulty { padding:10px 16px }
@@ -100,7 +102,7 @@
   #modes button { padding-block:4px }
   #difficulty p {margin-top:9px}
   .keyNav {margin-top:6px}
-  .keyNav span {display:inline-block}
+  .keyHints span {display:inline-block}
 }
 
 /* 見出しと操作は固定し、キーボードでも本文だけを送れるようにする。 */
