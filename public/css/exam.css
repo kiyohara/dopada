@@ -59,11 +59,28 @@
 #exam progress {width:96%; height:12px; accent-color:var(--mint)}
 #exam section {background:#07162e; padding:.8em 0; border-radius:14px}
 #exam small,#examCount {color:var(--mint)}
-#examKeys {display:flex; justify-content:center; font:800 clamp(17px,6vw,48px)/1.4 monospace; margin:.3em 0}
-#examKeys b {width:1.2em; border-radius:.16em}
-#examKeys .done {opacity:.55; color:var(--mint)}
-#examKeys .active {background:var(--sun); color:#0d1938}
-#examKeys .miss {background:#ff988c; color:#101937}
+#exam section:has(#examKeys) {container-type:inline-size}
+#examKeys {
+  --cap:min(calc(87cqw / var(--slots)),11.5dvh,100px);
+  display:flex; justify-content:center; gap:calc(var(--cap)*.13);
+  padding:clamp(16px,2.8dvh,25px) 0 calc(var(--cap)*.25 + 4px);
+}
+/* 入力済みのチェックと現在位置の印は刻印の外に置く。 */
+#examKeys .glyph:not(.upcoming)::after {
+  content:""; position:absolute; bottom:calc(100% + 5px);
+  font-size:clamp(10px,2dvh,18px);
+}
+#examKeys .done::after {
+  width:.33em; height:.6em; border:solid var(--mint); border-width:0 2px 2px 0;
+  transform:rotate(45deg);
+}
+#examKeys .active::after {border:solid transparent; border-width:.52em .4em 0; border-top-color:white}
+#examKeys .glyph.miss {outline-offset:0}
+#examKeys .miss::after {
+  width:.75em; height:.75em;
+  background:linear-gradient(45deg,transparent 40%,#ffad99 40% 60%,transparent 60%),
+    linear-gradient(-45deg,transparent 40%,#ffad99 40% 60%,transparent 60%);
+}
 @media(max-width:930px) {
   #brief:has(#examHere:not([hidden])) {gap:6px}
   #brief:has(#examHere:not([hidden])) #start {min-width:0; padding-inline:8px; font-size:14px}
@@ -94,7 +111,10 @@
   #exam p {font-size:13px; margin:.4em 0}
   #exam h2 {font-size:1.15em}
   #exam section {padding:.3em}
-  #examKeys {font-size:25px}
+  #exam:has(#examKeys) {padding-block:4px; font-size:14px}
+  #exam:has(#examKeys) h2 {margin:0}
+  #exam:has(#examKeys) button {margin-block:0}
+  #exam:has(#examKeys) p {margin:3px auto; line-height:1.25}
 }
 @media(max-height:500px) {
   #exam:has(.examRoute) {padding-block:4px; font-size:14px}

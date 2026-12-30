@@ -116,6 +116,9 @@ function createExams() {
       <section><strong></strong><div id="examKeys"></div><small></small></section>
       <p>${w>=6?"大文字は Shift と一緒に打ちます。":""}最初の一打から時間を計ります。${w===7?"␣ はスペース。":"スペースや Enter は不要です。"}中断すると次回は最初からです。</p>
       <button>中断する</button>`);
+    // 列が切り替わっても一戦のキー寸法は一定。かなは促音を含め最大4打。
+    const slots=Math.max(5,...parts.map(p=>p.steps ? 4 : p.keys.length));
+    el("#examKeys").style.setProperty("--slots",slots);
     el("button").onclick=preview;
     nextPart();
   }
@@ -133,8 +136,9 @@ function createExams() {
     el("strong").textContent=p.label || "左から順に";
     el("#examKeys").replaceChildren(...[...(v?.keys||p.keys)].map((key,i)=>{
       const b=document.createElement("b"), pos=v?.index??r.pos;
-      b.className=i<pos?"done":i>pos?"":error?"miss":"active";
-      b.textContent=r.w>=6 ? focusLabel(key) : key.toLowerCase();
+      b.className="glyph "+(i<pos?"done":i>pos?"upcoming":error?"current miss":"current active");
+      if(i===pos) b.setAttribute("aria-current","step");
+      setGlyph(b,r.w>=6 ? focusLabel(key) : key.toLowerCase());
       return b;
     }));
     el("small").textContent=error?"同じ位置の文字を打ち直します":
