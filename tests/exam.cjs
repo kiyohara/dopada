@@ -7,7 +7,7 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   const click=s=>read('document.querySelector('+JSON.stringify(s)+').click()');
   const feed=(text)=>read(`for(const key of ${JSON.stringify(text)}) {
     const code=/[0-9]/.test(key)?"Digit"+key:"Key"+key;
-    $("#exam").dispatchEvent(new KeyboardEvent("keydown",{key,code,bubbles:true,cancelable:true}));
+    $("#exam").dispatchEvent(new KeyboardEvent("keydown",{key,code,shiftKey:/[A-Z!?()+"]/.test(key),bubbles:true,cancelable:true}));
   }`);
   const play=async()=>{
     const n=await read('$("#exam progress").max');
@@ -16,6 +16,9 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
       for(let i=0;i<100;i++){
         const b=$("#examKeys .active, #examKeys .miss");
         if(!b) return true;
+        const cells=$$("#examKeys .glyph"), pos=cells.indexOf(b);
+        if(pos<0 || b.ariaCurrent!=="step" || !cells.every((c,j)=>
+          c.dataset.glyph===c.textContent && c.classList.contains(j<pos?"done":j===pos?"current":"upcoming"))) return false;
         const key=b.textContent==="␣"?" ":b.textContent;
         if(/^[0-9]$/.test(key)){
           const count=$("#exam progress").value;
@@ -277,5 +280,41 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
       })()`),[w,width,height].join("/"));
     }
   }
-  console.log("飛び級の入口・全8世界の範囲と対象・読み上げ名・別綴り・中断・不合格・再挑戦・飛び地・保存失敗と競合 OK");
+  // 各世界の長い列とかなの別綴り。ミスしても同じキーの位置で訂正する。
+  for(const [w,prefix,face,pos] of [
+    [0,"FJF","fjfjdkdk",3],[1,"RFUJTFYJEDIKWSOLQAP;YJTFUJRFIKEDOLWSP;QAQWE","qweryuiopt",3],
+    [2,"VFMJBFNJCDXSZAZXCVBNMFJDKKISOVMNEMONA","gfhjghhg",0],
+    [3,"AOIUMIKONEKOMONAKAMAF","fu",1],
+    [4,"AIBOUGAPIKAPIKASHINNGOUGAHIKATTAKY","kyo",2],
+    [5,"56477465129038210987","0987654321",4],
+    [6,"FFJJfF","fFjJ",2],[7,'Q1(2)"A"2+3=5@team12:30Go',"Go␣1",2],
+  ]) {
+    await read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[{name:"A",course:2,
+      records:Object.fromEntries(worlds.slice(0,${w}).flatMap(r=>r.stages.map(s=>[s.id,1])))}]}))`);
+    await load();await list();await begin(w);
+    await feed(prefix);
+    assert.deepEqual(await read('[$("#examKeys").textContent,$$("#examKeys .done").length,$("#examCount").textContent.endsWith("ミス 0")]'),[face,pos,true],String(w));
+    for(const [width,height] of [[1194,834],[834,1194],[320,480],[430,320]]){
+      await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+      assert.ok(await read(`(()=>{
+        const row=$("#examKeys").getBoundingClientRect(), d=$("#exam");
+        return d.scrollWidth<=d.clientWidth+1 && d.scrollHeight<=d.clientHeight+1 &&
+          $$("#examKeys .glyph").every(c=>{
+            const r=c.getBoundingClientRect();
+            return r.left>=row.left && r.right<=row.right && r.width>=21 && r.width===r.height &&
+              getComputedStyle(c,"::before").backgroundImage!=="none" &&
+              (getComputedStyle(c,"::after").content==="none")===c.classList.contains("upcoming");
+          });
+      })()`),[w,width,height].join("/"));
+    }
+    const location='[...Object.values($("#examKeys .current").getBoundingClientRect().toJSON()),$("#exam progress").value]';
+    const before=await read(location);
+    await feed("x");
+    assert.deepEqual(await read(location),before);
+    assert.ok(await read('getComputedStyle($("#examKeys .current.miss")).outlineStyle==="dashed" && $("#exam small").textContent.includes("打ち直")'));
+    if(face[pos]==="␣") await key(" ");
+    else await feed(face[pos]);
+    assert.ok(await read('!$("#examKeys .miss") && $("#examCount").textContent.endsWith("ミス 1")'));
+  }
+  console.log("飛び級の入口・全8世界の範囲と対象・読み上げ名・入力列と訂正・別綴り・中断・不合格・再挑戦・飛び地・保存失敗と競合 OK");
 });

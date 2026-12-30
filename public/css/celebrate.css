@@ -347,7 +347,7 @@
 #encore.kana .echoText .current {color:#ffdf6a; box-shadow:inset 0 -.09em currentColor}
 #encore.kana .echoText .done {color:var(--mint)}
 #encore.complete .echoText {color:var(--mint); font-size:min(9vw,5.5dvh,46px)}
-#encore .glyph {
+:is(#encore,#examKeys) .glyph {
   flex:none; width:var(--cap); height:var(--cap); z-index:1;
   font-size:calc(var(--cap)*.65); line-height:1; border-radius:.26em;
   border-width:max(1px,.04em);
@@ -362,12 +362,12 @@
   color:#dfedff; background:linear-gradient(135deg,#365577,#152243);
   border:clamp(1px,.08em,3px) dashed #7db1de;
 }
-#encore .glyph.current::before {
+:is(#encore,#examKeys) .glyph.current::before {
   background:linear-gradient(currentColor,currentColor) center bottom .07em / 34% .055em no-repeat,
     var(--reflection);
 }
-#encore .glyph.done {box-shadow:0 .06em var(--edge),inset 0 .14em .24em #021422}
-#encore .miss {outline:2px dashed #ffad99; outline-offset:2px}
+:is(#encore,#examKeys) .glyph.done {box-shadow:0 .06em var(--edge),inset 0 .14em .24em #021422}
+:is(#encore,#examKeys) .miss {outline:2px dashed #ffad99; outline-offset:2px}
 #encore .hit {
   animation:none !important; color:#ebffff;
   outline:2px solid var(--mint); outline-offset:1px; box-shadow:0 0 .6em #63ffea99;
