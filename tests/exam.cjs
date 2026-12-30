@@ -31,14 +31,33 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
     return read('$("#examTitle").textContent');
   };
   const list=async()=>{await click("#worlds");await click("#examGate");};
-  const begin=i=>click('[data-exam="'+i+'"]');
+  const begin=async i=>{
+    await click('[data-exam="'+i+'"]');
+    assert.ok(await read('!$("#examRegion") && $("#exam").getAttribute("aria-labelledby")==="examTitle"'));
+  };
   const preview=async(i,gain)=>{
     assert.deepEqual(await read('$$("[data-exam]").map(b=>Number(b.dataset.exam))'),[i]);
     const text=await read('$("#exam").textContent');
     assert.equal(await read('$(".examRoute .starSymbol")?.parentElement.textContent'),"＋"+gain);
     const range=["1〜5","6〜10","11〜20","21〜25","26〜30","31〜34","35〜40","41〜46"][i];
-    for(const expected of ["飛び級チャレンジ",await read("worlds["+i+"].name"),"第"+range+"島","合格で ＋"+gain,"90%","2秒","各島の自己最高レベル","ドパ"])
+    const name=await read("worlds["+i+"].name");
+    const stages=await read(`worlds[${i}].stages.map(s=>[s.id,!!records[s.id]])`);
+    const all=stages.length===gain;
+    for(const expected of ["飛び級チャレンジ",name,"第"+range+"島","合格で"+(all?"全":"残り")+gain+"島をクリア","90%","2秒","各島の自己最高レベル","ドパ"])
       assert.ok(text.includes(expected),expected+" / "+text);
+    if(i>=6) assert.ok(text.includes("「"+(i===6?'.,!?-/':'()"+=@:␣')+"」を各1回以上、一発正解"));
+    if(i===7) assert.ok(text.includes("全島クリア！"));
+    const first=Number(range.split("〜")[0]);
+    const cards=await read(`$$(".examRoute li").map(b=>[
+      b.querySelector(".isleArt").dataset.isle,b.querySelector("b").textContent,
+      b.classList.contains("cleared"),b.querySelector("small")?.textContent??""
+    ])`);
+    assert.deepEqual(cards,stages.map(([id,done],j)=>[id,"第"+(first+j)+"島",done,all?"":done?"クリア済":"対象"]));
+    const {nodes}=await send("Accessibility.getFullAXTree");
+    const title=nodes.find(n=>n.role.value==="dialog").name.value;
+    for(const label of ["飛び級チャレンジ","WORLD 0"+(i+1),name,"第"+range+"島"]) assert.ok(title.includes(label),title);
+    assert.deepEqual(nodes.filter(n=>n.role.value==="listitem").map(n=>n.name.value),
+      stages.map(([,done],j)=>"第"+(first+j)+"島、"+(done?"クリア済":"対象")));
     assert.ok(!text.includes("試験一覧"));
   };
   await load();
@@ -226,5 +245,37 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
     }else assert.equal(await read('JSON.parse('+saved+').profiles[1].records["0-1"]'),2);
     if(mode==="fail") await load();
   }
-  console.log("飛び級の入口・全7世界・別綴り・中断・不合格・再挑戦・飛び地・保存失敗と競合 OK");
+  // 第3世界は10枚。途中の飛び地、残り1島、記号の長い条件も画面内で対応を読める。
+  for(const [w,first,done,gain] of [[2,11,[11,12,14],7],[3,21,[21,23],3],[7,41,[41,42,43,44,45],1]]) {
+    await read(`localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[{name:"A",course:2,
+      records:Object.fromEntries(worlds.flatMap(w=>w.stages).flatMap((s,j)=>
+        j+1<${first} || ${JSON.stringify(done)}.includes(j+1) ? [[s.id,2]] : []))}]}))`);
+    await load();
+    await list();
+    await preview(w,gain);
+    for(const [width,height] of [[1194,834],[834,1194],[320,568],[568,320],[430,320],[320,480]]) {
+      await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+      if(w===2 && (width===430 || height===480)){
+        await click("#examBack");
+        await key("Escape");
+        await tap("#worlds");
+        await tap("#examGate");
+        assert.ok(await read('$("#exam").open && !$("#exam").scrollTop && document.activeElement===$("[data-exam]")'));
+      }
+      assert.ok(await read(`(()=>{
+        const d=$("#exam");
+        return d.scrollWidth<=d.clientWidth+1 && d.scrollHeight<=d.clientHeight+1 &&
+          $$(".examRoute li").every(b=>{
+            const art=b.querySelector(".isleArt");
+            return art.offsetWidth>0 && getComputedStyle(art).backgroundImage!=="none" &&
+              ["b","small"].every(tag=>{
+                const t=b.querySelector(tag);
+                return t.getBoundingClientRect().height<=parseFloat(getComputedStyle(t).lineHeight)+1 &&
+                  t.getBoundingClientRect().width<=b.clientWidth+1;
+              });
+          });
+      })()`),[w,width,height].join("/"));
+    }
+  }
+  console.log("飛び級の入口・全8世界の範囲と対象・読み上げ名・別綴り・中断・不合格・再挑戦・飛び地・保存失敗と競合 OK");
 });
