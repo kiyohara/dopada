@@ -43,6 +43,25 @@
   const rack=part("bossStars",board);
   const stars=shapes.map(chart);
   const armor=shapes.map(()=>part("bossPlate",face));
+  // 巨影の原画と同じ座標。外れた装甲の下から、眉・頬・額の順に裂け目が走る。
+  const scars=vector(face,"svg",{class:"bossScars",viewBox:"0 0 1080 640",focusable:"false"});
+  const cracks=[
+    ["M132 113 203 183 193 200 260 216 248 241 337 261 273 234 286 209 220 189 226 179Z",
+     "M150 127 214 181 205 195 274 213 263 237 325 258 M205 195 158 198 169 211 124 209 M271 214 301 177 298 193 343 180 M283 244 316 236 352 246"],
+    ["M944 121 864 171 873 193 811 210 829 231 746 265 803 226 786 206 853 186 845 169Z",
+     "M940 123 855 170 864 190 800 208 815 229 750 264 M864 190 907 192 895 205 945 201 M801 209 765 179 770 195 716 181 M799 237 756 231 742 216"],
+    ["M195 199 227 255 197 271 271 302 256 330 340 352 315 393 363 347 277 321 291 295 218 271 242 258Z",
+     "M204 196 235 256 208 271 282 299 267 326 353 349 316 393 M236 256 172 248 143 218 M281 299 311 325 359 326 M268 326 207 355 256 345 195 415 M324 341 351 334 369 318"],
+    ["M874 186 852 252 899 295 811 293 819 322 714 361 787 311 777 279 864 283 836 258Z",
+     "M866 189 845 255 882 289 793 286 803 316 717 360 M793 286 758 312 708 303 M802 317 853 339 836 343 890 411 M871 280 916 270 949 230 M765 331 761 355 788 385"],
+    ["M434 159 505 198 495 224 528 241 500 286 546 244 516 216 525 192Z M549 248 609 201 588 185 647 149 570 183 586 199Z M536 237 559 276 540 301 577 347 537 404 555 350 519 301 544 274Z",
+     "M171 121 248 152 263 135 332 182 377 155 386 174 434 159 514 194 506 220 539 243 503 284 M539 243 597 201 580 184 647 149 705 173 734 157 767 184 831 134 847 150 921 107 M539 243 551 275 530 301 566 348 539 401"]
+  ].map(([gap,vein])=>{
+    const shard=vector(scars,"g",{});
+    vector(shard,"path",{d:gap,fill:"#110729"});
+    vector(shard,"path",{d:vein,fill:"none",stroke:"#94ffff","stroke-width":4});
+    return shard;
+  });
   const flares=[part("bossFlare",face),part("bossFlare",face)];
   const shots=new Map();
   function stop() {
@@ -59,7 +78,7 @@
   quiet.addEventListener("change",stop);
   document.addEventListener("visibilitychange",stop);
   let previous=-1;
-  window.bossArt=(event,{od=round?.od,signal=false}={})=>{
+  window.bossArt=(event,{od=round?.od,signal=false,count,total}={})=>{
     if(event==="miss") return;
     const finish=event==="finish";
     const active=event==="hit" || event==="resume" || event==="start";
@@ -67,7 +86,10 @@
     scene.classList.toggle("signalTower",active && signal);
     scene.hidden=!active;
     rack.hidden=event==="stop";
+    // 成績から直接リプレイを始める場合も、同じ本体を戦闘の背景に戻す。
+    if(!finish && face.parentNode!==scene) scene.append(face);
     if(event==="stop") {
+      for(const crack of cracks) crack.classList.remove("split");
       board.append(rack);
       previous=-1;
       return;
@@ -77,13 +99,19 @@
     if(rack.parentNode!==host) host.insertBefore(rack,panel?.querySelector("h2") || null);
     // 残り打数は正解ごとに減る。装甲と背景はOD段階に同期し、最後の星は完走時に戻す。
     const damage=finish ? 1 : od.intensity;
-    const won=finish ? armor.length : od.power-1;
+    const giant=battle.key==="keys";
+    // リプレイは結果に移らず、最後の正解も hit として描く。
+    const last=giant && event==="hit" && count===total && total>0;
+    const won=finish || last ? armor.length : od.power-1;
     const broken=won>previous && event==="hit";
+    const impact=giant && previous>=0 && won>previous;
+    if(giant && finish) result.prepend(face);
     scene.style.setProperty("--damage",damage);
     if(previous!==won) {
       for(let i=0;i<armor.length;i++) {
         stars[i].classList.toggle("found",i<won);
         armor[i].classList.toggle("broken",i<won);
+        cracks[i].classList.toggle("split",giant && i<won);
       }
       previous=won;
     }
@@ -92,6 +120,12 @@
     }
     if(quiet.matches || document.hidden || quality?.value==="0" ||
        document.body.classList.contains("lightFX") || !(event==="hit" || finish)) return;
+    if(impact) {
+      const side=won%2 ? 1 : -1;
+      animate(face,[0,1,-.7,.4,-.18,0].map(x=>({
+        translate:(side*x*.8)+"% "+(x*.36)+"%"
+      })),260);
+    }
     if(finish) {
       animate(rack,[{opacity:.4,transform:"scale(.8)"},{opacity:1,transform:"scale(1)"}],620);
       return;
