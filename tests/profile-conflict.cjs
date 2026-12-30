@@ -313,7 +313,7 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
       for(const s of ["#start","#modes button"]) peer.document.querySelector(s).click();
     });
     await wait('!!peer.document.querySelector("#target .current")');
-    await run(()=>{
+    await run(ui=>{
       const el=s=>peer.document.querySelector(s);
       for(let i=0;i<24;i++) {
         const key=el("#target .current").textContent;
@@ -321,7 +321,15 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
           key,code:"Key"+key.toUpperCase(),bubbles:true,cancelable:true
         }));
       }
-      if (!el("#finish[open]") || el("#earned").querySelectorAll(".starSymbol:not(.isEmpty)").length!==1) throw Error("消去後の初挑戦");
+      const view=el("#islandFinish:modal");
+      if (!view || view.querySelector(".finishWord")?.innerText!=="FINISH!" || el("#finish[open]"))
+        throw Error("消去後の初挑戦で完走表示");
+      const saved=ui.data();
+      if (saved.profiles[0].records["0-0"]!==1) throw Error("別タブの最終打で未保存");
+      view.click();
+      if (el("#islandFinish") || !el("#finish:modal") || el("#earned").querySelectorAll(".starSymbol:not(.isEmpty)").length!==1)
+        throw Error("消去後の初挑戦");
+      if (JSON.stringify(saved)!==JSON.stringify(ui.data())) throw Error("完走表示を送ると記録が変化");
     });
     await send("Page.bringToFront");
     await wait('!document.hidden && window.ui.data().profiles[0].records["0-0"]===1');
