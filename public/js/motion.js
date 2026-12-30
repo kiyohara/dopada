@@ -8,6 +8,9 @@ let lastMotion;
 
 const canvas = $("#glass");
 let drawGlass, pressed;
+$("#quality").addEventListener("change",()=>{
+  if (lastMotion?.[0]==="D") renderMotion(...lastMotion);
+});
 canvas.addEventListener("webglcontextlost", event => {
   event.preventDefault();
   drawGlass = null;
@@ -195,17 +198,19 @@ function prepareGlass() {
   }
 }
 function renderMotion(mode, from, to, chord) {
+  // 計測ラボは設定に関係なく prepareGlass を呼べる。練習と再生だけ平面に切り替える。
+  const off=$("#quality").value==="off";
   // 最終打にも離鍵の時間を与える。結果を確定する時刻と停止操作は変えない。
   if (mode==="A" && round?.playback && round.finished && document.body.classList.contains("replaying") &&
-      lastMotion?.[0]==="D" && drawGlass && !reduced.matches) {
+      lastMotion?.[0]==="D" && !off && drawGlass && !reduced.matches) {
     [mode,from,to]=lastMotion;
   }
   cancelAnimationFrame(motionFrame);
   overlay.replaceChildren();
   lastMotion = chord ? [mode,from,to,chord] : [mode,from,to];
   pressed?.classList.remove("down");
-  if (mode === "D") prepareGlass();
-  if (mode === "D" && !drawGlass) mode = "flat";
+  if (mode === "D" && !off) prepareGlass();
+  if (mode === "D" && (off || !drawGlass)) mode = "flat";
   canvas.hidden = mode !== "D";
   $("#compat").hidden = mode !== "flat";
   perfLab.hand(mode === "D");
