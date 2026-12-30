@@ -54,7 +54,7 @@
 #finale .finaleSignal {
   position:absolute; width:min(29%,52cqh); right:61%; top:6%; pointer-events:none;
 }
-#finale p span { display:block; color:var(--glint); font-weight:700 }
+#finale p > span:not(.starValue,.starSymbol) { display:block; color:var(--glint); font-weight:700 }
 @media (max-height:420px) {
   #finale[open] { grid-template-rows:minmax(82px,1fr) auto auto }
   #finale .finaleActions { padding-block:6px }

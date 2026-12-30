@@ -8,7 +8,7 @@
 
 - **本編用の素材**　この作品の絵と立体を、ゲーム内の表示に合わせて収録している。画像・モデル単体の再配布、他作品への転用、加工の許諾範囲は一括して確認できていない。同梱の [Three.js r180 の MIT ライセンス](../../vendor/README.md) が対象とするのは描画ライブラリ。更新時は生成物冒頭の許諾文を保つ。
 - **判断を保留する素材**　[旧背景2点](#旧背景の-png)は配信しない。履歴に残る素材や古い試作の掲載歴を、再利用できる根拠にしない。制作元や利用条件に疑いがあれば、組み込む前に確認する。
-- **現行範囲の検査**　[参照検査](../../scripts/pages.py)で直接指定と動的な語の絵を調べる。現行の SVG 68点では、画像・スクリプト・外部文書を埋め込む要素や外部を指す href は検出されなかった。参照が通ることと、来歴や利用条件が確認できることは分けて扱う。
+- **現行範囲の検査**　[参照検査](../../scripts/pages.py)で直接指定と動的な語の絵を調べる。v0.28.0 後のローカル版はスター表示用の SVG を1点追加。SVG 69点では、画像・スクリプト・外部文書を埋め込む要素や外部を指す href は検出されなかった。参照が通ることと、来歴や利用条件が確認できることは分けて扱う。
 
 ## 音のデータ
 
@@ -56,7 +56,8 @@ v0.21.0 の原本はともに 1536 × 1024。PNG の `caBX` チャンクに生�
 
 | 用途 | 図版 | 参照元と更新時の照合 |
 | --- | --- | --- |
-| 起動と所持数 | `opening/logo.svg`、`opening/gate.svg`、`star-medal.svg`、`dopa-coin.svg` | [タイトル](../../public/js/opening.js)と[地図のロゴ](../../public/index.html)は同じ絵。[背景](../../public/css/opening.css)と[所持数](../../public/css/wallet.css)も確認する |
+| 起動と所持数 | `opening/logo.svg`、`opening/gate.svg`、`star-symbol.svg`、`dopa-coin.svg` | [タイトル](../../public/js/opening.js)と[地図のロゴ](../../public/index.html)は同じ絵。[背景](../../public/css/opening.css)と[所持数](../../public/css/wallet.css)も確認する |
+| 全島の凱旋 | `star-medal.svg` | [解放](../../public/js/game.js)と[成長図鑑](../../public/js/star-album.js)で使う記念の絵。所持数を示す[スターの表示](visuals.md#スターの見せ方)と使い分ける |
 | 空と星粒 | `ascent-sky.svg`、`ascent-orbit.svg`、`ascent-dust.svg` | [地上側](../../public/css/ascent-art.css)と[軌道・遠景](../../public/css/horizon.css)。縦長でも天体がゆがまず、星粒の密度が境界で急変しないかを見る |
 | 第1〜20島 | `ascent-islands.svg`、`practice-islands.svg`、`twin-bridge.svg`、`romaji-*-island.svg` | [島の割り当て](../../public/css/ascent-art.css)。第1〜10島は5列2段、第11〜14島は2列2段。橋と第16〜20島は個別の絵 |
 | 第21〜34島 | `voyage-isles.svg`、`amber-31.svg`〜`amber-34.svg`、`amber-world.svg` | [第21〜30島](../../public/css/voyage-isles.css)は5列2段。[第31〜34島](../../public/css/amber.css)は島別の4点と世界の絵 |

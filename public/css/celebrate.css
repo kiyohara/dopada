@@ -48,8 +48,8 @@
   display:flex; flex-wrap:wrap; justify-content:center; align-items:center;
   font-size:max(.85em,12px); color:#bad6ef; margin:.33em 0 .1em;
 }
-.numbers span {padding-inline:.84em; white-space:nowrap; line-height:1.15}
-.numbers span+span {border-left:1px solid #93ceff52}
+.numbers > span {padding-inline:.84em; white-space:nowrap; line-height:1.15}
+.numbers > span+span {border-left:1px solid #93ceff52}
 .numbers b {font:1000 1.52em/1 Arial,sans-serif; color:white}
 .numbers #earned {color:#ffe27b; letter-spacing:0; font-size:1.27em}
 #playTime,#resultScore #resultBest,#resultScore #bossPreview {
@@ -183,7 +183,7 @@
 }
 #resultDetails .grade strong:empty {display:none}
 #resultDetails .grade b {grid-row:1/3; font-size:1.3em; color:#c8dcf6}
-#resultDetails .grade span {font-size:.89em; color:#d3eaff; text-wrap:pretty}
+#resultDetails .grade > span {font-size:.89em; color:#d3eaff; text-wrap:pretty}
 #resultDetails .reached {border-color:#ffd678; background:linear-gradient(105deg,#55412c,#262e4c)}
 #resultDetails .reached :is(b,strong) {color:#ffe493}
 #resultDetails #prizeResult {display:flex; width:100%; text-align:left}
@@ -191,7 +191,7 @@
 
 @media(max-width:940px),(max-height:570px) {
   #finish.islandResult[open]:not(.cutin) {--pad:1.16em; --pilot:min(17vw,22dvh); width:97vw}
-  #resultScore .numbers span {padding-inline:.36em}
+  #resultScore .numbers > span {padding-inline:.36em}
   #resultScore .worldVista {width:min(22%,5em)}
   #resultScore .numbers b {font-size:1.32em}
   #resultScore:has(#romajiGallery:not([hidden]),.skyBird) #rank {width:min(11vw,20dvh)}
@@ -206,7 +206,7 @@
   #resultScore .headline {flex-direction:row; gap:.3em}
   #resultScore .celebrateOrbit::before,#resultScore .celebrateOrbit::after {display:none}
   #resultScore .score {font-size:.8em}
-  #resultScore .numbers span {padding-inline:.24em}
+  #resultScore .numbers > span {padding-inline:.24em}
   #resultScore .numbers b {font-size:1.1em}
   #resultScore #earned {font-size:1.08em}
   #resultScore .celebrateAccuracy strong {font-size:4.6em}
@@ -259,7 +259,7 @@
   #resultScore #rank,#resultScore:has(#romajiGallery:not([hidden]),.skyBird) #rank {width:min(29vw,17dvh)}
   #routes .dest {gap:.1em}
   #routes .routeKeys {font-size:12px}
-  #resultScore .numbers span {padding-inline:.25em}
+  #resultScore .numbers > span {padding-inline:.25em}
   #resultScore #summary {font-size:12px}
   #resultScore #summary strong {font-size:14px}
   #resultPanel .routeKeys kbd {font-size:1.05em}
@@ -271,7 +271,7 @@
   #resultScore .headline {gap:0}
   #resultScore .score {gap:.08em}
   #resultScore .numbers {font-size:11px}
-  #resultScore .numbers span {padding-inline:.14em}
+  #resultScore .numbers > span {padding-inline:.14em}
   #resultScore .celebrateAccuracy strong {font-size:3.7em}
   #routes .choice {padding-block:.2em}
   #routes .choice .isleArt {width:min(85%,14dvh)}

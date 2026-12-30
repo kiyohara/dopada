@@ -79,7 +79,9 @@ button.island:active:not(:disabled) { scale:1 }
   background:linear-gradient(#fff7aa,#ffcf3b); color:#0d2441; border-color:#fff5ba;
   box-shadow:0 3px #af610e,0 3px 16px #ffcb5144;
 }
-.island[aria-pressed=true] .mapStars { color:#784206 }
+.island[aria-pressed=true] .mapStars {
+  background:#102647; padding-inline:.26em; border-radius:1em;
+}
 .island[aria-pressed=true]::before {
   content:""; position:absolute; inset:-18% -10%; z-index:-1;
   background:radial-gradient(ellipse,#fff8cb,#ffea8688 46%,transparent 70%);
@@ -121,10 +123,10 @@ button.island:active:not(:disabled) { scale:1 }
 #regions button:hover { border-color:var(--sun) }
 #regions button:nth-child(2) { background:linear-gradient(125deg,#392b74,#0a1434) }
 #regions button:last-child { background:linear-gradient(125deg,#2e3567,#200d38); border-color:#ffd866 }
-#regions span { color:var(--sun) }
+#regions button > span { color:var(--sun) }
 #regions .isleArt { width:min(82%,32dvh) }
 #regions strong { font-size:1.45em }
-#regions small,#regions span { font-size:.95em }
+#regions small,#regions button > span { font-size:.95em }
 @media(max-width:950px) {
   #nickname { max-width:8em }
   .mapName { gap:.5em }
