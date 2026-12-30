@@ -310,8 +310,11 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
     await wait("!peer.document.hidden");
     const fresh=await resetOther();
     await run(()=>{
+      for(const s of ["#start","#modes button"]) peer.document.querySelector(s).click();
+    });
+    await wait('!!peer.document.querySelector("#target .current")');
+    await run(()=>{
       const el=s=>peer.document.querySelector(s);
-      el("#start").click(); el("#modes button").click();
       for(let i=0;i<24;i++) {
         const key=el("#target .current").textContent;
         peer.document.body.dispatchEvent(new peer.KeyboardEvent("keydown",{

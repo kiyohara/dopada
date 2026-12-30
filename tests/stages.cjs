@@ -507,7 +507,7 @@ function run(root,name) {
     JSON.stringify(JSON.stringify(seed))+');';
   const script='<script>'+setup+
     'window.addEventListener("error",e=>document.title="ERROR "+e.message);'+
-    'window.addEventListener("load",()=>{try{document.querySelector("#openingStart")?.click();('+exercise.toString()+')('+
+    'window.addEventListener("load",()=>{try{window.playCountdown=done=>done();document.querySelector("#openingStart")?.click();('+exercise.toString()+')('+
     [name,storage,seed.profiles].map(x=>JSON.stringify(x)).join(",")+
     ');if(!document.title.startsWith("ERROR "))document.title="PASS"}'+
     'catch(e){document.title="FAIL "+e.message}});</script>';

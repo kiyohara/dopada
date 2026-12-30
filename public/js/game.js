@@ -1043,7 +1043,15 @@ function pickMode(retryIndex) {
     b.onclick = () => confirmRestart(key,mode,difficulty,()=>{
       difficulty.close();
       if (retry) returnToMap();
-      startStage(false,mode);
+      const begin=prepareStage(false,mode);
+      if (!begin) return;
+      round.pendingStart=begin;
+      $("#target").replaceChildren();
+      $("#returnGuide").hidden=true;
+      $("#finger").textContent=$("#message").textContent="";
+      for (const cap of keys.values()) cap.classList.remove("active","base");
+      keyboard.classList.remove("homeStart");
+      countIn();
     });
     return b;
   });
@@ -1138,6 +1146,45 @@ function questions(s) {
 }
 
 let hintTimer;
+const startCue=$("#startCue");
+let cueTimer;
+function clearStartCue() {
+  if (startCue.hidden) return;
+  clearTimeout(cueTimer);
+  startCue.hidden=true;
+  startCue.replaceChildren();
+}
+function flashStart() {
+  startCue.className="go";
+  startCue.textContent="START!";
+  startCue.hidden=false;
+  cueTimer=setTimeout(clearStartCue,600);
+}
+// ヘルプ・非表示から戻ったら、出題前に限り3から仕切り直す。
+function countIn() {
+  if (!startCue.hidden || document.hidden || guide.open) return;
+  const stage=round;
+  playCountdown(()=>{
+    if (stage!==round || !stage.pendingStart || document.hidden || guide.open) return;
+    const begin=stage.pendingStart;
+    delete stage.pendingStart;
+    flashStart();
+    begin();
+  });
+}
+function playCountdown(done) {
+  let n=3;
+  function tick() {
+    if (!n) return done();
+    const digit=document.createElement("span");
+    digit.textContent=n--;
+    startCue.replaceChildren(digit);
+    cueTimer=setTimeout(tick,500);
+  }
+  startCue.hidden=false;
+  startCue.className="";
+  tick();
+}
 function resetStrike() {
   const target = $("#target");
   target.classList.remove("hit");
@@ -1152,6 +1199,7 @@ function pulseKey(key) {
 }
 function pauseClock(reason = "pause", now = performance.now()) {
   clearTimeout(hintTimer);
+  if (reason!=="next") clearStartCue();
   if (reason === "stop") window.skyMeter?.stop();
   else if (reason !== "next") window.skyMeter?.pause();
   if (reason !== "next") {
@@ -1173,6 +1221,7 @@ function pauseClock(reason = "pause", now = performance.now()) {
 }
 function resumeClock(cue = "resume", now = performance.now()) {
   if (!round || round.finished || round.since != null || document.hidden || guide.open || finish.open || (round.endless && $("#endlessReport").open) || $("#bossBreak").open) return;
+  if (round.pendingStart) return countIn();
   round.since = now;
   if (cue==="resume") window.skyMeter?.resume();
   drawHint();
@@ -1197,7 +1246,10 @@ function updateRomajiHelp() {
   $("#romajiHelp").replaceChildren(...levelParts(help));
 }
 
-function startStage(trial = false, mode = "always", resume = false, boss = false, recording = null, infinite = false) {
+function startStage(...args) {
+  prepareStage(...args)?.();
+}
+function prepareStage(trial = false, mode = "always", resume = false, boss = false, recording = null, infinite = false) {
   if (boss ? !(receivingReplay && recording) && !bossReady(battle.key) : !unlocked(selected)) return;
   if (!boss && !infinite) rememberIsland();
   setMapAudio(false);
@@ -1234,7 +1286,6 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
   };
   round.levels ??= recording ? recording.levels ?? growthPlan.legacy(round.stars) :
     growthPlan.levels(round.stars);
-  if (!recording) attempts().set(key,round);
   if (infinite) round.top=$("#map").scrollTop;
   feedback.clearMiss();
   resetStrike();
@@ -1266,15 +1317,18 @@ function startStage(trial = false, mode = "always", resume = false, boss = false
     $("#"+effect+"Sky").style.backgroundImage='url("'+companionForm(base,companionRank(effect,round.stars)).art+'")';
   }
   round.lineup = driveLineup(round.stars,round.boss || infinite);
-  // 交代ごとに行を追加する計測は、終点のあるプレイだけ。
-  if (!infinite) window.skyMeter?.start(!!recording, !!previous);
   // 編成確定後に並行して準備する。読み込みに失敗しても入力を待たせない。
   try { window.skyPreload?.(round.stars)?.catch?.(() => {}); }
   catch { /* 既存描画を続ける */ }
   round.od = round.lv = null;
   updateMeter();
-  drawTarget();
-  resumeClock(resume ? "resume" : "start");
+  // 最初の出題まで中断記録は置き換えず、計測とヒントもここから始める。
+  return () => {
+    if (!recording) attempts().set(key,round);
+    if (!infinite) window.skyMeter?.start(!!recording, !!previous);
+    drawTarget();
+    resumeClock(resume ? "resume" : "start");
+  };
 }
 
 function drawTarget(strike) {
@@ -1322,7 +1376,7 @@ function drawTarget(strike) {
 }
 
 function drawHint() {
-  if (!round || round.finished || (round.boss && round.since == null)) return;
+  if (!round || round.pendingStart || round.finished || (round.boss && round.since == null)) return;
   clearTimeout(hintTimer);
   const key = round.playback?.typed?.[round.spell.typed.length] ??
     round.spell?.view().next ?? round.sequence[round.count];
@@ -1807,6 +1861,7 @@ const encore=(()=>{
 })();
 
 function complete() {
+  clearStartCue();
   if (round.finished) return;
   round.finished = true;
   window.skyMeter?.finish();
@@ -1919,7 +1974,7 @@ function complete() {
 }
 function answer(letter,event,acceptedAt,recordedMiss=false) {
   // ヘルプを閉じた直後は close 通知よりキー入力が先に届くことがある。
-  if (round.finished || (round.boss && (round.since == null || document.hidden))) return;
+  if (round.pendingStart || round.finished || (round.boss && (round.since == null || document.hidden))) return;
   if (round.since == null) {
     resumeClock();
     if (round.since == null) return;
@@ -2083,6 +2138,10 @@ window.addEventListener("keydown", event => {
     event.preventDefault();
     return $("#back").click();
   }
+  if (round.pendingStart && !event.target.closest?.("header")) {
+    event.preventDefault();
+    return;
+  }
   if (event.key === " " && event.target.matches("button:focus-visible") &&
       !(round.twin && round.sequence.includes(" "))) return;
   // 想起の空白は手動ヒント専用。旧録画の誤打は従来どおり answer で再生する。
@@ -2190,6 +2249,7 @@ $("#repeatIsland").onclick = event => {
   closeResult();
   clearStage();
   startStage(false,mode);
+  flashStart();
 };
 $("#endingAgain").onclick = () => watchEnding(starCount()===maxStars?"perfect":"clear",true);
 $("#resultMore").onclick = event => {

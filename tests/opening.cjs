@@ -134,6 +134,8 @@ checkInChrome(async({read,send,tap,key,delay})=>{
   await key("Escape");
   assert.ok(await read('!$("#opening") && current===1 && document.activeElement===$("#start")'));
   await read('choose(1,0);$("#start").click();$("#modes button").click()');
+  for (let i=0;i<150 && !await read('!!$("#target .current")');i++) await delay(20);
+  assert.ok(await read('round.since!=null && !!$("#target .current")'));
   await read(`window.dispatchEvent(new KeyboardEvent("keydown",{key:round.sequence[0],bubbles:true}))`);
   assert.equal(await read("round.count"),1);
   await key("Escape");
