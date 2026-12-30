@@ -61,7 +61,7 @@
 | 英数字・指と入力 | `game.js` の `questions`、`keyboard.js` のキー表示と誤打、`focus.js` のプレイ中メニュー。F・J の突起と最初の2打、往復から単打への移行、同字連続、Shift両側を確認 | curriculum、twin-bridge、stages、return-motion、key-feedback、digit-input、group-target、press、focus、hands、hand-layout、hand-rotation、input-cost |
 | 日本語 | `romaji.js` が出題・想起・語の絵、`voyage.js` と `story.js` が文章、`phrases.js` が表示、`spelling.js` が綴りを扱う。単語戦内部の数値21と第21島のIDは別 | romaji、romaji-motion、recall、zenith、chart、arc、voyage、story、phrases、reading-layout、spelling、alternate |
 | [スターの表示](../game/visuals.md#スターの見せ方) | 合計が0・1桁・3桁のとき、絵の重複や数字の欠けがなく、読み上げで単位が分かるか確認する。名前の記号はそのまま残す。自己最高の更新では成績・地図・解放条件を照合する | star-symbol、wallet、star-album、results |
-| [成績・解放](../../tests/level-flow.cjs) | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回のクリアと達成の印、報酬の純増、複数解放を区別し、詳細の数値と次の目標を判定前の値と照合する。今回の島と行き先の絵・名前を、それぞれ移動前後の地図と照合する | observation-sky、results、result-motion、result-goal、result-play、result-view、result-sides、celebrate、stellar、progress、intent |
+| [成績・解放](../../tests/level-flow.cjs) | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回のクリアと達成の印、報酬の純増、複数解放を区別し、詳細の数値と次の目標を判定前の値と照合する。今回の島と行き先の絵・名前を、それぞれ移動前後の地図と照合する | observation-sky、level-flow、results、result-motion、result-goal、result-play、result-view、result-sides、celebrate、stellar、progress、intent |
 | 島の再挑戦・ミスの復習 | `game.js` の `retryIsland` と `encore`、`celebrate.js` の案内。[成績からの操作](language.md#説明と挙動を突き合わせる)で、難易度の選択と短い復習を区別する。復習の途中で戻った場合も完了した場合も、成績、ドパ、練習日数が変わらないことを確かめる | encore、result-play、result-view |
 | 終幕 | `game.js` で完走と全島★3を判定し、`finale.js` で描画。初回・同時達成・再鑑賞・音の停止と復帰を確認 | finale、ending-flow、twin-world |
 | 無限演習場 | `endless.js` と `game.js` の規定打数、節目ごとの保存・失敗・中断、`trainer.js` の演出を確認 | endless、endless-flow、endless-controls、lower-route、trainer |
