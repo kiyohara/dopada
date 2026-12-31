@@ -37,7 +37,7 @@ checkInChrome(async({seeds,load,send,read,run,delay,key})=>{
   seed.dopa={keyboard:"bolt",partner:"sun",tone:"blade",owned:["bolt","sun","blade"],balance:555};
   seed.trainingReplay={...recording,dayStage:9,events:recording.events.map(([,code],i)=>[150+6*i,code])};
   await load(true);
-  const stored=await read("localStorage.getItem(saveKey)");
+  const before=await run(ui=>ui.data());
   const hash=await run(ui=>{
     ui.click("#lab");ui.click("[data-battle=training]");ui.click("#bossMenu .shareReplay");
     const choice=$("#replayCall"),scope=$(".replayLook").textContent;
@@ -59,10 +59,13 @@ checkInChrome(async({seeds,load,send,read,run,delay,key})=>{
     if(replayLink.decode(hash).call!==2) throw Error("候補から選ぶ呼び名");
     replayLink.url=url;
     ui.click("#closeLink");ui.click("#bossMenu .shareReplay");
-    if(choice.selectedIndex!==0) throw Error("匿名に戻す");
+    if(choice.selectedIndex!==2 || $("#callPreview").value!==replayLink.calls[2] || $("#clearCall").hidden) throw Error("前回の候補を復元");
     ui.click("#closeLink");ui.click("#bossMenu .watchReplay");
     return hash;
   });
+  const stored=await read("localStorage.getItem(saveKey)");
+  before.profiles[0].replayCall=2;
+  assert.deepEqual(JSON.parse(stored),before);
   const look="(Object.assign({}, {keyboard:document.body.dataset.keyboard,partner:document.body.dataset.partner,tone:dopa.tone()}))";
   assert.deepEqual(await read(look),outfit);
   assert.equal(await read("round.dayStage"),9);
