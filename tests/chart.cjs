@@ -139,13 +139,24 @@ checkInChrome(async ({send,load,seeds,run,key,delay,tap})=>{
       flow.play(list,2,guided);
       await flow.gallery(list,true,72);
       if(!ui.detailText("#record").includes((72-guided)+"/72")) throw Error("自力正解の数");
-      // 同じ乱数列でも新しい挑戦は前回と全く同じ順にしない。
-      flow.start(null,1,0);
-      const again=[list[1],list[0],...list.slice(2)];
-      flow.play(again,1);
-      await flow.gallery(again,false,72);
     },first,guided);
     assert.deepEqual(await saved(),[{...records(19),"romaji-zenith":guided===28?2:1}]);
+
+    // 同じ乱数列でも再抽選し、初回の認定にかかわらずハードで再挑戦する。
+    // 初回がハードなら今回はノーマルで最高を保持、逆ならハードへ更新。
+    await run(async (ui,list,hints)=>{
+      flow.start(null,2,0);
+      if(round.hint!=="delay") throw Error("再挑戦で難度が変化");
+      const again=[list[1],list[0],...list.slice(2)];
+      for(let n=0;n<hints;n++) {
+        ui.click("#recallHint"); flow.recall(2,true); ui.press(ui.nextKey());
+      }
+      flow.play(again,2,hints);
+      await flow.gallery(again,false,72);
+      if(!ui.detailText("#record").includes((72-hints)+"/72")) throw Error("再挑戦の自力正解数");
+      if(ui.text("#resultMode")!==(hints?"ノーマルクリア":"ハードクリア")) throw Error("再挑戦の今回の認定");
+    },first,guided===28?29:0);
+    assert.deepEqual(await saved(),[{...records(19),"romaji-zenith":2}]);
   }
   console.log("想起ヒントの手動・時間・誤打・禁止、採点境界、再抽選と最高★の保持 OK");
 });
