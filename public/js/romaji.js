@@ -11,7 +11,8 @@ function createRomaji() {
     "こねぎ","みなみ","なかみ","はかま","こはく","こくご"];
   const illustrated = new Set([...words,...trio]);
   const steps = list => list.flatMap(word => Array.from(word,c => spellings[c]));
-  const recallTip = "下線のかなをローマ字で入力します。ヒントは2秒後かミスしたときに表示。ボタンでも確認できます。マスターはヒントなしです。";
+  const recallTip = ["下線のかなを","ローマ字で","入力します。","ヒントは","2秒後か","ミスしたときに","表示。",
+    "ボタンでも","確認できます。","マスターは","ヒントなしです。"];
   const lastDraw = new WeakMap();
   const lessons = {
     16:{id:"romaji-kana", romaji:16, name:"星を描く島", practice:"ひらがな", example:"か ka　ね ne　ぎ gi",

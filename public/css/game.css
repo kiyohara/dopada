@@ -186,6 +186,9 @@ dialog {
 dialog::backdrop { background:#031328aa }
 dialog h2 { font-size:3rem; margin-block:.65rem 1.5rem }
 dialog p { font-size:1.7rem; margin-block:1.15rem; line-height:1.7 }
+/* 説明中の短い語句はまとめて次行へ。拡大して単独でも収まらない時は語句内で折り返す。 */
+.wrapCopy {word-break:keep-all; overflow-wrap:anywhere}
+.wrapUnit {display:inline-block; max-width:100%; overflow-wrap:anywhere; text-wrap:wrap}
 /* 中央の短い案内は句をまとめ、幅に収まらない句だけ内部で折り返す。 */
 .phrase {display:inline-block; max-width:100%; text-wrap:balance}
 #restartNotice, #encoreNote, #finale p, #endlessReport :is(p[role="status"],.endlessNote),

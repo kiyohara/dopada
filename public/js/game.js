@@ -193,6 +193,12 @@ function islandKeys(keys) {
   }
   return group;
 }
+function wrapUnit(...parts) {
+  const unit=document.createElement("span");
+  unit.className="wrapUnit";
+  unit.append(...parts);
+  return unit;
+}
 function islandParts(text) {
   // 案内中のキー名・運指・綴りだけ。別綴りの区切り「 / 」や助数詞付きの数は本文。
   const pattern=/(Caps Lock|Shift|Enter|スペース(?=を|や)|[a-z]+|\d+(?=[ ・、])|[;!?+=@:\-␣]|\/(?=）))/u;
@@ -1097,8 +1103,8 @@ function pickMode(retryIndex) {
   if (key===gardenPaths[1] && !records[gardenPaths[0]]) {
     tip="「は・へ・を」は ha・he・wo。空白は不要です。「ふ」は hu / fu、「し」は si / shi。";
   }
-  $("#missionTip").replaceChildren(...islandParts(tip));
-  if (s.focus) $("#missionTip").append(" 重点記号「",islandKeys(focusLabel(s.focus)),"」");
+  $("#missionTip").replaceChildren(...(Array.isArray(tip) ? tip.map(t=>wrapUnit(...islandParts(t))) : islandParts(tip)));
+  if (s.focus) $("#missionTip").append(" ",wrapUnit("重点記号「",islandKeys(focusLabel(s.focus)),"」"));
   const resume = $("#continue"), previous = attempts().get(key);
   resume.hidden = !previous;
   if (previous) {
@@ -1106,9 +1112,9 @@ function pickMode(retryIndex) {
     resume.onclick = () => { difficulty.close(); startStage(false,previous.hint,true); };
   }
   const need=Math.ceil(.6*n);
-  const focus=s.focus ? "・重点記号ごとに一発正解2回以上" : "";
-  const rules=["最後まで打つ","一発正解 "+need+" / "+n+"打以上（6割）"+focus,
-    "正確さ90%以上・平均1打2秒以内"+(s.focus ? "・一発正解"+need+"打以上"+focus : "")];
+  const focus=s.focus ? ["・重点記号ごとに","一発正解2回以上"] : [];
+  const rules=[["最後まで打つ"],["一発正解 "+need+" / "+n+"打以上（6割）",...focus],
+    ["正確さ90%以上","・平均1打2秒以内",...(s.focus ? ["・一発正解"+need+"打以上",...focus] : [])]];
   const recall=s.recall || s.pool || s.romaji===21;
   const hints=[recall ? "手動・自動ヒント" : "いつもヒント",recall ? "手動・2秒後かミスでヒント" : "2秒後かミスでヒント","ヒントなし"];
   const cards=Object.keys(modes).map((mode,i)=>{
@@ -1121,7 +1127,7 @@ function pickMode(retryIndex) {
       b.querySelector("b").insertAdjacentHTML("afterend",'<span class="tip">おすすめ</span>');
     }
     b.querySelector("small").textContent=hints[i];
-    b.querySelector(".rule").textContent=rules[i];
+    b.querySelector(".rule").append(...rules[i].map(text=>wrapUnit(text)));
     b.onclick = () => confirmRestart(key,mode,difficulty,()=>{
       difficulty.close();
       if (retry) returnToMap();
