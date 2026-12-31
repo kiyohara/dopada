@@ -71,8 +71,18 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
   await open({});
   await check(1,1);
   await shot("start");
-  await size(568,320);
-  await check(1,1);
+  for(const [w,h] of [[390,320],[425,330],[430,320],[320,480],[568,320]]) {
+    await size(w,h);
+    await check(1,1);
+    assert.ok(await run(()=>{
+      const island=$(".island:only-child"), box=island.getBoundingClientRect();
+      const flag=getComputedStyle(island,"::after");
+      const top=box.top+parseFloat(flag.top);
+      const bottom=top+parseFloat(flag.height)+parseFloat(flag.paddingBlockStart)+parseFloat(flag.paddingBlockEnd);
+      return flag.content.includes("現在地") && box.left+parseFloat(flag.left)>=0 &&
+        top>$(".hzGate b").getBoundingClientRect().bottom && bottom<$(".island .label").getBoundingClientRect().top;
+    }),w+"×"+h+" 初島の現在地と世界名・島札の間隔");
+  }
   await shot("start-small");
   await size(1194,834);
   await open({"extra-pair":1});
