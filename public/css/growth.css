@@ -37,7 +37,6 @@ body:not(.playing) header #prizes:hover {box-shadow:inset 0 0 0 2px var(--sun)}
   color:#fff3a7; border:1px solid #ffe88688; border-radius:2em; padding:.32em 1.1em;
   background:#070e38bb; font-size:clamp(15px,3dvh,28px)
 }
-#unlockCutin:has(#unlockMore:not([hidden])) #unlockArt { height:min(40dvh,60vw) }
 #unlockCutin[data-effect="manta"] { --light:#69ffe9; --rim:#7637b4 }
 #unlockCutin[data-effect="manta"] #unlockArt { filter:drop-shadow(0 0 1.4dvh #59e6ff99) }
 #unlockCutin[data-effect="sticks"] { --light:#ffcefb; --rim:#8e247e }
@@ -108,7 +107,6 @@ body:not(.playing) header #prizes:hover {box-shadow:inset 0 0 0 2px var(--sun)}
   #resetDialog p { margin:6px 0; line-height:1.4 }
 }
 @media(max-height:560px) {
-  #unlockCutin:has(#unlockMore:not([hidden])) #unlockArt { height:28dvh }
   #unlockCutin { gap:.7dvh }
 }
 

@@ -72,14 +72,14 @@
   background:radial-gradient(ellipse closest-side,#fff 3%,var(--ice) 32%,transparent 100%) center/100% 21% no-repeat,
     radial-gradient(ellipse closest-side,#fff 1%,var(--aura) 28%,transparent 100%);
 }
-#islandFinish .skyBird {width:min(90vw,110dvh); aspect-ratio:5/2}
-#islandFinish .skyBird span {display:none}
-#islandFinish .skyBird svg {
+:is(#islandFinish,#unlockFinish) .skyBird {width:min(90vw,110dvh); aspect-ratio:5/2}
+:is(#islandFinish,#unlockFinish) .skyBird span {display:none}
+:is(#islandFinish,#unlockFinish) .skyBird svg {
   display:block; width:100%; height:100%; overflow:visible;
   filter:drop-shadow(0 0 min(2.6vw,3dvh) #47dcff91);
 }
-#islandFinish .birdGlass {display:block}
-#islandFinish .birdLine {stroke:#fff4bf; stroke-width:4}
+:is(#islandFinish,#unlockFinish) .birdGlass {display:block}
+:is(#islandFinish,#unlockFinish) .birdLine {stroke:#fff4bf; stroke-width:4}
 @media(prefers-reduced-motion:no-preference) {
   body:not(.lightFX) #islandFinish::before {animation:islandRays .76s ease-out both}
   body:not(.lightFX) #islandFinish .finishWord {animation:islandTitle .46s ease-out both}
@@ -91,4 +91,42 @@
   }
   @keyframes islandTitle {from {transform:scale(1.06);opacity:.75}}
   @keyframes islandStars {from {transform:scale(.88)} to {transform:scale(1)}}
+}
+
+/* 解放は自動送りせず、完走の見出しと星座を同じボタン内に残す。 */
+#unlockFinish {
+  display:grid; justify-items:center; align-items:center; gap:.24em 3vw;
+  text-shadow:0 0 .8em var(--rim);
+}
+#unlockFinish .finishPlace {font-size:clamp(14px,min(4.2vw,3dvh),28px); line-height:1.35}
+#unlockFinish .finishWord {
+  font:italic 1000 min(14vw,10dvh)/1.08 "Arial Black",Arial,sans-serif;
+  color:#edffff; text-shadow:0 .045em var(--rim),0 0 .35em var(--light);
+}
+#unlockFinish.worldClear .finishWord {font-size:min(7vw,7dvh); color:#fff2b2}
+#unlockFinish.worldClear .skyBird {grid-row:1/3; grid-column:2; width:min(36vw,32dvh)}
+#unlockFigure {
+  display:grid; place-items:center; container-type:size; width:100%; flex:1 1 0;
+  min-height:12dvh; pointer-events:none;
+}
+#unlockFigure #kiiboUnlock {width:min(100cqh,90cqw,44dvh)}
+#unlockCutin #unlockHint {margin-top:.4em}
+@media(max-height:540px) and (orientation:landscape) {
+  #finish #unlockCutin {
+    display:grid; grid-template-columns:38% minmax(0,1fr); gap:1.3dvh 2vw;
+    justify-items:center; align-content:center; padding:2dvh 2vw;
+  }
+  #unlockFinish {grid-column:1/-1}
+  #unlockFigure {grid-column:1; grid-row:2/7; align-self:stretch}
+  #unlockCutin #unlockName {font-size:min(5vw,6.6dvh)}
+  #unlockCutin :is(#unlockLevel,#unlockMore) {padding-inline:.4em; font-size:14px; line-height:1.25}
+  #unlockCutin #unlockHint {margin:0; padding:.3em 1em}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #finish[open].cutin:not(.quietReward) #unlockFigure {
+    animation:rewardAccent .58s 1.29s ease-out;
+  }
+  @keyframes rewardAccent {
+    28% {transform:scale(1.035); filter:brightness(1.22)}
+  }
 }

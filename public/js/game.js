@@ -1681,7 +1681,13 @@ function starTip(r,score,best) {
 let opened = [];
 const cutin = $("#unlockCutin"), panel = $("#resultPanel");
 let ignoreTapUntil = 0;
-function setUnlock(prize, others = []) {
+function setUnlock(prize, others = [], quiet = false) {
+  const banner = $("#unlockFinish");
+  const bird = banner.querySelector(".skyBird");
+  if (bird) $("#resultScore").append(bird);
+  banner.replaceChildren();
+  if (prize) finishBanner(banner);
+  else banner.removeAttribute("aria-label");
   const extra = $("#unlockMore");
   const rank = $("#unlockRank");
   rank.hidden = !prize?.watch;
@@ -1696,7 +1702,8 @@ function setUnlock(prize, others = []) {
   panel.hidden = !!prize;
   if (!prize && finish.open) kiibo.win();
   finish.classList.toggle("cutin",!!prize);
-  finish.setAttribute("aria-labelledby",prize ? "unlockLabel unlockName unlockRank unlockLevel unlockMore" : "resultTitle");
+  finish.classList.toggle("quietReward",!!prize && quiet);
+  finish.setAttribute("aria-labelledby",prize ? "unlockFinish unlockLabel unlockName unlockRank unlockLevel unlockMore" : "resultTitle");
   if (prize) {
     cutin.dataset.effect = prize.effect;
     const evolved = prize.effect === "crown" || (prize.watch && prize.rank>1);
@@ -1990,31 +1997,37 @@ const encore=(()=>{
   return {miss,offer,navigate};
 })();
 
-// 採点と保存の後、解放・終幕・成績に進む前に一度だけ表示する。
+// 解放の有無にかかわらず、完走の見出しと同じ完成星座を使う。
+function finishBanner(host) {
+  const last=!round?.boss && selected===worlds[world].stages.length-1;
+  const bird=last && $("#resultScore > .skyBird");
+  const place=document.createElement("span"), word=document.createElement("strong");
+  host.classList.toggle("worldClear",last);
+  place.className="finishPlace";
+  word.className="finishWord";
+  place.textContent=round?.boss ? battles[battle.key].name :
+    last ? "WORLD "+(world+1)+"　"+worlds[world].name : stage().name;
+  word.textContent=last ? "WORLD CLEAR!" : "FINISH!";
+  host.setAttribute("aria-label",place.textContent+(last ? " クリア" : " 完走"));
+  host.append(place);
+  if (bird) host.append(bird);
+  host.append(word);
+  return bird;
+}
+
+// 解放のない島とボスだけ、一定時間で成績へ進む。
 function playIslandFinish(done) {
   const played=round;
   const dialog=document.createElement("dialog");
-  const place=document.createElement("span"), word=document.createElement("strong");
-  const last=!played.boss && selected===worlds[world].stages.length-1;
-  const bird=last && $("#resultScore > .skyBird");
   dialog.id="islandFinish";
-  dialog.classList.toggle("worldClear",last);
-  place.className="finishPlace";
-  word.className="finishWord";
-  place.textContent=played.boss ? battles[battle.key].name :
-    last ? "WORLD "+(world+1)+"　"+worlds[world].name : stage().name;
-  word.textContent=last ? "WORLD CLEAR!" : "FINISH!";
-  dialog.setAttribute("aria-label",place.textContent+(last ? " クリア" : " 完走"));
   // 最終打の反動は完走合図の背面で続ける。同じ本体を移し、早送り時も成績へ持ち越さない。
   const enemy=played.boss && $(played.orrery ? ".orrerySky > svg" : ".eclipseFace");
   const home=enemy && enemy.parentNode;
   if (home) dialog.append(enemy);
-  dialog.append(place);
-  if (bird) dialog.append(bird);
-  dialog.append(word);
+  const bird=finishBanner(dialog);
   document.body.append(dialog);
 
-  let frame, timer, started, remaining=last ? 1600 : 1500;
+  let frame, timer, started, remaining=dialog.classList.contains("worldClear") ? 1600 : 1500;
   function pause() {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
@@ -2079,6 +2092,7 @@ function complete() {
   if (round.twin) shiftGuide.reset();
   document.body.classList.remove("dragon","whale","crown","manta","lion");
   $("#flight").classList.remove("hit");
+  const quietReward=$("#quality").value==="0" || document.body.classList.contains("lightFX");
   skyShow.stop();
   if (round.boss) {
     renderMotion("A");
@@ -2171,16 +2185,20 @@ function complete() {
   ignoreTapUntil = 0;
   encore.offer(round);
   emitCue("finish");
-  playIslandFinish(()=>{
-    setUnlock(prize,passed.filter(p => p !== prize));
+  function showResult() {
+    setUnlock(prize,passed.filter(p => p !== prize),quietReward);
     finish.showModal();
     window.celebrateResult(round,{level,score,previous,best,credited,choices,starRoute,gardenChoice,travel,
       opened,arenaNews,alphabetComplete,allComplete,
       total,gain,coins:credited ? amount : 0,balance:dopa.wallet(player.dopa).balance,tip:starTip(round,score,best)});
     focusResult();
-    if (prize) emitCue("unlock",{upper:passed.some(p=>p.watch && p.rank===3)});
     showEnding();
-  });
+  }
+  if (prize) {
+    // 解放音は完走音の開始から1.29秒後。通知を続けて渡し、同じ画面で待つ。
+    emitCue("unlock",{upper:passed.some(p=>p.watch && p.rank===3)});
+    showResult();
+  } else playIslandFinish(showResult);
 }
 function answer(letter,event,acceptedAt,recordedMiss=false) {
   // ヘルプを閉じた直後は close 通知よりキー入力が先に届くことがある。
