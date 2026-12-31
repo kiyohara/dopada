@@ -19,13 +19,21 @@
   border-color:#9bd7ff; background:linear-gradient(120deg,#14365f,#241345);
   box-shadow:0 0 1em #985cff55,inset 0 0 1em #87bfff44;
 }
-#bossMenu.wordBattle::before,#wordGate img,#bossFromResult[data-encounter="words"]::before,
-.bossBattle[data-lesson="21"] .eclipseFace {filter:hue-rotate(-64deg)}
+/* アリーナ・島の成績からの入口・挑戦画面・戦闘（再生を含む）は同じ原画を使う。 */
+[data-battle="keys"] { --boss-art:url(../assets/eclipse.svg) }
+[data-encounter="words"],[data-battle="words"] { --boss-art:url(../assets/phantom.svg) }
+[data-encounter="story"],[data-battle="story"] { --boss-art:url(../assets/night-shadow.svg) }
+[data-encounter="orrery"],[data-battle="orrery"],.orrerySky { --boss-art:url(../assets/orrery.svg) }
+[data-encounter="signal"],[data-battle="signal"] { --boss-art:url(../assets/signal.svg) }
+#arenaList [data-battle]:not([data-battle="training"]) > strong::before {
+  content:""; display:inline-block; vertical-align:middle; width:1.88em; height:1.15em; margin-right:.3em;
+  background:var(--boss-art) center/contain no-repeat;
+}
 #bossFromResult {
   min-height:44px; gap:.4em; padding:.24em .75em; justify-self:center; font-size:.93em;
   margin-bottom:.25em;
 }
-#bossFromResult::before { content:""; width:3em; height:2em; background:url(../assets/eclipse.svg) center/contain no-repeat }
+#bossFromResult::before { content:""; width:3em; height:2em; background:var(--boss-art,url(../assets/eclipse.svg)) center/contain no-repeat }
 @media(max-width:560px) {
   :is(#bossGate,#wordGate,#storyGate,#orreryGate) {
     transform:translate(-50%,calc(-50% - 29cqh)); left:50%; width:max-content;
@@ -44,7 +52,7 @@
   #bossFromResult { margin:0 }
 }
 
-/* 空の手前、仲間と鍵盤の奥。衝撃は巨影の本体だけに伝える。 */
+/* 空の手前、仲間と鍵盤の奥。衝撃は敵の本体だけに伝える。 */
 .eclipseScene { display:none; position:fixed; inset:0; overflow:hidden; pointer-events:none }
 .bossBattle .eclipseScene {
   display:block; background:radial-gradient(ellipse at 50% 29%,#c8285c70,transparent 72%);
@@ -60,8 +68,14 @@
 }
 .eclipseFace {
   position:absolute; width:min(100vw,155dvh); aspect-ratio:1080/640; left:50%; top:27%;
-  transform:translate(-50%,-46%); background:url(../assets/eclipse.svg) center/contain no-repeat;
+  transform:translate(-50%,-46%); background:var(--boss-art,url(../assets/eclipse.svg)) center/contain no-repeat;
 }
+/* 読みの帯の下で、2打枠の左に結晶、4打枠の右に夜の影の目を出す。 */
+.reading .eclipseFace:is([data-encounter="story"],[data-encounter="words"]) {
+  top:40%; width:min(82vw,116dvh); left:59%;
+}
+.reading .eclipseFace[data-encounter="words"] { left:32%; width:min(64vw,108dvh) }
+.eclipseFace[data-encounter="signal"] { top:34%; width:min(108vw,109dvh); opacity:.8 }
 .swoop .eclipseFace { opacity:.58 }
 .bossScars {
   position:absolute; inset:0; width:100%; height:100%;
@@ -85,6 +99,20 @@
   left:42%; width:16%; top:7%; height:26%;
   clip-path:polygon(0 18%,37% 52%,50% 0,63% 52%,100% 18%,84% 78%,50% 100%,16% 78%);
 }
+/* 翅の結晶、外套の月飾り。欠ける順番と破片の動きは共通。 */
+[data-encounter="words"] .bossPlate {
+  background:linear-gradient(130deg,#dfffff,#6dfcff 30%,#432ba2 48%,#151147 64%,#c8b7ff);
+}
+[data-encounter="words"] .bossPlate:not(:nth-child(5)) {
+  clip-path:polygon(0 0,66% 26%,100% 85%,44% 70%);
+}
+[data-encounter="story"] .bossPlate {
+  background:linear-gradient(140deg,#fff8d6,#f6b359 28%,#532849 45%,#281050 64%,#ffd67a);
+}
+[data-encounter="story"] .bossPlate:not(:nth-child(5)) {
+  left:15%; width:16%; clip-path:polygon(0 0,72% 47%,100% 97%,34% 76%);
+}
+[data-encounter="story"] .bossPlate:nth-child(even) { left:69% }
 .bossPlate::before {
   content:""; position:absolute; inset:0;
   background:linear-gradient(150deg,#ffefbe 33%,#ff7d68 52%,#612753 54%,#170624 62%,#ffac89 80%);
@@ -94,6 +122,8 @@
   background:linear-gradient(90deg,#fff1bc,#fe9375 49%,#9c2961 51%,#fff);
   clip-path:polygon(50% 25%,62% 70%,50% 93%,38% 70%);
 }
+[data-encounter="words"] .bossPlate::before { background:linear-gradient(120deg,#fff,#7ffaff,#805bfd) }
+[data-encounter="story"] .bossPlate::before { background:linear-gradient(135deg,#fff4cb,#ffbd75,#ae4997) }
 .bossPlate::after {
   content:""; position:absolute; inset:0; opacity:var(--fracture,0);
   background:linear-gradient(115deg,#fff,#81ffff,#fff4aa);
@@ -136,6 +166,10 @@
 }
 @media(max-aspect-ratio:4/5) and (min-height:520px) {
   .eclipseFace { top:25%; width:108vw }
+  /* 縦長では読みの帯より上に広い空が残る。 */
+  .reading .eclipseFace:is([data-encounter="story"],[data-encounter="words"]) {
+    top:12%; left:50%; width:min(86vw,54dvh);
+  }
 }
 
 @media(max-height:450px) and (orientation:landscape) {
@@ -165,7 +199,7 @@
 .bossDialog .primary { box-shadow:0 .19em #b76a29 }
 #bossMenu::before {
   display:block; content:""; height:min(24dvh,41vw); margin:-.75em auto .4em;
-  background:url(../assets/eclipse.svg) center/contain no-repeat,radial-gradient(ellipse,#c832684d,transparent 66%);
+  background:var(--boss-art,url(../assets/eclipse.svg)) center/contain no-repeat,radial-gradient(ellipse,#c832684d,transparent 66%);
 }
 #bossModes {display:grid; grid-template-columns:repeat(3,1fr); gap:.64em; margin-top:.9em}
 #bossModes button,#bossContinue {
@@ -258,9 +292,9 @@
   background:radial-gradient(ellipse at 50% 0,#574385,#190d36 78%);
   box-shadow:0 0 1em #ff945944,inset 0 0 1em #a76dff66;
 }
-#orreryGate svg { color:#abf6ff; filter:drop-shadow(0 0 4px #997bee) }
+#orreryGate img { filter:drop-shadow(0 0 4px #997bee) }
 #orreryGate[aria-disabled=true] { cursor:default; background:#181635; border-color:#958eb7 }
-#orreryGate[aria-disabled=true] svg { opacity:.55; filter:none }
+#orreryGate[aria-disabled=true] img { opacity:.55; filter:none }
 #journey .bossMark {
   position:absolute; top:-.35em; left:-.35em; pointer-events:none;
   width:clamp(24px,2em,42px); height:auto; filter:drop-shadow(0 2px 3px #020b24);

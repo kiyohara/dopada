@@ -38,9 +38,6 @@
   #regions:has([data-region="7"]:enabled) button[data-region="6"] {grid-column:span 2}
 }
 
-/* 通信戦の塔は案内、戦闘、成績からの入口で同じ姿。 */
-#bossMenu.signalBattle::before,#bossFromResult[data-encounter="signal"]::before,
-.eclipseScene.signalTower .eclipseFace {background-image:url(../assets/signal.svg)}
 .bossBattle .eclipseScene.signalTower {background:radial-gradient(ellipse at 50% 28%,#157b807a,transparent 68%)}
 .signalTower .bossPlate {
   background:linear-gradient(145deg,#ffe7b0 18%,#27fbd9 23%,#1a5195 45%,#081739 69%,#ffbf69);

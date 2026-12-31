@@ -35,28 +35,8 @@
         <path fill="white" d="M${500+r} 321l5 14-5 14-5-14zM${500-r} 321l5 14-5 14-5-14z"/>
       </g>`;
     }).reverse().join("");
+    // 天球と軌道は入口と同じ原画。取り戻す六輪だけを重ねる。
     scene.innerHTML=`<svg viewBox="0 0 1000 670" focusable="false">
-      <defs>
-        <radialGradient id="orreryCore">
-          <stop stop-color="#0b0322"/><stop offset=".51" stop-color="#130834"/>
-          <stop offset=".56" stop-color="#fff9de"/><stop offset=".58" stop-color="#ff7375"/>
-          <stop offset=".77" stop-color="#8d1458" stop-opacity=".62"/>
-          <stop offset="1" stop-color="#9920ef" stop-opacity="0"/>
-        </radialGradient>
-        <linearGradient id="orreryHalo">
-          <stop stop-color="#538ac6"/><stop offset=".35" stop-color="#54fff5"/>
-          <stop offset=".54" stop-color="white"/><stop offset="1" stop-color="#ff906d"/>
-        </linearGradient>
-      </defs>
-      <circle cx="500" cy="335" r="288" fill="url(#orreryCore)"/>
-      <g transform="rotate(-14 500 335)" fill="none" stroke="url(#orreryHalo)">
-        <ellipse cx="500" cy="335" rx="481" ry="124" stroke-width="3"/>
-        <ellipse cx="500" cy="335" rx="473" ry="110" stroke-width="6" stroke-dasharray="16 4 2 4"/>
-        <path d="M131 266Q325 367 535 262T879 345" opacity=".24" stroke-width="20"/>
-      </g>
-      <path fill="#fca37b" d="M359 335 470 308 500 242 530 308 641 335 530 362 500 428 470 362Z"/>
-      <path fill="#280e38" d="M392 335 500 306 605 335 500 364Z"/>
-      <path fill="white" d="M475 335 500 285 525 335 500 385Z"/>
       <g class="orreryRings">${rings}</g>
     </svg>`;
     rack.innerHTML=palette.map((color,i)=>`<svg style="--seal:${color}" viewBox="0 0 48 36" focusable="false">

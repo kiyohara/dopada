@@ -83,6 +83,7 @@
     const finish=event==="finish";
     const active=event==="hit" || event==="resume" || event==="start";
     if(event!=="hit") stop();
+    if(event==="start" || event==="resume") face.dataset.encounter=battle.key;
     scene.classList.toggle("signalTower",active && signal);
     scene.hidden=!active;
     rack.hidden=event==="stop";
