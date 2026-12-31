@@ -116,6 +116,7 @@
 | 双光の星域 | `twin-world.js` の出題、`twin-art.css` の解放範囲、`score-twin.js` の選曲 | twin-world、twin-art、score-twin |
 | 天輪の獅子 | `lion.js` と `sky3d.js` の描画、`eclipse-art.js` の六輪と凱旋。画像代替と実描画を区別する | lion、lion-flight |
 | アリーナ | `arena.js` の一覧、`boss.js` の出題・得点・戦いごとの記録、`boss-art.js` の演出。総合戦は orrery.js の固定144打と eclipse-art.js の演出。島の★は変えない | orrery、arena、amber、training、keys、battle、battle-motion、boss、boss-art、boss-flight、romaji-boss、score |
+| [共有リプレイの視聴画面](../game/manual.md#リプレイと共有) | 匿名・長い呼び名・停止後・完走後・不正リンクでロゴと副題、見出し、「DOPADAのタイトルへ」を確認。長い旧戦名でも再生前の注意文がレベルの次の行から始まるか。狭い縦横で時計と停止ボタンが見え、合図やお題を隠さず停止できるか。端末内の再生バーにはロゴが出ないか | replay-share、mobile-entry |
 | 再生・共有 | `replay.js` の記録検証・時刻・再生、`replay-link.js` のリンク形式。旧録画、破損、停止、再生後の画面と保存を確認 | replay、replay-link、replay-share、replay-qr、replay-hand、replay-motion |
 
 表の右列は [索引の検査](../../tests/ci.py) の `Suites.test_index` が `tests/*.cjs` のファイル名と照合する。追加・改名時は対応する行を更新する。この照合で分かるのは掲載の有無まで。実行対象は[ブラウザ検査の分類](../../scripts/browser.py)と[配信時の検査](../../.github/workflows/pages.yml)で確認する。
