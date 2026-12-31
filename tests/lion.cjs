@@ -56,7 +56,7 @@ checkInChrome(async({read,run,send,load})=>{
     state.add("playing");
     if(visible()) throw Error("未解放時の獅子");
     state.add("lion");
-    if(!visible() || !getComputedStyle($("#lionSky")).backgroundImage.includes("/assets/lion.svg")) throw Error("静止画の代替");
+    if(!visible() || !getComputedStyle($("#lionSky")).backgroundImage.includes("/assets/lion-i.svg")) throw Error("静止画の代替");
     state.add("lion3d");
     if(visible()) throw Error("獅子の二重表示");
     state.remove("playing","lion","lion3d");

@@ -36,7 +36,7 @@
 | --- | --- | --- |
 | 飛龍・クジラ・マンタの第4形態 | [読込管理](../../public/js/sky-cast.js)が第3形態を準備し、[追加装飾](../../public/js/sky-ascend.js)が骨や翼端に追従する | 第3形態にも装飾が残っていないか。第4形態のための追加 GLB はない |
 | 読込に間に合わないときの立体 | [飛龍](../../public/js/dragon.js)・[クジラ](../../public/js/whale.js)・[マンタ](../../public/js/manta.js)の軽量モデル | 原版の復元と代替を別々に試し、姿の上限と[代替表示の案内](characters.md#同じ姿を別の場面で使う)を確認する |
-| 天輪の獅子 | [lion.js](../../public/js/lion.js) に Blender から書き出した支点、座標、三角面、色番号を収録。7つの可動部と発光・航跡・咆哮を制御 | 原版9点とは別に検査する。[専用イラスト](../../public/assets/lion.svg)は天輪と装甲をパスとグラデーションで描いた全段階共通の絵。[場面ごとの使い分け](visuals.md#仲間のイラストと3dの使い分け)を確認する |
+| 天輪の獅子 | [lion.js](../../public/js/lion.js) に Blender から書き出した支点、座標、三角面、色番号を収録。7つの可動部と発光・航跡・咆哮を制御 | 原版9点とは別に検査する。静止画は[Lv.1](../../public/assets/lion-i.svg)、[Lv.2](../../public/assets/lion-ii.svg)、[Lv.3](../../public/assets/lion-iii.svg)、[Lv.4](../../public/assets/lion-iv.svg)の4枚。[凱旋の象徴](../../public/assets/lion.svg)と区別し、[場面ごとの使い分け](visuals.md#仲間のイラストと3dの使い分け)を確認する |
 | 相棒と手 | [キーボ](../../public/js/kiibo-art.js) は部位ごとの SVG、[ガラスの手](../../public/js/glass.js) は指の関節から形を計算 | キーボは同時表示する個体の参照先、手は[生成手順](../../hands/README.md)と平面表示を確認する |
 
 原版を更新する場合は、[復元処理](../../public/js/sky-rig.js)で使う節点名、関節、時間と材質を照合する。[飛龍の炎](../../public/js/sky-fire.js)や[潮と光の翼](../../public/js/sky-tide.js)は体の位置に依存する。原版から配信用のデータを作り、[読込側](../../public/js/sky-source.js)のサイズと検査値、[原版由来の期待値](../../tests/sky-source.cjs)を合わせて更新する。配信用のデータから期待値を逆算すると、取り違えを見逃す。

@@ -24,7 +24,7 @@ checkInChrome(async({send,load,run,read,seeds,delay})=>{
       let pixels=0;
       for(let i=3;i<rgba.length;i+=4) if(rgba[i]) pixels++;
       const image=getComputedStyle(panel).backgroundImage;
-      const art={crown:"dragon-iv",whale:"whale-iv",manta:"manta-iv",lion:"lion"};
+      const art={crown:"dragon-iv",whale:"whale-iv",manta:"manta-iv",lion:"lion-iv"};
       if(fallback && !image.includes("/assets/"+art[id]+".svg"))
         throw Error(id+" 描画失敗時のイラスト");
       if(panel.classList.contains(id+"Still")!==fallback ||
