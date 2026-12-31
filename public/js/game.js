@@ -183,6 +183,22 @@ function levelParts(text) {
     return index<0 ? part : levelName(index+1);
   });
 }
+// ODの説明専用。仲間や練習のLv.、プレイヤー名などには適用しない。
+function odLabel(text) {
+  const label=document.createElement("span"), mark=document.createElement("span");
+  label.className="odLabel";
+  mark.className="odMark";
+  mark.setAttribute("aria-hidden","true");
+  label.append(mark,text);
+  if (text.startsWith("OD")) {
+    label.setAttribute("role","img");
+    label.setAttribute("aria-label",text.replace("OD","オーバードライブ"));
+  }
+  return label;
+}
+function odParts(text) {
+  return text.split(/(オーバードライブ|OD Lv\.\d+|OD|Lv\.\d+)/).map((s,i)=>i%2 ? odLabel(s) : s);
+}
 // 島の固定教材だけを対象に、例の空きと実際に打つ空白（␣）を分ける。
 function islandKeys(keys) {
   const group=document.createElement("span");
@@ -756,8 +772,7 @@ function collectionEffect(effect,level) {
 function effectMarkup(effect,level) {
   const [when,what]=collectionEffect(effect,level);
   const kind=effect==="kiibo" ? "mate" : effect==="pulse" ? "press" : "boost";
-  const od='<span role="img" aria-label="オーバードライブ"><span class="odMark" aria-hidden="true"></span>OD</span>';
-  return '<span class="trigger '+kind+'">'+when.replace("OD",od)+'</span><span>'+what+'</span>';
+  return '<span class="trigger '+kind+'">'+when.replace("OD",()=>odLabel("OD").outerHTML)+'</span><span>'+what+'</span>';
 }
 function drawCollection(total) {
   const list=$("#showcase");
@@ -852,7 +867,7 @@ function drawShows(total) {
         const caption=prize.effect==="lion" ? (former ? "進化前・" : "")+lionPowers[prize.rank] :
           former ? "進化前・個別鑑賞" : timingLabel(prize,total);
         const label=still.querySelector(".eyebrow");
-        if (label) label.replaceChildren(prize.stars>total ? "旧版で取得済み" : starValue(prize.stars),"　"+caption);
+        if (label) label.replaceChildren(prize.stars>total ? "旧版で取得済み" : starValue(prize.stars),"　",...odParts(caption));
         still.querySelector("h2").textContent=prize.name+" "+level;
         still.querySelector(".close").setAttribute("aria-label",still.querySelector("h2").textContent+"の鑑賞を閉じる");
         still.querySelector("img").src=prize.art;

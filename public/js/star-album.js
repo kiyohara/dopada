@@ -98,7 +98,8 @@ window.starAlbum = (() => {
   function fact(label,value) {
     const line=el("span","folioFact",el("b","",label));
     const text=el("span","");
-    for (const part of value.split("\n")) text.append(el("span","",...levelParts(part)));
+    const od=value.startsWith("オーバードライブ");
+    for (const part of value.split("\n")) text.append(el("span","",...(od ? odParts(part) : levelParts(part))));
     line.append(text);
     return line;
   }

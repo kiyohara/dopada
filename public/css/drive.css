@@ -81,7 +81,7 @@
 }
 #levelUp {
   position:absolute; opacity:0; top:0; left:50%; height:100%;
-  width:max-content; display:grid; place-items:center; padding-bottom:.1em;
+  width:max-content; display:grid; grid-auto-flow:column; place-items:center; padding-bottom:.1em;
   white-space:nowrap; letter-spacing:-.033em; word-spacing:.07em; color:#fff;
   font:italic 1000 6.2rem/.8 "Arial Black",Arial,sans-serif;
   -webkit-text-stroke:.02em currentColor;
@@ -120,6 +120,9 @@ body:has(#finish[open]) #levelUp { visibility:hidden }
   display:inline-block; width:1.85em; aspect-ratio:1; vertical-align:middle; margin-right:.18em;
   background:url(../assets/od-mark.svg) center / contain no-repeat;
 }
+.odLabel {display:inline-block; white-space:nowrap}
+:is(#guideRules,#bossMenu,#driveSummary,.folioFacts,.skyStill) .odMark {width:1.35em; vertical-align:-.28em}
+#levelUp .odMark {width:.94em; margin-right:.08em}
 #drive .odMark {
   position:absolute; width:var(--od-size); top:50%; left:.42rem; transform:translateY(-50%);
 }
@@ -146,7 +149,7 @@ body:has(#finish[open]) #levelUp { visibility:hidden }
 }
 @media(max-width:700px), (max-height:520px) {
   #drive>div:first-child { font-size:0 }
-  #drive>div:first-child::before { content:"OD"; font:800 10px Arial,sans-serif; margin-right:.35em }
+  #drive .driveName::before { content:"OD"; font:800 10px Arial,sans-serif; margin-right:.35em }
   #drive b { margin:0 }
   #drive #lv { font-size:max(12px,2rem) }
   #drive { --od-size:22px; padding:3px 5px 3px 27px; min-width:max(98px,16rem) }

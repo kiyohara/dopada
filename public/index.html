@@ -273,7 +273,7 @@
         </div>
       </div>
     </div>
-    <div id="levelUp" aria-hidden="true">LEVEL UP!</div>
+    <div id="levelUp" aria-hidden="true"><span class="odMark" aria-hidden="true"></span>LEVEL UP!</div>
     <div id="message"></div>
     <div id="romajiReward" hidden aria-hidden="true"><img alt=""><span></span></div>
     <div id="board">
@@ -287,7 +287,7 @@
         </linearGradient></defs>
         <rect x="0" y="0" width="100%" height="100%" rx="16" pathLength="100"/></svg>
       <div id="drive">
-        <div><span class="odMark" aria-hidden="true"></span>オーバードライブ <b id="lv"></b></div>
+        <div aria-hidden="true"><span class="odMark" aria-hidden="true"></span><span class="driveName">オーバードライブ</span> <b id="lv"></b></div>
         <div id="gauge" role="meter" aria-label="オーバードライブ" aria-valuemin="0"><i></i></div>
       </div>
       <div id="strikes" aria-hidden="true"></div>
@@ -326,7 +326,7 @@
       <button class="square close" aria-label="閉じる">×</button>
     </div>
     <div id="showcase" tabindex="0" role="list" aria-label="解放と強化・通常練習とアリーナでの発動"></div>
-    <p id="starRule"><span class="odMark" aria-hidden="true"></span>OD はオーバードライブ。正解でゲージが上がります。<span>仲間は順番に登場。</span></p>
+    <p id="starRule"><span class="odLabel"><span class="odMark" aria-hidden="true"></span>OD</span> はオーバードライブ。正解でゲージが上がります。<span>仲間は順番に登場。</span></p>
     <div class="showOptions">
       <button class="slate" id="starBook" aria-haspopup="dialog">成長図鑑</button>
       <button class="slate" id="theater" hidden aria-haspopup="dialog">3Dショー</button>
@@ -530,12 +530,12 @@
         <p>地図のスクロールが止まると中央の島が選ばれます。横に並ぶ島は好きな順に挑戦できます。第22島の次は第23島がおすすめです。第23・24島を両方クリアすると第25島へ進めます。選択中の島を押してもレベルを選べます。最後まで打つとクリアです。世界地図や攻略中の世界の最初の島から飛び級に挑戦できます。合格すると、その世界の未クリアの島は<span class="levelName" data-rank="1">ノーマル</span>クリアになり、各島に<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>1</span>が付きます。</p>
         <p><span class="wrapUnit"><span class="levelName" data-rank="1">ノーマル</span>は</span>完走、<span class="wrapUnit"><span class="levelName" data-rank="2">ハード</span>は</span>ヒント前の<span class="wrapUnit">一発正解が</span><span class="wrapUnit">6割以上、</span><span class="wrapUnit"><span class="levelName" data-rank="3">マスター</span>は</span>ヒントなしで<span class="wrapUnit">正確さ90%以上</span><span class="wrapUnit">・平均1打2秒以内が</span>条件です。記号の島には追加条件があります。<span id="starSum"></span></p>
         <p>第38島からは記号を練習します。第45島以降は「␣」が出たときだけスペースを1回押します。お題の区切りに入力は不要です。</p>
-        <p>正解するとキーから光が飛びます。<b>もう1回</b> と出たら同じキーを続けて打ちます。ミスでコンボが途切れても、進み具合とレベルは変わりません。</p>
-        <p>上のバーが満ちると島の練習は終了です。右下のオーバードライブ（OD）が上がるにつれて音と光が強まり、仲間が交代します。キーボはいつもそばで案内します。</p>
+        <p>正解するとキーから光が飛びます。<b>もう1回</b> と出たら同じキーを続けて打ちます。ミスでコンボが途切れても、進み具合と<span class="odLabel"><span class="odMark" aria-hidden="true"></span>ODレベル</span>は変わりません。</p>
+        <p>上のバーが満ちると島の練習は終了です。右下の<span class="odLabel"><span class="odMark" aria-hidden="true"></span>オーバードライブ（OD）</span>が上がるにつれて音と光が強まり、仲間が交代します。キーボはいつもそばで案内します。</p>
         <p><span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>8</span>で飛龍、<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>15</span>でクジラ、<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>26</span>でマンタ、<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>38</span>で天輪の獅子が合流。<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>28</span>で飛龍、<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>42</span>でクジラ、<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>50</span>でマンタが進化。<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>70</span>でキーボに星冠が輝きます。</p>
         <p>コレクションの「成長図鑑」で、仲間の進化やキーボードの波紋の広がりを確認できます。手に入れた姿や効果を選ぶと、解放シーンをもう一度見られます。</p>
-        <p>飛龍は<b>OD Lv.2</b>で登場。2体ならクジラは通常練習でLv.6、アリーナでLv.14から。3体ならクジラとマンタが通常練習で<b>Lv.5・8 MAX</b>、アリーナで<b>Lv.10・19</b>に登場し、Lv.20でMAX。</p>
-        <p>4体なら飛龍、クジラ、マンタ、獅子の順に、通常練習はLv.2・4・6・8、アリーナはLv.2・8・14・19で登場。<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>114</span>で総合戦「星蝕の天球儀」が開きます。アリーナか第40島の横から挑戦できます。</p>
+        <p>飛龍は<b><span class="odLabel"><span class="odMark" aria-hidden="true"></span>OD Lv.2</span></b>で登場。2体ならクジラは通常練習で<span class="odLabel"><span class="odMark" aria-hidden="true"></span>Lv.6</span>、アリーナで<span class="odLabel"><span class="odMark" aria-hidden="true"></span>Lv.14</span>から。3体ならクジラとマンタが通常練習で<b><span class="odLabel"><span class="odMark" aria-hidden="true"></span>Lv.5・8 MAX</span></b>、アリーナで<b><span class="odLabel"><span class="odMark" aria-hidden="true"></span>Lv.10・19</span></b>に登場し、<span class="odLabel"><span class="odMark" aria-hidden="true"></span>Lv.20</span>でMAX。</p>
+        <p>4体なら飛龍、クジラ、マンタ、獅子の順に、通常練習は<span class="odLabel"><span class="odMark" aria-hidden="true"></span>Lv.2・4・6・8</span>、アリーナは<span class="odLabel"><span class="odMark" aria-hidden="true"></span>Lv.2・8・14・19</span>で登場。<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>114</span>で総合戦「星蝕の天球儀」が開きます。アリーナか第40島の横から挑戦できます。</p>
         <p>第46島のクリアでアリーナに「星雲の通信塔」が出現します。挑戦は自由です。全46島で<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>3</span>を集めると、<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>138</span>の特別な終幕が開きます。</p>
       </section>
       <section id="guideSettings" aria-label="設定" hidden>
@@ -760,7 +760,7 @@
     <div class="eyebrow">BOSS　/　200打</div>
     <h2 id="bossTitle">星をのむ巨影</h2>
     <label id="layoutStory" hidden><input type="checkbox"> 文章を大きく表示</label>
-    <p>英字26キーと ; で全200打。残り打数は進捗バーの横に表示されます。ODが上がると星座を取り戻せます。時間制限はなく、島のスターは変わりません。</p>
+    <p>英字26キーと ; で全200打。残り打数は進捗バーの横に表示されます。<span class="odLabel"><span class="odMark" aria-hidden="true"></span>OD</span>が上がると星座を取り戻せます。時間制限はなく、島のスターは変わりません。</p>
     <button class="primary" id="bossContinue" hidden></button>
     <div id="bossModes"></div>
     <div class="keyNav keyHints"><kbd>矢印</kbd> 選択　<kbd>Enter</kbd> 決定　<kbd>Esc</kbd> 戻る<wbr>　<span><kbd>Tab</kbd> 練習中のメニュー</span></div>
