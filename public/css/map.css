@@ -106,10 +106,6 @@ button.island:active:not(:disabled) { scale:1 }
   .island.triple .mapStars {grid-row:1/3; grid-column:2}
   .island.triple .levelName::before {display:block; margin:auto}
 }
-@media (max-width:560px) and (orientation:landscape) {
-  #brief .mapName {justify-content:center}
-  #brief #desc {text-align:center}
-}
 .island[aria-pressed=true] .mapRecommend { color:#174661 }
 .island[aria-pressed=true] .label {
   background:linear-gradient(#fff7aa,#ffcf3b); color:#0d2441; border-color:#fff5ba;
@@ -139,17 +135,18 @@ button.island:active:not(:disabled) { scale:1 }
   body:not(.travel) .island:hover .isleArt { transform:translateY(-3%) scale(1.05) }
 }
 #brief {
-  display:flex; align-items:center; justify-content:center; gap:2.3vw; border-top:1px solid #90e8ff66;
+  display:flex; align-items:center; gap:2.3vw; border-top:1px solid #90e8ff66;
   padding:clamp(12px,2dvh,26px) 3vw max(2dvh,env(safe-area-inset-bottom),14px);
   background:linear-gradient(110deg,#123454,#071831 70%);
   font-size:clamp(14px,min(1.58vw,2.4dvh),23px);
 }
-.details { flex:0 1 auto; min-width:0 }
+/* 島名は最長6文字。つづきから＋Enter の幅も先に確保し、選び直しても左右を固定する。 */
+.details { flex:1; min-width:0 }
 #stageNo { font-size:.75em }
 .mapName { display:flex; align-items:center; gap:.9em; margin:.18em 0; min-height:40px }
-.mapName h2 { font-size:1.57em; line-height:1.35; white-space:nowrap }
-#desc { color:#def1ff; line-height:1.5 }
-#start { min-width:9em; height:3em; font-size:1.26em; border-radius:10px }
+.mapName h2 { width:6em; font-size:1.57em; line-height:1.35; white-space:nowrap }
+#desc { color:#def1ff; line-height:1.6 }
+#start { width:11em; min-width:0; padding-inline:.5em; height:3em; font-size:1.26em; border-radius:10px }
 #atlas {
   width:min(94vw,920px); max-height:94dvh; padding:clamp(16px,2.7dvh,32px);
   background:radial-gradient(ellipse at top,#21567e,transparent 70%),linear-gradient(140deg,#113454,#08162f);
@@ -174,8 +171,7 @@ button.island:active:not(:disabled) { scale:1 }
   #nickname { max-width:8em }
   .mapName { gap:.5em }
   #brief { font-size:14px }
-  #desc { min-height:3em }
-  #start { min-width:8em; padding-inline:1em }
+  #desc { min-height:3.2em }
 }
 @media(max-width:735px) {
   body:not(.playing) { --bar:106px }
@@ -190,8 +186,7 @@ button.island:active:not(:disabled) { scale:1 }
   #shareGame { grid-area:qr }
   #sound { grid-area:sound }
   #help { grid-area:help }
-  #brief { display:grid; grid-template-columns:1fr; padding-block:9px 14px; gap:8px 14px }
-  .details { grid-column:1/-1 }
+  #brief { padding-block:9px 14px }
   .mapName h2 { font-size:1.34em }
   #best { font-size:1em }
   #start { height:44px }
@@ -216,20 +211,31 @@ button.island:active:not(:disabled) { scale:1 }
 }
 @media(max-width:560px) and (max-height:600px) {
   body:not(.playing) {--bar:100px}
-  #brief {padding-block:3px 6px}
   .mapName {min-height:0; margin:0}
 }
 @media(max-height:550px) and (orientation:landscape) {
   /* 幅560px以下は2行のヘッダの高さを維持する。 */
   @media(min-width:561px) { body:not(.playing) { --bar:52px } }
-  #brief { display:flex; min-height:0; font-size:12px; padding-block:3px 6px }
+  #brief { min-height:0; font-size:12px; padding-block:3px 6px }
   #stageNo { display:none }
   .mapName { min-height:0; margin:0 }
-  /* 2行のキー例を含む島に移っても、スクロール窓の高さを変えない。 */
-  #desc { min-height:3.2em }
-  @media(min-width:561px) { #desc {min-height:0} }
+  @media(min-width:610px) { #desc {min-height:0} }
   .island { width:min(30%,35cqh) }
   .island:only-child { width:min(58%,54cqh) }
+}
+@media(max-width:520px) {
+  #brief #start { flex-direction:column; gap:0; width:7em; line-height:1.3 }
+}
+@media(max-width:380px), (max-width:520px) and (orientation:portrait) {
+  /* 島名と自己最高を上段に通し、説明の右に挑戦を置く。 */
+  #brief { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start }
+  .details { display:contents }
+  #stageNo, .mapName, .details [role=alert] { grid-column:1/-1 }
+  .details [role=alert] { order:1 }
+  @media(max-width:430px) {
+    /* かなとキー例が並ぶ長い説明は、語の途中より空白での改行を優先する。 */
+    #desc { min-height:4.8em; word-break:keep-all; overflow-wrap:anywhere }
+  }
 }
 @media(max-height:550px) and (min-width:561px) and (max-width:735px) {
   body:not(.playing) header {

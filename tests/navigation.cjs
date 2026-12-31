@@ -92,6 +92,36 @@ checkInChrome(async({send,read,run,load,seeds,key,tap,delay})=>{
   seeds.splice(0,seeds.length,{name:"Test",course:2,newRoute:true,
     records:Object.fromEntries(ids.map(id=>[id,3])),lastIsland:ids.at(-1)});
   await load(true);
+  for(const [width,height] of [[1194,834],[834,1194],[320,568],[390,844],[390,320],[568,320]]) {
+    await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+    await run(()=>{
+      let initial;
+      function checkFooter(action) {
+        const [name,best,desc,start,map]=["#name","#best","#desc","#start","#map"].map(s=>$(s).getBoundingClientRect());
+        const layout=[name.x,name.y,best.x,desc.x,desc.y,start.x,start.y,start.width,start.height,map.height];
+        initial ??= layout;
+        if(layout.some((value,i)=>Math.abs(value-initial[i])>.1) || $("#start").textContent!==action ||
+          start.right>innerWidth || start.height<44 || desc.right>start.left || desc.bottom>innerHeight ||
+          (best.right>start.left && best.bottom>start.top) || ["#desc","#start"].some(s=>$(s).scrollWidth>$(s).clientWidth+1))
+          throw Error(innerWidth+"×"+innerHeight+" 地図下部の位置・寸法 "+id()+" "+action);
+      }
+      for(const [w,zone] of worlds.entries()) for(const [i,s] of zone.stages.entries()) {
+        choose(i,w,false);
+        if(id()!==s.id) throw Error("島を選べない "+s.id);
+        checkFooter("再挑戦");
+      }
+      // 最後の島だけ未クリア・中断中に切り替え、ボタン名が最長でも同じ位置に収まること。
+      const last=id(),previous=records[last];
+      delete records[last];
+      choose(selected,world,false);
+      checkFooter("挑戦する");
+      attempts().set(last,{});
+      choose(selected,world,false);
+      checkFooter("つづきから");
+      attempts().delete(last);
+      records[last]=previous;
+    });
+  }
   for(const [width,height] of [[320,480],[320,568],[390,320],[425,330]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     const rail=await run(()=>{
