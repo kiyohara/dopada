@@ -28,6 +28,15 @@ checkInChrome(async({load,send,read,run,delay,tap,key})=>{
   const size=(width,height)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
   const action=a=>'#finale [data-action="'+a+'"]';
   const focus=()=>read("document.activeElement.dataset.action");
+  // 星・キーボ・仲間の動きと分け、絵を置く領域の位置と寸法を比べる。
+  const stage=()=>run(()=>{
+    const titles=[...document.querySelectorAll("#finale h2")].filter(el=>getComputedStyle(el).visibility==="visible");
+    if(titles.length!==1) throw Error("字幕の重複");
+    return [...document.querySelectorAll("#finale .finaleStage, #finale canvas, #finale .triumphWing")].map(el=>{
+      const {x,y,width,height}=el.getBoundingClientRect();
+      return [x,y,width,height];
+    });
+  });
   const check=async level=>{
     await delay(90);
     const view=await run((ui,l)=>{
@@ -66,19 +75,26 @@ checkInChrome(async({load,send,read,run,delay,tap,key})=>{
   assert.equal(await read('openStory("perfect")'),false);
   await key("Enter",true);
   await check(2);
+  const clear=await stage();
   assert.equal(await focus(),"skip");
   await delay(370);
   await key("Escape");
   await key("Enter",true);
   assert.equal(await focus(),"close");
   await check(2);
+  assert.deepEqual(await stage(),clear);
   await delay(360);
   await key("Tab");
   assert.equal(await focus(),"replay");
   await key(" ",true);
   assert.equal(await focus(),"skip");
+  await size(320,568);
+  const narrow=await stage();
   await delay(380);
   await tap(action("skip"));
+  assert.deepEqual(await stage(),narrow);
+  await size(1194,834);
+  assert.deepEqual(await stage(),clear);
   await delay(400);
   await tap(action("close"));
   await key("Enter",true);
@@ -102,11 +118,25 @@ checkInChrome(async({load,send,read,run,delay,tap,key})=>{
   await media("no-preference");
   await size(1194,834);
   await read('calls.length=0;openStory("perfect")');
-  await delay(6800);
+  const start=await stage();
+  await size(834,1194);
+  const portrait=await stage();
+  await delay(3200);
+  assert.equal(await read('document.querySelector("#finale h2").textContent'),"天頂に集う星");
+  assert.deepEqual(await stage(),portrait);
+  await size(568,320);
+  const low=await stage();
+  await delay(3600);
+  assert.deepEqual(await stage(),low);
+  await size(834,1194);
+  assert.deepEqual(await stage(),portrait);
+  await size(1194,834);
+  assert.deepEqual(await stage(),start);
   await check(4);
   assert.equal(await focus(),"close");
   await key("ArrowRight");
   await key("Enter");
+  assert.deepEqual(await stage(),start);
   await media("reduce");
   await delay(150);
   assert.equal(await focus(),"close");
