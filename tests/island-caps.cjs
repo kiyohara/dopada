@@ -46,6 +46,12 @@ function inspect(ui) {
     check(id()===s.id,"選択");
     const topic=labels[n-1] || s.practice;
     const button=$(".island[aria-pressed=true]"), label=button.querySelector(".mapTopic");
+    const number=button.querySelector(".islandNo");
+    check(number?.textContent===String(n) && number.ariaHidden==="true" &&
+      button.ariaLabel.startsWith("第"+n+"島　"+s.name),"島番号と読み上げ");
+    const badge=number.getBoundingClientRect();
+    check(badge.width && badge.left>=0 && badge.bottom<=label.closest(".label").getBoundingClientRect().top &&
+      badge.right<=$("#kiiboMap").getBoundingClientRect().left,"島番号の位置");
     check(label.innerText.startsWith(topic) && button.ariaLabel.includes(label.textContent),"練習内容と読み上げ");
     caps(".island[aria-pressed=true] .mapTopic",n===35 ? ["Shift"] : mapKeys[n-1] || "");
     const box=label.closest(".label").getBoundingClientRect();

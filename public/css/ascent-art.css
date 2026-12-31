@@ -117,15 +117,22 @@
   background:linear-gradient(transparent,color-mix(in srgb,var(--skyline) 29%,transparent) 50%,transparent);
 }
 #horizon .hzBand .hzGate {color:var(--dawn); border-color:var(--skyline)}
-#islands .island[data-zone] .isleArt {position:relative}
-#islands .island[data-zone] .isleArt::before,
+/* 地域の印と島番号は一組にして、明るい空でも読めるようにする。 */
+.islandNo {
+  position:absolute; top:min(0px,50% - 1.65em); left:min(0px,50% - 3.6em);
+  display:flex; align-items:center; gap:.18em; padding:.12em .36em .12em .2em;
+  font:800 clamp(12px,min(2.1vw,3.6cqh),24px)/1 Arial,sans-serif; color:white;
+  border:1px solid var(--dawn,#aff); border-radius:.45em; background:#081932eb;
+  pointer-events:none;
+}
+.island[data-zone] .islandNo::before,
 #regions [data-region] small::before, .worldVista::after {
   content:""; display:inline-block; aspect-ratio:1;
   background:linear-gradient(135deg,white 14%,var(--dawn) 42%,var(--skyline) 44%,var(--dawn) 90%);
   clip-path:var(--sign); pointer-events:none;
 }
-#islands .island[data-zone] .isleArt::before {
-  position:absolute; width:clamp(17px,18%,51px); top:2%; left:0;
+.island[data-zone] .islandNo::before {
+  width:1.15em;
 }
 #islands .island[data-zone]::before {
   content:""; position:absolute; inset:-18% -12%; z-index:-1; border-radius:50%;

@@ -70,6 +70,8 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
   await size(1194,834);
   await open({});
   await check(1,1);
+  const numbers=()=>read('[...document.querySelectorAll("#world .islandNo")].map(n=>n.textContent)');
+  assert.deepEqual(await numbers(),["1"],"未解放の島番号を出さない");
   await shot("start");
   for(const [w,h] of [[390,320],[425,330],[430,320],[320,480],[568,320]]) {
     await size(w,h);
@@ -87,6 +89,7 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
   await size(1194,834);
   await open({"extra-pair":1});
   await check(1,1);
+  assert.deepEqual(await numbers(),["1","13"],"飛び地も本線と同じ番号");
   assert.ok(await read('document.querySelector("#horizon").getBoundingClientRect().top >= document.querySelector(".replayOnly").getBoundingClientRect().bottom'));
   await open(Object.fromEntries(ids.slice(0,19).map(id=>[id,3])));
   await check(3,16);

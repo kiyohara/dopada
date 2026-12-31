@@ -3,6 +3,17 @@
 // 銀河の庭では長い語と助詞の両方を練習してから、短文に合流する。
 const gardenPaths = ["voyage-words","voyage-particles"];
 
+// 地図と成績の通し番号は解放範囲によらず全航路の順。保存には使わない。
+function islandNumber(stage) {
+  let first=1;
+  for (const {stages} of worlds) {
+    const i=stages.indexOf(stage);
+    if (i>=0) return first+i;
+    first+=stages.length;
+  }
+  return 0;
+}
+
 // 1段の間隔は地図の窓の8割。背景の縮尺は進行度にかかわらず一定。
 function ascentBands(regions) {
   return regions.flatMap(({stages,linear},w) => {
@@ -77,9 +88,10 @@ function drawAscent(opened) {
       node.classList.toggle("replayOnly",!connected);
       node.classList.toggle("cleared",!!best);
       const recommend = key===pick;
-      const topic=practiceTopic(s,i,w);
-      node.setAttribute("aria-label",s.name+"　"+topic+(recommend ? " おすすめ" : "")+(connected ? " " : " 再挑戦 ")+(best ? "自己最高レベル "+modeList[best-1].title : "挑戦可能"));
+      const topic=practiceTopic(s,i,w), number=islandNumber(s);
+      node.setAttribute("aria-label","第"+number+"島　"+s.name+"　"+topic+(recommend ? " おすすめ" : "")+(connected ? " " : " 再挑戦 ")+(best ? "自己最高レベル "+modeList[best-1].title : "挑戦可能"));
       node.innerHTML = '<span class="isleArt" aria-hidden="true" data-isle="'+key+'"></span>'+
+        '<span class="islandNo" aria-hidden="true">'+number+'</span>'+
         '<span class="label">'+s.name+'<span class="mapTopic"></span>'+
         (best ? '<span class="mapStars" aria-hidden="true">'+levelName(best).outerHTML+'</span>' : '')+'</span>';
       node.querySelector(".mapTopic").append(...islandParts(topic));
