@@ -33,6 +33,7 @@ function drawAscent(opened) {
   const span = height(visible);
   const journey = $("#journey"), roads = $("#roads"), islands = $("#islands");
   journey.style.height = span+"%";
+  journey.style.setProperty("--span",span);
   // 下の2世界の縮尺は変えず、上に宇宙の空を足す。飛び地には本線の空を出さない。
   const base = height(ascentBands(worlds.slice(0,2)));
   const reached = height(visible.filter(([{i,w}]) => onRoute(i,w)));
@@ -112,7 +113,8 @@ function selectCentralIsland() {
   const map = $("#map");
   if (round || $("#world").inert) return false;
   // drawAscent の配置率と同じ座標系で比べる。停止ごとの全島の矩形測定を避ける。
-  const mid = (map.scrollTop+map.clientHeight/2)/$("#journey").offsetHeight*100;
+  const journey = $("#journey");
+  const mid = (map.scrollTop+map.clientHeight/2-journey.offsetTop)/journey.offsetHeight*100;
   let row, nearest = Infinity;
   for (const node of $$("#islands > .island:enabled")) {
     if (row && node.dataset.band===row[0].dataset.band) {
