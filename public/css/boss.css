@@ -156,8 +156,29 @@
   color:#ffca4a; fill:#fffbe1; background:radial-gradient(ellipse,#874947,#271848);
   box-shadow:inset 0 0 0 1px #ffdf89,0 0 .8em #ffb13c63;
 }
+/* Lv.20 MAX までの幅を初めから確保し、昇格時の拡大分も星座と離す。 */
+.bossBattle #board { --boss-od:max(214px,25.5rem) }
+.bossBattle #drive { width:var(--boss-od) }
 #board .bossStars {
   position:absolute; top:calc(100% + .85rem); left:0; z-index:5; font-size:1.45rem;
+  max-width:calc(100% - var(--boss-od) - max(16px,2.4rem));
+}
+#board .bossStars svg {min-width:0}
+@media(max-width:700px), (max-height:520px) {
+  .bossBattle #board { --boss-od:max(118px,18rem) }
+}
+/* 低い横画面の文章表示では OD は鍵盤の右側、星座だけが下側。 */
+@media(max-height:520px) and (orientation:landscape) {
+  body.bossBattle.reading #board { --boss-od:max(114px,18rem) }
+  body.bossBattle.reading #board .bossStars { max-width:100% }
+  body.bossBattle.reading #board #drive {
+    left:min(calc(100% + 2vw),calc(75% + 25vw - var(--boss-od) / 2));
+  }
+}
+@media(max-width:600px) and (max-height:520px) and (orientation:landscape) {
+  body.bossBattle.reading #board { --boss-od:min(18.5vw,69px) }
+  body.bossBattle.reading #board #drive { padding-inline:1px }
+  body.bossBattle.reading #board #lv { font-size:min(3.4vw,12px) }
 }
 @media(max-aspect-ratio:6/5) {
   .eclipseFace { width:112vw; top:29% }
