@@ -124,7 +124,27 @@ checkInChrome(async({seeds,read,load,run,tap})=>{
     cue("start",late);
     cue("pause");
     const track=await dopadaTideSound.night(ctx);
-    check(!live.size && Math.abs(track.duration-44)<.08,"復号中の中断");
+    check(!live.size,"復号中の中断");
+    check(track.numberOfChannels===2 && Math.abs(track.duration-42.85)<.04,"夜光急行の周回長");
+    // 再生ゲインをかける前の音源を検査。拍だけでなく、冒頭の通信音も残す。
+    const rate=track.sampleRate,left=track.getChannelData(0),right=track.getChannelData(1);
+    function amplitude(start,hz){
+      const first=Math.round(rate*start),length=Math.round(rate*.12);
+      let re=0,im=0;
+      for(let i=0;i<length;i++){
+        const a=2*Math.PI*hz*i/rate;
+        const x=(left[first+i]+right[first+i])/2;
+        re+=x*Math.cos(a);
+        im+=x*Math.sin(a);
+      }
+      return 2*Math.hypot(re,im)/length;
+    }
+    check(amplitude(.08,65)>.03 && amplitude(1.456,65)>.03,"冒頭と次小節の低い拍");
+    check(amplitude(.24,1741)>.01,"冒頭の通信音");
+    let energy=0;
+    for(let i=0;i<8*rate;i++) energy+=left[i]**2+right[i]**2;
+    const db=10*Math.log10(energy/(16*rate));
+    check(db> -26 && db< -24.5,"冒頭8秒の音源レベル "+db);
     cue("resume",{...late,active:true});
     await wait(150);
     const song=loops()[0];
