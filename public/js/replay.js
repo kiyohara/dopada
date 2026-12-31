@@ -414,9 +414,11 @@ function createBattleReplay() {
     $("#replayTime").textContent="0.0 秒";
     document.body.classList.add("replaying");
     $("#stopReplay").focus({preventScroll:true});
-    startStage(false,data.mode,false,true,data);
-    session.zero=round.since;
-    schedule();
+    // 予告を録画の経過時間に含めず、START! を基準に全打鍵を予約する。
+    startWithCountdown(data.mode,true,data,()=>{
+      session.zero=round.since;
+      schedule();
+    });
   }
   function schedule() {
     const s=session, [ms]=s.data.events[s.index];
@@ -448,16 +450,23 @@ function createBattleReplay() {
       answer(key,{code:physical,key:key==="Space" ? " " : key},s.zero+ms,round.signal && code>0);
       if (round.finished) {
         status.textContent="再生完了";
-        s.timer=setTimeout(stop,850);
+        s.dismiss=playIslandFinish(()=>{
+          s.dismiss=null;
+          if (session===s) stop();
+        });
       } else schedule();
     },Math.max(0,s.zero+ms-performance.now()));
   }
   function stop() {
     if (!session) return;
-    const {dialog,previous,play,timer,restore,data}=session;
+    const {dialog,previous,play,timer,restore,data,dismiss}=session;
     const summary=round?.finished ? introduction(data,round) : "";
     session=null;
     clearTimeout(timer);
+    // 完走中の非表示・別タブでの削除でも合図と自動送りを残さない。
+    clearStartCue();
+    round.pendingStart=null;
+    dismiss?.();
     bar.hidden=true;
     document.body.classList.remove("replaying","bossBattle","dragon","whale","manta","crown","lion");
     $("#repeatCue").hidden=true;

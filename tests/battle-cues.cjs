@@ -101,8 +101,9 @@ checkInChrome(async({seeds,load,read,run,key,send,tap,delay})=>{
       ui.focus("#bossReturn");
       if($("#islandFinish") || writes!==1 || window.saved!==JSON.stringify(ui.data().profiles[0])) throw Error("重複保存");
       ui.click("#bossResult .watchReplay");
-      if(!round.playback || !startCue.hidden || round.since==null) throw Error("再生の開始");
+      if(!round.playback || startCue.hidden || startCue.textContent!=="3" || round.since!=null) throw Error("再生の予告");
       ui.click("#stopReplay");
+      if(!startCue.hidden || !$("#bossResult").open) throw Error("予告中の停止");
       ui.click("#bossAgain");ui.click("#bossModes button");
       if(startCue.textContent!=="3" || round.since!=null) throw Error("再戦");
     });

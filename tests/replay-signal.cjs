@@ -79,7 +79,8 @@ checkInChrome(async({send,seeds,load,read,run,delay})=>{
   for(let n=0;n<100 && !await read("round?.finished");n++) await delay(50);
   assert(await read("round.finished && round.count===144 && round.mistakes===2"));
   assert.deepEqual(await read("window.errorCaps"),["@","G"]);
-  await delay(1050);
+  assert(await read('!!$("#islandFinish:modal") && !$("#bossResult").open'));
+  for(let n=0;n<80 && !await read('$("#bossResult").open');n++) await delay(50);
   assert(await read('document.querySelector("#bossResult").open'));
   await load();
   await run(ui=>{
@@ -87,7 +88,8 @@ checkInChrome(async({send,seeds,load,read,run,delay})=>{
   });
   for(let n=0;n<100 && !await read("round?.finished");n++) await delay(50);
   assert(await read("round.finished && round.count===144 && round.mistakes===2"));
-  await delay(1050);
+  assert(await read('!!$("#islandFinish:modal") && !$("#bossMenu").open'));
+  await run(ui=>ui.click("#islandFinish"));
   assert(await read('document.querySelector("#bossMenu").open && !document.querySelector("#shiftLayout")'));
   assert.deepEqual(await run(ui=>ui.data().profiles[0]),p);
   console.log("通信戦の解放・144打・★不変・報酬・録画と再生・QR OK");
