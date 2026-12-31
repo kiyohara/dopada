@@ -29,10 +29,10 @@
   background:radial-gradient(ellipse at 50% 36%,#8feaff50,#0b8da84d,transparent 77%);
 }
 .orrerySky svg {
-  position:absolute;top:34%;left:50%;width:min(112vw,151dvh);
+  position:absolute;top:36%;left:50%;width:min(102vw,115dvh);
   transform:translate(-50%,-50%);opacity:.84;
+  background:var(--boss-art) center/contain no-repeat;
 }
-@media(max-aspect-ratio:6/5) { .orrerySky svg {width:128vw} }
 .swoop .orrerySky svg,.orrerySky.quiet svg {opacity:.53}
 .orrerySeals.bossStars {gap:.26em}
 .orrerySeals.bossStars svg {width:3.25em;min-width:0}

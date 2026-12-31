@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 640" width="1080" height="640" stroke-linejoin="round">
+<title>星詠みの幻影</title>
+<defs>
+  <linearGradient id="prism" x2=".36" y2="1">
+    <stop stop-color="#faffff"/><stop offset=".18" stop-color="#66eeff"/><stop offset=".36" stop-color="#427fe3"/>
+    <stop offset=".63" stop-color="#301e86"/><stop offset="1" stop-color="#0a102e"/>
+  </linearGradient>
+  <linearGradient id="glass" x2=".22" y2="1">
+    <stop stop-color="#f9ffff"/><stop offset=".17" stop-color="#b59cff"/><stop offset=".65" stop-color="#6141c4"/><stop offset="1" stop-color="#33dfff"/>
+  </linearGradient>
+  <linearGradient id="rim" x2=".56" y2="1">
+    <stop stop-color="#e5ffff"/><stop offset=".45" stop-color="#43ffff"/><stop offset=".6" stop-color="#4760da"/><stop offset="1" stop-color="#eabfff"/>
+  </linearGradient>
+  <radialGradient id="mist">
+    <stop stop-color="#a96fff"/><stop offset=".53" stop-color="#2443c2" stop-opacity=".65"/><stop offset="1" stop-color="#214ccf" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="eye">
+    <stop stop-color="#070d3d"/><stop offset=".47" stop-color="#261579"/><stop offset=".63" stop-color="#47fcff"/>
+    <stop offset=".7" stop-color="#fff"/><stop offset=".79" stop-color="#6499ff"/><stop offset="1" stop-color="#392579"/>
+  </radialGradient>
+  <path id="star" fill="white" d="M0-22 5-5 22 0 5 5 0 22-5 5-22 0-5-5Z"/>
+  <!-- 結晶の翅に星の読み順が浮かぶ。 -->
+  <g id="wing">
+    <path fill="#101041" stroke="url(#rim)" stroke-width="6" d="M514 321 332 339 198 284 79 178 14 26 189 69 354 167 261 45 386 93 480 222Z"/>
+    <path fill="url(#prism)" d="M15 25 223 103 454 280 76 158Z"/>
+    <path fill="#b5fff7" d="M15 25 189 69 398 220 170 92Z"/>
+    <path fill="#251565" d="M15 25 395 264 155 161Z"/>
+    <path fill="url(#glass)" d="M261 45 386 93 478 231 375 160Z"/>
+    <path fill="#e5ffff" d="M261 45 386 93 407 124 360 97Z"/>
+    <path fill="#4d41b3" d="M39 199 335 338 146 292Z"/>
+    <path fill="url(#rim)" d="M33 192 168 267 303 315 144 281Z"/>
+    <path fill="#101443" stroke="url(#rim)" stroke-width="5" d="M481 325 274 325 104 425 263 409 151 566 344 492 424 412Z"/>
+    <path fill="url(#prism)" d="M106 425 303 334 443 336 303 366Z"/>
+    <path fill="url(#glass)" d="M151 566 332 387 435 355 330 467Z"/>
+    <path fill="#d6fcff" d="M151 566 350 409 306 463Z"/>
+    <path fill="url(#rim)" d="M284 558 391 478 445 395 400 511Z"/>
+    <path fill="#8861ce" d="M28 361 97 317 168 326 85 367Z"/>
+    <path fill="#abffff" d="M28 361 97 317 120 320Z"/>
+    <path fill="none" stroke="#8feeff" stroke-width="3" d="M91 139 174 212 275 225 400 305 316 351 266 417"/>
+    <use xlink:href="#star" x="91" y="139"/><use xlink:href="#star" x="174" y="212"/>
+    <use xlink:href="#star" x="275" y="225"/><use xlink:href="#star" x="266" y="417"/>
+    <path fill="url(#prism)" d="M539 605 433 472 385 288 471 190 540 236Z"/>
+    <path fill="#070f37" d="M540 575 452 458 415 274 486 326Z"/>
+    <path fill="url(#glass)" d="M540 259 436 111 461 45 535 179Z"/>
+    <path fill="#d8ffff" d="M460 45 476 131 526 214Z"/>
+  </g>
+</defs>
+<ellipse cx="540" cy="308" rx="532" ry="316" fill="url(#mist)"/>
+<use xlink:href="#wing"/><use xlink:href="#wing" transform="translate(1080 0) scale(-1 1)"/>
+<path fill="#100931" stroke="url(#rim)" stroke-width="8" d="M540 123 687 311 540 603 393 311Z"/>
+<path fill="url(#glass)" d="M540 103 540 211 402 310Z M540 601 540 428 668 316Z"/>
+<path fill="url(#prism)" d="M540 103 678 310 540 211Z M540 601 410 316 540 428Z"/>
+<path fill="#120e49" stroke="#99ffff" stroke-width="5" d="M397 312Q540 148 683 312Q540 475 397 312Z"/>
+<circle cx="540" cy="312" r="74" fill="url(#eye)"/>
+<path fill="#ffedc3" d="M540 239 557 299 597 312 557 325 540 385 523 325 483 312 523 299Z"/>
+<path fill="white" d="M540 465 555 509 540 630 525 509Z"/>
+</svg>

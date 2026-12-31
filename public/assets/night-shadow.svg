@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1080 640" width="1080" height="640" stroke-linejoin="round">
+<title>星を隠す夜の影</title>
+<defs>
+  <linearGradient id="moon" x2=".32" y2="1">
+    <stop stop-color="#fffedf"/><stop offset=".27" stop-color="#ffd580"/><stop offset=".42" stop-color="#b87050"/>
+    <stop offset=".7" stop-color="#fff2bd"/><stop offset="1" stop-color="#ad4770"/>
+  </linearGradient>
+  <linearGradient id="velvet" x2=".6" y2=".96">
+    <stop stop-color="#ddccff"/><stop offset=".17" stop-color="#8152bf"/><stop offset=".36" stop-color="#302261"/>
+    <stop offset=".63" stop-color="#130d3b"/><stop offset=".86" stop-color="#312158"/><stop offset="1" stop-color="#a24b9d"/>
+  </linearGradient>
+  <linearGradient id="fold" x2=".25" y2="1">
+    <stop stop-color="#9865dd"/><stop offset=".33" stop-color="#452677"/><stop offset=".8" stop-color="#130f34"/><stop offset="1" stop-color="#5c1f59"/>
+  </linearGradient>
+  <radialGradient id="veil">
+    <stop stop-color="#ff9d70"/><stop offset=".5" stop-color="#935ada" stop-opacity=".8"/><stop offset="1" stop-color="#a050ff" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="ember">
+    <stop stop-color="white"/><stop offset=".25" stop-color="#fffeb9"/><stop offset=".53" stop-color="#fc945a"/><stop offset="1" stop-color="#ab204f" stop-opacity="0"/>
+  </radialGradient>
+  <g id="cloak">
+    <!-- 三日月の切先から垂れる振り子 -->
+    <path stroke="#ffdea3" stroke-width="3" d="M174 203V449M209 254V487"/>
+    <path fill="url(#moon)" d="M174 368 190 408 174 464 158 408Z M209 430 221 464 209 520 197 464Z"/>
+    <path fill="#fff2cc" d="M174 390 181 408 174 437 167 408Z"/>
+    <path fill="url(#moon)" d="M144 29Q202 253 477 213L430 396Q85 315 144 29Z"/>
+    <path fill="#782963" d="M144 29Q168 263 429 257L416 332Q147 269 144 29Z"/>
+    <path fill="#fff8dc" d="M144 29Q116 240 335 337Q88 241 144 29Z"/>
+    <path fill="#291539" stroke="#f5c682" stroke-width="3" d="M100 162 117 192 100 242 83 192Z"/>
+    <path fill="url(#moon)" d="M77 268 90 304 77 339 65 304Z"/>
+    <!-- 折り重なる夜の外套 -->
+    <path fill="url(#velvet)" stroke="#966ae3" stroke-width="4" d="M541 9Q363 49 314 243L246 361Q216 493 31 553Q218 572 306 522L237 605Q389 587 445 537L540 622Z"/>
+    <path fill="#090922" d="M540 66Q376 143 360 284Q300 493 87 546Q300 477 403 350L541 386Z"/>
+    <path fill="url(#fold)" d="M541 9Q375 95 341 267Q377 172 541 117Z"/>
+    <path fill="#f7c8ff" d="M541 9Q413 51 339 173Q402 39 541 9Z"/>
+    <path fill="url(#fold)" d="M399 211Q342 466 41 549Q348 505 479 340Z"/>
+    <path fill="url(#moon)" d="M410 261Q358 439 86 540Q335 474 449 306Z"/>
+    <path fill="#0f0b2a" d="M456 297Q434 453 242 600L380 524 540 617 540 370Z"/>
+    <path fill="url(#velvet)" d="M437 390 305 574 412 506 540 606 540 505Z"/>
+    <path fill="url(#moon)" d="M428 445 540 523 540 552Z"/>
+    <path fill="#e0b8ff" d="M393 474 403 505 393 522 384 505Z"/>
+    <path fill="url(#moon)" d="M541 95Q413 124 372 304Q431 160 541 154Z"/>
+    <path fill="#100820" d="M541 135Q431 166 384 275Q443 396 541 438Z"/>
+    <path fill="url(#velvet)" d="M540 145 484 206 489 253 386 266 489 294 540 268Z"/>
+    <path fill="url(#moon)" d="M399 238Q467 279 521 274L499 285Q444 277 399 238Z"/>
+    <path fill="url(#ember)" d="M411 262 500 244 529 340 446 362Z"/>
+    <path fill="#fffacf" d="M421 269 503 297Q475 338 421 269Z"/>
+    <path fill="#35113b" d="M465 275 476 294 470 321 461 300Z"/>
+    <path fill="url(#fold)" d="M409 301 515 353 540 403 456 360Z"/>
+  </g>
+</defs>
+<ellipse cx="540" cy="301" rx="520" ry="300" fill="url(#veil)"/>
+<use xlink:href="#cloak"/><use xlink:href="#cloak" transform="translate(1080 0) scale(-1 1)"/>
+<path fill="url(#moon)" d="M540 277 575 326 540 426 505 326Z"/>
+<path fill="#6a274b" d="M540 277 575 326 540 426 552 329Z"/>
+<path fill="url(#moon)" d="M466 402Q540 495 614 402Q540 561 466 402Z"/>
+<path fill="url(#ember)" d="M540 466 611 543 540 638 469 543Z"/>
+<path fill="white" d="M540 486 548 537 577 546 548 554 540 608 532 554 503 546 532 537Z"/>
+</svg>

@@ -17,24 +17,28 @@
  <path fill="url(#gold)" d="M0-110L-3-27 0 0-13-47Z"/>
  <path fill="#fff" d="M0-114L13-55 3-64Z"/>
 </g>
+<g id="array">
+  <path d="M404 83Q449 126 404 169 M443 57Q521 126 443 195 M483 28Q597 126 483 224"
+        stroke="url(#jade)" fill="none" stroke-width="16"/>
+  <path fill="url(#hull)" stroke="url(#gold)" stroke-width="4" d="M307 174 349 189 367 293 456 379 365 363 314 288Z"/>
+  <path fill="url(#ice)" d="M341 212 353 301 420 364 354 331Z"/>
+  <path fill="url(#jade)" d="M333 219 379 208 449 249 554 226 486 282 364 271Z"/>
+  <path fill="url(#hull)" stroke="url(#gold)" stroke-width="3" d="M333 228 427 265 554 226 480 294 361 275Z"/>
+  <path fill="#93ffec" d="M367 253 426 274 508 251 464 273 423 283Z"/>
+  <use href="#star" transform="translate(520 138) scale(.7)"/>
+</g>
 </defs>
-<ellipse cx="300" cy="196" rx="292" ry="184" fill="url(#glow)"/><ellipse cx="300" cy="178" rx="140" ry="140" transform="rotate(0 300 178)" fill="none" stroke="#54ffd1" stroke-width="8"/>
-<circle cx="300" cy="178" r="130" fill="none" stroke="white" stroke-width="4" stroke-dasharray="21 7 2 7"/>
-<g transform="translate(300 204)"><path fill="url(#hull)" stroke="url(#gold)" stroke-width="3" d="M8-53L216-163 203-81 282-57 144 32 198 94 67 57 0 193Z"/>
- <path fill="url(#jade)" d="M20-11L188-141 106-49 266-58 154-12 77-14 0 134Z"/>
- <path fill="url(#ice)" d="M31-13L113-60 179-77 127-29 83 25 15 95Z"/>
- <path fill="url(#gold)" d="M65-13L231-33 147 3 62 22Z"/>
- <path d="M96-112Q125-55 101-20M134-146Q176-84 159-34" stroke="#8affe1" fill="none" stroke-width="9"/><g transform="scale(-1 1)"><path fill="url(#hull)" stroke="url(#gold)" stroke-width="3" d="M8-53L216-163 203-81 282-57 144 32 198 94 67 57 0 193Z"/>
- <path fill="url(#jade)" d="M20-11L188-141 106-49 266-58 154-12 77-14 0 134Z"/>
- <path fill="url(#ice)" d="M31-13L113-60 179-77 127-29 83 25 15 95Z"/>
- <path fill="url(#gold)" d="M65-13L231-33 147 3 62 22Z"/>
- <path d="M96-112Q125-55 101-20M134-146Q176-84 159-34" stroke="#8affe1" fill="none" stroke-width="9"/></g></g>
-<use href="#fin" transform="translate(300 130) rotate(0) scale(1)"/>
-<use href="#fin" transform="translate(300 256) rotate(180) scale(1.2)"/>
+<ellipse cx="300" cy="180" rx="298" ry="179" fill="url(#glow)"/>
+<use href="#array"/><use href="#array" transform="translate(600 0) scale(-1 1)"/>
+<path fill="url(#hull)" stroke="url(#gold)" stroke-width="4" d="M300 148 346 344 300 395 254 344Z"/>
+<path fill="url(#jade)" d="M300 154V393L274 335Z"/>
+<path stroke="#a4ffe8" stroke-width="5" d="M263 271 337 271M259 315H341"/>
+<path fill="url(#hull)" stroke="url(#gold)" stroke-width="5" d="M197 174 300 196 403 174 366 220H234Z"/>
+<use href="#fin" transform="translate(300 123)"/>
+<use href="#star" transform="translate(300 26) scale(.74)"/>
+<g transform="translate(0 -57)">
 <g transform="translate(300 183) scale(0.82)"><circle r="122" fill="url(#glow)"/><circle r="95" stroke="url(#gold)" stroke-width="8" fill="#15174a"/><circle r="82" stroke="#93ffe9" fill="none" stroke-width="7" stroke-dasharray="1 12"/><circle r="71" stroke="#fff" stroke-width="2" fill="url(#core)"/></g>
 <circle cx="300" cy="183" r="46" fill="url(#opal)" stroke="white" stroke-width="2"/>
 <use href="#star" transform="translate(300 183) rotate(0) scale(1.5)"/>
-<use href="#star" transform="translate(468 100) rotate(0) scale(0.7)"/>
-<use href="#star" transform="translate(132 100) rotate(0) scale(0.7)"/>
-
+</g>
 </svg>

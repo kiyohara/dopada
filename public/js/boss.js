@@ -148,7 +148,7 @@ function createBossBattle() {
     menu.classList.toggle("training",training);
     for (const dialog of [menu,result]) dialog.classList.toggle("signalBattle",key==="signal");
     layoutControl("#layoutStory",key==="story" ? "phrase" : key==="words" ? 21 : null);
-    menu.classList.toggle("wordBattle",key==="words" || key==="story");
+    menu.dataset.encounter=key;
     $("#bossTitle").textContent=name;
     $("#bossClear").textContent=key==="signal" ? "通信成功！ 星雲の向こうに信号が届いた。" : key==="orrery" ? "六輪を制し、星蝕を晴らした！" : "5つの星座を取り戻した！";
     $("#bossBreak .eyebrow").textContent=name;
