@@ -13,7 +13,7 @@ const phrases = (() => {
   // 文・文節・読みの終端は、その時点の累積正解数。読みごとに1〜3打。
   // 同じ配列を中断・復帰時にも使い、ゲームの保存データには位置表を含めない。
   const courses=new WeakMap();
-  function compile(readings,spellings) {
+  function compile(readings,spellings,literals="") {
     const steps=[], ends=[], positions=[];
     let width=0,slots=2;
     const sentences=readings.map(text=>{
@@ -24,8 +24,9 @@ const phrases = (() => {
         for (let i=0;i<word.length;) {
           const pair=word.slice(i,i+2);
           const kana=pair.length===2 && spellings[pair] ? pair : word[i];
-          const keys=kana==="っ" ? spellings[word[i+1]]?.[0] : spellings[kana];
-          if (!keys || !/^[A-Z]{1,3}$/.test(keys) || (kana==="っ" && /[AIUEON]/.test(keys)))
+          const literal=literals.includes(kana);
+          const keys=literal ? kana : kana==="っ" ? spellings[word[i+1]]?.[0] : spellings[kana];
+          if (!keys || (!literal && !/^[A-Z]{1,3}$/.test(keys)) || (kana==="っ" && /[AIUEON]/.test(keys)))
             throw Error("未対応の読み "+kana);
           const token={kana,keys,start:positions.length,end:positions.length+keys.length};
           for(let j=0;j<keys.length;j++) positions.push(token);

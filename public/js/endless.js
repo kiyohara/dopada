@@ -40,17 +40,56 @@ const endless=(()=>{
      "てもちのらんぷを さしだすと","だいじそうに かかえてとんだ","そらのむこうで そっとひとつ",
      "あかりがともり せんのほしが","それにこたえて またたきだした"],
   ];
+  // 空白は文節の区切りだけ。中断中に第46島をクリアしても、今の章はそのまま続ける。
+  const mixedChapters=[
+    full=>[full?"ごぜん6:30 ほしがしずむ":"3,2,1! ふねがとびだす",
+      "まどにのこった ちいさなひかり","みおくりにきた ほたるだった",
+      "どこまでいくの? そうきくと","ほたるは2かい またたいた",
+      "つぎのつぎの ほしまでだね","ぼくはそっと まどをあけた"],
+    full=>[full?"ちずの(7)に しるしがある":"ちずの7-3に しるしがある",
+      "そこはなんにも ないばしょだ","ふねをとめて まっていたら",
+      "あしもとから しまがはえてきた","たった6ぷんで もりまでできた",
+      "つぎのひには もうあきだ","かえりはゆきに なりそうだ"],
+    full=>[full?'あいずは "3"だ':"あいずは3だ よういはいい?",
+      "せんちょうが ゆびをたてる","1ほんめで かぜがふいた",
+      "2ほんめで ほがふくらんだ","ところがそこで くしゃみがひとつ",
+      "わあ! ふねがはねた","3をまえに そらのうえだ"],
+    full=>[full?"くもに2+3=5と かいてみた":"くもに1,2,3と かいてみた",
+      "うしろをとおる くじらのむれが","すうじのかたちに ならびだした",
+      "まんなかの1とうが あくびをすると","くちがまあるい 0になった",
+      "くもがきえても そらにはまだ","おおきな0が うかんでいる"],
+    full=>[full?"@8から てがみがきた":"8ごうせんから てがみがきた",
+      "つきのうらで あえますか?","いそいでふねを はしらせた",
+      "さきにまっていたのは ぼくのかげだ","ひかりをあびて 2つにわかれ",
+      "ひとりはぼくと ふねにのった","もうひとりは つきにのこった"],
+    full=>[full?"12/25の 23:59":"12/25の よるのこと",
+      "とけいのはりが ぴたりととまる","そらのうえでは ほしたちが",
+      "きょうのさいごの 1びょうをかけて","ながれぼしの きょうそうちゅうだ",
+      "いちばんはだれ? みあげたとき","あしたのかねが なりひびいた"],
+    full=>[full?"きっぷに(4-9)と かいてある":"きっぷに4-9と かいてある",
+      "4ばんせんの 9ごうしゃだ","のりこんだのは ぼくひとり",
+      "3,2,1! はっしゃします","うごきだしたのは えきのほうだ",
+      "まどのそとを えきがめぐる","ここはそらの かいてんもくば"],
+    full=>[full?"ごご3:15に あめがふる":"3.5びょうだけ あめがふる",
+      "そんなよほうを しんじてみた",full?"3.5びょうだけ かさをひらく":"ほしのさばくで かさをひらく",
+      "ぽつりと1つ しずくがおちた","その1つぶに うみがみえた",
+      "ちいさなふねの せんちょうも","こちらをみて かさをひらいた"],
+  ];
   function chapter(deck) {
     if (!deck.left.length) {
-      const rest=chapters.slice();
+      const rest=(deck.mixed ? mixedChapters : chapters).slice();
       while(rest.length) deck.left.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);
       if (deck.left.at(-1)===deck.last) deck.left.reverse();
     }
-    const readings=deck.last=deck.left.pop();
-    const {steps}=phrases.compile(readings,story.spellings);
-    return {name:"無限演習場",romaji:"phrase",recall:true,readings,steps,deck};
+    deck.last=deck.left.pop();
+    const full=deck.mixed && !!records["symbol-46"];
+    const readings=deck.mixed ? deck.last(full) : deck.last;
+    const literals=deck.mixed ? "0123456789.,!?-/"+(full?'()"+=@:':"") : "";
+    const {steps}=phrases.compile(readings,story.spellings,literals);
+    return {name:deck.mixed?"無限演習場 Lv.2":"無限演習場",romaji:"phrase",recall:true,readings,steps,deck,
+      spell:spelling.create(readings,steps,{literals})};
   }
-  function fresh() { return chapter({left:[],last:null}); }
+  function fresh(mixed=false) { return chapter({left:[],last:null,mixed}); }
 
   // 支給済みの境界は保存が成功してから進める。失敗分は次の境界・休止時に再試行。
   function credit(r) {
@@ -86,7 +125,7 @@ const endless=(()=>{
       r.offset=r.count;
       r.readings=s.readings;
       r.sequence=questions(s);
-      r.spell=spelling.create(s.readings,s.steps);
+      r.spell=s.spell;
     }
   }
 
@@ -95,12 +134,12 @@ const endless=(()=>{
   panel.setAttribute("aria-labelledby","endlessTitle");
   document.body.append(panel);
   function leave() {
-    const top=round.top;
+    const {top,session}=round;
     panel.close();
     showMap(selected);
     $("#map").scrollTop=top;
     anchorAscent();
-    openArena("endless");
+    openArena(session);
   }
   function resume() {
     panel.close();
@@ -117,7 +156,7 @@ const endless=(()=>{
     const unpaid=100*Math.floor(r.count/100)-r.paid;
     panel.innerHTML=`
       <div class="eyebrow">ARENA　/　∞</div>
-      <h2 id="endlessTitle">${done?"演習完了":"無限演習場　休憩中"}</h2>
+      <h2 id="endlessTitle">${done?"演習完了":r.name+"　休憩中"}</h2>
       <dl>
         <div><dt>総打数</dt><dd>${r.hits+r.mistakes}</dd></div>
         <div><dt>最高コンボ</dt><dd>${r.bestCombo}</dd></div>
@@ -145,7 +184,7 @@ const endless=(()=>{
       $("#endlessSuspend").onclick=leave;
       $("#endlessFinish").onclick=()=>{
         r.finished=true;
-        attempts().delete("endless");
+        attempts().delete(r.session);
         window.skyMeter?.stop();
         emitCue("finish");
         report(true);
@@ -178,14 +217,17 @@ const endless=(()=>{
     const d=e.key==="ArrowLeft"||e.key==="ArrowUp"?-1:1;
     buttons[(buttons.indexOf(e.target)+d+buttons.length)%buttons.length].focus();
   };
-  function entry() {
-    const b=document.createElement("button"), pending=attempts().get("endless");
-    b.id="endlessEntry";
-    b.innerHTML='<strong>無限演習場</strong><span>長文　規定100打で100ドパ</span><b>'+(pending?"続き "+pending.count+"打":"すぐ開始")+'</b>';
+  function entry(mixed=false) {
+    if (mixed && !records["twin-40"]) return null;
+    const session=mixed ? "endlessMix" : "endless";
+    const b=document.createElement("button"), pending=attempts().get(session);
+    b.id=session+"Entry";
+    const detail=mixed ? (records["symbol-46"]?"長文と数字・記号・時刻":"長文と数字・基本記号") : "長文";
+    b.innerHTML='<strong>無限演習場'+(mixed?" Lv.2":"")+'</strong><span>'+detail+'　規定100打で100ドパ</span><b>'+(pending?"続き "+pending.count+"打":"すぐ開始")+'</b>';
     b.onclick=()=>{
-      if (!$("#arena").open || round) return;
+      if (!$("#arena").open || round || (mixed && !records["twin-40"])) return;
       $("#arena").close();
-      startStage(false,pending?.hint || "always",!!pending,false,null,true);
+      startStage(false,pending?.hint || "always",!!pending,false,null,session);
     };
     return b;
   }

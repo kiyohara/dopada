@@ -58,10 +58,10 @@ function openArena(focus) {
   const tabs=$("#arenaTabs"), panel=$("#arenaPanel"), note=$("#arenaNote");
   const training=entries.find(b=>b.dataset.battle==="training");
   const bosses=entries.filter(b=>b!==training && b!==archive);
-  const practice=endless.entry();
+  const practice=endless.entry(), mixed=endless.entry(true);
   const bonus=calculation.ready() ? calculation.entry() : null;
   const groups=[
-    {id:"arenaPractice",name:"練習",items:[practice,training],
+    {id:"arenaPractice",name:"練習",items:[practice,mixed,training].filter(Boolean),
       hint:"指ガイド練習では自己ベストと直近のリプレイを記録します。"},
   ];
   if (bosses.length || archive) groups.push({id:"arenaBoss",name:"ボス",items:bosses,archive,
@@ -106,7 +106,7 @@ function openArena(focus) {
       tabs.append(tab);
     }
   }
-  const target=focus==="endless" ? practice : focus==="calcGate" ? bonus :
+  const target=focus==="endless" ? practice : focus==="endlessMix" ? mixed : focus==="calcGate" ? bonus :
     entries.find(b=>b.dataset.battle===focus && !b.disabled);
   select(groups.find(g=>g.items.includes(target) || (target && g.archive===target)) || groups[0]);
   arena.showModal();

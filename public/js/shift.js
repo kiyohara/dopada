@@ -39,7 +39,7 @@ window.shiftGuide=(()=>{
     }
   }
   toggle.addEventListener("click",()=>{
-    if (!active || !round?.twin || round.finished) return;
+    if (!active || !(round?.twin || round?.mixed) || round.finished) return;
     us=!us;
     layout();
     drawHint();
@@ -63,7 +63,7 @@ window.shiftGuide=(()=>{
         (side==="左" ? "右" : "左")+"の小指で Shift を押しながら「"+plain+"」" :
       (any ? "Shift を離して" : "Shift を押さずに")+"「"+plain+"」";
   }
-  function draw(letter,visible) {
+  function prepare() {
     if (!active) {
       active=true;
       shifts=keyboard.querySelectorAll("[data-side]");
@@ -72,6 +72,12 @@ window.shiftGuide=(()=>{
       layout();
       for (const key of shifts) key.classList.toggle("heldShift",feedback.holding(key.dataset.side));
     }
+    goal=null;
+    for (const key of shifts) key.classList.remove("needShift");
+    $("#finger").classList.remove("twinHint");
+  }
+  function draw(letter,visible) {
+    if (!active) prepare();
     const to=cap(letter);
     const from=origin[to] || (home.includes(to) ? to : ({",":"K",".":"L","半/全":"A"}[to] || ";"));
     const i=home.indexOf(from), left=i<4, side=left?"左":"右";
@@ -117,5 +123,5 @@ window.shiftGuide=(()=>{
     }
     renderMotion("A");
   }
-  return {input,cap,draw,reset,held};
+  return {input,cap,prepare,draw,reset,held};
 })();
