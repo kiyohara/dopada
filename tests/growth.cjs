@@ -78,34 +78,61 @@ function checkGuide(ui,limits) {
   }
 }
 
-// 仲間の段階を名前に添え、編成で変わる登場条件はその下に置く。同時解放でも操作案内を隠さない。
+// 解放と一覧は同じ順序・表記。編成による具体的な登場Lv.は図鑑に残す。
 function checkEntries(ui) {
   const saved=records;
   try {
     finish.showModal();
-    const partners=milestones.filter(p=>p.watch);
-    if (partners.length!==16) throw Error("仲間の全段階");
-    for(const p of partners) {
+    const special={
+      ensemble:["仲間が交代すると","星環に残る"],nova:["ODが最大になると","光が開く"],
+      diadem:["星冠のキーボが同行すると","光羽が加わる"],aurora:["ODが最大になると","極光が広がる"]
+    };
+    const all=milestones.filter(p=>p.stars>0);
+    if(all.filter(p=>p.watch).length!==16 || all.length!==50) throw Error("全段階");
+    for(const p of all) {
       const total=p.stars;
       records={test:total};
-      setUnlock(p);
-      const level=boss=>driveLineup(total,boss).find(slot=>slot.partner===p.effect).entryLevel;
-      const a=level(false), b=level(true);
-      const expected=a===b ? "通常練習・アリーナともにオーバードライブがLv."+a+"になると登場" :
-        "オーバードライブでの登場条件通常練習Lv."+a+"／アリーナLv."+b;
+      const others=newRewards(Math.max(0,total-3),total).filter(q=>q.stars!==total);
+      setUnlock(p,others);
+      const id=p.effect==="crown" ? "dragon" : p.effect;
+      const level=special[id] && id!=="ensemble" ? "" : "Lv."+p.rank;
       const rect=id=>document.getElementById(id).getBoundingClientRect();
       const name=rect("unlockName"), rank=rect("unlockRank"), entry=rect("unlockLevel");
-      if (ui.text("#unlockRank",true)!=="Lv."+p.rank || ui.text("#unlockLevel",true)!==expected ||
-          !rank.width || rank.left<name.right || rank.top>=name.bottom || entry.top<Math.max(rank.bottom,name.bottom) ||
-          !finish.getAttribute("aria-labelledby").includes("unlockRank") || cutin.offsetHeight>innerHeight+1 ||
-          [name,rank,entry].some(r=>r.left<0 || r.right>innerWidth))
-        throw Error(innerWidth+" ★"+total+" 仲間と登場条件");
+      if (ui.text("#unlockRank")!==level || ui.text("#unlockName")!==p.name ||
+          (level && (!rank.width || rank.left<name.right || rank.top>=name.bottom)) ||
+          entry.top<Math.max(rank.bottom,name.bottom)-.5 || !finish.getAttribute("aria-labelledby").includes("unlockRank") ||
+          rect("unlockHint").bottom>innerHeight+1 || cutin.scrollHeight>innerHeight+1 ||
+          [name,rank,entry,rect("unlockMore")].some(r=>r.left<-.5 || r.right>innerWidth+.5))
+        throw Error(innerWidth+" ★"+total+" 解放の見切れ");
+      if(innerWidth!==1194) continue;
+      drawCollection(total);
+      const lines=[$("#unlockLevel"),...$$("#unlockMore > span")];
+      if(lines.length!==1+others.length) throw Error("複数解放の数");
+      for(const [i,q] of [p,...others].entries()) {
+        const key=q.effect==="crown" ? "dragon" : q.effect;
+        const row=lines[i], trigger=row.querySelector(".trigger"), action=row.lastElementChild;
+        const od=trigger.textContent.startsWith("OD");
+        if(!action.textContent || /Lv\.|undefined/.test(action.textContent) ||
+           !!trigger.querySelector('[aria-label="オーバードライブ"] .odMark[aria-hidden=true]')!==od)
+          throw Error("条件・効果・読み上げ "+q.stars);
+        if(i && ui.text("#unlockMore > span:nth-child("+i+") > b")!=="★"+q.stars+q.name+"Lv."+q.rank)
+          throw Error("同時解放の名称と段階 "+q.stars);
+        if(special[key]) {
+          const [when,what]=special[key];
+          if(trigger.textContent!==when || !action.textContent.includes(what)) throw Error("特別な演出 "+key);
+        } else {
+          const card=$('#showcase > [data-effect="'+key+'"]');
+          if(card.querySelector("b").textContent!==q.name ||
+             card.querySelector(".effect").innerHTML!==trigger.outerHTML+action.outerHTML)
+            throw Error("コレクションとの不一致 "+q.stars);
+        }
+      }
+      if(p.watch) {
+        const at=boss=>driveLineup(total,boss).find(slot=>slot.partner===p.effect).entryLevel;
+        const detail=albumEntries(total).find(q=>q.at===total).trigger;
+        for(const n of [at(false),at(true)]) if(!detail.includes("Lv."+n)) throw Error("図鑑の登場条件");
+      }
     }
-    records={test:28};
-    const [manta,crown]=newRewards(25,28);
-    setUnlock(manta,[crown]);
-    if (cutin.offsetHeight>innerHeight+1 || $("#unlockHint").getBoundingClientRect().bottom>innerHeight+1)
-      throw Error(innerWidth+" 同時解放の見切れ");
   } finally {
     finish.close();
     setUnlock(null);
@@ -198,17 +225,16 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     assert.ok(await read("Math.abs(innerWidth-visualViewport.width)<2 && Math.abs(innerHeight-visualViewport.height)<2"));
     const info = await run(ui=>[
       document.querySelector("#unlockCutin").dataset.effect,ui.text("#unlockName"),
-      ui.text("#unlockMore"),ui.text("#unlockLevel"),window.events.filter(e=>e.type==="unlock").length,
+      ui.text("#unlockMore"),ui.text("#unlockLevel"),window.events.filter(e=>e.type==="unlock").length,ui.text("#unlockRank"),
     ]);
     assert.equal(info[0],effect);
     assert.equal(info[1],name);
     assert.ok(extra ? info[2].includes(extra) : !info[2]);
     assert.equal(info[4],1);
-    if (effect==="manta" && before<38) assert.match(info[3],/通常練習Lv\.8.*アリーナLv\.19/);
-    if (effect==="crown") assert.equal(info[3],"通常練習・アリーナともにオーバードライブがLv.2になると登場");
-    if (effect==="manta" && before>=38) assert.match(info[3],/通常練習Lv\.6.*アリーナLv\.14/);
-    if ([17,30,51].includes(before)) assert.match(info[3],/上限アップ/);
-    if (before===54) assert.match(info[3],/Lv.4/);
+    if (effect==="manta") assert.equal(info[3],"ODで出番が来ると翼を波打たせて滑空");
+    if (effect==="crown") assert.equal(info[3],"ODで出番が来ると炎を吐いて舞う");
+    if ([17,30,51].includes(before)) assert.match(info[5],/^Lv\.[2-4]$/);
+    if (before===54) assert.equal(info[5],"Lv.4");
     await key("Enter",true);
     await run((ui,total,name,extra,next,limits)=>{
       const info = ui.detailText("#prizeResult");

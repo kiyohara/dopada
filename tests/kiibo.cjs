@@ -59,7 +59,7 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
     ui.player(2);
     ui.play("#start","1-2",3);
     ui.cutin();
-    if(ui.text("#unlockMore")!=="★22鍵盤の波紋Lv.2") throw Error("飛び越しと同時解放");
+    if(ui.text("#unlockMore")!=="★22鍵盤の波紋Lv.2正解のたびに同じ段の隣まで光る") throw Error("飛び越しと同時解放");
     ui.click("#unlockCutin");ui.click("#return");
     ui.play("#start","1-2",1);
     if(!document.querySelector("#unlockCutin").hidden || ui.detailText("#resultBest").includes("更新")) throw Error("誤祝い");
@@ -68,7 +68,7 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
   assert.equal(await level(),3);
   await run(ui=>{
     ui.player(4);ui.play("#start","0-1",3);
-    if(ui.text("#unlockName")!=="ミラーボール" || ui.text("#unlockMore")!=="★6翼のキーボLv.2") throw Error("同時進化");
+    if(ui.text("#unlockName")!=="ミラーボール" || ui.text("#unlockMore")!=="★6翼のキーボLv.2いつも一緒打鍵に合わせて応援") throw Error("同時進化");
     ui.click("#unlockCutin");ui.click("#return");
     ui.player(0);ui.click("#start");ui.click("#modes button");
     const motion=()=>document.querySelector("#kiiboPlay > span").dataset.motion;
