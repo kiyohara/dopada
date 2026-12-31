@@ -44,7 +44,8 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
       const el=s=>document.querySelector(s),layer=el("#horizon"),map=el("#map");
       if(document.querySelectorAll("#horizon").length!==1 || getComputedStyle(layer).pointerEvents!=="none" ||
         layer.querySelector("a,button,[tabindex]") || layer.getAttribute("aria-hidden")!=="true") throw Error("装飾の操作");
-      if(map.scrollWidth>map.clientWidth || Math.abs(map.scrollHeight-el("#journey").offsetHeight)>1) throw Error("範囲外");
+      const journey=el("#journey");
+      if(map.scrollWidth>map.clientWidth || Math.abs(map.scrollHeight-journey.offsetHeight-journey.offsetTop)>1) throw Error("範囲外");
       const entries=document.querySelectorAll(".island .label,#bossGate:not([hidden]),#wordGate:not([hidden])");
       for(const sign of layer.querySelectorAll(".hzGate b")) {
         const box=sign.getBoundingClientRect();
@@ -59,7 +60,7 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
       const rows=[...layer.querySelectorAll(".hzBand")];
       rows.forEach((row,i)=>{
         const box=row.getBoundingClientRect();
-        const expected=bottom-(1-parseFloat(connected[i])/100)*map.scrollHeight;
+        const expected=bottom-(1-parseFloat(connected[i])/100)*journey.offsetHeight;
         if(Math.abs(box.top+box.height/2-expected)>2) throw Error("高度 "+i);
       });
       return [[...layer.querySelectorAll(".hzGate")].map(g=>+g.parentNode.dataset.hz),rows.length];
@@ -165,7 +166,7 @@ checkInChrome(async ({read,run,send,load,seeds,key,delay,tap})=>{
     window.syncAltitude(selectCentralIsland);
   });
   await check(5,26);
-  for(const [width,height] of [[1194,834],[834,1194],[390,844],[844,390],[568,320]]) {
+  for(const [width,height] of [[1194,834],[834,1194],[390,844],[844,390],[425,330],[390,320],[412,320],[429,320],[430,320],[568,320]]) {
     await size(width,height);
     await check(5,26);
     for(const [w,i] of [[3,0],[4,0],[4,4]]) {

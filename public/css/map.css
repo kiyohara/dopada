@@ -84,6 +84,14 @@ button.island:active:not(:disabled) { scale:1 }
 @container (height < 320px) and (width < 430px) {
   #islands .label {grid-template-columns:auto; padding:1px 4px; line-height:1.1}
 }
+/* 3行の島札と世界名の間隔を保ち、最上段は地図窓の中央から始める。 */
+@container (height < 200px) and (width < 430px) {
+  #journey:has(.island + .island) {
+    min-height:calc(var(--span) * 2px);
+    margin-top:calc(50cqh - 100px);
+  }
+  #journey:has(.island + .island) .hzBand {height:160px; margin-top:-80px}
+}
 @container (height < 220px) and (width < 430px) {
   #islands .label {top:72%}
 }
