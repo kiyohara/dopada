@@ -94,14 +94,14 @@
       entries:[],glb:0,model:0,fallback:0,flames:0,quality:new Set()};
     resume();
   }
-  function finish() {
+  function finish(boss) {
     if (!run || run.done) return;
     pause();
     run.done = true;
     if (!run.replay) {
       const result = run;
       run = null;
-      queueMicrotask(()=>report(result));
+      queueMicrotask(()=>report(result,boss));
     }
   }
   function stop() {
@@ -112,10 +112,11 @@
     if (result?.replay) queueMicrotask(()=>report(result));
   }
 
-  function report(r) {
+  function report(r,boss=false) {
+    // 完走合図の間はどちらの成績もまだ開いていない。
     const host = document.querySelector(r.replay ?
       "#bossResult[open], #bossMenu[open], #replayViewer[open]" :
-      "#finish[open] #resultPanel, body:has(#islandFinish[open]) #resultPanel, #bossResult[open]");
+      boss ? "#bossResult" : "#resultPanel");
     if (!host) return;
     const box = document.createElement("details");
     box.className = "skyReport"+(r.replay ? " skyReplay" : "");

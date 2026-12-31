@@ -132,7 +132,7 @@ checkInChrome(async ({send,load,read,run,key,delay,seeds})=>{
   await run(ui=>{ui.focus("#bossResult .watchReplay");ui.click("#bossReturn");});
   // 通常ボスでの非表示・復帰。中断前の入力を次のフレームに繰り越さない。
   seeds[0].records = require("./drive-flow.cjs").records(12);
-  await load(true);
+  await load(true,{islandFinish:true});
   await run(ui=>{
     ui.click("#lab");ui.click("#arenaBoss"); ui.click("[data-battle=keys]"); ui.click("#bossModes button");
     ui.press(ui.nextKey());
@@ -148,6 +148,8 @@ checkInChrome(async ({send,load,read,run,key,delay,seeds})=>{
   });
   await delay(140);
   await advance(198);
+  assert.ok(await read('$("#islandFinish:modal") && !$("#bossResult").open && !!$("#bossResult .skyReport") && !$("#resultPanel .skyReport")'));
+  await run(ui=>ui.click("#islandFinish"));
   const boss = await rows();
   assert.equal(boss[2][1],"1 ※");
   assert.equal(await read('document.querySelectorAll("#bossResult[open] .skyReport").length'),1);
