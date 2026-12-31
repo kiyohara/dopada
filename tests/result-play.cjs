@@ -41,7 +41,7 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
     assert.equal(await visibleText("#earned"),"★+1");
     assert.equal(await visibleText("#coins"),"+72");
     assert.equal(await visibleText("#resultScore .earn + #resultMore"),"詳しい成績");
-    assert.equal(await visibleText("#resultActions #routes + .local em"),"この島");
+    assert.equal(await visibleText("#resultScore .local em"),"この島");
     assert.equal(await visibleText(".local #repeatIsland"),"ノーマルに再挑戦");
     assert.equal(await visibleText(".local #repeatIsland + #again"),"ハードに挑戦");
     assert.equal(await shown("#encoreStart"),false);

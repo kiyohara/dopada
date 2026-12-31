@@ -149,7 +149,7 @@ window.celebrateResult = (() => {
   // 再訪時の行き先は別の世界にある場合もある。カードと同じ未クリアの島から案内を作る。
   function routeHeading(r,{choices,opened,gardenChoice,arenaNews}) {
     const next=choices[0], count=choices.length;
-    let title=count>1 ? "次の島を選ぶ" : count ? "次の島へ" : "次の行動";
+    let title=count>1 ? "次の島を選ぶ" : count ? "次の島へ" : "ほかの行き先";
     const notes=[];
     if (next) {
       const region=worlds[next.w];
@@ -169,6 +169,8 @@ window.celebrateResult = (() => {
         if (next.i===0 && next.w!==world) notes.push("新しい世界「"+region.name+"」へ");
       }
     }
+    // 全島クリア後はボス・スター集め・終幕のボタン名だけで案内する。
+    $("#routeTitle").hidden=!count;
     $("#routeTitle").textContent=title;
     const note=$("#routeNote");
     note.replaceChildren(...notes.concat(arenaNews).flatMap((part,i)=>i ? ["　",part] : [part]));

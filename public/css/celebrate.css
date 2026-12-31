@@ -31,7 +31,7 @@
   border-right:1px solid #8cdcff40;
 }
 #resultScore #resultTitle {font-size:1em; color:#d4ecff; order:-2}
-#resultScore .headline {order:-1; width:100%; flex:auto; gap:.42em}
+#resultPanel .headline {flex-direction:row; order:-1; width:100%; flex:auto; gap:.42em}
 #resultScore .score {gap:.24em; min-width:0}
 #resultMore {
   min-height:44px; padding:0 .8em; border-radius:.6em;
@@ -46,10 +46,6 @@
   container-type:size; position:absolute; z-index:-1; inset:1.2em var(--pad) 0 0;
   pointer-events:none; isolation:isolate; overflow:hidden;
   background:radial-gradient(circle at 50% 22%,#2badff47,transparent 35%);
-}
-#resultScore .celebrateOrbit::before,#resultScore .celebrateOrbit::after {
-  inset:auto; left:50%; margin-left:calc(-.66 * var(--pilot)); width:calc(1.32 * var(--pilot));
-  height:calc(.46 * var(--pilot)); top:calc(.32 * var(--pilot) + .6em);
 }
 #resultChange {
   display:flex; gap:.88em; align-items:center; justify-content:center; width:100%;
@@ -72,9 +68,9 @@
 #finish:is(.allComplete,.twinComplete) #summary strong {color:#ffed9d}
 
 /* ことばの絵と星座の完成形は今回の成績と同じ側に残す。 */
-#resultScore:has(#romajiGallery:not([hidden]),.skyBird) .headline {flex-direction:row}
-#resultScore:has(#romajiGallery:not([hidden]),.skyBird) .celebrateOrbit::before,
-#resultScore:has(#romajiGallery:not([hidden]),.skyBird) .celebrateOrbit::after {display:none}
+@media(min-aspect-ratio:9/10) {
+  #resultPanel:has(#romajiGallery:not([hidden])) {--gap:clamp(3px,.55dvh,8px)}
+}
 #resultScore > .skyBird {order:-1; width:min(90%,15em); height:min(14dvh,6.2em)}
 #romajiGallery {width:100%; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.31em}
 #romajiGallery:has(figure:nth-child(4):last-child) {grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -133,8 +129,9 @@
   background:linear-gradient(120deg,#21416c,#182b50); border:1px solid #79acdc;
   box-shadow:inset 0 .05em #ebffff26;
 }
-/* 進路の下で、同じ島の挑戦だけをひとまとめにする。 */
-#resultActions .local {
+/* 同じ島の挑戦は今回の成績にまとめる。 */
+#resultScore .local {
+  width:100%;
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.52em;
   padding:.54em .66em .7em; border-radius:1em;
   border:1px solid #5284b06e; background:#5480bb1a;
@@ -169,12 +166,23 @@
   #resultPanel button:hover {border-color:white; filter:brightness(1.18)}
 }
 
-/* 完成したことばが並ぶ島では、島名と星座を同じ行に収める。 */
-#resultPanel #resultScore:has(> .skyBird):has(#romajiGallery:not([hidden])) {
+/* 完成絵や未達理由も並ぶ島では、島名と星座を同じ行に収める。 */
+#resultPanel #resultScore:has(> .skyBird):has(#romajiGallery:not([hidden]),.reason:not([hidden])) {
   display:grid; grid-template-columns:3fr 2fr; justify-items:center;
 }
-#resultScore:has(> .skyBird):has(#romajiGallery:not([hidden])) > :not(#resultTitle,.skyBird) {grid-column:1/-1}
-#resultScore:has(#romajiGallery:not([hidden])) > .skyBird {order:-2; height:min(4.2dvh,2em)}
+#resultScore:has(> .skyBird):has(#romajiGallery:not([hidden]),.reason:not([hidden])) > :not(#resultTitle,.skyBird) {grid-column:1/-1}
+#resultScore:has(#romajiGallery:not([hidden]),.reason:not([hidden])) > .skyBird {order:-2; height:min(4.2dvh,2em)}
+
+/* 完成絵と再挑戦はどちらも左側に収める。 */
+@media(min-aspect-ratio:9/10),(max-height:680px) and (max-width:560px),(max-height:420px) {
+  #resultPanel:has(#romajiGallery:not([hidden])) .local {
+    grid-template-columns:auto repeat(2,minmax(0,1fr)); margin:0; padding:3px;
+  }
+  #resultPanel:has(#romajiGallery:not([hidden])) #localTitle {
+    grid-column:1; align-self:center; margin:0; background:none; padding:0;
+  }
+  #resultPanel:has(#romajiGallery:not([hidden])) #repeatIsland:has(+ #again[hidden]) {grid-column:2/-1}
+}
 
 /* 詳細の閉じるボタンとコレクションへの入口 */
 #resultDetails .close {width:44px; height:44px; top:.4em; right:.4em; font-size:24px}
@@ -205,8 +213,7 @@
 @media(max-width:719px),(max-height:560px) {
   #finish.islandResult[open]:not(.cutin) {--pad:8px; --gap:7px; font-size:14px}
   #resultPanel {padding-block:8px}
-  #resultScore .headline {flex-direction:row; gap:.3em}
-  #resultScore .celebrateOrbit::before,#resultScore .celebrateOrbit::after {display:none}
+  #resultScore .headline {gap:.3em}
   #resultScore .score {font-size:.8em}
   #resultChange {margin-top:0; gap:.35em; padding:.15em}
   #routes .choice:only-child {flex-direction:row; text-align:left}
@@ -231,13 +238,12 @@
   #resultPanel #resultActions:has(#bossFromResult[data-encounter="signal"]:not([hidden])) {
     display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
   }
-  #resultActions > :is(#routeTitle,#routeNote,#routes,.local) {grid-column:1/-1}
+  #resultActions > :is(#routeTitle,#routeNote,#routes) {grid-column:1/-1}
   #resultPanel #bossFromResult[data-encounter="signal"] {justify-self:stretch; padding-inline:.12em}
   #bossFromResult[data-encounter="signal"]:has(+ #starRoute:not([hidden]) + #endingAgain:not([hidden])) {grid-column:1/-1}
   #resultPanel #resultScore {border:0; padding:0}
-  #resultScore .headline {flex-direction:row; gap:3%}
+  #resultScore .headline {gap:3%}
   #resultScore .score {font-size:1em}
-  #resultScore .celebrateOrbit::before,#resultScore .celebrateOrbit::after {display:none}
   #resultScore:has(#romajiGallery:not([hidden]),.skyBird) #rank {width:var(--pilot)}
   #resultPanel .worldVista {width:min(23%,12dvh)}
   #routes {grid-auto-flow:column; grid-auto-columns:minmax(0,1fr)}
@@ -249,7 +255,7 @@
   #romajiGallery img {height:min(11vw,9dvh)}
   #romajiGallery:has(figure:nth-child(7)) img {height:min(9vw,6dvh)}
   #resultScore > .skyBird {height:8dvh}
-  #resultScore:has(> .skyBird):has(#romajiGallery:not([hidden])) #rank {width:min(23vw,16dvh)}
+  #resultScore:has(> .skyBird):has(#romajiGallery:not([hidden]),.reason:not([hidden])) #rank {width:min(23vw,16dvh)}
   /* 完成したことばとボス戦の入口が並ぶときも、下の操作まで画面内に収める。 */
   #resultPanel:has(#romajiGallery:not([hidden])):has(#bossFromResult:not([hidden])) {
     --gap:clamp(4px,.7dvh,9px);
@@ -288,11 +294,6 @@
 }
 @media(max-height:680px) and (max-width:560px),(max-height:420px) {
   #finish.islandResult[open]:not(.cutin) {--gap:5px; --pad:6px; font-size:13px; max-height:calc(100dvh - 6px)}
-  #resultPanel #resultScore:has(> .skyBird):has(.reason:not([hidden])) {
-    display:grid; grid-template-columns:3fr 2fr; justify-items:center;
-  }
-  #resultScore:has(> .skyBird):has(.reason:not([hidden])) > :not(#resultTitle,.skyBird) {grid-column:1/-1}
-  #resultScore:has(.reason:not([hidden])) > .skyBird {order:-2; height:min(4.2dvh,2em)}
   #finish #resultPanel {padding-block:5px}
   #resultScore .headline {gap:0}
   #resultScore .score {gap:.08em}
@@ -309,13 +310,6 @@
   #finish #resultPanel:has(#romajiGallery:not([hidden])) {--gap:3px; padding-block:3px}
   #resultPanel:has(#romajiGallery:not([hidden])) #routes .choice:only-child .isleArt {width:18%}
   #resultPanel:has(#romajiGallery:not([hidden])) #routeTitle {font-size:1em; line-height:1.1}
-  #resultPanel:has(#romajiGallery:not([hidden])) .local {
-    grid-template-columns:auto repeat(2,minmax(0,1fr)); margin:0; padding:3px;
-  }
-  #resultPanel:has(#romajiGallery:not([hidden])) #localTitle {
-    grid-column:1; align-self:center; margin:0; background:none; padding:0;
-  }
-  #resultPanel:has(#romajiGallery:not([hidden])) #repeatIsland:has(+ #again[hidden]) {grid-column:2/-1}
   /* 完成絵が2段になる世界の境目では、行き先の島番号と名前を横に並べる。 */
   #resultPanel:has(#romajiGallery:not([hidden])) #routes .dest {
     grid-template-columns:auto 1fr; gap:1px .4em; align-items:baseline;
@@ -346,12 +340,11 @@
   #resultPanel .options {padding-top:0; border:none}
 }
 @media(max-height:420px) and (min-width:561px) {
-  /* 高さの限られる分岐では、地図と復習を成績の下に置く。 */
-  #finish #resultPanel:has(#routes button:nth-child(2)) {
-    grid-template-columns:1fr 1fr; grid-template-rows:1fr auto; padding-block:3px;
-  }
-  #resultPanel:has(#routes button:nth-child(2)) #resultActions {grid-column:2; grid-row:1/3}
-  #resultPanel:has(#routes button:nth-child(2)) .options {grid-column:1; padding-right:var(--pad)}
+  /* 低い横画面で成績の縦幅が必要なときは、地図と復習を進路の下に置く。 */
+  #finish #resultPanel {padding-block:3px; row-gap:3px}
+  #resultPanel:not(:has(#routes button:nth-child(2))) #resultScore {grid-row:1/3}
+  #resultPanel:not(:has(#routes button:nth-child(2))) .options {grid-column:2; padding-left:var(--pad)}
+  #resultPanel:has(#routes button:nth-child(2)) #resultScore {gap:1px}
   #resultPanel #routeNote {text-wrap:wrap}
   #routes[data-count="3"] .dest {
     grid-template-columns:auto 1fr; gap:1px .45em; align-items:baseline;
@@ -359,12 +352,15 @@
   #routes[data-count="3"] .routeKeys {grid-column:1/-1}
 }
 
-.celebrateOrbit::before,.celebrateOrbit::after {
-  content:""; position:absolute; inset:29% 5%; border-radius:50%;
-  transform:rotate(-24deg); border:1px solid #71f5ff9c; border-top-color:#fff;
-  box-shadow:0 0 .6em #18faff61,inset 0 0 .25em #16d5ec57;
+/* 軌道は左に移ったキーボに合わせて描く。 */
+@media(min-width:720px) and (min-height:561px) and (min-aspect-ratio:9/10) {
+  #rank::before,#rank::after {
+    content:""; position:absolute; inset:27% -6%; border-radius:50%;
+    transform:rotate(-24deg); border:1px solid #71f5ff9c; border-top-color:#fff;
+    box-shadow:0 0 .6em #18faff61,inset 0 0 .25em #16d5ec57;
+  }
+  #rank::after {transform:rotate(15deg); opacity:.54; z-index:-1}
 }
-.celebrateOrbit::after {inset:35% 1%; transform:rotate(15deg); opacity:.54}
 .celebrateOrbit i {display:none; width:.28em; height:.56em; color:#ffdc5c}
 @media(prefers-reduced-motion:no-preference) {
   #finish.celebrating[open]:not(.cutin) #kiiboWin {

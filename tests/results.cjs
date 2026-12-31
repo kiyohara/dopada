@@ -230,7 +230,7 @@ function harness(storage,prizes,mute) {
     check(el("#prizeResult").classList.contains("discovered")===!!unlock && (!unlock || info.includes(unlock[2])),
       "新規解放名と一覧導線");
     if(!unlock && next) check(info.includes(next[2]) && info.includes("あと★"+(next[0]-total)),"次の目標 "+info+" 想定 "+next);
-    check(el("#routes button") ? /次の島|への道が開いた|まであと[12]島/.test(text("#routeTitle")) : text("#routeTitle")==="次の行動","選べる行動");
+    check(el("#routes button") ? /次の島|への道が開いた|まであと[12]島/.test(text("#routeTitle")) : el("#routeTitle").hidden,"選べる行動");
     if(!gain) check(!/自己最高更新|記録更新/.test(text("#resultPanel")),"更新なしの誤祝い");
     if(score<best) check(!/★3達成/.test(text("#resultPanel")),"過去の記録で誤祝い");
   }
@@ -424,7 +424,9 @@ async function thresholds() {
   // マスター達成後は未クリアの2島が先。再挑戦を明示的に選んで開始する。
   await key("ArrowRight");
   await run(ui=>ui.focus("#routes button:nth-child(2)"));
-  await key("ArrowRight");
+  await key("ArrowLeft");
+  await run(ui=>ui.focus("#routes button"));
+  await key("ArrowLeft");
   await run(ui=>ui.focus("#repeatIsland"));
   await key("Enter");
   await run(ui=>{
