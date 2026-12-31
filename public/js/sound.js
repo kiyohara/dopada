@@ -11,6 +11,10 @@
   const lionRank = data => data.levels?.lion ?? (Number.isFinite(data.stars) ? itemLevel("lion",data.stars) : 0);
   const tones = tide?.tones ?? [];
   const comboSteps = [3,7,12,16,40,100];
+  // 光剣の振り始めだけを3半音上げ、120msで各コンボの音程へ滑らかに戻す。
+  const bladeAttack = Float32Array.from({length:121},(_,i) => 2**((1+cos(PI*i/120))/8));
+  const bladeRates = Array.from({length:comboSteps.length+1},(_,step) =>
+    bladeAttack.map(rate => rate*2**(step/12)));
   window.dopadaTones = Object.freeze(["classic",...tones]);
   let warnedTone = false;
   let onMap = false, lastArrival, lastVoice;
@@ -96,13 +100,16 @@
     lastVoice = null;
   }
 
-  function play(buffer, at, bg = false, volume = 1, kind = "", offset = 0, speed = 1) {
+  function play(buffer, at, bg = false, volume = 1, kind = "", offset = 0, speed = 1, attack = null) {
     // 連打時は伴奏を残し、先に発音した打鍵の余韻を譲る。
     if (live.size >= 24) cut([...live].find(v => !v.bg && (!v.kind || v.kind === "key")) ||
       [...live].find(v => !v.bg) || live.values().next().value);
     const node = audio.createBufferSource();
     node.buffer = buffer;
-    if (speed !== 1 && node.playbackRate) node.playbackRate.value = speed;
+    if (attack && node.playbackRate?.setValueCurveAtTime) {
+      node.playbackRate.value = attack[0];
+      node.playbackRate.setValueCurveAtTime(attack,at,.12);
+    } else if (speed !== 1 && node.playbackRate) node.playbackRate.value = speed;
     node.loop = kind === "map" || kind === "night";
     const bus = bg && kind !== "map" && backing ? backing : output;
     let gain;
@@ -743,13 +750,15 @@
     const id = data.tone ?? "classic";
     // 録画でも各打の連続正解数だけを参照し、試聴と誤打は基準音にする。
     const combo = preview || data.miss || !Number.isInteger(data.combo) ? 0 : data.combo;
-    const speed = 2**(comboSteps.filter(n => combo >= n).length/12);
+    const step = comboSteps.filter(n => combo >= n).length;
+    const speed = 2**(step/12);
     fadeBlade(t);
     if (window.dopadaTones.includes(id)) {
       const clip = techniques?.clip?.(audio,id+(data.miss ? "Soft" : ""));
       if (clip) {
-        const voice = play(clip,t,false,.76,preview ? "preview" : "key",0,speed);
-        voice.blade = id === "blade";
+        const blade = id === "blade";
+        const voice = play(clip,t,false,.76,preview ? "preview" : "key",0,speed,blade ? bladeRates[step] : null);
+        voice.blade = blade;
         return;
       }
     }
