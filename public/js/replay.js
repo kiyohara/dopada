@@ -266,6 +266,7 @@ function createBattleReplay() {
       "自動コピーできません。手動でコピーするには、選択中のリンクを長押しするか、⌘C または Ctrl+C を押してください。";
   };
   function receive() {
+    bar.querySelector("img").hidden=false;
     const parsed=replayLink.decode(location.hash);
     // 受け取った文字列は画面にも、再読込用のURLにも残さない。
     history.replaceState(null,"",location.pathname+location.search);
@@ -275,7 +276,7 @@ function createBattleReplay() {
       battle.useRecording(parsed.key);
       $("#viewerTitle").textContent=parsed.call ? "リプレイ　"+replayLink.callName(parsed.call) : "匿名リプレイ";
       $("#viewerCallNote").hidden=!parsed.call;
-      $("#viewerNotice").replaceChildren(battles[parsed.key].name+"　",replayMode(data),"　再生しても記録やドパは変わりません。");
+      $("#viewerNotice").replaceChildren(battles[parsed.key].name+"　",replayMode(data),"\n再生しても記録やドパは変わりません。");
       const withSound=$("#viewerSound");
       for (const option of [withSound,viewPlay]) {
         option.hidden=false;

@@ -52,11 +52,28 @@ async function receive(ctx,url,expected) {
       Storage.prototype[op]=function(...args){writes++;return fn.apply(this,args)};
     }`});
   const home=url.split("#")[0];
+  async function checkViewer(focus) {
+    await run((ui,focus)=>{
+      const dialog=$("#replayViewer"), brand=$("#viewerBrand"), logo=brand.querySelector("img");
+      if(!dialog.open || dialog.getAttribute("aria-labelledby")!=="viewerBrand viewerTitle" ||
+         !logo.naturalWidth || logo.alt!=="DOPADA" || brand.innerText.trim()!=="星をめぐるタッチタイピング" ||
+         $("#viewerBack").textContent!=="DOPADAのタイトルへ" || document.activeElement.id!==focus ||
+         logo.getBoundingClientRect().top<dialog.getBoundingClientRect().top || dialog.scrollWidth>dialog.clientWidth)
+        throw Error("共有画面のロゴ・見出し・初期フォーカス");
+      const note=$("#viewerNotice"), lines=note.innerText.split("\n");
+      if(focus==="viewerBack" || lines[0].includes("再生完了")) {
+        if(note.innerText.includes("再生しても") || lines.some(line=>!line.trim())) throw Error("不要な再生前の案内");
+      } else if(lines.length!==2 || !lines[0].includes(note.querySelector(".levelName").textContent) ||
+                lines[1]!=="再生しても記録やドパは変わりません。") throw Error("ステージとレベルの次の行に再生の案内");
+    },focus);
+  }
   for(const bad of ["#replay=bad","#replay="+"x".repeat(34000)]) {
     await visit(ctx,home+bad,'document.querySelector("#replayViewer")?.open');
+    await checkViewer("viewerBack");
     assert.ok(await read('!location.hash && $("#viewerPlay").hidden && $("#viewerSound").hidden && !writes'));
   }
   await visit(ctx,url,'document.querySelector("#replayViewer")?.open');
+  await checkViewer("viewerSound");
   assert.ok(await read('$("#viewerTitle").textContent==="リプレイ　月影の飛龍" && !$("#viewerCallNote").hidden'));
   assert.ok(await read('!location.hash && !bossReady("story") && !localStorage.length && !writes && !$("#viewerPlay").hidden'));
   await run(()=>{
@@ -71,6 +88,9 @@ async function receive(ctx,url,expected) {
       return move(mode,from,to);
     };
     $("#viewerSound").click();
+    const logo=$("#replayBar img");
+    if(!logo.offsetWidth || logo.src!==$("#viewerBrand img").src || document.activeElement!==$("#stopReplay"))
+      throw Error("共有再生のロゴと停止");
     if (startCue.hidden || startCue.textContent!=="3" || !round.pendingStart || round.since!=null) throw Error("共有再生の開始待ち");
   });
   assert.ok(await read('round.stars===138 && !$("#bossHud") && $("#progress").getAttribute("aria-valuemax")==="431" && $("#remaining").textContent.includes("打")'));
@@ -92,6 +112,7 @@ async function receive(ctx,url,expected) {
     } else if(state) break;
   }
   assert.ok(completed,"物語戦の再生完了");
+  await checkViewer("viewerSound");
   assert.ok(await read('$("#viewerTitle").textContent==="リプレイ　月影の飛龍" && $("#viewerNotice").textContent.includes("証明")'));
   assert.ok(await read('starts>0 && !voices.size && !reads && !writes'));
   await read('starts=0');
@@ -134,6 +155,7 @@ async function receive(ctx,url,expected) {
   },expected);
   assert.ok(legacy);
   await visit(ctx,legacy,'document.querySelector("#replayViewer")?.open');
+  await checkViewer("viewerSound");
   assert.ok(await read('$("#viewerTitle").textContent==="匿名リプレイ" && $("#viewerCallNote").hidden'));
   assert.ok(await read('!reads && !writes && !pendingSound && !starCount() && !profiles[0].dopa'));
   await read('$("#viewerPlay").click();true');

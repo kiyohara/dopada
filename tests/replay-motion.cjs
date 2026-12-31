@@ -72,6 +72,7 @@ checkInChrome(async ({read,run,send,load,seeds,delay})=>{
     await run(ui=>{
       const el=s=>document.querySelector(s);
       ui.click("#bossMenu .watchReplay");
+      if(el("#replayBar img").offsetWidth) throw Error("端末内の再生に共有ロゴ");
       const r=el("#replayBar").getBoundingClientRect();
       const stop=el("#stopReplay").getBoundingClientRect();
       if(r.top<el("#progress").getBoundingClientRect().bottom || r.left<0 || r.right>innerWidth || r.bottom>el("#target").getBoundingClientRect().top ||

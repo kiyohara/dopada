@@ -113,6 +113,11 @@ checkInChrome(async({send,read,load,key,tap,seeds,delay})=>{
   await tap("#viewerPlay");
   for(const cue of ["3","2","1","START!"]) {
     await wait('startCue.checkVisibility() && startCue.textContent==="'+cue+'"');
+    assert.ok(await read(`(()=>{
+      const bar=$("#replayBar").getBoundingClientRect(), cue=startCue.getBoundingClientRect();
+      return bar.left>=0 && bar.right<=innerWidth && bar.bottom<=cue.top &&
+        (!startCue.classList.contains("go") || cue.right<=$("#target").getBoundingClientRect().left);
+    })()`),"共有の停止バー・合図・お題 "+cue);
     if(cue!=="START!") assert.ok(await read('round.count===0 && round.since==null'));
   }
   await wait('$("#islandFinish:modal .finishWord")?.checkVisibility()');
