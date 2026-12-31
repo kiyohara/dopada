@@ -78,5 +78,4 @@
   #collection #showcase {grid-template-columns:repeat(5,minmax(0,1fr));font-size:clamp(14px,1.9dvh,18px)}
   #collection #showcase > div {grid-template-columns:1fr;grid-template-rows:clamp(68px,12dvh,145px) 1fr}
   #collection #showcase .rewardInfo {align-items:center;text-align:center}
-  #collection #showcase .rewardRank {justify-content:center}
 }

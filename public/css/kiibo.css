@@ -60,11 +60,10 @@
 #showcase [data-effect="kiibo"] .rewardArt > span {position:absolute;width:min(97cqw,97cqh)}
 @media(min-width:768px) {
   #showcase {grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em}
-  #showcase > div {grid-template-columns:38% 1fr;grid-template-rows:auto}
+  #showcase > div {grid-template-columns:32% 1fr;grid-template-rows:auto}
   #showcase .rewardArt {position:relative}
   #showcase .rewardArt :is(canvas,img) {position:absolute;inset:0}
   #showcase .rewardInfo {align-items:flex-start;text-align:left;gap:.15em;padding:.45em}
-  #showcase .rewardRank {flex-wrap:wrap;gap:.25em}
 }
 @media(max-aspect-ratio:1/1) {
   #kiiboPlay {left:3.5%;width:min(10vw,7dvh)}

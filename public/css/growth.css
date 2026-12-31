@@ -112,7 +112,7 @@ body:not(.playing) header #prizes:hover {box-shadow:inset 0 0 0 2px var(--sun)}
   #unlockCutin { gap:.7dvh }
 }
 
-/* カードの中では、★で育つ段階と練習中の正解数を別の行に置く。 */
+/* 各カードは名前、発動条件と効果、成長状況の順でそろえる。 */
 #collection,#showPicker {
   width:min(96vw,1220px); max-width:none; max-height:96dvh; padding:1.1em;
   font-size:clamp(15px,min(1.65vw,2.18dvh),21px); line-height:1.35;
@@ -159,21 +159,30 @@ body:not(.playing) header #prizes:hover {box-shadow:inset 0 0 0 2px var(--sun)}
 }
 .sealed .rewardArt { background:radial-gradient(ellipse,#233555,#121e39) }
 .rewardArt svg { width:2em; height:2em; color:#97afcd }
-.rewardInfo { display:flex; flex-direction:column; align-items:center; gap:.25em; padding:.5em .6em }
+.rewardInfo { min-width:0; display:flex; flex-direction:column; align-items:center; gap:.32em; padding:.5em .6em }
 .rewardInfo b { font-size:1.1em }
-.rewardRank { display:flex; align-items:center; gap:.6em; font-size:.88em; color:#c5dbf5 }
-.rewardRank strong { color:var(--mint); background:#153f52; padding:.1em .48em; border-radius:.3em }
-.sealed .rewardRank strong {color:#d8e4ff;background:#304361}
-.rewardGoal { color:#ffdb7c; font-size:.96em }
-.rewardGoal > div {font-size:.93em;color:#e2ecff}
-.rewardGoal > div > span,.rewardInfo small {display:inline-block;white-space:nowrap}
-.rewardInfo small { font-size:.84em; color:#c6daef }
-.rewardTiming {
-  display:grid;align-content:center;min-height:4.1em;
-  margin-top:auto; width:100%; border-top:1px solid #7498c84a; padding-top:.35em;
-  font-size:max(12px,.82em); color:#bae7ff; line-height:1.25; white-space:pre-line; word-break:keep-all;
+.rewardInfo .effect {
+  display:grid; grid-template-columns:minmax(0,1fr); width:100%; gap:.2em; margin-block:auto;
+  font-weight:750; font-size:clamp(13px,.92em,16px); word-break:keep-all; overflow-wrap:anywhere;
 }
-#starRule { margin:0; font-size:.86em; line-height:1.35; color:#c5daef; text-wrap:balance }
+.rewardInfo .trigger { font-size:max(.87em,12px); color:#86ecff; line-height:1.35 }
+.rewardInfo .mate { color:var(--mint) }
+.rewardInfo .press { color:#dfbfff }
+.sealed .effect,.sealed .trigger { color:#b5cbe4 }
+.sealed .odMark { opacity:.75 }
+.rewardInfo .progress {
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; width:100%;
+  border-top:1px solid #7498c84a; padding-top:.35em; gap:.16em; margin-top:.15em;
+  font-size:max(12px,.9em); font-variant-numeric:tabular-nums; color:#ffdf86;
+}
+.rewardInfo .progress b { color:var(--mint) }
+.sealed .progress b { color:#ccdbed }
+.rewardInfo .progress b:has(small) { display:contents }
+.rewardInfo .progress small { order:1; width:100%; font-size:12px; color:#c6daef }
+.rewardInfo .progress .max { font-weight:900; letter-spacing:.06em }
+#starRule { margin:0; word-break:keep-all; overflow-wrap:anywhere; text-wrap:balance; font-size:.86em; line-height:1.35; color:#c5daef }
+#starRule span { display:inline-block }
+#starRule .odMark { width:2em }
 #collection .showOptions { gap:.7em; flex-wrap:wrap }
 .showOptions:not(:has(button:not([hidden]))) {display:none}
 #theater,#challenge { min-width:0; min-height:44px; height:auto; font-size:1em; padding:.63em 1.2em; transform:none; border-radius:.62em }
@@ -241,12 +250,12 @@ body:not(.playing) header #prizes:hover {box-shadow:inset 0 0 0 2px var(--sun)}
   #crewImages img { height:20dvh; flex:auto }
 }
 @media(max-height:680px) {
-  #collection #showcase .rewardInfo {gap:.1em;padding:.25em .4em;line-height:1.22}
-  .rewardTiming {padding-top:.16em;min-height:0}
+  #collection #showcase .rewardInfo {gap:.1em;padding:.25em .35em;line-height:1.22}
+  .rewardInfo .progress {padding-top:.18em}
 }
 @media(max-height:480px) {
   #collection[open] { gap:.4em }
-  #showcase {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #showcase {grid-template-columns:repeat(auto-fit,minmax(min(100%,226px),1fr))}
   #showcase > div { grid-template-columns:30% 1fr;grid-template-rows:auto }
   #showPicker { padding-block:.8em }
   #showPicker p,#showPicker small {margin:.35em auto}
