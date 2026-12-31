@@ -1,5 +1,13 @@
 "use strict";
 
+// 星座と封印の回復に共通の反動。本体の配置用 transform と分けて左右に減衰させる。
+function bossRecoil(node,won) {
+  const side=won%2 ? 1 : -1;
+  return node.animate?.([0,1,-.48,.21,-.07,0].map(x=>({
+    translate:(side*x*2)+"% "+(-x*1.3)+"%", easing:"ease-out"
+  })),{duration:320,easing:"linear"});
+}
+
 // 進行はゲームから受け取り、再開時も通算打数だけで鎧と星座を復元する。
 (() => {
   const board=document.getElementById("board");
@@ -102,11 +110,11 @@
     const damage=finish ? 1 : od.intensity;
     const giant=battle.key==="keys";
     // リプレイは結果に移らず、最後の正解も hit として描く。
-    const last=giant && event==="hit" && count===total && total>0;
+    const last=event==="hit" && count===total && total>0;
     const won=finish || last ? armor.length : od.power-1;
     const broken=won>previous && event==="hit";
-    const impact=giant && previous>=0 && won>previous;
-    const storyImpact=battle.key==="story" && previous>=0 && broken;
+    // 成績へ戻すだけの finish には total がない。指ガイド練習には敵を出さない。
+    const impact=battle.key!=="training" && previous>=0 && won>previous && (broken || finish && total>0);
     if(giant && finish) result.prepend(face);
     scene.style.setProperty("--damage",damage);
     if(previous!==won) {
@@ -123,16 +131,9 @@
     if(quiet.matches || document.hidden || quality?.value==="0" ||
        document.body.classList.contains("lightFX") || !(event==="hit" || finish)) return;
     if(impact) {
-      const side=won%2 ? 1 : -1;
-      animate(face,[0,1,-.7,.4,-.18,0].map(x=>({
-        translate:(side*x*.8)+"% "+(x*.36)+"%"
-      })),260);
-    } else if(storyImpact) {
-      // 夜の影は外れた装甲と逆側へ跳ね、振れを小さくしながら元の位置に戻る。
-      const side=won%2 ? 1 : -1;
-      animate(face,[0,1,-.48,.21,-.07,0].map(x=>({
-        translate:(side*x*2)+"% "+(-x*1.3)+"%", easing:"ease-out"
-      })),320,"linear");
+      shots.get(face)?.cancel();
+      const recoil=bossRecoil(face,won);
+      if(recoil) shots.set(face,recoil);
     }
     if(finish) {
       animate(rack,[{opacity:.4,transform:"scale(.8)"},{opacity:1,transform:"scale(1)"}],620);

@@ -61,7 +61,7 @@ checkInChrome(async({send,run,tap,load,seeds,delay})=>{
   for(const [width,height,low] of [[1194,834],[834,1194,"reduce"],[768,768],[568,320,"light"],[320,568,"reduce"],[375,667,"off"]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:low==="reduce"?"reduce":"no-preference"}]});
-    await load(true);
+    await load(true,{islandFinish:true});
     await run(inspect);
     await tap("#bossGate");
     await run((ui,low)=>{
@@ -125,6 +125,9 @@ checkInChrome(async({send,run,tap,load,seeds,delay})=>{
           if(!quiet) check(scene.querySelectorAll(".broken")[n-1].getAnimations().length===1,"鎧の破片");
         }
       }
+      check(face.parentNode.matches("#islandFinish:modal") && face.checkVisibility(),"最終打の反動は完走合図へ");
+      ui.click("#islandFinish");
+      check(!shake(),"早送りで反動が残らない");
       dialog("#bossResult");
       check(scene.hidden && document.querySelector("#bossResult .bossStars") &&
         face.parentNode.id==="bossResult","全星座の帰還");

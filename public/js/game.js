@@ -2005,6 +2005,10 @@ function playIslandFinish(done) {
     last ? "WORLD "+(world+1)+"　"+worlds[world].name : stage().name;
   word.textContent=last ? "WORLD CLEAR!" : "FINISH!";
   dialog.setAttribute("aria-label",place.textContent+(last ? " クリア" : " 完走"));
+  // 最終打の反動は完走合図の背面で続ける。同じ本体を移し、早送り時も成績へ持ち越さない。
+  const enemy=played.boss && $(played.orrery ? ".orrerySky > svg" : ".eclipseFace");
+  const home=enemy && enemy.parentNode;
+  if (home) dialog.append(enemy);
   dialog.append(place);
   if (bird) dialog.append(bird);
   dialog.append(word);
@@ -2021,6 +2025,10 @@ function playIslandFinish(done) {
     if (!dialog.isConnected) return;
     pause();
     document.removeEventListener("visibilitychange",visibility);
+    if (home) {
+      for (const shot of enemy.getAnimations()) shot.cancel();
+      home.prepend(enemy);
+    }
     dialog.close();
     dialog.remove();
     if (played!==round) return;
