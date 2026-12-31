@@ -76,7 +76,15 @@ checkInChrome(async({seeds,load,run,send,tap,delay,key})=>{
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await load();
     await delay(200);
-    await tap('#islands [data-stage="story-bells"]');
+    const summit='#islands [data-stage="story-bells"]';
+    await tap("#kiiboTap");
+    await run(()=>{
+      if(!$("#kiiboTap").classList.contains("reply") || $("#difficulty").open) throw Error("キーボの反応");
+    });
+    await tap(summit+" .label");
+    await run(()=>{if(!$("#difficulty").open) throw Error("頂上の島札")});
+    await key("Escape");
+    await tap(summit);
     await run(ui=>{
       if(!$("#difficulty").open || !$("#layoutOption input").checked) throw Error("頂上の選択");
       ui.click("#layoutOption input");
