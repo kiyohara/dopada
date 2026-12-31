@@ -12,11 +12,13 @@ checkInChrome(async({send,read,run,load,seeds,key,tap,delay})=>{
     const before=await run(ui=>ui.data());
     await run((ui,width)=>{
       const el=s=>document.querySelector(s);
-      if(el("#best").getBoundingClientRect().bottom>el("#worlds").getBoundingClientRect().top &&
-        el("#best").getBoundingClientRect().right>el("#worlds").getBoundingClientRect().left)
-        throw Error(width+"px 島の星と世界地図が重なる");
+      const rect=s=>el(s).getBoundingClientRect();
+      const menu=rect("#mapActions"),map=rect("#map"),exam=rect("#examHere"),rail=rect("#altitudeRail");
+      if(menu.top<rect("header").bottom-1 || menu.bottom>map.top+1 || Math.abs(rail.top-map.top)>1 ||
+        rect("#lab").left>24 || rect("#worlds").right<width-24 || Math.abs(exam.x+exam.width/2-width/2)>1)
+        throw Error(width+"px 地図上辺のメニューと高度計");
       if(el("#player").checkVisibility() || el("#shareGame").checkVisibility() ||
-        !el("#brief #lab") || ui.text("#nickname")!==profiles[current].name)
+        el("#brief button:not(#start)") || !el("#brief .details") || ui.text("#nickname")!==profiles[current].name)
         throw Error("地図の入口と表示名");
       const rects=[];
       for(const s of ["#brand","#nickname","#sound","#help","#prizes","#wallet","#practiceDays","#worlds","#lab","#examHere","#start"]) {
@@ -50,10 +52,38 @@ checkInChrome(async({send,read,run,load,seeds,key,tap,delay})=>{
     assert.ok(await modal("#arena") && !await modal("#difficulty"),width+"px Enterでアリーナだけを開く");
     await key("Escape");
     assert.ok(!await modal("dialog"),width+"px アリーナから復帰");
+    assert.equal(await read("document.activeElement.id"),"lab");
+    await key("Tab");
+    assert.equal(await read("document.activeElement.id"),"examHere");
+    await key("Tab");
+    assert.equal(await read("document.activeElement.id"),"worlds");
+    await key("Enter");
+    assert.ok(await modal("#atlas"));
+    await key("Escape");
+    assert.equal(await read("document.activeElement.id"),"worlds");
     await tap("#lab");
     assert.ok(await modal("#arena"),width+"px タップでアリーナを開く");
     await tap("#arena .close");
     assert.deepEqual(await run(ui=>ui.data()),before);
   }
+  seeds[0].records={"0-0":1};
+  seeds[0].lastIsland="0-0";
+  await load(true);
+  for(const [width,height] of [[1194,834],[834,1194],[568,320],[320,568],[320,480]]) {
+    await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+    await run(()=>{choose(0,0);});
+    const left=await read('$("#worlds").getBoundingClientRect().left');
+    assert.ok(await read(`$("#examHere").getBoundingClientRect().right+3<=$("#nextBand").getBoundingClientRect().left`),width+"px 近道");
+    await tap("#nextBand");
+    assert.ok(await read('$("#examHere").hidden && $("#nextBand").hidden && id()==="0-1"'));
+    assert.equal(await read('$("#worlds").getBoundingClientRect().left'),left);
+    await key("ArrowRight");
+    await key("Enter");
+    assert.ok(await modal("#difficulty"));
+    await key("Escape");
+  }
+  await key("Enter");
+  await key("Enter");
+  assert.ok(await read('!$("#mapActions").getClientRects().length'));
   console.log("地図・タイトル・プレイヤー・QR・アリーナのタップとキー操作 11画面 OK");
 });

@@ -20,9 +20,7 @@ function createExams() {
   $("#atlasTitle").append(gate);
   dialog.id="exam";
   document.body.append(dialog);
-  const shortcut=gate.cloneNode(true);
-  shortcut.id="examHere";
-  $("#start").before(shortcut);
+  const shortcut=$("#examHere");
   let run=null, changed=false, direct=false, guard=0, missTimer;
   const el=s=>dialog.querySelector(s);
   const target=()=>worlds.findIndex((_,w)=>examAvailable(w));

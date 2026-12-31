@@ -50,9 +50,6 @@
   background:linear-gradient(115deg,#ffef79,#ffd037); color:#0e1c35; border-color:#fff698;
 }
 #exam #examCount:focus {outline:none}
-@media(max-width:1050px) {
-  #examHere span {display:none}
-}
 #exam button {margin:3px}
 #exam button:hover,#examHere:hover,#examGate:hover {background:#274e75}
 #exam :focus-visible,#examHere:focus-visible,#examGate:focus-visible {outline:3px solid var(--sun); outline-offset:2px}
@@ -81,15 +78,6 @@
   width:.75em; height:.75em;
   background:linear-gradient(45deg,transparent 40%,#ffad99 40% 60%,transparent 60%),
     linear-gradient(-45deg,transparent 40%,#ffad99 40% 60%,transparent 60%);
-}
-@media(max-width:930px) {
-  #brief:has(#examHere:not([hidden])) {gap:6px}
-  #brief:has(#examHere:not([hidden])) #start {min-width:0; padding-inline:8px; font-size:14px}
-  #brief:has(#examHere:not([hidden])) #worlds {font-size:0; padding:0; gap:0}
-}
-@media(max-width:735px) {
-  #world #brief:has(#examHere:not([hidden])) {grid-template-columns:auto auto 1fr}
-  #examHere {padding:4px 6px}
 }
 @media(max-width:640px) {
   .examRoute ol:has(li:nth-child(10)) {grid-template-columns:repeat(5,1fr); grid-auto-flow:row}
