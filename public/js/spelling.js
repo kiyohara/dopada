@@ -10,7 +10,7 @@ const spelling=(()=>{
   };
   const unique=list=>[...new Set(list)];
 
-  function tokensFor(readings,steps) {
+  function tokensFor(readings,steps,literals) {
     if(!Array.isArray(readings) || !Array.isArray(steps) || !readings.length)
       throw Error("出題がありません");
     const tokens=[];
@@ -21,7 +21,7 @@ const spelling=(()=>{
         for(let i=0;i<word.length;) {
           const kana=word.slice(i,i+(/[ゃゅょ]/.test(word[i+1]) ? 2 : 1));
           const base=steps[tokens.length];
-          if(typeof base!=="string" || !/^[A-Z]{1,3}$/.test(base))
+          if(typeof base!=="string" || (!/^[A-Z]{1,3}$/.test(base) && !(base===kana && literals.includes(kana))))
             throw Error("規定の綴りがありません");
           end+=base.length;
           i+=kana.length;
@@ -44,8 +44,8 @@ const spelling=(()=>{
     return tokens;
   }
 
-  function create(readings,steps,{legacy=false}={}) {
-    const tokens=tokensFor(readings,steps);
+  function create(readings,steps,{legacy=false,literals=""}={}) {
+    const tokens=tokensFor(readings,steps,literals);
     // 旧録画では F などが過去の誤打になりうる。NN の1打目の時刻も当時のまま。
     if(legacy) for(const token of tokens) token.forms=[token.base];
     let at=0, progress=0, typed="", prefix="", optionalN=false;
@@ -69,7 +69,8 @@ const spelling=(()=>{
         keys,index,next:keys[index] || "",choices,optionalN};
     }
     function hit(input) {
-      if(at===tokens.length || typeof input!=="string" || !/^[A-Za-z]$/.test(input)) return null;
+      if(at===tokens.length || typeof input!=="string" || input.length!==1 ||
+         (!/^[A-Za-z]$/.test(input) && !literals.includes(input))) return null;
       const key=input.toUpperCase();
       if(optionalN && key==="N") {
         // 直前の「ん」はすでに完成。実打数だけを進め、文節の効果を重ねない。

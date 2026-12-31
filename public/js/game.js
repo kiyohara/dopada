@@ -1320,7 +1320,7 @@ function pauseClock(reason = "pause", now = performance.now()) {
     $("#drive").classList.remove("hit");
     if (round?.romaji) romaji.clearReward();
     resetStrike();
-    if (round?.twin) shiftGuide.reset();
+    if (round?.twin || round?.mixed) shiftGuide.reset();
     if (reason === "guide") feedback.clearMiss();
     else feedback.reset();
   }
@@ -1350,7 +1350,10 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function updateRomajiHelp() {
-  const help=round.recall ?
+  const help=round.mixed ?
+    "かなはローマ字で、数字は上の列で、記号は表示どおりに入力します。文節の間にスペースは不要です。記号の案内は上部の JIS・US で切り替えます。"+
+    (round.hint==="none" ? "ヒントなし。" : "2秒後かミスでヒントが出ます。"+(round.hint==="always" ? "スペースでも確認できます。" : "")) :
+    round.recall ?
     "下線のかなをローマ字で入力します。"+(round.hint === "none" ? "マスターはヒントなし。" :
     (round.boss || round.endless) && round.hint==="delay" ? "ハードでは2秒後かミスしたときに次の英字が表示されます。" :
     "次の英字は2秒後かミスしたときに表示されます。ヒントボタンかスペースキーでも確認できます。") :
@@ -1361,13 +1364,14 @@ function updateRomajiHelp() {
 function startStage(...args) {
   prepareStage(...args)?.();
 }
-function prepareStage(trial = false, mode = "always", resume = false, boss = false, recording = null, infinite = false) {
+function prepareStage(trial = false, mode = "always", resume = false, boss = false, recording = null, session = null) {
+  const infinite=!!session;
   if (boss ? !(receivingReplay && recording) && !bossReady(battle.key) : !unlocked(selected)) return;
   if (!boss && !infinite) rememberIsland();
   setMapAudio(false);
   $("#flight").classList.remove("hit");
-  const key = infinite ? "endless" : boss ? battle.key : id(), previous = resume && attempts().get(key);
-  let s = infinite ? (previous || endless.fresh()) : boss ? battles[key] : stage();
+  const key = session || (boss ? battle.key : id()), previous = resume && attempts().get(key);
+  let s = infinite ? (previous || endless.fresh(key==="endlessMix")) : boss ? battles[key] : stage();
   if (boss && key==="story" && !previous) s={...s,...story.battle(recording?.questions)};
   if (boss && key==="words" && !previous) s={...s,...romaji.wordBattle(recording?.questions)};
   if (s.pool && !previous) s = romaji.recall(profiles[current],s);
@@ -1380,11 +1384,11 @@ function prepareStage(trial = false, mode = "always", resume = false, boss = fal
     musicWorld:boss || trial || infinite ? null : world,
     // 再生では視聴者の進み具合を参照しない。段階のない旧録画は初期表示。
     dayStage:recording ? recording.dayStage ?? 0 : window.practiceDays?.stage(profiles[current]) ?? 0,
-    ...(infinite ? {endless:true,name:s.name,deck:s.deck,offset:0,hits:0,paid:0,earned:0} : {}),
+    ...(infinite ? {endless:true,session,mixed:s.deck.mixed,name:s.name,deck:s.deck,offset:0,hits:0,paid:0,earned:0} : {}),
     boss, orrery:boss && key==="orrery", signal:boss && key==="signal",
     focus:s.focus, firsts:{}, twin:!!s.twin, groups:s.groups, readings:s.readings, combo:0, bestCombo:0, ratedCombo:0, ratedBest:0,
     reviewSteps:s.romaji ? s.steps : null,
-    spell:s.romaji ? spelling.create(s.readings,s.steps,{legacy:!!recording && recording.typed==null}) : null,
+    spell:infinite ? s.spell : s.romaji ? spelling.create(s.readings,s.steps,{legacy:!!recording && recording.typed==null}) : null,
     trial, romaji:s.romaji || 0, recall:!!s.recall || !!s.pool || s.romaji===21, stars:recording?.stars ?? starCount(),
     sequence:recording ? [...recording.questions] : boss && !s.steps ? bossQuestions(key) : questions(s),
     count:0, unaided:0, mistakes:0, time:0,
@@ -1508,7 +1512,8 @@ function drawHint() {
   keyboard.classList.toggle("homeStart",firstKeys);
   $("#message").classList.toggle("singleStart",switchToSingle);
   if (round.twin) return shiftGuide.draw(key,visible);
-  shiftGuide.reset();
+  if (round.mixed) shiftGuide.prepare();
+  else shiftGuide.reset();
   const offer = recall && !visible && timed && !((round.boss || round.endless) && round.hint==="delay");
   $("#recallHint").hidden = !offer;
   $("#finger").hidden = offer;
@@ -1517,6 +1522,13 @@ function drawHint() {
     const glyph = $("#target .current");
     glyph.classList.remove("masked");
     setGlyph(glyph,key.toLowerCase());
+  }
+  if (round.mixed && !/^[A-Z]$/.test(key)) {
+    shiftGuide.draw(key,visible);
+    $("#recallHint").hidden=!offer;
+    $("#finger").hidden=offer;
+    if (!visible) $("#message").textContent="数字・記号はそのまま入力";
+    return;
   }
   $("#finger").textContent = visible ? (n<4 ? "左手の" : "右手の")+fingers[n<4 ? n : 7-n] :
     offer ? "" : round.hint === "delay" ? "ヒント待機中" : "ヒントなし";
@@ -1529,6 +1541,7 @@ function drawHint() {
   $("#message").textContent = extraN ? "直前の「ん」に n を追加" :
     firstKeys && !round.missed ? ["手元を見ずに、f と j の突起に人さし指を置く","f 正解！　次は右の突起の j","両手の位置、ばっちり！"][round.count] :
     switchToSingle ? "ここからは1文字だけ。打ったら指を戻すだけ" :
+    round.mixed && !visible ? "かなはローマ字で　空白は不要" :
     recall && !visible ? (offer ? "ローマ字で入力　スペースでヒント" : "下線のかなをローマ字で入力") :
     round.romaji && !visible ? "英字を左から順に入力" :
     round.romaji ? (key === from ? letter+" を打つ" : letter+" を打ったら、"+base+" に指を置くだけ") :
@@ -2216,7 +2229,7 @@ function answer(letter,event,acceptedAt,recordedMiss=false) {
   round.questionStart = round.time;
   const previous = round.od;
   updateMeter();
-  const cap=round.twin ? shiftGuide.cap(key) : key;
+  const cap=round.twin || round.mixed ? shiftGuide.cap(key) : key;
   strikeKey(keys.get(cap),round.lv);
   pulseKey(cap);
   skyShow.pulse();
@@ -2343,7 +2356,7 @@ window.addEventListener("keydown", event => {
   if (key?.length === 1) playMenu.hide();
   if (["Tab","Enter","CapsLock","Control","Alt","Meta"].includes(event.key)) return;
   event.preventDefault();
-  if (round.twin) {
+  if (round.twin || (round.mixed && !/^Key[A-Z]$/.test(event.code))) {
     const letter=shiftGuide.input(event);
     if (letter!=null) answer(letter,event);
     return;

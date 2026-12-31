@@ -159,12 +159,13 @@ checkInChrome(async({send,seeds,load,run,read,key,tap,delay})=>{
   }
   // 各節目の直前・直後。点数だけでは経路を進めず、未解放の入口は生成しない。
   const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
-  for(const n of [9,10,11,12,19,20,29,30,31,32,38,39,45,46]) {
+  for(const n of [9,10,11,12,19,20,29,30,31,32,38,39,40,45,46]) {
     seeds.splice(0,seeds.length,{name:"Test",newRoute:true,course:2,records:Object.fromEntries(ids.slice(0,n).map(id=>[id,1]))});
     await load(true);
     const before=await run(ui=>ui.data());
     await tap("#lab");
-    assert.deepEqual(await entries(),initial);
+    assert.deepEqual(await entries(),n<40 ? initial : ["endlessEntry","endlessMixEntry","training"]);
+    if(n>=40) assert.equal(await read('$("#endlessMixEntry").textContent.includes("時刻")'),n===46);
     assert.deepEqual(await read('$$("#arenaTabs button").map(b=>b.innerText)'),
       n<10 ? [] : n<32 ? ["練習","ボス"] : ["練習","ボス","おまけ"]);
     if(n>=10) {

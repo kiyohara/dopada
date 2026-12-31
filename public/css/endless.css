@@ -3,6 +3,11 @@
   background:radial-gradient(ellipse at 18% 110%,#3b438c,transparent 68%),linear-gradient(115deg,#172651,#121834);
 }
 #arenaList #endlessEntry b {color:#dcddff}
+#arenaList #endlessMixEntry {
+  border-color:#6cdcd7;
+  background:radial-gradient(ellipse at 18% 110%,#136677,transparent 68%),linear-gradient(115deg,#153b63,#121834);
+}
+#arenaList #endlessMixEntry > span {text-wrap:balance}
 .playing.endless .status {--left-width:calc(12 * var(--left-size))}
 #endlessReport {
   width:min(94vw,570px); max-height:96dvh; overflow:auto;

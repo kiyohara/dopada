@@ -79,6 +79,7 @@
 | OD の印 | 条件・凡例・ゲージの印を見比べる。キーボと波紋に印がなく、紙吹雪・サイリウムは OD 上昇後、星空の大花火は MAX での正解が条件と読めるか。昇格前後・MAX で、お題やキーと重ならず、ゲージの読み上げ名・値と次までの打数が一致するか | drive、drive-flow、festival、progress |
 | [集合ショーのプレビュー](../game/visuals.md#集合ショーのプレビュー) | コレクションから3Dショーを開き、合計★8・15・26・38で1〜4体を比較。進化後も狭い縦横で顔・翼・尾が欠けず、右端の獅子が小さく埋もれないか。個別の絵と区別し、集合の上映と代替表示、閉じた後のフォーカスも確認 | collection、evolution |
 | 終幕 | `game.js` で完走と全島★3を判定し、`finale.js` で描画。初回・同時達成・再鑑賞・音の停止と復帰を確認 | finale、ending-flow、twin-world |
+| [無限演習場 Lv.2](../game/manual.md#無限演習場) | 第40・46島のクリア前後で入口と出題範囲を照合。別綴り、ヒント、文節のすき間、JIS・US の Shift 案内を確認。従来版と交互に休憩し、プレイヤー切替や進行のやり直しで続きが混ざらないか。両方で規定99打から100打を越え、ドパ、練習日、OD と★・録画の不変を照合 | endless-mix、shift、reset-scope |
 | 無限演習場 | `endless.js` と `game.js` の規定打数、節目ごとの保存・失敗・中断、`trainer.js` の演出を確認 | endless、endless-flow、endless-controls、lower-route、trainer |
 | [ボス戦の開始と完走](../../tests/battle-cues.cjs) | `load(true,{countdown:true,islandFinish:true})` で旧戦を含む6戦を確認。初戦・再戦の予告中は打鍵を判定せず、ヒント、計時、録画、伴奏が始まらないか。Esc、非表示、復帰後も最初の出題と録画の起点が一致し、以前の中断分は開始まで残るか。最終打で記録を確定し、ボス名と FINISH! の自動送り・手動送り・長押しで保存や決定を繰り返さないか。再開では予告を、端末内・共有の再生では両方の合図を省く | battle-cues、boss、replay-share、sky-meter、training |
 | [アリーナの予告](../game/progression.md#アリーナ) | 第10島クリアで英字戦の条件が見え、第1〜12島完走で選べる。合計★113では第40島の表示前後で総合戦の予告なし／あと1を比較。★114なら表示前でも挑戦可。閉じるボタンと先頭の入口が重ならないこと、飛び級・プレイヤー変更・戦いからの復帰時の項目とフォーカスも確認 | arena、keys、orrery、orrery-gate、exam |
