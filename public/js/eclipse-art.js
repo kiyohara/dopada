@@ -36,7 +36,7 @@
       </g>`;
     }).reverse().join("");
     // 天球と軌道は入口と同じ原画。取り戻す六輪だけを重ねる。
-    scene.innerHTML=`<svg viewBox="0 0 1000 670" focusable="false">
+    scene.innerHTML=`<svg viewBox="0 0 1000 670" data-encounter="orrery" aria-hidden="true" focusable="false">
       <g class="orreryRings">${rings}</g>
     </svg>`;
     rack.innerHTML=palette.map((color,i)=>`<svg style="--seal:${color}" viewBox="0 0 48 36" focusable="false">
@@ -48,10 +48,11 @@
       seals:Array.from(rack.children),previous:-1};
   }
 
-  let active,pulse;
+  let active,pulse,recoil;
   function cancel() {
     pulse?.cancel();
-    pulse=null;
+    recoil?.cancel();
+    pulse=recoil=null;
   }
   reduced.addEventListener("change",cancel);
   document.addEventListener("visibilitychange",cancel);
@@ -85,6 +86,7 @@
     active.previous=won;
     if(!simple && !playback && won>previous && won && (finish || type==="hit")) {
       cancel();
+      if(previous>=0) recoil=bossRecoil(scene.firstElementChild,won);
       pulse=(finish?rack:seals[won-1]).animate?.([
         {transform:"scale(.72)"},{transform:"scale(1.12)",offset:.48},{transform:"scale(1)"}
       ],{duration:finish?610:420,easing:"ease-out"});

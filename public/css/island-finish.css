@@ -25,6 +25,12 @@
   gap:min(4dvh,6vw);
 }
 #islandFinish > * {pointer-events:none}
+#islandFinish > :is(.eclipseFace,svg[data-encounter="orrery"]) {
+  position:absolute; z-index:-1; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:min(92vw,116dvh); opacity:.68;
+  background:var(--boss-art,url(../assets/eclipse.svg)) center/contain no-repeat;
+  mask-image:linear-gradient(black 20%,#0007 45% 55%,black 80%);
+}
 #islandFinish::before,#islandFinish::after {
   content:""; position:absolute; pointer-events:none; z-index:-1;
 }
