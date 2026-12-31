@@ -14,7 +14,9 @@ checkInChrome(async({send,read,run,load,seeds,key,tap,delay})=>{
       const el=s=>document.querySelector(s);
       const rect=s=>el(s).getBoundingClientRect();
       const menu=rect("#mapActions"),map=rect("#map"),exam=rect("#examHere"),rail=rect("#altitudeRail");
-      if(menu.top<rect("header").bottom-1 || menu.bottom>map.top+1 || Math.abs(rail.top-map.top)>1 ||
+      if(menu.top<rect("header").bottom-1 || Math.abs(menu.top-map.top)>1 || Math.abs(rail.top-menu.bottom)>1 ||
+        getComputedStyle(el("#mapActions")).backgroundImage!=="none" ||
+        getComputedStyle(el("#mapActions")).backgroundColor!=="rgba(0, 0, 0, 0)" ||
         rect("#lab").left>24 || rect("#worlds").right<width-24 || Math.abs(exam.x+exam.width/2-width/2)>1)
         throw Error(width+"px 地図上辺のメニューと高度計");
       if(el("#player").checkVisibility() || el("#shareGame").checkVisibility() ||
@@ -102,8 +104,14 @@ checkInChrome(async({send,read,run,load,seeds,key,tap,delay})=>{
       const actual=await run((ui,rail)=>{
         const map=$("#map").getBoundingClientRect(),node=$(".island[aria-pressed=true]");
         const label=node.querySelector(".label").getBoundingClientRect();
-        if(map.top!==rail.top || map.bottom!==rail.bottom || label.bottom>map.bottom+1 ||
-            node.getBoundingClientRect().top<map.top-1 ||
+        // 地図上端は空でつなぎ、スクロール後も前景の操作域はメニューに入れない。
+        const surface=$("#mapSurface"), edge=parseFloat(getComputedStyle(surface).clipPath.slice(6));
+        if(Math.abs(surface.getBoundingClientRect().top+edge-rail.top)>1 ||
+           !document.elementsFromPoint(map.width/2,rail.top-4).includes($("#map")) ||
+           document.elementsFromPoint(map.width/2,rail.top-4).includes(surface))
+          throw Error(innerWidth+"px 移動ボタンの背後に島が入り込んだ");
+        if($("#mapActions").getBoundingClientRect().bottom!==rail.top || map.bottom!==rail.bottom || label.bottom>map.bottom+1 ||
+            node.getBoundingClientRect().top<rail.top-1 ||
             !node.contains(document.elementFromPoint(label.x+label.width/2,label.y+label.height/2)))
           throw Error(innerWidth+"×"+innerHeight+" 選択した島が地図から外れた "+id());
         return id();

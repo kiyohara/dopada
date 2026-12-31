@@ -26,7 +26,7 @@ async function sweep(ui,mode,near=false) {
   const block=e=>e.stopImmediatePropagation();
   if(mode==="events") map.addEventListener("scroll",block,true);
   const max=map.scrollHeight-map.clientHeight;
-  const span=near ? map.clientHeight*1.6 : max;
+  const span=near ? rail.clientHeight*1.6 : max;
   const path=near ? [0,1,0,1,0] : [1,0,.73,.22,1,0,1];
   const steps=near ? 24 : 16;
   const times=[],updates={sky:0,rail:0,selection:0};
@@ -151,7 +151,7 @@ checkInChrome(async ({run,read,send,load,seeds,delay,key})=>{
     assert.equal(updates.sky,0);
     assert.equal(updates.selection,0);
     await run(async(ui,count)=>{
-      const map=$("#map"), rail=$("#altitudeRail"), h=map.getBoundingClientRect().height;
+      const map=$("#map"), rail=$("#altitudeRail"), h=rail.getBoundingClientRect().height;
       const buttons=$$("#islands > .island"), max=map.scrollHeight-map.clientHeight;
       const check=(ok,msg)=>{if(!ok) throw Error(count+"島 "+msg);};
       // 横並びは3島が2段、2島が1段。島の数から計5段分を引く。
@@ -196,7 +196,8 @@ checkInChrome(async ({run,read,send,load,seeds,delay,key})=>{
   const top='document.querySelector("#map").scrollTop';
   const pos=await run(()=>{
     const map=document.querySelector("#map"), r=map.getBoundingClientRect();
-    return {x:r.x+r.width*.24,y:r.y,h:r.height,max:map.scrollHeight-map.clientHeight};
+    const {top:y,height:h}=document.querySelector("#altitudeRail").getBoundingClientRect();
+    return {x:r.x+r.width*.24,y,h,max:map.scrollHeight-map.clientHeight};
   });
   const {x,y,h,max}=pos;
   assert.ok(Math.abs(max/h-(ids.length-6)*.8)<.05,"46島を41段で表示");

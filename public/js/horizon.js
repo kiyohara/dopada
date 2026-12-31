@@ -139,7 +139,7 @@
     const still=reduced.matches || quality?.value==="0";
     layer.classList.toggle("hzStill",still);
     if(document.hidden) return;
-    height=map.clientHeight;
+    height=map.clientHeight-document.getElementById("mapActions").offsetHeight;
     bottom=journey.offsetHeight-height;
     stride=planes.length>1 ? journey.offsetHeight*(planes[0].y-planes[1].y)/100 : 0;
     previous=map.scrollTop;
