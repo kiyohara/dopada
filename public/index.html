@@ -420,10 +420,25 @@
     <button type="button" class="square close" aria-label="プレイヤー一覧に戻る" autofocus>×</button>
     <h2 id="manageTitle">プレイヤーの管理</h2>
     <strong id="managedPlayer"></strong>
+    <button type="button" id="renamePlayer" aria-haspopup="dialog">名前を変更</button>
     <button type="button" id="resetIslands" aria-haspopup="dialog">島の進行をやり直す</button>
     <button type="button" id="resetPlayer" aria-haspopup="dialog">すべてやり直す</button>
     <button type="button" id="deletePlayer" aria-haspopup="dialog" aria-describedby="lastPlayer">プレイヤーを削除</button>
     <p id="lastPlayer" hidden>最後の1人は削除できません。</p>
+  </dialog>
+  <dialog id="renameDialog" aria-labelledby="renameTitle renameTarget">
+    <h2 id="renameTitle">名前を変更</h2>
+    <strong id="renameTarget"></strong>
+    <form id="renameForm">
+      <label for="renameName">新しい名前（10文字以内）</label>
+      <input id="renameName" required maxlength="10" autocomplete="off" autofocus>
+      <p>この端末での名前だけを変更します。<br>記録とコールサインはそのままです。</p>
+      <p id="renameError" role="alert" hidden></p>
+      <div class="options">
+        <button type="button" id="renameCancel">取り消し</button>
+        <button type="submit" id="renameSave">変更する</button>
+      </div>
+    </form>
   </dialog>
   <dialog id="resetDialog" aria-labelledby="resetTitle resetTarget" aria-describedby="resetWarning">
     <h2 id="resetTitle"></h2>

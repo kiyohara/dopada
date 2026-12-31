@@ -413,10 +413,15 @@ function writeProfiles(next, action = "save", target = current) {
   // 表示中と管理対象、保存時のプレイヤーは異なることがある。
   // 削除前の行番号で別タブの移動を反映し、保存に成功してから手元も更新する。
   const remove = action === "remove";
-  const inherit = moved && (action === "save" || moved.index !== target);
+  const inherit = moved && (action === "save" || action === "rename" || moved.index !== target);
   const stored = parseSave(raw)?.profiles;
   let output = next;
-  if ((action === "select" || action === "reset" || remove) && Array.isArray(stored) &&
+  if (action === "rename" && Array.isArray(stored) && stored.length===profiles.length &&
+      stored.every((p,i)=>p?.name===profiles[i].name)) {
+    // 名前以外は旧形式の記録や他の画面での移動も含め、保存済みのまま保つ。
+    output = stored.slice();
+    output[target] = {...stored[target],name:next[target].name};
+  } else if ((action === "select" || action === "reset" || remove) && Array.isArray(stored) &&
       stored.length === next.length && stored.every((p,i) => p?.name === next[i].name)) {
     // 読込時に計算し直した他の人の世界番号などを書き出さない。
     output = stored.slice();
@@ -469,9 +474,67 @@ function managePlayer(event,index) {
   guardRepeat(event,resetScope);
   resetScope.showModal();
 }
+function nameError(input) {
+  const name = input.value.trim();
+  if (!name || input.value.length>input.maxLength) return "名前を1〜10文字で入力してください。";
+  if (profiles.some(p=>p.name===name)) return "すでに使われている名前です。";
+  return "";
+}
+const renameDialog = $("#renameDialog"), renameName = $("#renameName");
+let composingName = false;
+$("#renamePlayer").onclick = event => {
+  const index = profiles.indexOf(managed);
+  if (!players.open || !resetScope.open || resetDialog.open || renameDialog.open || index<0) return;
+  $("#renameTarget").textContent = "現在の名前　"+playerLabel(index);
+  renameName.value = managed.name;
+  $("#renameError").hidden = true;
+  composingName = false;
+  event.currentTarget.focus({preventScroll:true});
+  guardRepeat(event,renameDialog);
+  renameDialog.showModal();
+  renameName.select();
+};
+renameName.oninput = () => $("#renameError").hidden = true;
+renameName.addEventListener("compositionstart",()=>composingName=true);
+renameName.addEventListener("compositionend",()=>composingName=false);
+renameDialog.oncancel = event => { if (composingName) event.preventDefault(); };
+$("#renameCancel").onclick = event => {
+  guardRepeat(event,resetScope);
+  renameDialog.close();
+};
+$("#renameSave").onclick = event => guardRepeat(event,players);
+$("#renameForm").onsubmit = event => {
+  event.preventDefault();
+  const index = profiles.indexOf(managed);
+  if (composingName || !renameDialog.open || !resetScope.open || !players.open || index<0) return;
+  const name = renameName.value.trim();
+  let error = name===managed.name ? "現在と違う名前を入力してください。" : nameError(renameName);
+  if (!error) {
+    const updated = profiles.slice();
+    updated[index] = {...managed,name};
+    try {
+      if (!writeProfiles(updated,"rename",index)) error = conflictNotice;
+    } catch {
+      error = "保存できませんでした。名前は変わっていません。";
+    }
+  }
+  if (error) {
+    $("#renameError").textContent = error;
+    $("#renameError").hidden = false;
+    renameName.focus();
+    return;
+  }
+  managed.name = name;
+  $("#newName").setCustomValidity("");
+  renameDialog.close();
+  resetScope.close();
+  drawProfiles();
+  showPlayerName();
+  $$(".managePlayer")[index].focus();
+};
 function askReset(event) {
   const index = profiles.indexOf(managed);
-  if (!players.open || !resetScope.open || resetDialog.open || index<0) return;
+  if (!players.open || !resetScope.open || renameDialog.open || resetDialog.open || index<0) return;
   const islands = event.currentTarget === $("#resetIslands");
   const remove = event.currentTarget === $("#deletePlayer");
   if (remove && profiles.length===1) return;
@@ -579,12 +642,12 @@ $("#newName").oninput = event => event.target.setCustomValidity("");
 $("#addPlayer").onsubmit = event => {
   event.preventDefault();
   if (resetScope.open || resetDialog.open) return;
-  const input = $("#newName"), name = input.value.trim();
-  if (!name || profiles.some(p => p.name === name)) {
-    input.setCustomValidity("新しい名前を入力してください");
+  const input = $("#newName"), error = nameError(input);
+  if (error) {
+    input.setCustomValidity(error);
     return input.reportValidity();
   }
-  profiles.push(makePlayer(name));
+  profiles.push(makePlayer(input.value.trim()));
   switchPlayer(profiles.length-1);
 };
 $$(".close").forEach(b => b.onclick = () => b.closest("dialog").close());
@@ -1005,14 +1068,17 @@ function clearStage() {
   $("#flight").classList.remove("hit");
   $("#particles").replaceChildren();
 }
+function showPlayerName() {
+  $("#nickname").textContent = profiles[current].name;
+  $("#player").setAttribute("aria-label","プレイヤー切り替え　"+profiles[current].name);
+}
 function showMap(i, opened = [], from = null) {
   dopa.sync(!from);
   window.practiceDays?.sync();
   const returning = !!round;
   clearStage();
   updatePrizes();
-  $("#nickname").textContent = profiles[current].name;
-  $("#player").setAttribute("aria-label","プレイヤー切り替え　"+profiles[current].name);
+  showPlayerName();
   $("#world").hidden = $("#brand").hidden = false;
   $("#run").hidden = $("#back").hidden = true;
   setMapAudio(true);
