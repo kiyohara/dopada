@@ -22,8 +22,6 @@ window.celebrateResult = (() => {
     return layer;
   }
 
-  // 一覧の絵と同じ島IDを使う。番号は現在の並びから取り、保存には使わない。
-  const numberOf = s => worlds.flatMap(w=>w.stages).indexOf(s)+1;
   function routeButton({i,w},recommended) {
     const s=worlds[w].stages[i], b=document.createElement("button");
     b.className="primary choice";
@@ -32,7 +30,7 @@ window.celebrateResult = (() => {
       (recommended ? ' <span class="routeRecommend">おすすめ</span>' : '')+
       '</span><strong></strong><span class="routeKeys"></span></span>'+icon("go");
     b.querySelector(".isleArt").dataset.isle=s.id;
-    b.querySelector("small").textContent="第"+numberOf(s)+"島";
+    b.querySelector("small").textContent="第"+islandNumber(s)+"島";
     b.querySelector("strong").textContent=s.name;
     b.querySelector(".routeKeys").append(...islandParts(islandTopic(s,i,w).replaceAll("　"," ")));
     return b;
@@ -139,7 +137,7 @@ window.celebrateResult = (() => {
 
   function islandHeading({alphabetComplete,allComplete}) {
     $("#resultTitle .isleArt").dataset.isle=id();
-    $("#resultTitle .islandName").textContent="第"+numberOf(stage())+"島　"+stage().name;
+    $("#resultTitle .islandName").textContent="第"+islandNumber(stage())+"島　"+stage().name;
     const milestone=$("#summary");
     milestone.textContent=allComplete ? "全"+islandCount+"島クリア！" : alphabetComplete ? "英字26キー達成！" : "";
     milestone.hidden=!milestone.textContent;
@@ -206,7 +204,7 @@ window.celebrateResult = (() => {
     collect.onclick=starRoute ? event=>travel(event,starRoute) : null;
     if (starRoute) {
       const s=worlds[starRoute.w].stages[starRoute.i];
-      collect.querySelector("b").textContent="第"+numberOf(s)+"島 "+s.name;
+      collect.querySelector("b").textContent="第"+islandNumber(s)+"島 "+s.name;
     }
     // おすすめと再挑戦が同じレベルなら、操作とフォーカスを一つにする。
     $("#again").hidden=best===3 || best+1===level;
