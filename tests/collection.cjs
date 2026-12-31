@@ -99,6 +99,7 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
     await tap("#prizes");
     await run((ui,total)=>{
       const el=s=>document.querySelector(s), list=el("#showcase");
+      if(el("#challenge").hidden!==(total%3===0)) throw Error("スター集めの対象有無 "+total);
       if(el("#collection").scrollWidth>el("#collection").clientWidth || list.scrollWidth>list.clientWidth ||
         el("#starGoal").getBoundingClientRect().bottom>list.getBoundingClientRect().top ||
         (innerWidth>=768 && list.scrollHeight>list.clientHeight)) throw Error("一覧の表示範囲");
@@ -233,8 +234,47 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       ui.player(1); ui.click("#prizes");
       old.click(); document.querySelector("#theater").click();
       if(document.querySelector("#showChoices button,#showPicker[open],.skyStill[open],#showcase canvas") ||
-        !document.querySelector("#theater").hidden) throw Error("別プレイヤーに鑑賞が残留");
+        !document.querySelector("#theater").hidden || !document.querySelector("#challenge").hidden)
+        throw Error("別プレイヤーに鑑賞やスター集めが残留");
     },before);
     console.log(width+"×"+height+" ★"+total+" カード・集合・個別・戻り先・プレイヤー切替 OK");
+  }
+  // 全島クリア後も、スター1の島を2の島より優先。長い島名で目的・レベル・操作を確認。
+  const stages=await run(()=>worlds.flatMap(w=>w.stages.map(({id,name})=>({id,name}))));
+  const target=stages.slice().sort((a,b)=>b.name.length-a.name.length)[0];
+  for(const [width,height,best] of [[320,568,1],[568,320,2]]) {
+    const records=Object.fromEntries(stages.map(s=>[s.id,s.id===target.id ? best : 3]));
+    if(best===1) records[stages.at(-1).id]=2;
+    seeds[0].records=records;
+    seeds[0].lastIsland=stages.at(-1).id;
+    await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+    await load(true);
+    await tap("#prizes");
+    const label="スター集め"+target.name+"で"+(best===1?"ハード":"マスター")+"に挑戦";
+    const {nodes}=await send("Accessibility.getFullAXTree");
+    if(!nodes.some(n=>n.role.value==="button" && n.name?.value.replace(/\s/g,"").startsWith(label)))
+      throw Error("スター集めの読み上げ "+label);
+    await run((ui,rank)=>{
+      const button=$("#challenge"), star=button.querySelector(".starSymbol");
+      if(star.ariaHidden!=="true" || getComputedStyle(star).backgroundImage!==getComputedStyle($("#starRoute .starSymbol")).backgroundImage ||
+         +button.querySelector(".levelName").dataset.rank!==rank ||
+         button.scrollWidth>button.clientWidth+1 || button.getBoundingClientRect().bottom>innerHeight ||
+         $("#collection").scrollHeight>$("#collection").clientHeight+1) throw Error("スター集めの表示 "+innerWidth);
+    },best+1);
+    if(best===1) await tap("#challenge > span");
+    else {
+      await key("ArrowLeft");
+      await run(ui=>ui.focus("#challenge"));
+      await key("Enter",true);
+    }
+    await run((ui,island,rank)=>{
+      if(!difficulty.open || id()!==island || +document.activeElement.dataset.level!==rank)
+        throw Error("スター集めの島とおすすめ");
+    },target.id,best+1);
+    await key("Escape");
+    await delay(45);
+    await run((ui,island)=>{
+      if($("dialog[open]") || $(".island[aria-pressed=true]").dataset.stage!==island) throw Error("地図への復帰");
+    },target.id);
   }
 });

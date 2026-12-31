@@ -897,7 +897,7 @@ function openCollection() {
   button.hidden = finish.open || !replay;
   if (replay) {
     const {w,i,best} = replay;
-    button.replaceChildren(worlds[w].stages[i].name+"で ",levelName(best+1)," に挑戦 ≫");
+    button.querySelector("b").replaceChildren(worlds[w].stages[i].name+"で ",levelName(best+1)," に挑戦 ≫");
     button.onclick = () => {
       collection.close();
       world = w;
