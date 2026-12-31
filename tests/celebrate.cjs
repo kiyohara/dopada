@@ -108,7 +108,7 @@ checkInChrome(async({run,load,send,delay,key,tap,seeds})=>{
   await run(ui=>{
     ui.player(3);
     ui.play("#start","0-0",1);
-    ui.focus("#repeatIsland");
+    ui.focus("#routes button");
     if(ui.text("#earned")!=="★+0" || ui.detailText("#resultBest")!=="マスター" ||
       ui.text("#rank").includes("更新")) throw Error("過去の記録と混同");
   });

@@ -22,7 +22,8 @@ checkInChrome(async({run,read,load,seeds,key,tap,send,delay})=>{
       for(let i=0;i<300 && !round.finished;i++) answer(round.spell?.view().next ?? round.sequence[round.count]);
       if(!cutin.hidden) revealResult();
       if(!finish.open || !round.finished) throw Error("成績");
-      ui.focus(round.advance ? "#routes button" : $("#again").hidden ? "#repeatIsland" : "#again");
+      ui.focus(round.advance ? "#routes button" : records[id()]<3 ? "#again" :
+        $("#routes button") ? "#routes button" : !$("#starRoute").hidden ? "#starRoute" : "#return");
     },exam);
     assert.equal(await read("id()"),ids[no-1]);
     assert.deepEqual(await read('$$("#routes .isleArt").map(e=>e.dataset.isle)'),next.map(n=>ids[n-1]));
@@ -44,7 +45,7 @@ checkInChrome(async({run,read,load,seeds,key,tap,send,delay})=>{
   async function travel(n,level,keyboard) {
     const before=await read("records");
     if(keyboard) {
-      await key("ArrowUp");
+      await key("ArrowDown");
       assert.equal(await read("document.activeElement.id"),"starRoute");
       await key("Enter",true);
     } else await tap("#starRoute");
@@ -66,6 +67,7 @@ checkInChrome(async({run,read,load,seeds,key,tap,send,delay})=>{
   await visit(46,through(46),1,[]);
   assert.ok(await read('$("#endingAgain").checkVisibility()'));
   await travel(1,2,false);
+  await visit(46,[...through(45),[46,3]],1,[]);
   await visit(46,through(46).map(([n])=>[n,3]),null,[]);
   assert.ok(await read('$("#endingAgain").checkVisibility()'));
   console.log("スター集め・初回・分岐・合流・飛び級・一巡・全島と全獲得・矢印とタップ・狭幅 OK");

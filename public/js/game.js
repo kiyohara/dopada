@@ -1672,9 +1672,14 @@ function setUnlock(prize, others = []) {
     $("#unlockLabel").textContent = $("#unlockName").textContent = $("#unlockLevel").textContent = "";
   }
 }
+function resultAction() {
+  if (!cutin.hidden) return cutin;
+  if (round.challengeMissed) return $("#repeatIsland");
+  if (!round.advance && !$("#again").hidden) return $("#again");
+  return $("#routes button") || $("#starRoute:not([hidden])") || $("#return");
+}
 function focusResult() {
-  const action = round.advance ? $("#routes button") || $("#return") : $("#again").hidden ? $("#repeatIsland") : $("#again");
-  const button = cutin.hidden ? action : cutin;
+  const button = resultAction();
   button.focus({preventScroll:true});
   // 低い画面で Enter の対象が隠れた場合だけ、必要な分だけスクロールする。
   if (cutin.hidden) button.scrollIntoView({block:"nearest",inline:"nearest"});
@@ -1717,7 +1722,7 @@ const encore=(()=>{
   entry.setAttribute("aria-haspopup","dialog");
   entry.setAttribute("aria-describedby","encoreNote");
   entry.hidden=true;
-  $("#resultMore").before(entry);
+  $("#return").after(entry);
   const panel=document.createElement("dialog");
   panel.id="encore";
   panel.setAttribute("aria-labelledby","encoreTitle");
@@ -2030,6 +2035,8 @@ function complete() {
   }
   const s = stage();
   const key = id(), score = rating(round);
+  const level = Object.keys(modes).indexOf(round.hint)+1;
+  round.challengeMissed = score < level;
   round.advance = !won(selected);
   const before = starCount(), previous = records[key] || 0;
   const locked = ascentBands(worlds).flat().filter(({i,w}) => !unlocked(i,w));
@@ -2115,7 +2122,7 @@ function complete() {
   playIslandFinish(()=>{
     setUnlock(prize,passed.filter(p => p !== prize));
     finish.showModal();
-    window.celebrateResult(round,{score,previous,best,credited,choices,starRoute,gardenChoice,travel,
+    window.celebrateResult(round,{level,score,previous,best,credited,choices,starRoute,gardenChoice,travel,
       opened,arenaNews,alphabetComplete,allComplete,
       total,gain,coins:credited ? amount : 0,balance:dopa.wallet(player.dopa).balance,tip:starTip(round,score,best)});
     focusResult();

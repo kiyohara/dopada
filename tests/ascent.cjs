@@ -520,7 +520,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await run(ui=>ui.play(null,"extra-pair",3));
     await dismissUnlock();
     await delay(430);
-    await run(ui=>ui.result("#repeatIsland"));
+    await run(ui=>ui.result("#return"));
     assert.equal(await read('document.querySelectorAll("#routes button").length'),0);
     await tap("#return");
     await run(ui=>ui.map(3,"extra-pair"));

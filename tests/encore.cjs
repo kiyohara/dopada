@@ -58,7 +58,7 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       const saved=state();
       const first=document.activeElement;
       check(first!==$("#encoreStart"),"初期フォーカス");
-      $("#repeatIsland").focus();
+      $("#return").focus();
       press("ArrowRight");
       ui.focus("#encoreStart");
       ui.click("#encoreStart");

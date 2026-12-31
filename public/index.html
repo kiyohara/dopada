@@ -795,6 +795,7 @@
             <div class="seal">チャレンジ達成</div>
             <strong id="resultMode"></strong>
             <div class="earn"><b id="earned"></b><b id="coins"></b></div>
+            <button id="resultMore" aria-haspopup="dialog">詳しい成績</button>
           </div>
         </div>
         <div class="reason" hidden><b></b><span></span></div>
@@ -810,17 +811,19 @@
         <h2 id="routeTitle"></h2>
         <p id="routeNote" hidden></p>
         <div id="routes"></div>
+        <div class="local" role="group" aria-labelledby="localTitle resultTitle">
+          <em id="localTitle">この島</em>
+          <button id="repeatIsland" class="slate">この島をもう一度</button>
+          <button id="again" class="slate" aria-haspopup="dialog"></button>
+        </div>
+        <button id="bossFromResult" aria-haspopup="dialog" hidden></button>
         <button id="starRoute" class="slate" aria-haspopup="dialog" hidden>
           <span><span class="starSymbol" aria-hidden="true"></span>スター集め</span><b></b>
         </button>
         <button id="endingAgain" class="slate" hidden>終幕をもう一度</button>
-        <button id="bossFromResult" aria-haspopup="dialog" hidden></button>
-        <button id="again" class="slate" aria-haspopup="dialog"></button>
       </section>
       <div class="options">
         <button id="return" class="slate">地図へ</button>
-        <button id="repeatIsland" class="slate">この島をもう一度</button>
-        <button id="resultMore" class="slate" aria-haspopup="dialog">詳しい成績</button>
       </div>
     </div>
   </dialog>

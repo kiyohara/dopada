@@ -183,8 +183,7 @@ window.celebrateResult = (() => {
 
   return function celebrateResult(r,info) {
     if(!dialog.open || !r?.count || r.boss || r.trial || r.playback || !info) return;
-    const {best,score:earned,choices,starRoute,travel}=info;
-    const level=Object.keys(modes).indexOf(r.hint)+1;
+    const {level,best,score:earned,choices,starRoute,travel}=info;
     const rate=Math.floor(100*r.count/(r.count+r.mistakes));
     const average=(Math.ceil(r.time/r.count/10)/100).toFixed(2);
     const islandNumber="第"+numberOf(stage())+"島";
@@ -212,7 +211,7 @@ window.celebrateResult = (() => {
     // おすすめと再挑戦が同じレベルなら、操作とフォーカスを一つにする。
     $("#again").hidden=best===3 || best+1===level;
     $("#again").replaceChildren();
-    if (!$("#again").hidden) $("#again").append(islandNumber+"で ",levelName(best+1)," に挑戦");
+    if (!$("#again").hidden) $("#again").append(levelName(best+1)," に挑戦");
     $("#repeatIsland").replaceChildren(levelName(level),"に再挑戦");
     $("#endingAgain").hidden=!journeyComplete();
     score.querySelector(".celebrateOrbit")?.remove();

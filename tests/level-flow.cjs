@@ -51,6 +51,7 @@ checkInChrome(async({send,read,run,load,seeds,key})=>{
         ui.text("#repeatIsland")!=="マスターに再挑戦") throw Error("今回と挑戦先");
       if(ui.text("#earned",true)!=="★+"+gain || ui.text("#coins",true)!=="+53")
         throw Error("増分 "+ui.text("#coins"));
+      ui.focus("#repeatIsland");
       const before=JSON.stringify(ui.data());
       ui.click("#resultMore");
       if(ui.text("#resultStars",true)!==(5+best+gain)+"（+"+gain+"）" ||
@@ -83,18 +84,23 @@ checkInChrome(async({send,read,run,load,seeds,key})=>{
     if(ui.text("#resultMode")!=="ノーマルクリア" || !/ハード.*12打.*15打/.test(ui.text(".reason",true)) ||
       !ui.detailText("#record").includes("ミス0回") || !ui.detailText(".firstRule").includes("ヒントが出る前に") ||
       !ui.detailText("#goal").includes("あと3打")) throw Error("ミスなし・2秒境界の一発正解");
+    ui.focus("#repeatIsland");
     ui.click("#return");
     ui.click("#start");
     ui.focus("#modes button:nth-child(2)");
     if(ui.text("#islandBest")!=="ノーマル") throw Error("地図に戻った後の選択");
   });
   const records=Object.fromEntries(ids.map(k=>[k,3]));
-  records[ids[45]]=2;
   seeds.splice(0,seeds.length,{name:"Test",records,course:2,lastIsland:ids[45]});
-  await load(true);
-  assert.equal(await read('$("#starTotal").textContent'),"137");
-  assert.equal(await read('$("#nextReward > span").textContent'),"スター全獲得");
-  await run(ui=>{
+  // 重点不足でノーマル認定。最高がハードなら再挑戦だけ、ノーマルなら別の挑戦も残る。
+  for(const best of [2,1]) {
+    records[ids[45]]=best;
+    await load(true);
+    assert.equal(await read('$("#starTotal").textContent'),String(135+best));
+    assert.equal(await read('$("#nextReward > span").textContent'),"スター全獲得");
+    await run(symbolChallenge,best);
+  }
+  function symbolChallenge(ui,best) {
     ui.click("#prizes");
     if(ui.text("#starGoal .levelName")!=="マスター") throw Error("全島達成直前の説明");
     ui.click("#collection .close");
@@ -111,12 +117,22 @@ checkInChrome(async({send,read,run,load,seeds,key})=>{
           shiftKey:/[A-Z!?()+="]/.test(k),bubbles:true,cancelable:true}));
       }
     } finally {delete performance.now;}
+    ui.focus("#repeatIsland");
+    if(ui.text("#repeatIsland")!=="マスターに再挑戦" || $("#again").hidden!==(best===2))
+      throw Error("自己最高の次と再挑戦の重複");
     const reason=ui.text(".reason",true);
     for(const part of ["マスター","必要90%以上","2秒以内","一発正解","「@」0回","「:」0回","「␣」0回","各2回"])
       if(!reason.includes(part)) throw Error("不足 "+part+" "+reason);
     if(ui.text("#resultMode")!=="ノーマルクリア" || !ui.detailText(".focusReport").includes("␣") ||
        !ui.detailText("#goal").includes("「@:␣」を各2回") || reason.includes("ヒント前") || ui.text("#earned")!=="★+0") throw Error("重点の認定");
-  });
+    if(best===1) {
+      if(ui.text("#again",true)!=="ハードに挑戦") throw Error("重点不足時の上位挑戦");
+      ui.click("#again");
+      ui.focus("#modes button:nth-child(2)");
+      ui.click("#backToResult");
+      ui.focus("#again");
+    }
+  }
   records[ids[45]]=3;
   seeds.splice(0,seeds.length,{name:"Test",records,course:2,lastIsland:ids[5]});
   await load(true);
@@ -124,7 +140,9 @@ checkInChrome(async({send,read,run,load,seeds,key})=>{
     ui.play("#start","1-0",2,24,3);
     if(ui.detailText("#resultDetails .next h3")!=="次の目標" || !ui.detailText("#goal").includes("あと1回") ||
        ui.detailText("#resultStars")!=="138（+0）") throw Error("全獲得後の再挑戦で今回の課題が消える");
+    ui.focus("#repeatIsland");
     ui.play("#repeatIsland","1-0",3);
+    ui.focus("#return");
     if(ui.detailText("#resultDetails .next h3")!=="スター全獲得" || !ui.detailText("#goal").includes("全島でマスター"))
       throw Error("全獲得時のマスタークリア");
   });
