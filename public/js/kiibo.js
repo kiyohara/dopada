@@ -120,7 +120,8 @@ const kiibo = (() => {
     const center=box.left+box.width/2;
     tip.textContent=line;
     const w=tip.offsetWidth, h=tip.offsetHeight;
-    const right=document.getElementById("altitudeRail").getBoundingClientRect().left-6;
+    const rail=document.getElementById("altitudeRail").getBoundingClientRect();
+    const right=rail.left-6;
     // 現在地の旗より上、または左右の空きに収める。余白がないときは身振りだけ。
     const island=map.parentElement;
     const above=island.getBoundingClientRect().top-parseFloat(getComputedStyle(island).fontSize)*2.6-h-9;
@@ -131,7 +132,7 @@ const kiibo = (() => {
       [Math.max(area.left+6,Math.min(center-w/2,right-w)),above,"above"],
       [box.right+10,middle,"right"],
       [box.left-10-w,middle,"left"]
-    ].find(([x,y])=>x>=area.left+5 && x+w<=right && y>=area.top+5 && y+h<=area.bottom-5 &&
+    ].find(([x,y])=>x>=area.left+5 && x+w<=right && y>=rail.top+5 && y+h<=area.bottom-5 &&
       !obstacles.some(r=>r.right>x-5 && r.left<x+w+5 && r.bottom>y-4 && r.top<y+h+5));
     if (!spot) { tip.textContent=""; return; }
     const [x,y,side]=spot;

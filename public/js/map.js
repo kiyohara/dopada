@@ -114,7 +114,8 @@ function selectCentralIsland() {
   if (round || $("#world").inert) return false;
   // drawAscent の配置率と同じ座標系で比べる。停止ごとの全島の矩形測定を避ける。
   const journey = $("#journey");
-  const mid = (map.scrollTop+map.clientHeight/2-journey.offsetTop)/journey.offsetHeight*100;
+  const center = (map.clientHeight+$("#mapActions").offsetHeight)/2;
+  const mid = (map.scrollTop+center-journey.offsetTop)/journey.offsetHeight*100;
   let row, nearest = Infinity;
   for (const node of $$("#islands > .island:enabled")) {
     if (row && node.dataset.band===row[0].dataset.band) {

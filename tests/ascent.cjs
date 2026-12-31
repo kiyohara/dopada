@@ -18,7 +18,7 @@ function inspect(ui,ids,names,bands,n) {
   const check=(ok,why)=>{if(!ok) throw Error(n+"島 "+why)};
   const map=el("#world #map"), sky=el("#map > #journey > .ascentSky"), rail=el("#altitudeRail");
   check(map && sky && rail,"縦地図・空・高度計が必要");
-  const box=map.getBoundingClientRect(), h=map.clientHeight, limit=map.scrollHeight-h;
+  const box=map.getBoundingClientRect(), h=rail.clientHeight, limit=map.scrollHeight-map.clientHeight;
   const nodes=[...map.querySelectorAll("#journey #islands > button.island")];
   check(nodes.length===n && nodes.every((b,i)=>b.dataset.stage===ids[i] && !b.disabled),"解放順");
   check(nodes.filter(b=>b.getAttribute("aria-pressed")==="true").length===1,"島の選択数");
@@ -33,7 +33,7 @@ function inspect(ui,ids,names,bands,n) {
   check(orbit,"宇宙の背景が必要");
   // 10段分の高さには整数に丸めたclientHeightではなく、描画上の小数を使う。
   const space=orbit.getBoundingClientRect();
-  check(Math.abs(space.bottom-bg.top)<3 && Math.abs(space.height-.8*(ascentBands(worlds).length-6)*box.height)<3 &&
+  check(Math.abs(space.bottom-bg.top)<3 && Math.abs(space.height-.8*(ascentBands(worlds).length-6)*rail.getBoundingClientRect().height)<3 &&
     getComputedStyle(orbit).backgroundImage.includes("ascent-orbit.svg"),"宇宙の背景とつなぎ目");
   check(n>10 || space.bottom<=sky.parentElement.getBoundingClientRect().top+2,"観測所の先の空が見える");
   check(!el("#practiceIsles,#practiceMap,#extraStages"),"練習諸島の入口が残っている");
@@ -50,7 +50,7 @@ function inspect(ui,ids,names,bands,n) {
   check(Math.abs(bar.bottom-box.bottom)<1 && bar.top>=box.top-1,"高度計は下端を固定");
   check(rail.tabIndex===(n===1?-1:0) && getComputedStyle(rail).visibility==="visible" && track.height>=44,
     "高度計の操作範囲");
-  check(Math.abs(box.height-bar.height)<1 && !rail.style.getPropertyValue("--charted"),"解放済みの高さで正規化");
+  check(Math.abs(box.height-el("#mapActions").offsetHeight-bar.height)<1 && !rail.style.getPropertyValue("--charted"),"解放済みの高さで正規化");
   const zones=[...rail.querySelectorAll(".atlasStrip")].map(el=>el.dataset.zone);
   check(zones.join()===(n>10?"2,1,0":n>5?"1,0":"0"),"解放地域と境界");
   check((getComputedStyle(orbit).visibility==="hidden")===(n<=10),"宇宙の表示開始");
@@ -146,7 +146,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
         assert.deepEqual((await state()).slice(3),before.slice(3),"短い目盛りで保存や開始が発生");
         assert.deepEqual((await state())[0],before[0]);
       }
-      if(n===10) assert.ok(Math.abs(bg-span)<3,"観測所までの背景");
+      if(n===10) assert.ok(Math.abs(bg-span+await read('$("#mapActions").offsetHeight'))<3,"観測所までの背景");
       if([1,6,10,11].includes(n)) {
         await tap("#worlds");
         assert.deepEqual(await run(()=>Array.from(document.querySelectorAll("#atlas[open] [data-region]:not([hidden]):enabled"),b=>b.dataset.region)),
@@ -191,7 +191,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     await delay(280);
     const centered=await run(()=>{
       const mid=node=>{const r=node.getBoundingClientRect();return r.top+r.height/2};
-      const y=mid(document.querySelector("#map"));
+      const y=mid(document.querySelector("#altitudeRail"));
       const sorted=[...document.querySelectorAll("#islands .island")].sort((a,b)=>Math.abs(mid(a)-y)-Math.abs(mid(b)-y));
       return sorted[0].dataset.band;
     });
@@ -502,7 +502,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
     assert.deepEqual(await visible(),["0-0","extra-pair"]);
     assert.ok(await run(()=>{
       const rail=document.querySelector("#altitudeRail");
-      return rail.clientHeight===document.querySelector("#map").clientHeight &&
+      return rail.clientHeight+document.querySelector("#mapActions").offsetHeight===document.querySelector("#map").clientHeight &&
         rail.querySelectorAll(".atlasStrip").length===2 && rail.querySelector(".atlasStrip").dataset.zone==="replay" &&
         rail.querySelectorAll(".altitudeMark").length===2 &&
         rail.querySelectorAll(".altitudeMark.replayOnly").length===1;
@@ -512,7 +512,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       const clip=getComputedStyle(sky).clipPath.match(/^inset\(([.0-9]+)%/);
       return document.querySelector("#islands .replayOnly")?.dataset.stage==="extra-pair" &&
         !document.querySelector("#roads path") && clip &&
-        Math.abs(sky.clientHeight*(1-Number(clip[1])/100)-document.querySelector("#map").clientHeight)<3;
+        Math.abs(sky.clientHeight*(1-Number(clip[1])/100)-document.querySelector("#altitudeRail").clientHeight)<3;
     }),"飛び地のために未到達の空や経路が表示された");
     await key("ArrowUp");
     assert.equal(await selected(),"extra-pair");
@@ -542,7 +542,7 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       if(!clip) return false;
       const edge=sky.getBoundingClientRect().top+sky.clientHeight*Number(clip[1])/100;
       const start=document.querySelector("#journey").getBoundingClientRect().top;
-      return Math.abs(edge-start-document.querySelector("#map").clientHeight*.8)<3;
+      return Math.abs(edge-start-document.querySelector("#altitudeRail").clientHeight*.8)<3;
     }),"飛び地の下で未到達の宇宙が見える");
     await run(ui=>ui.play("#start","extra-lower",1));
     await dismissUnlock();

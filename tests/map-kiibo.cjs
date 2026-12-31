@@ -11,9 +11,9 @@ checkInChrome(async({send,seeds,load,read,run,key,tap,delay})=>{
   const center=()=>read('(()=>{const r=$("#kiiboMap").getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()');
   function checkTip(){
     const tip=$("#kiiboTip"), r=tip.getBoundingClientRect(), area=$("#map").getBoundingClientRect();
-    if(!tip.innerText || !r.width || r.left<area.left || r.right>area.right || r.top<area.top || r.bottom>area.bottom)
+    if(!tip.innerText || !r.width || r.left<area.left || r.right>area.right || r.top<$("#altitudeRail").getBoundingClientRect().top || r.bottom>area.bottom)
       throw Error("吹き出しの範囲 "+innerWidth);
-    for(const node of $$(".island .label,.hzGate b,#altitudeRail,#journey > button:not([hidden])")){
+    for(const node of $$(".island .label,.hzGate b,#altitudeRail,#mapSurface > button:not([hidden])")){
       const b=node.getBoundingClientRect();
       if(b.left<r.right && b.right>r.left && b.top<r.bottom && b.bottom>r.top)
         throw Error("吹き出しと重複 "+node.outerHTML.slice(0,65));

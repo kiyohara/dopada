@@ -27,10 +27,10 @@ checkInChrome(async({seeds,read,run,load,send})=>{
         if(!i && $(".island[data-stage='romaji-zenith']")) throw Error("未解放の島");
         if(i===2) return getComputedStyle(sky).visibility;
         const base=sky.getBoundingClientRect().bottom;
-        const h=map.getBoundingClientRect().height;
+        const {height:h,top}=$("#altitudeRail").getBoundingClientRect();
         const boundary=base-h*6.4;
-        map.scrollTop+=boundary-map.getBoundingClientRect().top-h/2;
-        const y=sky.getBoundingClientRect().bottom-h*6.4-map.getBoundingClientRect().top;
+        map.scrollTop+=boundary-top-h/2;
+        const y=sky.getBoundingClientRect().bottom-h*6.4-top;
         if(Math.abs(y-h/2)>2 || map.scrollWidth>map.clientWidth) throw Error("境界への移動");
         if(stars.height!==getComputedStyle(sky).height || stars.bottom!=="0px" ||
            !stars.backgroundImage.includes("ascent-dust.svg") || stars.pointerEvents!=="none" ||
