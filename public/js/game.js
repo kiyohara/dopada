@@ -138,21 +138,22 @@ function companionForm(p,rank) {
   return {...p,...form,stars:steps[rank-1],rank};
 }
 const dragonPrize = prizes.find(p => p.effect === "dragon");
-// 成長は飛龍の進化前後を1体として扱う。
-const growingItems = [
-  {effect:"kiibo",name:"キーボ"},
-  ...prizes.filter(p => itemSteps[p.effect]?.length > 1),
-  {effect:"confetti",name:"紙吹雪"},
-  {effect:"sticks",name:"サイリウム"},
-  {effect:"pulse",name:"鍵盤の波紋"},
-];
 const specials = [
   {effect:"ensemble",name:"星空の共演"},
   {effect:"nova",name:"星雲の大花火"},
   {effect:"diadem",name:"キーボの特別な冠"},
   {effect:"aurora",name:"極光の星空"},
 ].map(p=>({...p,special:true}));
-const milestones = [...growingItems,prizes.find(p=>p.effect==="rainbow"),...specials].flatMap(p =>
+// 一覧と図鑑の成長段階は同じ種類から作る。飛龍の進化前後は一枠。
+const collectionItems = [
+  {effect:"kiibo",name:"キーボ"},
+  {effect:"confetti",name:"紙吹雪"},
+  {effect:"sticks",name:"サイリウム"},
+  {effect:"pulse",name:"鍵盤の波紋"},
+  ...prizes.filter(p=>p.effect!=="crown"),
+  ...specials,
+];
+const milestones = collectionItems.flatMap(p =>
   itemSteps[p.effect].map((stars,i) => ({...companionForm(p,i+1),stars,rank:i+1}))
 ).sort((a,b) => a.stars-b.stars);
 function earnedRank(p,total) {
@@ -762,9 +763,9 @@ function collectionEffect(effect,level) {
     case "lion": return [turn,[
       "跳び込んで<wbr>衝撃波を放つ","発光装甲が輝く","光の航跡を<wbr>引いて跳ぶ","日食咆哮で<wbr>大きな衝撃波"
     ][rank-1]];
-    case "ensemble": return ["仲間が交代すると","前の仲間が最大"+rank+"体、星環に残る"];
-    case "nova": return ["ODが最大になると","左右に花の形の光が開く"];
-    case "diadem": return ["星冠のキーボが同行すると","冠に金色の光羽が加わる"];
+    case "ensemble": return ["仲間が交代すると","前の仲間が最大"+rank+"体、<wbr>星環に残る"];
+    case "nova": return ["ODが最大になると","左右に花の形の<wbr>光が開く"];
+    case "diadem": return ["星冠のキーボが<wbr>同行すると","冠に金色の光羽が<wbr>加わる"];
     case "aurora": return ["ODが最大になると","背景に極光が広がる"];
   }
 }
@@ -777,12 +778,11 @@ function effectMarkup(effect,level) {
 function drawCollection(total) {
   const list=$("#showcase");
   list.replaceChildren();
-  const crown=prizes.find(p=>p.effect==="crown");
-  const items=[...growingItems.filter(p=>!prizes.includes(p)),...prizes.filter(p=>p!==crown)];
-  for(const item of items) {
+  for(const item of collectionItems) {
     const effect=item.effect, steps=itemSteps[effect], level=itemLevel(effect,total);
     const current=companionForm(item,level);
-    const max=level===steps.length;
+    const rank=unlockRank(item,level);
+    const max=rank && level===steps.length;
     const card=document.createElement("div");
     card.setAttribute("role","listitem");
     card.dataset.effect=effect;
@@ -790,11 +790,11 @@ function drawCollection(total) {
     if(item.watch) card.classList.add("companion");
     const art=effect==="kiibo" ? "" : !level ? icon("lock") : prizes.includes(item) ?
       '<canvas width="420" height="254" data-effect="'+current.effect+'"></canvas>' :
-      '<img alt="" src="'+rewardArt(effect,level)+'">';
+      '<img alt="" src="'+(current.art || rewardArt(effect,level))+'">';
     card.innerHTML='<div class="rewardArt" aria-hidden="true">'+art+'</div>'+
       '<div class="rewardInfo"><div><b>'+current.name+'</b></div>'+
       '<div class="effect">'+effectMarkup(effect,level)+'</div>'+
-      '<div class="progress"><b>'+(level ? "Lv."+level : "未解放")+'</b>'+
+      '<div class="progress"><b>'+(!level ? "未解放" : rank || "解放済み")+'</b>'+
       (max ? '<span class="max">（MAX）</span>' : '')+'</div></div>';
     if (effect==="kiibo") kiibo.mount(card.querySelector(".rewardArt"),level);
     if (current.watch && level) card.querySelector("canvas").style.setProperty("--art","url("+new URL(current.art,document.baseURI).href+")");
@@ -1701,8 +1701,8 @@ function starTip(r,score,best) {
 let opened = [];
 const cutin = $("#unlockCutin"), panel = $("#resultPanel");
 let ignoreTapUntil = 0;
-function unlockRank(p) {
-  return p.special && itemSteps[p.effect].length===1 ? "" : "Lv."+p.rank;
+function unlockRank(p,rank=p.rank) {
+  return p.special && itemSteps[p.effect].length===1 ? "" : "Lv."+rank;
 }
 function setUnlock(prize, others = [], quiet = false) {
   const banner = $("#unlockFinish");

@@ -120,12 +120,11 @@ function checkEntries(ui) {
         if(special[key]) {
           const [when,what]=special[key];
           if(trigger.textContent!==when || !action.textContent.includes(what)) throw Error("特別な演出 "+key);
-        } else {
-          const card=$('#showcase > [data-effect="'+key+'"]');
-          if(card.querySelector("b").textContent!==q.name ||
-             card.querySelector(".effect").innerHTML!==trigger.outerHTML+action.outerHTML)
-            throw Error("コレクションとの不一致 "+q.stars);
         }
+        const card=$('#showcase > [data-effect="'+key+'"]');
+        if(card.querySelector("b").textContent!==q.name ||
+           card.querySelector(".effect").innerHTML!==trigger.outerHTML+action.outerHTML)
+          throw Error("コレクションとの不一致 "+q.stars);
       }
       if(p.watch) {
         const at=boss=>driveLineup(total,boss).find(slot=>slot.partner===p.effect).entryLevel;

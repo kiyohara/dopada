@@ -88,7 +88,7 @@ async function exercise(gl,reduce) {
     if(fromResult) click("#resultMore");
     click(fromResult?"#prizeResult":"#prizes");
     const cards=[...document.querySelectorAll("#showcase > *")];
-    check(cards.map(c=>c.dataset.effect).join(" ")==="kiibo confetti sticks pulse rainbow disco dragon fireworks whale manta lion" &&
+    check(cards.map(c=>c.dataset.effect).join(" ")==="kiibo confetti sticks pulse rainbow disco dragon fireworks whale manta lion ensemble nova diadem aurora" &&
       !get("#showcase button"),"項目の重複・順番と鑑賞の分離");
     if(total>=8) click("#theater");
     for(const [need,effect,lv,name,file] of rewards) {

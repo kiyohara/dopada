@@ -3,11 +3,6 @@
   background:linear-gradient(140deg,#324587,#1e2855); color:#fff0b3; border:1px solid #ffd384;
 }
 #collection .showOptions { flex:none; gap:.5em }
-@media(min-width:960px) and (min-aspect-ratio:6/5) {
-  #collection #showcase:has(> :nth-child(11)) {
-    grid-template-columns:repeat(6,minmax(0,1fr)); font-size:clamp(13px,min(1.36vw,1.78dvh),18px)
-  }
-}
 @media(max-width:680px),(max-height:500px) {
   #collection .showOptions {gap:.32em}
   #collection .showOptions button {font-size:13px;padding:.42em .6em}

@@ -148,7 +148,7 @@ async function rewards({run,load,key,delay},setup) {
       if(ui.text("#prizes")!=="★"+total+"コレクション"+next[total]) throw Error("コレクション入口");
       ui.click("#nextReward");
       if(ui.text("#collectionTitle")!=="コレクション" || !ui.text("#starSum").includes("全"+islandCount+"島で最大★"+maxStars) ||
-        el("#showcase").children.length!==11) throw Error("コレクションと★上限");
+        el("#showcase").children.length!==15) throw Error("コレクションと★上限");
       for(const [effect,steps] of Object.entries(levels)) {
         const row='#showcase > [data-effect="'+effect+'"]';
         const n=steps.filter(t=>t<=total).length;
