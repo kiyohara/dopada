@@ -68,10 +68,10 @@
     for(const shot of shots.values()) shot.cancel();
     shots.clear();
   }
-  function animate(node,frames,duration) {
+  function animate(node,frames,duration,easing="ease-out") {
     if(!node.animate) return;
     shots.get(node)?.cancel();
-    const shot=node.animate(frames,{duration,easing:"ease-out"});
+    const shot=node.animate(frames,{duration,easing});
     shots.set(node,shot);
     shot.onfinish=()=>{ if(shots.get(node)===shot) shots.delete(node); };
   }
@@ -105,6 +105,7 @@
     const won=finish || last ? armor.length : od.power-1;
     const broken=won>previous && event==="hit";
     const impact=giant && previous>=0 && won>previous;
+    const storyImpact=battle.key==="story" && previous>=0 && broken;
     if(giant && finish) result.prepend(face);
     scene.style.setProperty("--damage",damage);
     if(previous!==won) {
@@ -125,6 +126,12 @@
       animate(face,[0,1,-.7,.4,-.18,0].map(x=>({
         translate:(side*x*.8)+"% "+(x*.36)+"%"
       })),260);
+    } else if(storyImpact) {
+      // 夜の影は外れた装甲と逆側へ跳ね、振れを小さくしながら元の位置に戻る。
+      const side=won%2 ? 1 : -1;
+      animate(face,[0,1,-.48,.21,-.07,0].map(x=>({
+        translate:(side*x*2)+"% "+(-x*1.3)+"%", easing:"ease-out"
+      })),320,"linear");
     }
     if(finish) {
       animate(rack,[{opacity:.4,transform:"scale(.8)"},{opacity:1,transform:"scale(1)"}],620);
