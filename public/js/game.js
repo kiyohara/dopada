@@ -2181,7 +2181,9 @@ function complete() {
   const arenaNews = [];
   if (newBattle) {
     const announcement=document.createDocumentFragment();
-    announcement.append(starValue(battles.orrery.min),"で「"+battles.orrery.name+"」を解放");
+    // 通信戦と同時なら天球儀のボタンがないため、アリーナからの入口を案内する。
+    announcement.append(starValue(battles.orrery.min),encounter==="orrery" ? "でボス戦を解放" :
+      "で「"+battles.orrery.name+"」を解放（アリーナの「ボス」）");
     arenaNews.push(announcement);
   }
   const alphabetComplete = !hadKeys && bossReady();
@@ -2538,7 +2540,7 @@ function passExam(w) {
   records=scores;
   const news=newRewards(before,total).map(rewardTitle);
   if (w===7) news.push("アリーナ「星雲の通信塔」");
-  if (before<battles.orrery.min && bossReady("orrery")) news.push(battles.orrery.name);
+  if (before<battles.orrery.min && bossReady("orrery")) news.push(battles.orrery.name+"（アリーナの「ボス」）");
   return {total,gain:total-before,news};
 }
 const exams = createExams();

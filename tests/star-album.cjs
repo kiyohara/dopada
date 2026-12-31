@@ -14,6 +14,20 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
     await tap("#prizes");
     await tap("#starBook");
   };
+  // 第40島がまだ地図にない段階でも、114スターで解放する。
+  await size(320,568);
+  await open(113);
+  await tap(".folioTab:last-of-type");
+  await run(ui=>{
+    const card=$(".folioCard[data-item=arena]");
+    if(!card.matches("div") || ui.text(".folioNext",true)!=="次は星蝕の天球儀あと★1" ||
+       card.scrollWidth>card.clientWidth+1 || !$("#orreryGate").hidden) throw Error("総合戦の予告");
+  });
+  await open(114);
+  await run(ui=>{
+    if(!$(".folioCard[data-item=arena]").matches("button") ||
+       ui.text(".folioCard .folioInfo b",true)!=="星蝕の天球儀") throw Error("総合戦の解放");
+  });
   // 再演は同じ姿でも今の編成を反映する。進化前を現役として予告しない。
   for(const [stars,normal,arena] of [[15,6,14],[26,5,10],[38,4,8],[42,4,8]]) {
     await open(stars);
@@ -85,6 +99,12 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
         }
         if(!panel.querySelector(".folioArt").offsetHeight || when.getBoundingClientRect().bottom>what.getBoundingClientRect().top+1)
           throw Error("絵と説明の位置 "+label);
+        if(item==="arena" && (ui.text(".folioLabel")!=="解放の再演★114" ||
+          panel.querySelector("strong").textContent!==battles.orrery.detail ||
+          trigger!=="発生条件アリーナで「ボス」を選択" ||
+          effect!=="効果ボス戦「星蝕の天球儀」に挑戦できる" ||
+          panel.innerText.split(battles.orrery.name).length!==2))
+          throw Error("総合戦の再演・入口・名称 "+label);
         if(item==="lion") {
           const file="/assets/lion-"+["","i","ii","iii","iv"][rank]+".svg";
           if(!card.querySelector("img").src.endsWith(file) || !panel.querySelector("img").src.endsWith(file))
@@ -117,9 +137,9 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
     await key("Escape");
     await delay(60);
     await run(ui=>ui.focus(".folioCard"));
-    for (const id of ["kiibo","dragon","whale","manta","lion","pulse"]) {
+    for (const id of ["kiibo","dragon","whale","manta","lion","pulse","arena"]) {
       await run((ui,id)=>{
-        const rank=id==="pulse"?1:4;
+        const rank=id==="pulse" || id==="arena" ? 1 : 4;
         $('.folioCard[data-item="'+id+'"][data-rank="'+rank+'"]').click();
       },id);
       await run(async()=>{

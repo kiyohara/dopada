@@ -18,6 +18,9 @@ checkInChrome(async({send,seeds,load,read,run,tap,delay})=>{
     await tap("#lab");
     await tap("#arenaBoss");
     await run(ui=>{
+      if(ui.text("#lab")!=="アリーナ" || ui.text("#arenaBoss",true)!=="ボス" ||
+        ui.text("[data-battle=orrery] > strong",true)!=="星蝕の天球儀" ||
+        $("#arenaList [data-battle=orrery]").disabled) throw Error("図鑑から案内する入口");
       for(const b of document.querySelectorAll("#arenaList button")) {
         const box=b.getBoundingClientRect();
         if(box.top<0||box.bottom>innerHeight||box.height<43||b.scrollWidth>b.clientWidth+1)

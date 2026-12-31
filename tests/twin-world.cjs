@@ -96,7 +96,10 @@ checkInChrome(async({read,load,send,delay,key,tap})=>{
       await read("revealResult()");
     }
     if(total===111) assert.match(await read('nextPrize(111)'),/星蝕の天球儀/);
-    if(total===114) assert.ok(await read('!$("#bossFromResult").hidden && $("#bossFromResult").dataset.encounter==="orrery"'));
+    if(total===114) assert.ok(await read(`!$("#bossFromResult").hidden && $("#bossFromResult").dataset.encounter==="orrery" &&
+      ui.text("#routeNote",true).includes("★114でボス戦を解放") &&
+      ui.text("#bossFromResult",true)==="ボス戦星蝕の天球儀" &&
+      $("#resultActions").innerText.split(battles.orrery.name).length===2`));
     if(total<120) await read("returnToMap()");
   }
   assert.equal(await read('calls.filter(c=>c[0]==="triumph").length'),0);
