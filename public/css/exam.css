@@ -59,6 +59,7 @@
 #exam progress {width:96%; height:12px; accent-color:var(--mint)}
 #exam section {background:#07162e; padding:.8em 0; border-radius:14px}
 #exam small,#examCount {color:var(--mint)}
+#exam small.retry {color:#ffcbac}
 #exam section:has(#examKeys) {container-type:inline-size}
 #examKeys {
   --cap:min(calc(87cqw / var(--slots)),11.5dvh,100px);

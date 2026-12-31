@@ -85,15 +85,22 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
   const initial=await read(saved);
   await tap("#examHere");
   await key("Enter");
-  await feed("FJ");
+  await feed("FJX");
+  assert.ok(await read('!!$("#exam small.retry")'));
   await key("Escape");
+  assert.ok(await read('!$("#exam small.retry") && !$("#examKeys")'));
   assert.equal(await read(saved),initial);
   await preview(0,5);
   await begin(0);
   await feed("XXXXXXXXXX");
+  assert.ok(await read('$("#examCount").textContent.endsWith("ミス 10") && $("#exam small.retry") && $("#examKeys .miss").textContent==="f"'));
+  await feed("FJFJDKDXK");
+  assert.ok(await read('$("#examKeys").textContent==="slsla;a;" && !$("#exam small.retry")'));
   assert.equal(await play(),"もう一歩");
   assert.equal(await read(saved),initial);
   await click("#examRetry");
+  await delay(350);
+  assert.ok(await read('!$("#exam small.retry") && $("#examKeys .active").textContent==="f" && $("#examCount").textContent.endsWith("ミス 0")'));
   await key("Escape");
   await click("#examBack");
   await tap("#worlds");
@@ -309,14 +316,21 @@ checkInChrome(async({read,load,send,tap,delay,key})=>{
           });
       })()`),[w,width,height].join("/"));
     }
-    const location='[...Object.values($("#examKeys .current").getBoundingClientRect().toJSON()),$("#exam progress").value]';
+    if(w===7) await send("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+    const location='[...Object.values($("#examKeys .current").getBoundingClientRect().toJSON()),$("#exam progress").value,$("#exam small").getBoundingClientRect().top]';
     const before=await read(location);
     await feed("x");
     assert.deepEqual(await read(location),before);
     assert.ok(await read('getComputedStyle($("#examKeys .current.miss")).outlineStyle==="dashed" && $("#exam small").textContent.includes("打ち直")'));
+    if(w===0 || w===3 || w===7){
+      await delay(500);
+      assert.deepEqual(await read(location),before);
+      assert.equal(await read('$("#examKeys .current.active[aria-current=step]").textContent'),face[pos]);
+      assert.ok(await read('!$("#examKeys .miss") && $("#exam small.retry").textContent==="同じ位置で打ち直す"'));
+    }
     if(face[pos]==="␣") await key(" ");
     else await feed(face[pos]);
-    assert.ok(await read('!$("#examKeys .miss") && $("#examCount").textContent.endsWith("ミス 1")'));
+    assert.ok(await read('!$("#examKeys .miss") && !$("#exam small.retry") && !$("#exam small").textContent.includes("打ち直") && $("#examCount").textContent.endsWith("ミス 1")'));
   }
   console.log("飛び級の入口・全8世界の範囲と対象・読み上げ名・入力列と訂正・別綴り・中断・不合格・再挑戦・飛び地・保存失敗と競合 OK");
 });
