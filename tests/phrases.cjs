@@ -57,7 +57,7 @@ assert.equal(wordBattle("X"+tape.slice(1)),null);
 assert.notEqual(lessons[22].romaji,21);
 assert.deepEqual(game.lessonDrive({boss:true,romaji:21,sequence:tape}),game.bossDrive(216));
 
-async function exercise(ui,number) {
+async function exercise(ui,number,spell) {
   const check=(yes,msg)=>{ if(!yes) throw Error(number+"島 "+ui.text("#count")+"打 "+msg); };
   const lesson=romaji.lessons[number];
   // 地図と共通入力の結合前だけ、ページ内の仮の入口で同じ出題・昇格APIを使う。
@@ -83,6 +83,8 @@ async function exercise(ui,number) {
   const arrivals=[];
   const reading=document.querySelector("#romajiReading");
   const reward=document.querySelector("#romajiReward");
+  const illustrated=number>=17 && number<=20;
+  const art=word=>"assets/romaji-"+Array.from(word,k=>spell[k]).join("").toLowerCase()+".svg";
   let index=0, letters;
   const units=r.readings.map(text=>text.replaceAll(" ",""));
   for(let i=0;i<r.sequence.length;i++) {
@@ -122,19 +124,25 @@ async function exercise(ui,number) {
       index++;
       letters=null;
     }
-    if(number===18 && ends.includes(r.count) && !r.finished) {
-      const j=ends.indexOf(r.count);
-      check(!reward.hidden && reward.querySelector("span").textContent===order[j] &&
-        !!reward.querySelector("img")===(j<6),"直前の絵の残留");
+    if(illustrated && ends.includes(r.count) && !r.finished) {
+      const word=order[ends.indexOf(r.count)];
+      const images=reward.querySelectorAll("img");
+      check(!reward.hidden && reward.querySelector("span").textContent===word &&
+        images.length===1 && images[0].getAttribute("src")===art(word),"完成語の絵と前問の残留 "+word);
     }
   }
   check(JSON.stringify(arrivals)===JSON.stringify([[2,"crown"],[4,"whale"],[6,"manta"],[8,"lion"]]),"主役の登場 "+arrivals);
   check(r.finished && r.od.full && document.querySelector("#finish").open,"完走");
-  if(number>=17 && number<=20) {
+  if(illustrated) {
     const gallery=document.querySelector("#romajiGallery");
-    check(gallery.children.length===12,"結果の語数");
+    check(reward.hidden && !gallery.hidden && gallery.children.length===12,"完成表示の終了と結果の語数");
     const images=Array.from(gallery.querySelectorAll("img"));
-    check(images.length===(number%2?12:6),"結果の絵数");
+    check(images.length===12,"結果の絵数");
+    order.forEach((word,j)=>{
+      const figure=gallery.children[j];
+      check(figure.querySelector("figcaption")?.textContent===word &&
+        figure.querySelector("img")?.getAttribute("src")===art(word),"結果の語と絵 "+word);
+    });
     await Promise.all(images.map(image=>image.decode()));
   }
   check(Object.values(ui.data().profiles[0].records).filter(n=>n===3).length>=20,"旧記録");
@@ -156,7 +164,7 @@ checkInChrome(async({send,load,run,seeds})=>{
         });
         romaji.addPhraseLesson(phrases.bridge);
       });
-      await run(exercise,n);
+      await run(exercise,n,spell);
       console.log(width+"×"+height,n+"島 完走・訂正・定位置 OK");
     }
   }
