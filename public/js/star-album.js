@@ -91,7 +91,7 @@ window.starAlbum = (() => {
       case "nova": return ["オーバードライブがMAXのとき","左右に花の形の光が開く"];
       case "aurora": return ["オーバードライブがMAXのとき","背景に極光が広がる"];
       case "diadem": return ["星冠のキーボが同行するとき","冠に金色の光羽が加わる"];
-      case "arena": return ["アリーナで総合戦を選択","6つの輪に挑戦できる"];
+      case "arena": return ["アリーナで「ボス」を選択","ボス戦「"+p.name+"」\nに挑戦できる"];
       case "triumph": return ["全46島でマスターをクリア","特別な終幕を鑑賞できる"];
     }
   }
@@ -110,7 +110,8 @@ window.starAlbum = (() => {
     const friend=model.querySelector(".kiiboArt");
     if (friend) friend.dataset.motion="win";
     panel.dataset.effect=p.id;
-    const name=el("strong","",p.name);
+    // 戦いの正式名は効果に一度だけ出し、見出しにはアリーナと同じ種目を使う。
+    const name=el("strong","",p.id==="arena" ? battles.orrery.detail : p.name);
     if (stage(p)) name.append(el("span","folioRank"," "+stage(p)));
     const [when,what]=facts(p);
     panel.append(el("span","folioLabel","解放の再演　",condition(p)),model,
