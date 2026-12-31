@@ -15,7 +15,12 @@ checkInChrome(async({seeds,read,load,run,tap})=>{
       this.targetBus=dest;
       return wire.apply(this,arguments);
     };
-    const test=window.audioProbe={events:[],live:new Set()};
+    const test=window.audioProbe={events:[],live:new Set(),curves:new WeakMap()};
+    const setCurve=AudioParam.prototype.setValueCurveAtTime;
+    AudioParam.prototype.setValueCurveAtTime=function(values,at,duration){
+      test.curves.set(this,{values,at,duration});
+      return setCurve.apply(this,arguments);
+    };
     proto.connect=function(out){
       this.bus=out;
       return connect.apply(this,arguments);
@@ -101,12 +106,19 @@ checkInChrome(async({seeds,read,load,run,tap})=>{
         const nodes=events.slice(at).map(e=>e.node).filter(n=>n.buffer.sampleRate===32000);
         const n=nodes[0];
         const speed=2**(step/12);
-        check(nodes.length===1 && n.buffer===expected && Math.abs(n.playbackRate.value-speed)<1e-6 &&
+        const curve=audioProbe.curves.get(n.playbackRate);
+        if(tone==="blade"){
+          check(curve?.at===n.began && curve.duration===.12 && curve.values.length===121 &&
+            curve.values.every((v,i)=>Math.abs(v-speed*2**((1+Math.cos(Math.PI*i/120))/8))<1e-6),
+            "光剣の立ち上がり "+type+" "+step);
+        } else check(!curve && Math.abs(n.playbackRate.value-speed)<1e-6,"音程 "+tone);
+        check(nodes.length===1 && n.buffer===expected &&
           Math.abs(n.until-n.began-expected.duration/speed)<1e-6 &&
           n.detune.value===0 && Math.abs(n.bus.gain.value-.76)<.001,type+" "+tone+" "+options.combo);
         return n;
       }
       one("preview",{combo:100});one("preview",{miss:true,combo:100},soft);
+      one("encore",{combo:100});one("encore",{miss:true,combo:100},soft);
       cue("start",{world:6});
       let prev;
       for(const [step,end] of [2,6,11,15,39,99,200].entries()){

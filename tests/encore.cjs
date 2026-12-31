@@ -207,6 +207,11 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
     const sound=window.dopadaSound, proto=AudioBufferSourceNode.prototype, {start,stop}=proto;
     const saved=JSON.stringify(localStorage);
     window.dopadaSound=(type,data)=>{calls.push({type,data});sound(type,data);};
+    const curves=new WeakMap(),setCurve=AudioParam.prototype.setValueCurveAtTime;
+    AudioParam.prototype.setValueCurveAtTime=function(values){
+      curves.set(this,values);
+      return setCurve.apply(this,arguments);
+    };
     proto.start=function(...args){voices.push(this);return start.apply(this,args);};
     // 自然な音の終了や光剣のフェードの時刻指定と、試聴切替時の即時停止を区別。
     let cuts=0;
@@ -225,7 +230,8 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
           calls[i].data.miss===miss && !("combo" in calls[i].data),"正誤・単発 "+tone);
         const node=voices[i];
         check(voices.length===i+1 && node.buffer===dopadaTideSound.clip(node.context,tone+(miss?"Soft":"")) &&
-          node.playbackRate.value===1,"基準音 "+tone);
+          (tone==="blade" ? curves.get(node.playbackRate)?.at(-1)===1 : node.playbackRate.value===1),
+          "基準音 "+tone);
       }
       for(const tone of window.dopadaTones) {
         profiles[current].dopa.tone=tone;
@@ -336,6 +342,7 @@ checkInChrome(async({read,send,load,seeds,run,key})=>{
       delete document.hidden;
       window.dopadaSound=sound;
       proto.start=start;proto.stop=stop;
+      AudioParam.prototype.setValueCurveAtTime=setCurve;
     }
   });
   await key("Escape");
