@@ -29,10 +29,11 @@ checkInChrome(async({load,send,run,read,seeds})=>{
       const profile=get("#profiles button");
       expect(profile.firstChild.textContent.includes(name) && !profile.querySelector("i"),"登録名");
       quantity("#profiles button",1);
-      ui.click("#resetPlayer");
+      ui.click("#profiles [aria-pressed=true] + .managePlayer");ui.click("#resetPlayer");
       expect(get("#resetTarget").firstChild.textContent.trim()===name && !get("#resetTarget i"),"消去対象名");
       quantity("#resetTarget",1);
       ui.click("#resetCancel");
+      ui.click("#resetScope .close");
       ui.click("#players .close");
       ui.click("#openingStart");
       const total=get("#starTotal");

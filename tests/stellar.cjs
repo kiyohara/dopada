@@ -193,6 +193,7 @@ async function reset({run,load,key,tap,delay},setup) {
   const open=async()=>{
     await tap("#brand");
     await tap("#openingPlayer");
+    await tap("#profiles [aria-pressed=true] + .managePlayer");
     await tap("#resetPlayer");
     await run(ui=>{
       ui.focus("#resetCancel");
@@ -205,6 +206,7 @@ async function reset({run,load,key,tap,delay},setup) {
   await delay(80);
   assert.deepEqual(await run(ui=>ui.data()),before,"初期選択で消去しない");
   await run(ui=>{
+    ui.click("#resetScope .close");
     if(document.querySelector("#players[open]")) ui.click("#players .close");
     ui.click("#openingStart");
     ui.click("#start"); ui.click("#continue");

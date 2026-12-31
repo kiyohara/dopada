@@ -49,7 +49,7 @@
 
 `readRaw` と `makePlayer` は有効なプロフィールがない場合に旧形式 `dopada.worlds.v3` と `dopada.sky.v1` も参照する。`sameSave` はオブジェクトの項目順や空白を無視し、プレイヤーの配列順を区別する。`writeProfiles` は書き込み直前に前回の内容と照合し、同じ人の選択位置だけが変わった場合と、成績や所持品が変わった場合を区別する。進捗の競合を検出すると保存を止め、再読込を案内する。複数タブを同時にロックする仕組みはない。
 
-保存に失敗しても画面上だけで島の成績が進む場合がある。ドパの確定、購入、[プレイヤーの初期化](../game/manual.md#記録を消す前に)は保存成功を確認する。録画の保存に失敗したときは、従来の録画を保って成績等の保存を再試行する場合がある。再読み込み、ほかのプレイヤーへの切り替え、元のプレイヤーへの復帰を別々に試す。
+保存に失敗しても画面上だけで島の成績が進む場合がある。ドパの確定、購入、[プレイヤーの初期化と削除](../game/manual.md#記録を消す前に)は保存成功を確認する。録画の保存に失敗したときは、従来の録画を保って成績等の保存を再試行する場合がある。再読み込み、ほかのプレイヤーへの切り替え、元のプレイヤーへの復帰を別々に試す。
 
 ## 機能ごとの責務と検査
 
@@ -93,6 +93,7 @@
 | 描画 | `sky3d.js`、`encounter.js`、`lights.js`、`dragon.js`、`manta.js`、`whale.js`、`whale-motion.js` のモデルと動き。`effects.js` の平面描画。練習・鑑賞・録画、[3D画質オフと描画復帰](performance.md#4-描画経路画質と復帰)を別に確認 | render-off、od-load、dragon、dragon-motion、whale、manta、swimming、flight、swoop、skyline、encounter、mirror-wave、fireworks、collection、companion-forms |
 | 音と光 | `game.js` の `emitCue` から `sound.js`・`star-tide.js`、`resonance.js`・`festival.js` へ。起動と購入の音は `score-entry` で区別する。技の音は `sky3d.js` から `tideSound` へ。ミュート、休止、再開、最終打、視差低減を切り分ける | sound、tide-sound、score-entry、sound-play、equipped-audio、tone-contract、star-tide、amber-sound、world-sound、resonance、festival、afterglow |
 | 装備・購入 | `dopa.js` の残高・権利・装備、`key-art.js`・`cosmic-art.js` の見た目。無料試用、購入、再選択、閉じたときのフォーカスを確認 | dopa、wallet、shop-play、key-art、cosmic-art |
+| プレイヤー管理 | 同名の別の行で「管理」を開いても選択が変わらないか。前後の行や選択中の人を削除し、選択・中断分・旧戦の録画の帰属を照合。再読込後の記録、最後の1人の保護、保存失敗や競合時の取り消しも確認 | player-menu、reset-scope、profile-conflict |
 | 記録・初期化 | `game.js` の `makePlayer`・`writeProfiles`。島だけと全消去の両方で、同名を含む別の人の記録、取り消し・連打、別タブの進捗と選択位置、保存失敗を照合。島だけなら中断分と成長が消え、購入・装備・日数報酬が残るか、再読み込みと再解放を経て旧戦を含むベスト・完走記録・録画を確認する | profile-conflict、reset、reset-scope |
 | タイトルと地図 | `opening.js`、`map.js`、`game.js`。ロゴで戻り、プレイヤーや公開版QRを開く。アリーナは地図下部 | opening、navigation、stages |
 | モバイルの開始案内 | タッチ対応のスマホ・タブレットの縦横と狭い PC を比較。地図へ進むときだけ案内し、戻る・決定・連続した Esc・同じタブでの再訪でフォーカスと音を確認。共有録画は停止・再視聴まで案内も端末の記録へのアクセスもないこと。コピーと OS 共有は呼び出しを記録するだけのテスト用処理に差し替え、明示操作時だけ公開版の固定 URL を渡すか確認。オフラインやコピー失敗時にも URL を選択できるか試す | mobile-entry、opening、replay-share、score-entry |

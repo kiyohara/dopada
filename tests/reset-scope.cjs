@@ -24,11 +24,12 @@ checkInChrome(async({send,read,run,load,seeds,key,tap})=>{
     await tap("#openingPlayer");
     await run(ui=>{
       if(!ui.text("#profiles [aria-pressed=true]").includes("テスト（1番目）") ||
-         !ui.text("#selectedPlayer").includes("テスト（1番目）") ||
-         !ui.text("#profiles button:nth-child(2)").includes("テスト（2番目）")) throw Error("同名の対象");
+         !$("#profiles .managePlayer").ariaLabel.includes("テスト（1番目）") ||
+         !ui.text("#profiles .profileRow:nth-child(2) [aria-pressed]").includes("テスト（2番目）")) throw Error("同名の対象");
       $("#newName").value="追加用";
       if($("#players").scrollWidth>$("#players").clientWidth) throw Error("一覧の横幅");
     });
+    await tap("#profiles [aria-pressed=true] + .managePlayer");
     await tap("#resetIslands");
     await run(ui=>{
       ui.focus("#resetCancel");
@@ -44,8 +45,10 @@ checkInChrome(async({send,read,run,load,seeds,key,tap})=>{
     await tap("#resetPlayer");
     await run(ui=>{ui.focus("#resetCancel");if(!ui.text("#resetWarning").includes("名前だけ")) throw Error("全消去");});
     await key("Escape");
-    await tap("#profiles button:nth-child(2)");
+    await tap("#resetScope .close");
+    await tap("#profiles .profileRow:nth-child(2) [aria-pressed]");
     await tap("#openingPlayer");
+    await tap("#profiles [aria-pressed=true] + .managePlayer");
     await tap("#resetIslands");
     assert.match(await run(ui=>ui.text("#resetTarget")),/テスト（2番目）/);
   }
@@ -57,6 +60,7 @@ checkInChrome(async({send,read,run,load,seeds,key,tap})=>{
     ui.click("#player");
     // 同じ位置への連打は、次の画面の確定操作として受け取らない。
     const click=s=>$(s).dispatchEvent(new MouseEvent("click",{detail:1,clientX:100,clientY:100,cancelable:true}));
+    ui.click("#profiles [aria-pressed=true] + .managePlayer");
     click("#resetIslands");click("#resetConfirm");
     if(!$("#resetDialog").open || !attempts().has("keys")) throw Error("連打で消去");
     const save=Storage.prototype.setItem;
@@ -80,7 +84,7 @@ checkInChrome(async({send,read,run,load,seeds,key,tap})=>{
     ui.map(0,"0-0");
     if(dopa.tone()!=="blade" || document.body.dataset.keyboard!=="aurora" || document.body.dataset.partner!=="sun" ||
        !ui.text("#dayDetails strong").includes("三つ星") || bossReady("eclipse1")) throw Error("装備・日数・旧戦");
-    ui.click("#player");ui.click("#resetIslands");ui.click("#resetConfirm");
+    ui.click("#player");ui.click("#profiles [aria-pressed=true] + .managePlayer");ui.click("#resetIslands");ui.click("#resetConfirm");
     if(!passExam(0) || bossReady("eclipse1") || !passExam(1)) throw Error("再到達前の旧戦");
   });
   await load();
@@ -96,7 +100,7 @@ checkInChrome(async({send,read,run,load,seeds,key,tap})=>{
   await load();
   assert.ok(await read('$("#bossGate .bossMark") && !!$("#wordGate .bossMark")'));
   await run(ui=>{
-    ui.click("#player");ui.click("#resetPlayer");ui.click("#resetConfirm");ui.map(0);
+    ui.click("#player");ui.click("#profiles [aria-pressed=true] + .managePlayer");ui.click("#resetPlayer");ui.click("#resetConfirm");ui.map(0);
   });
   assert.deepEqual(await run(ui=>ui.data().profiles[0]),{name:first.name,records:{},world:0,style:"D"});
   // 第10島の通常完走でも、元から旧戦がある人のみ再解放する。
@@ -104,7 +108,7 @@ checkInChrome(async({send,read,run,load,seeds,key,tap})=>{
     seeds.splice(0,seeds.length,{name:"Test",records:records(10),newRoute:!legacy || undefined});
     await load(true);
     await run(ui=>{
-      ui.click("#player");ui.click("#resetIslands");ui.click("#resetConfirm");
+      ui.click("#player");ui.click("#profiles [aria-pressed=true] + .managePlayer");ui.click("#resetIslands");ui.click("#resetConfirm");
       const data=ui.data();
       data.profiles[0].records=Object.fromEntries(bridgeKeys.slice(0,9).map(id=>[id,1]));
       data.profiles[0].world=1;

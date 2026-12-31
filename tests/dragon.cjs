@@ -35,7 +35,7 @@ async function exercise(gl,reduce) {
   }
   function player(index,total) {
     step="旧記録 ★"+total;
-    click("#brand"); click("#openingPlayer"); click("#profiles button:nth-child("+(index+1)+")"); click("#openingStart");
+    click("#brand"); click("#openingPlayer"); click("#profiles .profileRow:nth-child("+(index+1)+") [aria-pressed]"); click("#openingStart");
     check(saved().current===index && stars()===total && !get("dialog[open]"),"プレイヤーと合計");
     check(!has("dragon") && !has("whale") && !has("crown") && !has("manta") && !visible(get("#flight")),"前の仲間が残留");
   }

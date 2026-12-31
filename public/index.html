@@ -396,16 +396,20 @@
     <div class="eyebrow">PLAYERS</div>
     <h2 id="playerTitle">プレイヤーを選ぶ</h2>
     <div id="profiles"></div>
-    <section id="resetScope" aria-labelledby="selectedPlayer">
-      <div id="selectedPlayer">選択中　<strong></strong></div>
-      <button type="button" id="resetIslands" aria-describedby="selectedPlayer" aria-haspopup="dialog">島の進行をやり直す</button>
-      <button type="button" id="resetPlayer" aria-describedby="selectedPlayer" aria-haspopup="dialog">すべてやり直す</button>
-    </section>
     <p>プレイヤーを追加しても<span class="phrase">今の記録は残ります。</span></p>
     <form id="addPlayer">
       <input id="newName" aria-label="新しいプレイヤーの名前" required maxlength="10" placeholder="ニックネーム" autocomplete="off">
       <button class="primary">追加して遊ぶ</button>
     </form>
+  </dialog>
+  <dialog id="resetScope" aria-labelledby="manageTitle managedPlayer">
+    <button type="button" class="square close" aria-label="プレイヤー一覧に戻る" autofocus>×</button>
+    <h2 id="manageTitle">プレイヤーの管理</h2>
+    <strong id="managedPlayer"></strong>
+    <button type="button" id="resetIslands" aria-haspopup="dialog">島の進行をやり直す</button>
+    <button type="button" id="resetPlayer" aria-haspopup="dialog">すべてやり直す</button>
+    <button type="button" id="deletePlayer" aria-haspopup="dialog" aria-describedby="lastPlayer">プレイヤーを削除</button>
+    <p id="lastPlayer" hidden>最後の1人は削除できません。</p>
   </dialog>
   <dialog id="resetDialog" aria-labelledby="resetTitle resetTarget" aria-describedby="resetWarning">
     <h2 id="resetTitle"></h2>

@@ -87,7 +87,7 @@ function exercise(test,storage,profiles) {
     if(el(selector).getAttribute("aria-pressed")!=="true") click(selector);
     selected(i,w);
   }
-  const player=i=>{ click("#brand"); click("#openingPlayer"); click("#profiles button:nth-child("+(i+1)+")"); click("#openingStart"); };
+  const player=i=>{ click("#brand"); click("#openingPlayer"); click("#profiles .profileRow:nth-child("+(i+1)+") [aria-pressed]"); click("#openingStart"); };
   const target=el("#target");
   check(!document.querySelector("#lastHit"),"古い正解欄が残っている");
   // 共有は画面上の静的画像のみ。送信を試みた場合もテスト中は実行しない。

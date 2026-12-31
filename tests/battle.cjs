@@ -158,7 +158,7 @@ async function exercise({send,load,run,seeds,read,delay}) {
   assert.deepEqual(beforeReset.profiles.map(p=>[p.records,p.bossBest]),after.profiles.map(p=>[p.records,p.bossBest]));
   await run(ui=>{
     const {check,el}=bossCheck;
-    ui.click("#player"); ui.click("#resetPlayer"); ui.click("#resetConfirm");
+    ui.click("#player"); ui.click("#profiles [aria-pressed=true] + .managePlayer");ui.click("#resetPlayer"); ui.click("#resetConfirm");
     check(!Object.keys(bossCheck.best()).length && el("#bossGate").hidden,"初期化で最高点・入口を消去");
   });
   await load();

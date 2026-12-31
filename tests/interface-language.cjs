@@ -43,12 +43,14 @@ checkInChrome(async({load,seeds,read,run,tap,key,send,delay})=>{
     await key("Escape");
     await tap("#openingPlayer");
     await checkPhrase("#players p","今の記録は残ります。");
+    await tap("#profiles [aria-pressed=true] + .managePlayer");
     await run(ui=>ui.click("#resetPlayer"));
     const notice=await read('$("#resetWarning").innerText');
     inspect("プレイヤーの記録消去",notice);
     for(const word of ["練習日数","リプレイ","購入品","ドパ","名前","戻せません"]) assert.ok(notice.includes(word),word);
     assert.ok(await read('$("#resetDialog").open && document.activeElement===$("#resetCancel")'));
     await tap("#resetCancel");
+    await tap("#resetScope .close");
     await tap("#players .close");
     await tap("#openingStart");
     assert.deepEqual(await run(ui=>ui.data()),before);

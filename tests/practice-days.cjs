@@ -80,7 +80,7 @@ checkInChrome(async({seeds,send,read,run,tap,key,load})=>{
     startStage();
     if(getComputedStyle($("#daySky i")).animationName!=="none") throw Error("低減");
     showMap(0);
-    ui.click("#player");ui.click("#resetPlayer");ui.click("#resetConfirm");
+    ui.click("#player");ui.click("#profiles [aria-pressed=true] + .managePlayer");ui.click("#resetPlayer");ui.click("#resetConfirm");
     if(ui.text("#practiceDays")!=="練習日数0日" || ui.text(".dayLast b")!=="記録なし") throw Error("初期化");
     switchPlayer(0);
     if(ui.text("#practiceDays")!=="練習日数2日") throw Error("初期化の波及");

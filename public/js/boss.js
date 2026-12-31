@@ -85,8 +85,8 @@ function bossRecords(data) {
   }
   return Object.keys(scores).length ? scores : undefined;
 }
-function clearedThrough(n) {
-  return bridgeKeys.slice(0,n).every(key=>records[key]);
+function clearedThrough(n,scores=records) {
+  return bridgeKeys.slice(0,n).every(key=>scores[key]);
 }
 function bossReady(key=mapBattle) {
   if (key==="training") return true;

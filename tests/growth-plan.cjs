@@ -121,7 +121,7 @@ checkInChrome(async({seeds,load,run,read,key,send})=>{
   assert.equal(await read('document.querySelector("#finish").classList.contains("cutin")'),true);
   await load();
   assert.deepEqual(await inspect(),[]);
-  await run(ui=>{ui.click("#player");ui.click("#resetPlayer");ui.click("#resetConfirm");});
+  await run(ui=>{ui.click("#player");ui.click("#profiles [aria-pressed=true] + .managePlayer");ui.click("#resetPlayer");ui.click("#resetConfirm");});
   assert.equal(await read('profiles[current].growth'),undefined);
   assert.equal(await read('itemLevel("manta",32)'),1);
   console.log("下限解除・図鑑接続・全形態・再解放・装備・個別消去 OK");
