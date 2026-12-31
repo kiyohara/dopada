@@ -118,7 +118,7 @@ async function receive(ctx,url,expected) {
   assert.ok(await read('!location.hash && !receivingReplay && !$("#replayViewer").open && !localStorage.length'));
   // 再生専用画面では旧記録も音設定も読み込まず、戻ってから通常のゲームで復元する。
   const saved=await read(`(()=>{
-    localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[{name:"SampleB",records:{"0-0":3},dopa:{balance:480}}]}));
+    localStorage.setItem(saveKey,JSON.stringify({current:0,profiles:[{name:"SampleB",replayCall:5,records:{"0-0":3},dopa:{balance:480}}]}));
     localStorage.setItem(soundKey,"true");
     return localStorage.getItem(saveKey);
   })()`);
@@ -263,7 +263,10 @@ server.listen(0,"127.0.0.1",()=>{
       if(named!==replayLink.url("story",expected,193) || copies.length!==2 || shares.length!==3)
         throw Error("番号だけで呼び名を付与・自動送信なし");
       ui.click("#closeLink");
-      if(JSON.stringify(ui.data())!==before) throw Error("共有で記録が変化");
+      const after=ui.data();
+      if(after.profiles[0].replayCall!==193) throw Error("組み合わせ番号の保存");
+      delete after.profiles[0].replayCall;
+      if(JSON.stringify(after)!==before) throw Error("呼び名以外の変化");
       return {url:named,expected};
     });
     delete require.cache[require.resolve("./results.cjs")];

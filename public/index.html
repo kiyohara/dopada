@@ -707,7 +707,7 @@
     <div class="replayLook"></div>
     <div class="replayCall">
       <label for="replayCall">コールサイン（任意）</label>
-      <small>共有用の呼び名です。本人の証明には使えません。</small>
+      <small>リンクを作ると、次回も同じ呼び名が選ばれます。<span class="phrase">本人の証明には使えません。</span></small>
       <div>
         <select id="replayCall"></select>
         <button id="shuffleCall" class="slate">おまかせで作る</button>
@@ -720,7 +720,7 @@
         <button id="clearCall" class="slate">匿名に戻す</button>
       </div>
     </div>
-    <button id="makeLink" class="slate">リンクを作成</button>
+    <button id="makeLink" class="slate" aria-describedby="callPreview">リンクを作成</button>
     <textarea id="linkText" aria-label="リプレイのリンク" readonly spellcheck="false" hidden></textarea>
     <div id="linkActions" hidden>
       <button id="copyLink" class="slate" hidden>リンクをコピー</button>

@@ -48,10 +48,15 @@ const replayLink=(()=>{
       Number.isInteger(emblem) && emblem>=0 && emblem<emblems.length ? 128+sky*64+emblem : -1;
   }
   const lastCall=callCode(skies.length-1,emblems.length-1);
+  function callParts(code) {
+    if (Number.isInteger(code) && code>=128 && code<=lastCall)
+      return [Math.floor((code-128)/64),code%64];
+  }
   function callName(code) {
     if(!Number.isInteger(code) || code<0 || code>lastCall) return "";
     if(code<128) return calls[code] || "";
-    return skies[Math.floor((code-128)/64)]+"の"+emblems[code%64];
+    const [sky,emblem]=callParts(code);
+    return skies[sky]+"の"+emblems[emblem];
   }
   // 旧5音の基数を変えず、木の粒は最後に鍵盤・相棒・外周の490通りを追加。
   function outfitCode({outfit,dayStage}) {
@@ -383,5 +388,5 @@ const replayLink=(()=>{
     page.hash=hash;
     return page.href;
   }
-  return {encode,decode,url,calls,skies,emblems,callCode,callName,outfitCode};
+  return {encode,decode,url,calls,skies,emblems,callCode,callName,callParts,outfitCode};
 })();

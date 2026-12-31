@@ -334,6 +334,7 @@ function makePlayer(name, data, old) {
     (replays[battles[key].slot] || (Array.isArray(data?.bossClears) && data.bossClears.includes(key))));
   return { name, records, lastIsland, course:revised || relearn ? 2 : undefined,
     relearn:relearn || data?.relearn===true || undefined,
+    replayCall:data?.replayCall && replayLink.callName(data.replayCall) ? data.replayCall : undefined,
     days:window.practiceDays ? practiceDays.profile(data?.days) : data?.days,
     dopa:data?.dopa ? dopa.wallet(data.dopa) : undefined, vowelFirst:data?.vowelFirst===true || undefined,
     newRoute:typeof data?.newRoute==="boolean" ? data.newRoute : undefined,
@@ -413,14 +414,15 @@ function writeProfiles(next, action = "save", target = current) {
   // 表示中と管理対象、保存時のプレイヤーは異なることがある。
   // 削除前の行番号で別タブの移動を反映し、保存に成功してから手元も更新する。
   const remove = action === "remove";
-  const inherit = moved && (action === "save" || action === "rename" || moved.index !== target);
+  const field = action==="rename" ? "name" : action==="call" ? "replayCall" : null;
+  const inherit = moved && (action === "save" || field || moved.index !== target);
   const stored = parseSave(raw)?.profiles;
   let output = next;
-  if (action === "rename" && Array.isArray(stored) && stored.length===profiles.length &&
+  if (field && Array.isArray(stored) && stored.length===profiles.length &&
       stored.every((p,i)=>p?.name===profiles[i].name)) {
-    // 名前以外は旧形式の記録や他の画面での移動も含め、保存済みのまま保つ。
+    // 対象の一項目以外は旧形式の記録や他の画面での移動も含め、保存済みのまま保つ。
     output = stored.slice();
-    output[target] = {...stored[target],name:next[target].name};
+    output[target] = {...stored[target],[field]:next[target][field]};
   } else if ((action === "select" || action === "reset" || remove) && Array.isArray(stored) &&
       stored.length === next.length && stored.every((p,i) => p?.name === next[i].name)) {
     // 読込時に計算し直した他の人の世界番号などを書き出さない。
@@ -570,8 +572,8 @@ $("#resetConfirm").onclick = event => {
   const updated = profiles.slice();
   if (!remove) updated[index] = makePlayer(player.name);
   if (islands) {
-    const {days,dopa,bossBest,bossClears} = player;
-    Object.assign(updated[index],{days,dopa,bossBest,bossClears},battleReplays(player,maxStars));
+    const {days,dopa,bossBest,bossClears,replayCall} = player;
+    Object.assign(updated[index],{days,dopa,bossBest,bossClears,replayCall},battleReplays(player,maxStars));
     // 旧戦を持つ人は再び10島に到達したときに戻す。再到達前の再初期化でも保持する。
     updated[index].newRoute = !player.newRoute && clearedThrough(10,player.records) ? false : player.newRoute;
   }

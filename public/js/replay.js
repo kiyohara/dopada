@@ -106,8 +106,25 @@ function createBattleReplay() {
   function callNumber() {
     return call.value==="pair" ? replayLink.callCode(sky.selectedIndex,emblem.selectedIndex) : call.selectedIndex;
   }
-  // 呼び名は作成時の選択だけ。変更したら直前のリンクとQRを破棄する。
-  for(const select of [call,sky,emblem]) select.onchange=()=>resetLink(false);
+  // プレイヤーごとに、最後にリンクにした候補番号だけを復元する。
+  function restoreCall(code=0) {
+    const pair=replayLink.callParts(code);
+    call.value=pair ? "pair" : String(code);
+    sky.selectedIndex=pair ? pair[0] : 0;
+    emblem.selectedIndex=pair ? pair[1] : 0;
+    resetLink();
+  }
+  function rememberCall(code) {
+    const player=profiles[current];
+    if ((player.replayCall ?? 0)===code) return true;
+    const next=profiles.slice();
+    next[current]={...player,replayCall:code || undefined};
+    if (!writeProfiles(next,"call")) return false;
+    player.replayCall=next[current].replayCall;
+    return true;
+  }
+  // 選び直しただけでは保存せず、直前のリンクとQRを破棄する。
+  for(const select of [call,sky,emblem]) select.onchange=()=>resetLink();
   $("#shuffleCall").onclick=()=>{
     const pick=select=>Math.floor(Math.random()*select.length);
     const a=pick(sky),b=pick(emblem);
@@ -115,10 +132,10 @@ function createBattleReplay() {
     call.value="pair";
     sky.selectedIndex=a;
     emblem.selectedIndex=same ? (b+1)%emblem.length : b;
-    resetLink(false);
+    resetLink();
   };
   $("#clearCall").onclick=()=>{
-    resetLink();
+    restoreCall();
     call.focus();
   };
   function appearance(data) {
@@ -141,8 +158,7 @@ function createBattleReplay() {
     showQR.setAttribute("aria-expanded","false");
     showQR.textContent="再生用QR";
   }
-  function resetLink(anonymous=true) {
-    if(anonymous) call.selectedIndex=sky.selectedIndex=emblem.selectedIndex=0;
+  function resetLink() {
     $("#callPair").hidden=call.value!=="pair";
     $("#callResult").hidden=call.selectedIndex===0;
     $("#callPreview").value=replayLink.callName(callNumber());
@@ -164,7 +180,7 @@ function createBattleReplay() {
     event.stopPropagation();
     if (!event.repeat) share.close();
   };
-  share.onclose=()=>{ if(!share.open) resetLink(); };
+  share.onclose=()=>{ if(!share.open) restoreCall(); };
   send.onclick=async()=>{
     if(!share.open || !field.value || send.hidden || send.disabled) return;
     const request=++operation;
@@ -306,8 +322,9 @@ function createBattleReplay() {
     const play=box.querySelector(".watchReplay");
     box.querySelector(".shareReplay").onclick=()=>{
       if (!dialog.open || session || !fresh(dialog)) return;
-      resetLink();
-      const saved=profiles[current][slot()];
+      const owner=profiles[current];
+      restoreCall(owner.replayCall);
+      const saved=owner[slot()];
       if(!saved) return;
       scope.replaceChildren(...[replayMode(saved),starValue(saved.stars),...appearance(saved)].map(text=>{
         const item=document.createElement("span");
@@ -315,21 +332,31 @@ function createBattleReplay() {
         return item;
       }));
       make.onclick=()=>{
-        if (!share.open || !dialog.open || !fresh(dialog)) {
+        if (!share.open || !dialog.open || profiles[current]!==owner || !fresh(dialog)) {
           notice.textContent=conflictNotice;
           return;
         }
         const data=readBattleReplay(profiles[current][slot()],maxStars,battle.key);
-        const link=data && replayLink.url(battle.key,data,callNumber());
+        const code=callNumber();
+        const link=data && replayLink.url(battle.key,data,code);
         if (!link) {
           notice.textContent=location.protocol==="file:" ? "配信版で開くとリンクを作成できます。" : "このリプレイの共有リンクは作成できません。";
           return;
+        }
+        let message="共有方法を選んでください。";
+        try {
+          if (!rememberCall(code)) {
+            notice.textContent=conflictNotice;
+            return;
+          }
+        } catch {
+          message="リンクは作成しましたが、次回の呼び名を保存できませんでした。";
         }
         field.value=link;
         make.hidden=true;
         actions.hidden=field.hidden=copy.hidden=false;
         send.hidden=!window.isSecureContext || typeof navigator.share!=="function";
-        notice.textContent="共有方法を選んでください。";
+        notice.textContent=message;
         copy.focus();
       };
       share.showModal();
