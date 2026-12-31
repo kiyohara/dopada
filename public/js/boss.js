@@ -154,7 +154,7 @@ function createBossBattle() {
     $("#bossBreak .eyebrow").textContent=name;
     $("#bossResult .eyebrow").textContent=name+"　/　"+total+"打";
     $("#bossMenu .eyebrow").textContent=(training ? "TRAINING" : "BOSS")+"　/　"+total+"打";
-    $("#bossMenu p").textContent=guide+" 時間制限はなく、島のスターは変わりません。";
+    $("#bossMenu p").replaceChildren(...odParts(guide)," 時間制限はなく、島のスターは変わりません。");
     $("#bossMenu p:last-of-type").textContent="正確さと速さで最大10,000点。中断するか、ヘルプや別の画面を開くと参考点になります。";
     const pending = attempts().get(bossKey);
     const resume = $("#bossContinue");

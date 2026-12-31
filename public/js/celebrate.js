@@ -115,7 +115,7 @@ window.celebrateResult = (() => {
       item.append(label,number);
       return item;
     }));
-    $("#driveSummary").textContent="規定 "+r.count+"打　OD "+driveLabel(r.od);
+    $("#driveSummary").replaceChildren("規定 "+r.count+"打　",odLabel("OD "+driveLabel(r.od)));
     const focus=$("#resultDetails .focusReport");
     focus.hidden=!r.focus;
     focus.textContent=focus.hidden ? "" : normal ? "重点記号　"+focusLabel(r.focus) : "重点記号の一発正解（各2回以上）　"+[...r.focus].map(k=>

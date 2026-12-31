@@ -72,6 +72,10 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
         const [when,what]=panel.querySelectorAll(".folioFact");
         const trigger=when.innerText.replace(/\s/g,""), effect=what.innerText.replace(/\s/g,"");
         const label=item+" Lv."+rank+" "+innerWidth;
+        const odCount=(trigger.match(/オーバードライブ|Lv\./g)||[]).length;
+        if(panel.querySelectorAll(".odMark").length!==odCount ||
+           when.querySelectorAll('.odMark[aria-hidden="true"]').length!==odCount)
+          throw Error("図鑑の段階と発生条件の印 "+label);
         if(!/^発生条件.+/.test(trigger) || !/^効果.+/.test(effect) || /undefined|NaN/.test(panel.textContent))
           throw Error("再演の条件と効果 "+label);
         for(const node of [panel,when,what]) {
