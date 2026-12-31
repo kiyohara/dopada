@@ -37,6 +37,8 @@ function layout(ui,no,branches) {
   const routes=el("#routes");
   check(routes.children.length===branches,"進路数");
   const local=box(el("#resultScore .local")), away=box(el("#resultActions"));
+  for(const button of el(".local").querySelectorAll("button:not([hidden])"))
+    check(box(el("#localTitle")).bottom+3<=box(button).top,"この島の見出しと挑戦ボタンの選択枠");
   check(local.top>=box(el("#resultMore")).bottom && local.bottom<=box(el("#resultScore")).bottom+1,
     "成績の下にこの島の操作");
   check(local.right<=away.left+1 || local.bottom<=away.top+1,"行き先と同じ島の操作を分離");
@@ -74,7 +76,7 @@ function layout(ui,no,branches) {
   }
   if (no===10) check(box(el("#bossPreview")).width && box(el(".skyBird")).width,"予告と星座");
 }
-checkInChrome(async({run,load,send,key,delay,seeds})=>{
+checkInChrome(async({run,load,send,key,tap,delay,seeds})=>{
   seeds.splice(0,seeds.length,{name:"Test",world:0,records:{}});
   const size=(width,height)=>send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
   for(const [no,n,mode="always",retry=false] of [
@@ -98,6 +100,10 @@ checkInChrome(async({run,load,send,key,delay,seeds})=>{
       await size(w,h);
       await run(layout,no,n);
     }
+    if(no===17) {
+      await size(932,430);
+      await run(layout,no,n);
+    }
     await size(834,1194);
     await run(()=>document.querySelector("#resultMore").click());
     for(const [w,h] of [[1194,669],[834,1194],[320,568]]) {
@@ -113,6 +119,17 @@ checkInChrome(async({run,load,send,key,delay,seeds})=>{
       });
     }
     await key("Escape");
+    if(no===17) {
+      await size(375,320);
+      await run(()=>{
+        const b=$("#repeatIsland");
+        b.scrollIntoView({block:"center"});
+        if($("#localTitle").getBoundingClientRect().top<finish.getBoundingClientRect().top ||
+          b.getBoundingClientRect().bottom>finish.getBoundingClientRect().bottom) throw Error("再挑戦欄のスクロール");
+      });
+      await tap("#repeatIsland");
+      await run(()=>{if(finish.open || round.finished || round.count!==0) throw Error("完成絵から再挑戦");});
+    }
   }
   console.log("成績・島絵・進路と詳細の配置を確認");
 });
