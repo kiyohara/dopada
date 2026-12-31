@@ -53,6 +53,8 @@ checkInChrome(async({load,seeds,read,run,tap,key,send,delay})=>{
     await tap("#resetScope .close");
     await tap("#players .close");
     await tap("#openingStart");
+    // 狭幅では「地図へ」と指ガイド練習のタップ位置が近い。画面遷移時の連打防止を過ぎてから操作する。
+    await delay(450);
     assert.deepEqual(await run(ui=>ui.data()),before);
     await tap("#practiceDays");
     await checkPhrase("#dayDetails","必要はありません。");
@@ -87,8 +89,9 @@ checkInChrome(async({load,seeds,read,run,tap,key,send,delay})=>{
       if(box==="#arena"){
         await checkPhrase("#arenaNote","スターは変わりません。");
         assert.match(await read('$("#arenaNote").innerText'),/指ガイド練習.*自己ベスト.*リプレイ/);
-        await tap("[data-battle=training]");
-        const guide=await read('$("#bossMenu p").innerText');
+        assert.ok(await read('$("#arenaPractice").ariaSelected==="true"'));
+        await tap("#arenaList [data-battle=training]");
+        const guide=await read('$("#bossMenu:modal[data-encounter=training] p").innerText');
         inspect("指ガイド練習",guide);
         assert.match(guide,/上段.*ホームには指を戻すだけ/);
         assert.match(await read("trainingKeys()"),/^[QWERTYUIOP]{100}$/);
