@@ -85,15 +85,21 @@ button.island:active:not(:disabled) { scale:1 }
   #islands .label {grid-template-columns:auto; padding:1px 4px; line-height:1.1}
 }
 /* 3行の島札と世界名の間隔を保ち、最上段は地図窓の中央から始める。 */
-@container (height < 200px) and (width < 430px) {
+@container (height < 168px) and (width < 430px) {
   #journey:has(.island + .island) {
-    min-height:calc(var(--span) * 2px);
-    margin-top:calc(50cqh - 100px);
+    --mapUnit:1.68px;
+    min-height:calc(var(--span) * var(--mapUnit));
+    margin-top:calc(50cqh - 50 * var(--mapUnit));
   }
-  #journey:has(.island + .island) .hzBand {height:160px; margin-top:-80px}
+  #journey:has(.island + .island) .hzBand {
+    height:calc(80 * var(--mapUnit)); margin-top:calc(-40 * var(--mapUnit));
+  }
 }
 @container (height < 220px) and (width < 430px) {
   #islands .label {top:72%}
+}
+@container (height < 200px) and (width < 430px) {
+  #islands .label {top:56%; padding-block:0}
 }
 @container (height < 320px) and (430px <= width < 520px) {
   .island.triple .mapTopic {grid-column:1}
@@ -202,9 +208,9 @@ button.island:active:not(:disabled) { scale:1 }
   .island { font-size:12px }
 }
 @media(max-width:560px) and (max-height:600px) {
-  #brief {padding-block:5px 8px}
+  body:not(.playing) {--bar:100px}
+  #brief {padding-block:3px 6px}
   .mapName {min-height:0; margin:0}
-  #desc {min-height:0}
 }
 @media(max-height:550px) and (orientation:landscape) {
   /* 幅560px以下は2行のヘッダの高さを維持する。 */
@@ -212,7 +218,9 @@ button.island:active:not(:disabled) { scale:1 }
   #brief { display:flex; min-height:0; font-size:12px; padding-block:3px 6px }
   #stageNo { display:none }
   .mapName { min-height:0; margin:0 }
-  #desc { min-height:0 }
+  /* 2行のキー例を含む島に移っても、スクロール窓の高さを変えない。 */
+  #desc { min-height:3.2em }
+  @media(min-width:561px) { #desc {min-height:0} }
   .island { width:min(30%,35cqh) }
   .island:only-child { width:min(58%,54cqh) }
 }

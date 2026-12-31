@@ -85,5 +85,40 @@ checkInChrome(async({send,read,run,load,seeds,key,tap,delay})=>{
   await key("Enter");
   await key("Enter");
   assert.ok(await read('!$("#mapActions").getClientRects().length'));
+  // 説明が2行の終点から1行の島に移っても、地図の縮尺とタップ位置を保つ。
+  const ids=await read("worlds.flatMap(w=>w.stages.map(s=>s.id))");
+  seeds.splice(0,seeds.length,{name:"Test",course:2,newRoute:true,
+    records:Object.fromEntries(ids.map(id=>[id,3])),lastIsland:ids.at(-1)});
+  await load(true);
+  for(const [width,height] of [[320,480],[320,568],[390,320],[425,330]]) {
+    await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
+    const rail=await run(()=>{
+      choose(worlds.at(-1).stages.length-1,worlds.length-1);
+      const r=$("#altitudeRail").getBoundingClientRect();
+      return {x:r.left+r.width/2,top:r.top,bottom:r.bottom};
+    });
+    const visible=async expected=>{
+      await delay(320);
+      const actual=await run((ui,rail)=>{
+        const map=$("#map").getBoundingClientRect(),node=$(".island[aria-pressed=true]");
+        const label=node.querySelector(".label").getBoundingClientRect();
+        if(map.top!==rail.top || map.bottom!==rail.bottom || label.bottom>map.bottom+1 ||
+            node.getBoundingClientRect().top<map.top-1 ||
+            !node.contains(document.elementFromPoint(label.x+label.width/2,label.y+label.height/2)))
+          throw Error(innerWidth+"×"+innerHeight+" 選択した島が地図から外れた "+id());
+        return id();
+      },rail);
+      if(expected) assert.equal(actual,expected);
+      else assert.notEqual(actual,ids.at(-1));
+    };
+    await visible(ids.at(-1));
+    await send("Input.dispatchMouseEvent",{type:"mouseWheel",x:32,y:(rail.top+rail.bottom)/2,deltaX:0,deltaY:400});
+    await visible();
+    for(const [y,target] of [[rail.top+3,ids.at(-1)],[rail.bottom-3,ids[0]],[rail.top+3,ids.at(-1)]]) {
+      for(const type of ["mousePressed","mouseReleased"])
+        await send("Input.dispatchMouseEvent",{type,x:rail.x,y,button:"left",clickCount:1});
+      await visible(target);
+    }
+  }
   console.log("地図・タイトル・プレイヤー・QR・アリーナのタップとキー操作 11画面 OK");
 });
