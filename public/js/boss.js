@@ -179,6 +179,7 @@ function createBossBattle() {
   function enter(mode,resume) {
     if (!menu.open || !bossReady(bossKey) || document.hidden) return;
     menu.close();
+    if (!resume && bossKey!=="training") return startWithCountdown(mode,true);
     startStage(bossKey==="training",mode,resume,true);
   }
   for (const [key,gate] of Object.entries(gates)) gate.onclick = () => showMenu(key);
@@ -202,6 +203,12 @@ function createBossBattle() {
 
   function pause(reason) {
     if (!round?.boss || round.finished || intermission.open) return;
+    // 出題前は戦闘も録画も始まっていない。中断扱いにせず、以前の続きも保つ。
+    if (round.pendingStart) {
+      clearStartCue();
+      if (!document.hidden && !guide.open) leave();
+      return;
+    }
     round.reason ||= reason;
     const running = round.since != null;
     pauseClock();
@@ -226,6 +233,7 @@ function createBossBattle() {
   }
   function resume() {
     if (!round?.boss || round.finished || document.hidden || guide.open || round.since != null) return;
+    if (round.pendingStart) return countIn();
     intermission.close();
     updateMeter(true);
     drawTarget();
@@ -317,9 +325,13 @@ function createBossBattle() {
       "目標タイム　"+total/2+"秒以内で速さの評価が満点になります。");
     emitCue("finish");
     document.body.classList.remove("bossBattle");
-    kiibo.celebrate($("#bossResult .eyebrow"),starCount());
-    result.showModal();
-    $("#bossReturn").focus();
+    function showResult() {
+      kiibo.celebrate($("#bossResult .eyebrow"),starCount());
+      result.showModal();
+      $("#bossReturn").focus();
+    }
+    if (training) showResult();
+    else playIslandFinish(showResult);
   }
   return {useRecording(key){if(receivingReplay) selectBattle(key);},get key(){return bossKey;},get origin(){return origin;},placeGate,showMenu,pause,resume,complete};
 }

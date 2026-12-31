@@ -1125,15 +1125,7 @@ function pickMode(retryIndex) {
     b.onclick = () => confirmRestart(key,mode,difficulty,()=>{
       difficulty.close();
       if (retry) returnToMap();
-      const begin=prepareStage(false,mode);
-      if (!begin) return;
-      round.pendingStart=begin;
-      $("#target").replaceChildren();
-      $("#returnGuide").hidden=true;
-      $("#finger").textContent=$("#message").textContent="";
-      for (const cap of keys.values()) cap.classList.remove("active","base");
-      keyboard.classList.remove("homeStart");
-      countIn();
+      startWithCountdown(mode);
     });
     return b;
   });
@@ -1241,6 +1233,17 @@ function flashStart() {
   startCue.textContent="START!";
   startCue.hidden=false;
   cueTimer=setTimeout(clearStartCue,600);
+}
+function startWithCountdown(mode,boss=false) {
+  const begin=prepareStage(false,mode,false,boss);
+  if (!begin) return;
+  round.pendingStart=begin;
+  $("#target").replaceChildren();
+  $("#returnGuide").hidden=true;
+  $("#finger").textContent=$("#message").textContent="";
+  for (const cap of keys.values()) cap.classList.remove("active","base");
+  keyboard.classList.remove("homeStart");
+  countIn();
 }
 // ヘルプ・非表示から戻ったら、出題前に限り3から仕切り直す。
 function countIn() {
@@ -1952,13 +1955,14 @@ function playIslandFinish(done) {
   const played=round;
   const dialog=document.createElement("dialog");
   const place=document.createElement("span"), word=document.createElement("strong");
-  const last=selected===worlds[world].stages.length-1;
+  const last=!played.boss && selected===worlds[world].stages.length-1;
   const bird=last && $("#resultScore > .skyBird");
   dialog.id="islandFinish";
   dialog.classList.toggle("worldClear",last);
   place.className="finishPlace";
   word.className="finishWord";
-  place.textContent=last ? "WORLD "+(world+1)+"　"+worlds[world].name : stage().name;
+  place.textContent=played.boss ? battles[battle.key].name :
+    last ? "WORLD "+(world+1)+"　"+worlds[world].name : stage().name;
   word.textContent=last ? "WORLD CLEAR!" : "FINISH!";
   dialog.setAttribute("aria-label",place.textContent+(last ? " クリア" : " 完走"));
   dialog.append(place);
@@ -2017,7 +2021,7 @@ function complete() {
   clearStartCue();
   if (round.finished) return;
   round.finished = true;
-  window.skyMeter?.finish();
+  window.skyMeter?.finish(round.boss);
   // 録画は完了表示が消えるまで最終フレームと仲間を残す。片付けは replay.stop に集約。
   if (round.playback) {
     renderMotion("A");
