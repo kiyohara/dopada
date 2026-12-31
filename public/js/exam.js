@@ -23,7 +23,7 @@ function createExams() {
   const shortcut=gate.cloneNode(true);
   shortcut.id="examHere";
   $("#start").before(shortcut);
-  let run=null, changed=false, direct=false, guard=0;
+  let run=null, changed=false, direct=false, guard=0, missTimer;
   const el=s=>dialog.querySelector(s);
   const target=()=>worlds.findIndex((_,w)=>examAvailable(w));
   function sync(i,w){
@@ -35,6 +35,7 @@ function createExams() {
     }
   }
   function render(title,html) {
+    clearTimeout(missTimer);
     dialog.innerHTML='<h2 id="examTitle"></h2>'+html;
     el("h2").textContent=title;
     dialog.setAttribute("aria-labelledby",el("#examRegion")?"examTitle examRegion":"examTitle");
@@ -128,7 +129,8 @@ function createExams() {
     run.spell=p.steps ? spelling.create([p.label],p.steps) : null;
     paint();
   }
-  function paint(error=false){
+  function paint(){
+    clearTimeout(missTimer);
     const r=run, p=r.parts[r.index], v=r.spell?.view();
     const count=r.offset+(v?.progress??r.pos);
     el("progress").value=count;
@@ -136,12 +138,18 @@ function createExams() {
     el("strong").textContent=p.label || "左から順に";
     el("#examKeys").replaceChildren(...[...(v?.keys||p.keys)].map((key,i)=>{
       const b=document.createElement("b"), pos=v?.index??r.pos;
-      b.className="glyph "+(i<pos?"done":i>pos?"upcoming":error?"current miss":"current active");
+      b.className="glyph "+(i<pos?"done":i>pos?"upcoming":r.missed?"current miss":"current active");
       if(i===pos) b.setAttribute("aria-current","step");
       setGlyph(b,r.w>=6 ? focusLabel(key) : key.toLowerCase());
       return b;
     }));
-    el("small").textContent=error?"同じ位置の文字を打ち直します":
+    // ×だけを短く出し、打ち直すまでは位置と案内を保つ。
+    if(r.missed){
+      const cap=el(".current");
+      missTimer=setTimeout(()=>cap.classList.replace("miss","active"),250);
+    }
+    el("small").classList.toggle("retry",r.missed);
+    el("small").textContent=r.missed?"同じ位置で打ち直す":
       v?.choices.length>1?"次は "+v.choices.join(" または ").toLowerCase():"光ったキーを入力";
   }
   function finishExam(r,ms){
@@ -220,7 +228,7 @@ function createExams() {
     if (key==null) return;
     r.start??=now;
     const hit=r.spell ? r.spell.hit(key) : key===p.keys[r.pos];
-    if(!hit){ r.miss++; r.missed=true; paint(true); return; }
+    if(!hit){ r.miss++; r.missed=true; paint(); return; }
     if (!r.missed) r.pending.delete(key);
     r.missed=false;
     if(r.spell ? !hit.done : ++r.pos<p.keys.length){paint();return;}
