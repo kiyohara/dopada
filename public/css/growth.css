@@ -184,6 +184,13 @@ body:not(.playing) header #prizes:hover {box-shadow:inset 0 0 0 2px var(--sun)}
 #collection .showOptions { gap:.7em; flex-wrap:wrap }
 .showOptions:not(:has(button:not([hidden]))) {display:none}
 #theater,#challenge { min-width:0; min-height:44px; height:auto; font-size:1em; padding:.63em 1.2em; transform:none; border-radius:.62em }
+#challenge { flex-wrap:wrap; gap:.25em .6em; letter-spacing:0 }
+#challenge > span {
+  padding:.14em .55em; border-radius:1em; background:#162950; color:#ffe496;
+  font-size:max(12px,.88em); white-space:nowrap;
+}
+#challenge .starSymbol { margin-right:.25em }
+#challenge b { font-weight:inherit; word-break:keep-all }
 #theater { border:1px solid #72eadd; color:#a5fff6; background:linear-gradient(120deg,#114963,#222653) }
 #theater::before { content:""; border:solid transparent; border-width:.42em 0 .42em .68em; border-left-color:currentColor }
 #showPicker { width:min(94vw,43em); padding:1.4em }
@@ -242,6 +249,7 @@ body:not(.playing) header #prizes:hover {box-shadow:inset 0 0 0 2px var(--sun)}
   #showChoices { gap:.5em }
 }
 @media(max-width:630px) {
+  #challenge { flex-direction:column }
   #showcase {grid-template-columns:1fr}
   #showPicker {padding-top:1.25em}
   #crewImages { flex-direction:column }
