@@ -184,7 +184,7 @@
 #resultDetails #prizeResult {display:flex; width:100%; text-align:left}
 #resultDetails .focusReport {color:#c2d8eb; font-size:.86em}
 
-@media(min-aspect-ratio:9/10) and (max-height:740px) {
+@media(min-aspect-ratio:9/10) and (max-height:740px),(min-aspect-ratio:3/2) {
   #finish.islandResult[open]:not(.cutin) {--pilot:min(19dvh,15vw)}
   #routes[data-count="3"] .choice {padding-block:.25em}
   #routes[data-count="3"] .dest {gap:.06em}
@@ -220,6 +220,13 @@
   #finish.islandResult[open]:not(.cutin) {--pilot:min(38vw,19dvh); font-size:clamp(14px,min(2.72vw,1.78dvh),22px)}
   #finish #resultPanel {display:flex; flex-direction:column}
   #resultPanel #resultActions {margin-left:0}
+  /* 未達理由・星座・スター集めと下段の操作が同時に並ぶ場合。 */
+  #resultPanel:has(.reason:not([hidden]),#starRoute:not([hidden])) {
+    --gap:clamp(4px,.9dvh,10px);
+  }
+  #resultPanel:has(.reason:not([hidden]),#starRoute:not([hidden])) #routes .choice:not(:only-child) .isleArt {
+    width:min(100%,14dvh);
+  }
   /* 最後の星座を成績に戻しても、終幕と通信戦を含む操作を画面内に保つ。 */
   #resultPanel #resultActions:has(#bossFromResult[data-encounter="signal"]:not([hidden])) {
     display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
@@ -248,6 +255,8 @@
     --gap:clamp(4px,.7dvh,9px);
   }
   #resultPanel:has(#romajiGallery:not([hidden])) #routes .choice:only-child .isleArt {width:min(31%,14dvh)}
+  #resultScore:has(.reason:not([hidden])) #romajiGallery figure {padding-block:0}
+  #resultScore:has(.reason:not([hidden])) #romajiGallery:has(figure:nth-child(7)) img {height:5dvh}
 }
 @media(max-width:560px) {
   #resultPanel #bossFromResult[data-encounter="signal"] {flex-direction:column; gap:.12em}
@@ -278,21 +287,35 @@
   #resultPanel button:focus {outline-offset:0}
 }
 @media(max-height:680px) and (max-width:560px),(max-height:420px) {
-  #finish.islandResult[open]:not(.cutin) {--gap:5px; --pad:6px; font-size:13px}
+  #finish.islandResult[open]:not(.cutin) {--gap:5px; --pad:6px; font-size:13px; max-height:calc(100dvh - 6px)}
+  #resultPanel #resultScore:has(> .skyBird):has(.reason:not([hidden])) {
+    display:grid; grid-template-columns:3fr 2fr; justify-items:center;
+  }
+  #resultScore:has(> .skyBird):has(.reason:not([hidden])) > :not(#resultTitle,.skyBird) {grid-column:1/-1}
+  #resultScore:has(.reason:not([hidden])) > .skyBird {order:-2; height:min(4.2dvh,2em)}
   #finish #resultPanel {padding-block:5px}
   #resultScore .headline {gap:0}
   #resultScore .score {gap:.08em}
   #routes .choice {padding-block:.2em}
   #routes .choice .isleArt {width:min(85%,14dvh)}
+  #resultPanel:has(.reason:not([hidden]),#starRoute:not([hidden])) #routes .choice:not(:only-child) .isleArt {width:min(85%,10dvh)}
   #routes .choice:only-child .isleArt {width:min(31%,17dvh)}
   #resultScore .worldVista {width:min(18%,10dvh)}
   #resultScore > .skyBird {height:6dvh}
   #romajiGallery img {height:7dvh}
-  #romajiGallery:has(figure:nth-child(7)) img {height:4dvh}
+  #resultScore #romajiGallery:has(figure:nth-child(7)) img {height:4dvh}
   #resultPanel #routeNote {line-height:1.2}
   #resultPanel:has(#bossFromResult:not([hidden])) #romajiGallery {gap:2px}
   #finish #resultPanel:has(#romajiGallery:not([hidden])) {--gap:3px; padding-block:3px}
-  #resultPanel:has(#romajiGallery:not([hidden])) #routes .choice:only-child .isleArt {width:24%}
+  #resultPanel:has(#romajiGallery:not([hidden])) #routes .choice:only-child .isleArt {width:18%}
+  #resultPanel:has(#romajiGallery:not([hidden])) #routeTitle {font-size:1em; line-height:1.1}
+  #resultPanel:has(#romajiGallery:not([hidden])) .local {
+    grid-template-columns:auto repeat(2,minmax(0,1fr)); margin:0; padding:3px;
+  }
+  #resultPanel:has(#romajiGallery:not([hidden])) #localTitle {
+    grid-column:1; align-self:center; margin:0; background:none; padding:0;
+  }
+  #resultPanel:has(#romajiGallery:not([hidden])) #repeatIsland:has(+ #again[hidden]) {grid-column:2/-1}
   /* 完成絵が2段になる世界の境目では、行き先の島番号と名前を横に並べる。 */
   #resultPanel:has(#romajiGallery:not([hidden])) #routes .dest {
     grid-template-columns:auto 1fr; gap:1px .4em; align-items:baseline;
