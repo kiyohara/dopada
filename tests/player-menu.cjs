@@ -20,7 +20,7 @@ checkInChrome(async({seeds,load,send,run,read,tap,key,delay})=>{
     await run(ui=>{
       ui.focus("#resetScope .close");
       if (current!==0 || ui.text("#managedPlayer")!=="テスト（2番目）★10") throw Error("管理対象");
-      for(const s of ["#resetScope","#managedPlayer","#resetIslands","#resetPlayer","#deletePlayer"]) {
+      for(const s of ["#resetScope","#managedPlayer","#renamePlayer","#resetIslands","#resetPlayer","#deletePlayer"]) {
         const b=$(s),r=b.getBoundingClientRect();
         if (!b.checkVisibility() || b.scrollWidth>b.clientWidth+1 || r.top<0 || r.bottom>innerHeight)
           throw Error("管理画面の見切れ "+s);
@@ -99,6 +99,8 @@ checkInChrome(async({seeds,load,send,run,read,tap,key,delay})=>{
   saved=await data();
   await run((ui,s)=>$(s).focus(),menu(2));
   await key("Enter");
+  await key("Tab");
+  await run(ui=>ui.focus("#renamePlayer"));
   for(let i=0;i<3;i++) await key("Tab");
   await run(ui=>ui.focus("#deletePlayer"));
   await key("Enter",true);
