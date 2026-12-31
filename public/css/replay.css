@@ -12,9 +12,19 @@
 }
 #replayBar b {font-size:.84em;letter-spacing:.13em;color:var(--mint)}
 #replayBar img {width:6.2em; aspect-ratio:1028/208}
-@media(max-width:540px) {
+@media(max-width:560px) {
   #replayBar img:not([hidden]) + b {display:none}
   #replayBar img {width:min(21vw,6em)}
+}
+/* 文章表示では右上のコンボ欄を空け、最長の時計でもロゴ側で幅を吸収する。 */
+@media(max-width:500px) {
+  .reading #replayBar:has(img:not([hidden])) {
+    left:5px; right:calc(5vw + 74px); transform:none;
+    justify-content:space-between; gap:.25em; padding-left:.5em;
+  }
+  .reading #replayBar img {min-width:0}
+  .reading #replayBar:has(img:not([hidden])) #replayStatus {min-width:4em}
+  .reading #replayBar:has(img:not([hidden])) #stopReplay {padding-inline:.65em}
 }
 /* 共有再生の横画面では、バーとお題の間に合図を挟まず左の余白へ。 */
 @media(orientation:landscape) {
@@ -23,6 +33,17 @@
   }
   .replaying:has(#replayBar img:not([hidden])) #startCue:not(.go) {
     font-size:min(7.5dvh,112px); translate:0 1dvh;
+  }
+  /* かなは横幅いっぱいを使うので、合図はその下のキー列の左へ。 */
+  .replaying.reading:has(#replayBar img:not([hidden])) #startCue.go {
+    position:absolute; top:auto; bottom:0; left:12%; font-size:min(3.5vw,4.4dvh,42px);
+  }
+}
+@media(orientation:landscape) and (max-height:440px) {
+  /* 低い画面では読みの帯を少し詰めて、停止バーと鍵盤下の星座の両方を空ける。 */
+  .replaying.reading:has(#replayBar img:not([hidden])) #run {
+    padding-top:max(17dvh,72px);
+    --reading-height:clamp(12dvh,30dvh - 58px,16dvh);
   }
 }
 #replayTime {font-variant-numeric:tabular-nums;color:#cfe1ff;min-width:4em;text-align:right}
