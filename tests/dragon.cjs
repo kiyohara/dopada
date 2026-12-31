@@ -99,7 +99,7 @@ async function exercise(gl,reduce) {
         const field=card.querySelector(".progress");
         const rank=effect==="crown" || effect==="disco" && total>=18 ? 2 : 1;
         check(text.includes(name) && (unlocked ? field.querySelector("b").textContent==="Lv."+rank :
-          field.querySelector(".starSymbol") && text.includes("解放まで"+(need-total))) &&
+          field.textContent==="未解放") && !field.querySelector(".starSymbol") &&
           card.classList.contains(unlocked?"available":"sealed"),"解放 "+effect);
         if(!unlocked) check(!card.querySelector("canvas,img"),"未解放の画像 "+effect);
       }

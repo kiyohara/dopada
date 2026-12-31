@@ -148,6 +148,32 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
     await tap("#theater");
     await run(()=>{if (!$("#showPicker[open]")) throw Error("3Dショー");});
   }
+  // 最新の取得分にのみ、次の段階と合計からの不足を表示する。
+  for(const [w,h,total] of [[1194,834,67],[834,1194,20],[320,568,1],[568,320,120],[390,844,43]]) {
+    await size(w,h);
+    await open(total);
+    await run((ui,total)=>{
+      const goals=new Map();
+      for(const [item,steps] of Object.entries(itemSteps)) {
+        const level=steps.filter(n=>n<=total).length;
+        if(level && steps[level]) goals.set(item,[level,steps[level]-total]);
+      }
+      for(const card of $$(".folioCard")) {
+        const {item,rank}=card.dataset, goal=card.querySelector(".folioGoal");
+        const [level,left]=goals.get(item) || [];
+        if(+rank===level) {
+          if(goal?.textContent.replace(/\s/g,"")!=="Lv."+(level+1)+"まであと"+left ||
+             !goal.querySelector('.starSymbol[aria-label="スター"]')) throw Error("次の目標 "+item);
+          goals.delete(item);
+        } else if(goal) throw Error("不要な目標 "+item+" "+rank);
+        if(card.scrollHeight>card.clientHeight+1 || card.scrollWidth>card.clientWidth+1)
+          throw Error("目標の見切れ "+item+" "+innerWidth);
+      }
+      if(goals.size) throw Error("目標の不足 "+[...goals.keys()]);
+      $(".folioGoal").click();
+      if(!$("#albumReplay[open]")) throw Error("目標からの再演");
+    },total);
+  }
   await size(834,1194);
   await open(32);
   await run(()=>{
@@ -161,7 +187,7 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
   await key("ArrowRight");
   await key("Enter");
   await run(()=>{
-    if ($$(".folioCard").length!==52 || $(".folioCard button,button.folioCard,.folioList img,.folioList svg") ||
+    if ($$(".folioCard").length!==52 || $(".folioGoal,.folioCard button,button.folioCard,.folioList img,.folioList svg") ||
         !$(".folioCard").textContent.includes("虹色")) throw Error("未解放の絵と再演を隠す");
     const [next,...rest]=$$(".folioInfo");
     if(next.querySelector(".folioStage").textContent!=="Lv.1" || !next.textContent.includes("次の解放") ||
@@ -173,13 +199,17 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
   await delay(60);
   // 過去に取得した段階が合計より先でも、未解放扱いや負の不足数にしない。
   await size(320,568);
-  await run(()=>{
-    const entries=albumEntries(0), old=entries.find(p=>p.at===28);
-    Object.assign(old,{earned:true,carried:true});
-    window.starAlbum({total:0,entries});
+  await run(ui=>{
+    const levels=activeLevels;
+    try {
+      activeLevels=(effect,n,rank)=>effect==="dragon" ? 2 : rank;
+      window.starAlbum({total:24,entries:albumEntries(24)});
+    } finally {activeLevels=levels;}
     const card=$(".folioCard");
     if(card.querySelector(".folioState").textContent!=="旧版で取得済み" ||
-       card.querySelector(".folioStage").textContent!=="Lv.2" || card.textContent.includes("あと") ||
+       card.querySelector(".folioStage").textContent!=="Lv.2" ||
+       ui.text(".folioCard .folioGoal")!=="Lv.3まであと★36" ||
+       $('.folioCard[data-item=dragon][data-rank="1"] .folioGoal') ||
        card.scrollHeight>card.clientHeight+1) throw Error("旧版で取得済み");
     card.click();
     if(!$("#albumReplay[open]")) throw Error("旧版の再演");

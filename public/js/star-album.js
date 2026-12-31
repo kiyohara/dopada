@@ -125,6 +125,8 @@ window.starAlbum = (() => {
   }
   function show(owned) {
     const visible=entries.filter(p=>p.earned===owned);
+    // 解放順の末尾が各種の現在の段階。旧版で先に取得した分も含める。
+    const latest=new Map(visible.map(p=>[p.id,p]));
     if (owned) visible.reverse();
     const cards=visible.map((p,i)=>{
       const card=el(owned ? "button" : "div","folioCard");
@@ -137,6 +139,10 @@ window.starAlbum = (() => {
       if (!owned && !i) info.append(el("span","folioState","次の解放"));
       if (p.former) info.append(el("span","folioState","進化前"));
       if (p.carried) info.append(el("span","folioState","旧版で取得済み"));
+      if (owned && !p.former && latest.get(p.id)===p) {
+        const next=itemSteps[p.id]?.[p.rank];
+        if (next>total) info.append(el("span","folioGoal","Lv."+(p.rank+1)+"まで あと ",starValue(next-total)));
+      }
       card.append(art(p),info);
       if (owned) {
         card.setAttribute("aria-haspopup","dialog");

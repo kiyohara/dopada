@@ -143,7 +143,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     }
     ui.map(0,"0-0");
     ui.click("#nextReward");
-    if (!ui.text("#starGoal").includes("合計★0") || ui.text("#showcase [data-effect=rainbow] .progress span")!=="解放まで★2" || document.querySelector("#dragonWatch")) throw Error("初期目標");
+    if (!ui.text("#starGoal").includes("合計★0") || ui.text("#showcase [data-effect=rainbow] .progress")!=="未解放" || document.querySelector("#dragonWatch")) throw Error("初期目標");
     ui.click("#collection .close");
   },limits);
 
@@ -220,10 +220,8 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
         if (steps.length===1) continue;
         const level=steps.filter(n=>total>=n).length;
         const row='#showcase > [data-effect="'+effect+'"]';
-        if (ui.text(row+" .progress b")!==(level ? "Lv."+level : "未解放") ||
-            ui.text(row+" .progress span")!==(steps[level] ?
-              (level?"次まで★":"解放まで★")+(steps[level]-total) : "MAX"))
-          throw Error("成長と目標 "+effect);
+        if (ui.text(row+" .progress")!==(level ? "Lv."+level+(level===steps.length?"（MAX）":"") : "未解放"))
+          throw Error("成長段階 "+effect);
       }
       if (!!document.querySelector("#mantaWatch")!==(total>=26)) throw Error("マンタの鑑賞条件");
       if (total>=28 && !document.querySelector("#dragonWatch")) throw Error("進化前の鑑賞");

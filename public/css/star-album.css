@@ -54,6 +54,7 @@ button.folioCard:hover {border-color:#a8fff0}
 .folioInfo small > span:last-child {font-size:.84em;white-space:nowrap;color:#c6e4ff}
 .folioInfo b {font-size:1.06em;text-wrap:balance}
 .folioStage {font-size:.92em;color:var(--mint)}
+.folioGoal {font-size:max(12px,.86em);color:#ffe495;word-break:keep-all}
 .folioState {align-self:flex-start;font-size:max(12px,.76em);color:#dceaff;background:#304975;padding:.12em .55em;border-radius:.35em}
 .folioArt.unseen {font-size:1.8em;color:#9ebcdd}
 div.folioCard:first-child {border-color:#ffda87}
