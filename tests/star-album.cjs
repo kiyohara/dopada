@@ -21,7 +21,7 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
       $('.folioCard[data-item=whale][data-rank="'+rank+'"]').click();
       const trigger=ui.text(".folioFact");
       if(!trigger.includes("通常練習Lv."+n+"アリーナLv."+a) ||
-        !trigger.includes(ui.text("#showcase [data-effect=whale] .rewardTiming"))) throw Error("クジラの交代 "+trigger);
+        ui.text("#showcase [data-effect=whale] .trigger")!=="ODで出番が来ると") throw Error("クジラの交代 "+trigger);
     },normal,arena,stars===42?2:1);
   }
   for (const [width,height] of [[1194,834],[834,1194],[390,844],[568,320],[320,568]]) {
@@ -93,8 +93,10 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
           throw Error("過去の姿 "+label);
         if(item==="dragon" && rank==="4" && trigger!=="発生条件オーバードライブ通常練習・アリーナLv.2から")
           throw Error("共通の登場条件");
-        if(item==="fireworks" && (!trigger.includes("正解時") || !effect.includes(rank*2+"発")))
+        if(item==="fireworks" && (!trigger.endsWith("通常練習Lv.8アリーナLv.20正解時") || !effect.includes(rank*2+"発")))
           throw Error("花火の打ち上げ "+label);
+        if(["confetti","sticks"].includes(item) && !trigger.endsWith("通常練習・アリーナLv.2から（正解時）"))
+          throw Error("ODと正解の両条件 "+label);
         const caps={confetti:[32,64,112,176,256,384],sticks:[4,8,16,30,48],disco:[1,2,3,4,6]};
         if(caps[item] && !effect.includes("最大"+caps[item][rank-1])) throw Error("演出の上限 "+label);
         if(["aurora","nova"].includes(item) && !trigger.includes("オーバードライブがMAX"))

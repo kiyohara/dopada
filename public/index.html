@@ -278,7 +278,7 @@
         </linearGradient></defs>
         <rect x="0" y="0" width="100%" height="100%" rx="16" pathLength="100"/></svg>
       <div id="drive">
-        <div>オーバードライブ <b id="lv"></b></div>
+        <div><span class="odMark" aria-hidden="true"></span>オーバードライブ <b id="lv"></b></div>
         <div id="gauge" role="meter" aria-label="オーバードライブ" aria-valuemin="0"><i></i></div>
       </div>
       <div id="strikes" aria-hidden="true"></div>
@@ -317,7 +317,7 @@
       <button class="square close" aria-label="閉じる">×</button>
     </div>
     <div id="showcase" tabindex="0" role="list" aria-label="解放と強化・通常練習とアリーナでの発動"></div>
-    <p id="starRule"></p>
+    <p id="starRule"><span class="odMark" aria-hidden="true"></span>OD はオーバードライブ。正解でゲージが上がります。<span>仲間は順番に登場。</span></p>
     <div class="showOptions">
       <button class="slate" id="starBook" aria-haspopup="dialog">成長図鑑</button>
       <button class="slate" id="theater" hidden aria-haspopup="dialog">3Dショー</button>
@@ -516,7 +516,7 @@
         <p>「無限演習場」では長文を繰り返し練習できます。規定100打ごとに100ドパが加算されます。「休憩・終了」か Esc で休憩できます。休憩中にヒントを変更できます。「ヒント」が出ている間はタップかスペースで今の1文字を確認できます。自動表示は2秒後かミスしたときです。スターやリプレイは残りません。</p>
         <h3>島と仲間</h3>
         <p>地図のスクロールが止まると中央の島が選ばれます。横に並ぶ島は好きな順に挑戦できます。第22島の次は第23島がおすすめです。第23・24島を両方クリアすると第25島へ進めます。選択中の島を押してもレベルを選べます。最後まで打つとクリアです。世界地図や攻略中の世界の最初の島から飛び級に挑戦できます。合格すると、その世界の未クリアの島は<span class="levelName" data-rank="1">ノーマル</span>クリアになり、各島に<span class="starValue"><span class="starSymbol" role="img" aria-label="スター"></span>1</span>が付きます。</p>
-        <p><span class="wrapUnit"><span class="levelName" data-rank="1">ノーマル</span>は</span>完走、<span class="wrapUnit"><span class="levelName" data-rank="2">ハード</span>は</span>ヒント前の<span class="wrapUnit">一発正解が</span><span class="wrapUnit">6割以上、</span><span class="wrapUnit"><span class="levelName" data-rank="3">マスター</span>は</span>ヒントなしで<span class="wrapUnit">正確さ90%以上</span><span class="wrapUnit">・平均1打2秒以内が</span>条件です。記号の島には追加条件があります。スターは各島の自己最高レベルに応じて増えます。</p>
+        <p><span class="wrapUnit"><span class="levelName" data-rank="1">ノーマル</span>は</span>完走、<span class="wrapUnit"><span class="levelName" data-rank="2">ハード</span>は</span>ヒント前の<span class="wrapUnit">一発正解が</span><span class="wrapUnit">6割以上、</span><span class="wrapUnit"><span class="levelName" data-rank="3">マスター</span>は</span>ヒントなしで<span class="wrapUnit">正確さ90%以上</span><span class="wrapUnit">・平均1打2秒以内が</span>条件です。記号の島には追加条件があります。<span id="starSum"></span></p>
         <p>第38島からは記号を練習します。第45島以降は「␣」が出たときだけスペースを1回押します。お題の区切りに入力は不要です。</p>
         <p>正解するとキーから光が飛びます。<b>もう1回</b> と出たら同じキーを続けて打ちます。ミスでコンボが途切れても、進み具合とレベルは変わりません。</p>
         <p>上のバーが満ちると島の練習は終了です。右下のオーバードライブ（OD）が上がるにつれて音と光が強まり、仲間が交代します。キーボはいつもそばで案内します。</p>

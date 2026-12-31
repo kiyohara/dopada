@@ -728,6 +728,29 @@ function cardTiming(item,total) {
     "通常練習・アリーナ\nLv."+normal+"から"+(hit ? "（正解時）" : "") :
     "通常練習 Lv."+normal+"\nアリーナ Lv."+arena);
 }
+// 一覧では条件と画面で起きることを分ける。編成ごとの詳細なODは図鑑の再演へ。
+function collectionEffect(effect,level) {
+  const up="ODが上がると", hit="OD上昇後に<wbr>正解すると", turn="ODで<wbr>出番が来ると";
+  const rank=level || 1;
+  switch(effect) {
+    case "kiibo": return ["いつも一緒","打鍵に合わせて<wbr>応援"];
+    case "confetti": return [hit,"紙吹雪が舞う"];
+    case "sticks": return [hit,"左右の光が<wbr>揺れる"];
+    case "pulse": return ["正解のたびに",[
+      "押したキーに<wbr>光の輪","同じ段の<wbr>隣まで光る","上下の段まで<wbr>光る","約3キー先まで<wbr>光る",
+      "光の輪が二重に<wbr>広がる","左右に広く<wbr>光が届く","もう一つの輪が<wbr>後を追う","鍵盤全体に<wbr>光が広がる"
+    ][rank-1]];
+    case "rainbow": return [up,"鍵盤とゲージが<wbr>虹色に"];
+    case "disco": return [up,rank>1 ? "回る光の球が<wbr>増える" : "光の球が回る"];
+    case "fireworks": return ["ODが<wbr>最大のときに<wbr>正解すると","花火が開く"];
+    case "dragon": return [turn,"炎を吐いて舞う"];
+    case "whale": return [turn,"ひれを広げて<wbr>空を泳ぐ"];
+    case "manta": return [turn,"翼を波打たせて<wbr>滑空"];
+    case "lion": return [turn,[
+      "跳び込んで<wbr>衝撃波を放つ","発光装甲が輝く","光の航跡を<wbr>引いて跳ぶ","日食咆哮で<wbr>大きな衝撃波"
+    ][rank-1]];
+  }
+}
 function drawCollection(total) {
   const list=$("#showcase");
   list.replaceChildren();
@@ -745,17 +768,16 @@ function drawCollection(total) {
     const art=effect==="kiibo" ? "" : !level ? icon("lock") : prizes.includes(item) ?
       '<canvas width="420" height="254" data-effect="'+current.effect+'"></canvas>' :
       '<img alt="" src="'+rewardArt(effect,level)+'">';
-    const at=steps[level-1];
-    const condition=!level ? "" : !at ? "はじめから" : starHTML(at)+"で解放"+(at>total ? "（旧版で取得済み）" : "");
-    const power=n=>effect==="lion" && n>1 ? " <small>"+lionPowers[n]+"</small>" : "";
-    const goal=next ? "次は Lv."+(level+1)+power(level+1)+
-      '<div><span>合計'+starHTML(next)+'</span> <span>あと'+starHTML(next-total)+'</span></div>' : "MAX";
+    const [when,what]=collectionEffect(effect,level);
+    const kind=effect==="kiibo" ? "mate" : effect==="pulse" ? "press" : "boost";
+    const mark=kind==="boost" ? '<span class="odMark" aria-hidden="true"></span>' : "";
+    const carried=steps[level-1]>total ? "<small>旧版で取得済み</small>" : "";
+    const goal=next ? "<span>"+(level ? "次まで " : "解放まで ")+starHTML(next-total)+"</span>" :
+      '<span class="max">MAX</span>';
     card.innerHTML='<div class="rewardArt" aria-hidden="true">'+art+'</div>'+
-      '<div class="rewardInfo"><div><b>'+current.name+'</b>'+power(level)+'</div>'+
-      '<div class="rewardRank"><strong>'+(level ? "Lv."+level : "未解放")+'</strong>'+
-      (condition ? '<span>'+condition+'</span>' : '')+'</div>'+
-      '<div class="rewardGoal">'+goal+'</div>'+
-      '<div class="rewardTiming">'+cardTiming(current,total)+'</div></div>';
+      '<div class="rewardInfo"><div><b>'+current.name+'</b></div>'+
+      '<div class="effect"><span class="trigger '+kind+'">'+mark+when+'</span><span>'+what+'</span></div>'+
+      '<div class="progress"><b>'+(level ? "Lv."+level : "未解放")+carried+'</b>'+goal+'</div></div>';
     if (effect==="kiibo") kiibo.mount(card.querySelector(".rewardArt"),level);
     if (current.watch && level) card.querySelector("canvas").style.setProperty("--art","url("+new URL(current.art,document.baseURI).href+")");
     list.append(card);
@@ -866,11 +888,11 @@ function replayIsland() {
     }
   }
 }
+$("#starSum").replaceChildren(...levelParts("各島の自己最高レベルに応じたスターを合計。ノーマルからハードに上がると＋1。全"+islandCount+"島で最大"),starValue(maxStars),"！");
 function openCollection() {
   const total = starCount(), collection = $("#collection");
   if (collection.open) return;
-  $("#starGoal").replaceChildren("合計 ",starValue(total),"　／　",...nextPrizeDisplay(total));
-  $("#starRule").replaceChildren(...levelParts("各島の自己最高レベルに応じたスターを合計。ノーマルからハードに上がると＋1。全"+islandCount+"島で最大"),starValue(maxStars),"！");
+  $("#starGoal").replaceChildren("合計 ",starValue(total),"　解放と出番の詳細は成長図鑑へ");
   drawCollection(total);
   drawShows(total);
   const button = $("#challenge"), replay = replayIsland();

@@ -143,7 +143,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     }
     ui.map(0,"0-0");
     ui.click("#nextReward");
-    if (!ui.text("#starGoal").includes("あと★2") || document.querySelector("#dragonWatch")) throw Error("初期目標");
+    if (!ui.text("#starGoal").includes("合計★0") || ui.text("#showcase [data-effect=rainbow] .progress span")!=="解放まで★2" || document.querySelector("#dragonWatch")) throw Error("初期目標");
     ui.click("#collection .close");
   },limits);
 
@@ -220,10 +220,9 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
         if (steps.length===1) continue;
         const level=steps.filter(n=>total>=n).length;
         const row='#showcase > [data-effect="'+effect+'"]';
-        const power=effect==="lion" ? ["","","発光装甲","光の航跡","日食咆哮"][level+1] : "";
-        if (ui.text(row+" strong")!==(level ? "Lv."+level : "未解放") ||
-            ui.text(row+" .rewardGoal")!==(steps[level] ?
-              "次はLv."+(level+1)+power+"合計★"+steps[level]+"あと★"+(steps[level]-total) : "MAX"))
+        if (ui.text(row+" .progress b")!==(level ? "Lv."+level : "未解放") ||
+            ui.text(row+" .progress span")!==(steps[level] ?
+              (level?"次まで★":"解放まで★")+(steps[level]-total) : "MAX"))
           throw Error("成長と目標 "+effect);
       }
       if (!!document.querySelector("#mantaWatch")!==(total>=26)) throw Error("マンタの鑑賞条件");
@@ -272,7 +271,7 @@ checkInChrome(async ({send,run,read,key,load,seeds,delay})=>{
     for (let i=0;i<24;i++) ui.press(ui.nextKey());
     if (ui.text("#unlockName")!=="ミラーボール" || ui.text("#unlockMore")) throw Error("★33のみ");
     ui.click("#unlockCutin");ui.click("#resultMore");ui.click("#prizeResult");
-    if (ui.text("#collectionTitle")!=="コレクション" || !ui.text("#starRule").includes("全"+islandCount+"島で最大★"+maxStars))
+    if (ui.text("#collectionTitle")!=="コレクション" || !ui.text("#starSum").includes("全"+islandCount+"島で最大★"+maxStars))
       throw Error("コレクションと上限");
     ui.click("#theater");ui.click("#mantaWatch");ui.click("#mantaStill .close");
     ui.focus("#mantaWatch");ui.click("#showPicker .close");ui.focus("#theater");

@@ -21,7 +21,7 @@ checkInChrome(async({read,load,seeds,run,send})=>{
       ui.click("#theater");
       const buttons=$$("#showChoices button:not(#allWatch)");
       const team=$$("#allWatch img").map(i=>i.src.split("/").at(-1));
-      const cards=$$("#showcase .companion b").map(b=>b.textContent);
+      const cards=$$("#showcase .companion .rewardInfo > div:first-child b").map(b=>b.textContent);
       const titles=[];
       for(const b of buttons) {
         b.click();

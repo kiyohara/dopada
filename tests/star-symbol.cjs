@@ -51,7 +51,7 @@ checkInChrome(async({load,send,run,read,seeds})=>{
         !get("#guide").textContent.includes("★") && get("#guide").querySelectorAll(".starValue .starSymbol").length>=10,
         "航路の装飾と数量を区別");
       ui.click("#prizes");
-      expect(get("#starRule").textContent.includes("各島の自己最高レベルに応じたスターを合計"),"合計の説明");
+      expect(get("#starSum").textContent.includes("各島の自己最高レベルに応じたスターを合計"),"合計の説明");
       ui.click("#collection .close");
     },name);
     assert.deepEqual(await run(ui=>ui.data()),before);
