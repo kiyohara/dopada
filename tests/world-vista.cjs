@@ -41,7 +41,7 @@ checkInChrome(async({run,read,send,load,seeds,delay})=>{
           return r.left<b.right && r.right>b.left && r.top<b.bottom && r.bottom>b.top;
         };
         if(el("#repeatIsland").getBoundingClientRect().bottom>dialog.bottom+1 || !r.height || r.top<dialog.top || r.bottom>dialog.bottom ||
-           ["#summary","#resultTitle","#resultActions"].some(overlaps) ||
+           ["#summary","#resultTitle .islandName","#resultActions"].some(overlaps) ||
            el("#finish").scrollWidth>el("#finish").clientWidth+1) throw Error("成績と絵の範囲 "+[innerWidth,z,r.top,r.bottom,dialog.bottom]);
         return getComputedStyle(art).backgroundImage+getComputedStyle(art).backgroundPosition;
       },zone));
@@ -54,7 +54,7 @@ checkInChrome(async({run,read,send,load,seeds,delay})=>{
     await run(ui=>{ui.player(0);ui.click('[data-stage="0-1"]');});
     await play();
     if(await read('$("#finish").classList.contains("cutin")')) await run(ui=>ui.click("#unlockCutin"));
-    assert.ok(await read('!$("#resultChange[data-zone]") && $(".worldVista .isleArt").dataset.isle===id()'),"途中の島で次世界を見せない");
+    assert.ok(await read('!$("#resultTitle[data-zone]") && $(".worldVista .isleArt").dataset.isle===id()'),"途中の島で次世界を見せない");
     console.log(width,height,"全地域・★同時解放・再挑戦 OK");
   }
 });

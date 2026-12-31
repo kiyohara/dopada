@@ -40,7 +40,7 @@ function typePairs(ui,pairs,start,end,guide) {
 }
 
 async function bridgeArt(ui,summary) {
-  const node=document.querySelector(summary?"#resultChange .isleArt":'.isleArt[data-isle="extra-twin-bridge"]');
+  const node=document.querySelector(summary?"#resultTitle .isleArt":'.isleArt[data-isle="extra-twin-bridge"]');
   const style=getComputedStyle(node);
   const url=new URL("assets/twin-bridge.svg",location.href).href;
   if(!node.checkVisibility({opacityProperty:true,visibilityProperty:true}) ||
@@ -104,10 +104,10 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
     await delay(450);
     await run(ui=>{
       ui.focus("#routes button");
-      if(!document.querySelector("#finish.twinComplete[open] #summary")?.checkVisibility() ||
-        !ui.text("#summary").includes("双子星の橋をクリア3段の総復習") || /全\d+島クリア/.test(ui.text("#summary")) ||
+      if(!document.querySelector("#finish.twinComplete[open] #resultTitle")?.checkVisibility() ||
+        ui.text("#resultTitle",true)!=="第15島双子星の橋" || !document.querySelector("#summary").hidden ||
         ui.text("#routes strong")!=="星を描く島")
-        throw Error("解放後に英字達成と次の島を表示");
+        throw Error("解放後に橋の見出しと次の島を表示");
     });
     await run(bridgeArt,true);
     assert.deepEqual(await run(ui=>ui.data()),saved);

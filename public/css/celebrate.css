@@ -30,7 +30,13 @@
   isolation:isolate; position:relative; padding-right:var(--pad); gap:calc(.67 * var(--gap));
   border-right:1px solid #8cdcff40;
 }
-#resultScore #resultTitle {font-size:1em; color:#d4ecff; order:-2}
+#resultScore #resultTitle {
+  display:flex; align-items:center; gap:.5em; order:-2;
+  font-size:1em; color:#d4ecff;
+}
+#resultTitle .worldVista {flex:none; width:clamp(32px,min(3.6em,9dvh),80px)}
+#resultTitle .worldVista::after {display:none}
+#resultTitle .isleArt {width:100%}
 #resultPanel .headline {flex-direction:row; order:-1; width:100%; flex:auto; gap:.42em}
 #resultScore .score {gap:.24em; min-width:0}
 #resultMore {
@@ -47,25 +53,7 @@
   pointer-events:none; isolation:isolate; overflow:hidden;
   background:radial-gradient(circle at 50% 22%,#2badff47,transparent 35%);
 }
-#resultChange {
-  display:flex; gap:.88em; align-items:center; justify-content:center; width:100%;
-  padding:.25em .5em; margin-top:.36em; border-block:1px solid #93c7ff40;
-  background:linear-gradient(90deg,transparent,#17407188,transparent);
-}
-#summary {text-align:left; font-size:max(.88em,13px); line-height:1.4; text-wrap:pretty; overflow-wrap:anywhere}
-#summary strong {display:block; font-size:1.16em; font-weight:700; color:#8affeb; margin-bottom:.14em}
-/* 成績の絵は常に今終えた島。次の地域の印は重ねない。 */
-#resultChange .worldVista::after {display:none}
-.worldVista {
-  width:min(27%,6.5em); flex:none;
-  background:radial-gradient(ellipse,#5dd8ff45,transparent 71%);
-}
-.worldVista .isleArt {width:100%}
-#finish:is(.allComplete,.twinComplete) #resultChange {
-  position:relative; isolation:isolate; overflow:hidden; border:1px solid #edda9c;
-  border-radius:.85em; background:linear-gradient(117deg,#064472,#252654 56%,#542855);
-}
-#finish:is(.allComplete,.twinComplete) #summary strong {color:#ffed9d}
+#resultScore #summary {font-weight:700; color:#ffed9d}
 
 /* ことばの絵と星座の完成形は今回の成績と同じ側に残す。 */
 @media(min-aspect-ratio:9/10) {
@@ -192,7 +180,6 @@
 }
 @media(max-width:940px),(max-height:570px) {
   #finish.islandResult[open]:not(.cutin) {--pad:1.16em; --pilot:min(17vw,22dvh); width:97vw}
-  #resultScore .worldVista {width:min(22%,5em)}
   #resultScore:has(#romajiGallery:not([hidden]),.skyBird) #rank {width:min(11vw,20dvh)}
   #resultScore:has(#romajiGallery:not([hidden]),.skyBird) .score {font-size:.85em}
   #routes .choice {gap:3%; padding-inline:.5em}
@@ -204,7 +191,6 @@
   #resultPanel {padding-block:8px}
   #resultScore .headline {gap:.3em}
   #resultScore .score {font-size:.8em}
-  #resultChange {margin-top:0; gap:.35em; padding:.15em}
   #routes .choice:only-child {flex-direction:row; text-align:left}
   #routes .choice:only-child .isleArt {width:38%}
   #routes .choice:only-child strong {font-size:1.13em}
@@ -234,7 +220,6 @@
   #resultScore .headline {gap:3%}
   #resultScore .score {font-size:1em}
   #resultScore:has(#romajiGallery:not([hidden]),.skyBird) #rank {width:var(--pilot)}
-  #resultPanel .worldVista {width:min(23%,12dvh)}
   #routes {grid-auto-flow:column; grid-auto-columns:minmax(0,1fr)}
   #routes .choice {flex-direction:column; justify-content:center; text-align:center; gap:.25em; padding:.55em .12em}
   #routes .choice .isleArt {width:min(100%,20dvh)}
@@ -270,7 +255,6 @@
   #routes .dest {gap:.1em}
   #routes .routeKeys {font-size:12px}
   #resultScore #summary {font-size:12px}
-  #resultScore #summary strong {font-size:14px}
   #resultPanel .routeKeys kbd {font-size:1.05em}
   #resultPanel .dest {font-weight:600}
 }
@@ -290,7 +274,6 @@
   #routes .choice .isleArt {width:min(85%,14dvh)}
   #resultPanel:has(.reason:not([hidden]),#starRoute:not([hidden])) #routes .choice:not(:only-child) .isleArt {width:min(85%,10dvh)}
   #routes .choice:only-child .isleArt {width:min(31%,17dvh)}
-  #resultScore .worldVista {width:min(18%,10dvh)}
   #resultScore > .skyBird {height:6dvh}
   #romajiGallery img {height:7dvh}
   #resultScore #romajiGallery:has(figure:nth-child(7)) img {height:4dvh}
@@ -304,14 +287,12 @@
     grid-template-columns:auto 1fr; gap:1px .4em; align-items:baseline;
   }
   #resultPanel:has(#romajiGallery:not([hidden])) .routeKeys {grid-column:1/-1}
-  #resultPanel:has(#romajiGallery:not([hidden])) #summary {line-height:1.2}
   #resultPanel .options {padding-top:0; border:0}
   #resultPanel:has(#bossFromResult:not([hidden])) #romajiGallery figcaption {line-height:1.12}
 }
 @media(max-height:520px) and (min-width:561px) {
   #resultScore #rank,#resultScore:has(#romajiGallery:not([hidden]),.skyBird) #rank {width:max(71px,min(14vw,22dvh))}
   #resultScore:has(#romajiGallery:not([hidden])) .score {font-size:.76em}
-  #resultScore:has(#romajiGallery:not([hidden])) #summary strong {margin:0}
   #romajiGallery {gap:2px}
   #romajiGallery figcaption {font-size:11px; line-height:1.12}
   #resultScore {gap:2px}

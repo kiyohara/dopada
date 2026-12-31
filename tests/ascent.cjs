@@ -475,8 +475,8 @@ async function exercise({send,read,run,load,key,tap,delay,seeds}) {
       }
       assert.deepEqual(await run(ui=>[!!document.querySelector("#finish.twinComplete"),
         !!document.querySelector("#finish.allComplete"),ui.text("#summary").includes("全20島クリア"),
-        ui.text("#summary").includes("双子星の橋をクリア3段の総復習")]),
-        [i===14,false,false,i===14],"全制覇の判定 "+ids[i]);
+        ui.text("#summary",true)==="英字26キー達成！"]),
+        [i===14,false,false,i===11],"全制覇の判定 "+ids[i]);
       if(!last) {
         if(i===5 || i===7) {
           const choices=await run(()=>Array.from(document.querySelectorAll("#routes button"),b=>b.innerText.replace(/\s+/g,"")));

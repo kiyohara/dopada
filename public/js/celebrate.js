@@ -137,12 +137,12 @@ window.celebrateResult = (() => {
     for (const i of [1,2,3]) scale.append("　",levelName(i),starValue(i));
   }
 
-  function summary({alphabetComplete,allComplete},met) {
-    const practice=islandTopic(stage(),selected,world,{completed:true});
-    $("#resultChange .isleArt").dataset.isle=id();
-    $("#summary strong").textContent=stage().name+(met ? "をクリア" : "を完走");
-    const milestone=allComplete ? "全"+islandCount+"島クリア！" : alphabetComplete ? "英字26キー達成！" : "";
-    $("#summary span").replaceChildren(...islandParts(practice),milestone ? "　"+milestone : "");
+  function islandHeading({alphabetComplete,allComplete}) {
+    $("#resultTitle .isleArt").dataset.isle=id();
+    $("#resultTitle .islandName").textContent="第"+numberOf(stage())+"島　"+stage().name;
+    const milestone=$("#summary");
+    milestone.textContent=allComplete ? "全"+islandCount+"島クリア！" : alphabetComplete ? "英字26キー達成！" : "";
+    milestone.hidden=!milestone.textContent;
     $("#bossPreview").hidden=id()!=="1-4" || bossReady("keys");
   }
 
@@ -185,14 +185,12 @@ window.celebrateResult = (() => {
 
   return function celebrateResult(r,info) {
     if(!dialog.open || !r?.count || r.boss || r.trial || r.playback || !info) return;
-    const {level,best,score:earned,choices,starRoute,travel}=info;
+    const {level,best,choices,starRoute,travel}=info;
     const rate=Math.floor(100*r.count/(r.count+r.mistakes));
     const average=(Math.ceil(r.time/r.count/10)/100).toFixed(2);
-    const islandNumber="第"+numberOf(stage())+"島";
-    $("#resultTitle").textContent=islandNumber+"　"+stage().name;
+    islandHeading(info);
     verdict(r,info,level,rate,average);
     kiibo.celebrate($("#rank"),starCount());
-    summary(info,earned===level);
     routeHeading(r,info);
     details(r,info,level,rate,average);
     const routes=$("#routes");

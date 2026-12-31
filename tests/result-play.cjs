@@ -45,8 +45,8 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
     assert.equal(await visibleText(".local #repeatIsland"),"ノーマルに再挑戦");
     assert.equal(await visibleText(".local #repeatIsland + #again"),"ハードに挑戦");
     assert.equal(await shown("#encoreStart"),false);
-    assert.ok(await shown("#resultChange .isleArt[data-isle]"));
-    assert.ok(await visibleText("#summary strong"));
+    assert.ok(await shown("#resultTitle .isleArt[data-isle]"));
+    assert.equal(await shown("#summary"),false);
     assert.deepEqual(await read('[...document.querySelectorAll("#routes .isleArt")].map(e=>e.dataset.isle)'),ids.slice(n,n+3));
     assert.equal(await visibleText("#routes .routeKeys"),n===1?"中指dk":"中指ei");
     await run(ui=>{ui.focus("#routes button");ui.click("#resultMore");});
@@ -79,13 +79,13 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
     },index);
   }
   await finish(4);
-  assert.equal(await visibleText("#summary"),"氷晶の峰をクリア小指の練習a;");
+  assert.equal(await visibleText("#resultTitle"),"第4島氷晶の峰");
   assert.equal(await visibleText("#routeTitle"),"天空城への道が開いた");
   assert.equal(await shown("#routeNote"),false);
   await retryFourth("ハード",2);
   await finish(4,4,2);
   assert.match(await run(ui=>ui.detailText("#resultBest")),/ハード更新/);
-  assert.equal(await visibleText("#summary"),"氷晶の峰をクリア小指の練習a;");
+  assert.equal(await visibleText("#resultTitle"),"第4島氷晶の峰");
   assert.equal(await visibleText("#routeTitle"),"次の島へ");
   assert.equal(await visibleText("#routes strong"),"天空城");
   assert.equal(await shown("#routeNote"),false);
@@ -109,7 +109,7 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
   await run(ui=>{ui.click("#resultDetails .close");ui.click("#again");ui.focus("#modes button:nth-child(3)");});
   await finish(1,1,2,1,true);
   assert.match(await run(ui=>ui.detailText("#resultBest")),/ハード.*未保存/);
-  assert.doesNotMatch(await visibleText("#summary"),/自己最高更新/);
+  assert.doesNotMatch(await read('$("#resultScore").innerText'),/自己最高更新/);
   assert.match(await visibleText("#rewardWarning"),/未保存.*ドパ/);
   assert.equal(await visibleText("#coins"),"+0");
   await load();

@@ -57,7 +57,7 @@
 
 | 領域 | 主な実装と確認点 | 関連検査 |
 | --- | --- | --- |
-| [島の練習内容](../game/visuals.md#島を選ぶ前と後の案内) | `game.js` の `islandTopic` を使う島札・レベル選択・成績を全46島で照合。未クリアと再訪で、島札の練習内容、選択先、入力例と助言、自己最高レベル、フォーカスを確認。低い横画面でも島札が世界名や現在地、縮尺地図に重ならず、レベルにフォーカスが移った後も練習例が見えるかを確認 | island-caps、lower-branch、level-flow |
+| [島の練習内容](../game/visuals.md#島を選ぶ前と後の案内) | `game.js` の `islandTopic` を使う島札・レベル選択・成績の進路を全46島で照合。未クリアと再訪で、島札の練習内容、選択先、入力例と助言、自己最高レベル、フォーカスを確認。低い横画面でも島札が世界名や現在地、縮尺地図に重ならず、レベルにフォーカスが移った後も練習例が見えるかを確認 | island-caps、lower-branch、level-flow |
 | レベル選択のキー案内 | `focus.js`、`focus.css`。島とボスでキー操作とタップ・マウス操作を切り替え、ボタンの位置、選択、読み上げ、「結果に戻る」を確認。放置、ポインターの微動、合成クリック、修飾キー単独、練習の打鍵では案内が切り替わらないことも確かめる | menu-input、keyboard-flow、level-flow、island-retry、arena |
 | [地図のキーボ](../../tests/map-kiibo.cjs) | `kiibo.js`。クリックとタップをドラッグ・飛行・島選択と区別する。視線の助言は「画面を見たまま打つ」と表示され、初回の指の置き方の案内と一致するか。狭い縦横で連打時の吹き出しの数、現在地・世界名・島名・メニューとの重なり、自動消去を確認。動きの低減時の反応、矢印操作と復帰、保存内容を確認。キーボにフォーカスしてスクロールした直後の決定で島を開かない | map-kiibo、kiibo、map-scroll |
 | [島の説明とキー枠](../game/visuals.md#島の説明に添えるキー枠) | `game.js` の地図・レベル選択と `celebrate.js` の成績・進路で、同じキーの表記を照合する。全島で例と本文を区別し、分岐・合流・新世界・再訪時もタップ先と読み上げを確認。狭幅では別綴り、大小の混在、記号と実空白を含む例の折り返しと操作位置を見る | island-caps、result-sides |
@@ -67,7 +67,7 @@
 | [スターの表示](../game/visuals.md#スターの見せ方) | 合計が0・1桁・3桁のとき、絵の重複や数字の欠けがなく、読み上げで単位が分かるか確認する。名前の記号はそのまま残す。自己最高の更新では成績・地図・解放条件を照合する | star-symbol、wallet、star-album、results |
 | [成績の初期選択](../../tests/result-play.cjs) | 今回の認定が挑戦を下回れば自己最高にかかわらず再挑戦。達成した初回は進路、再訪は自己最高の次、進路、スター集め、地図の優先順を確認。左は同じ島、右はほかの行き先。完成絵なしと12枚の両方で、上位挑戦の有無によらず「この島」がボタンの上に一行で収まるか。低い横画面と縦画面でスクロールして再挑戦と上位挑戦をそれぞれタップする。分岐・一本道・全達成で空の見出しや重複がなく、低い画面でも矢印と Tab で選択枠を追えるか。即開始と条件確認の違い、詳細・確認・復習からの復帰、報酬の二重加算を検査 | result-play、result-view、island-retry、keyboard-flow、star-route、encore |
 | [再訪時の進路](../../tests/star-route.cjs) | `map.js` の `starDestination` と成績画面を照合。今の島の次から一周し、解放済みの別島でスター1〜2個の先頭だけを案内。通常の初回、飛び級後、分岐、合流、全島完走、全スター獲得で、候補の有無と重複、初期フォーカス、タップとキーで開くレベル選択、記録と終幕を確認する | star-route、route-pick、result-sides、ending-flow |
-| [成績・解放](../../tests/level-flow.cjs) | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回のクリアと達成の印、報酬の純増、複数解放を区別し、詳細の数値と次の目標を判定前の値と照合する。今回の島と行き先の絵・名前を、それぞれ移動前後の地図と照合する | observation-sky、level-flow、results、result-motion、result-goal、result-play、result-view、result-sides、celebrate、stellar、progress、intent |
+| [成績・解放](../../tests/level-flow.cjs) | `game.js` の `rating`、`setUnlock`、`revealResult` と `celebrate.js`。今回のクリアと達成の印、報酬の純増、複数解放を区別し、詳細の数値と次の目標を判定前の値と照合する。見出しの島絵・番号・名前と行き先を移動前後の地図と照合する。長い島名、星座、完成絵12枚、未達理由、未保存、ボス予告の見え方を確認。英字26キー・全島達成の案内が該当時だけ表示され、通常時に空き枠がなく、別モードに島絵が残らないか | observation-sky、level-flow、results、result-motion、result-goal、result-play、result-view、result-sides、celebrate、stellar、progress、intent |
 | [島の開始合図](../game/visuals.md#一打の前後に見るもの) | 同期テストの時間短縮を外し（`load(true,{countdown:true})`）、タップと Enter で開始。予告中の早打ちや長押しが初問に残らず、START! と同時に出題・計時・ヒント判定が始まるか。予告中の Esc、遊び方、タブ移動、入り直しで古い合図が割り込まないか。再挑戦は START! のみ。第1島の地図からの直接入力、中断再開、飛び級、アリーナの練習と区別する | stage-countdown、island-retry、keyboard-flow、resume-island |
 | [島の完走と世界のクリア](../game/visuals.md#島の完走と世界のクリア) | `load(true,{islandFinish:true})` で全46島の最終打直後の保存と表示を照合。第5・10・20・25・30・34・40・46島だけは世界名と星座10点を確認。解放なしでは初描画の遅れやタブ復帰時も表示時間を確保し、自動でも手動でも練習画面を挟まずに進むか | island-finish、result-motion、observation-sky |
 | 完走と解放が重なるとき | 通常島・世界末とも最初から合図と解放内容が読め、放置しても消えないか。複数解放と狭い縦横でも確認。`finish` と `unlock` の通知は最終打で各一回。約1.29秒後の音と絵、消音・軽量・動き低減を分けて確認。即送りや長押しで報酬・音を重ねず、次の画面に強調が残らないか。終幕、成績のフォーカス、復習と再挑戦、飛び級や図鑑への混入も確認 | island-finish、ending-flow、encore、star-album |

@@ -47,6 +47,11 @@ function layout(ui,no,branches) {
   check(hero.width>=68,"相棒の大きさ");
   check(parseFloat(getComputedStyle(el("#resultMode")).fontSize)>parseFloat(getComputedStyle(el("#earned")).fontSize),"クリア名の強調");
   check(box(el("#resultMore")).top>=box(el(".earn")).bottom-1,"報酬直下の詳細");
+  const title=el("#resultTitle"), picture=el("#resultTitle .isleArt"), name=el("#resultTitle .islandName");
+  check(picture.dataset.isle===id() && picture.closest('[aria-hidden="true"]') &&
+    title.innerText.replace(/\s/g,"")==="第"+no+"島"+stage().name &&
+    box(picture).right<=box(name).left && title.scrollWidth<=title.clientWidth+1 &&
+    box(title).right<=box(el("#resultScore")).right+1,"島の見出し");
   const art=[...dialog.querySelectorAll(".isleArt")];
   check(art.length===branches+1,"進路と案内の絵");
   for(const node of art) {
@@ -54,7 +59,7 @@ function layout(ui,no,branches) {
     check(getComputedStyle(node).backgroundImage!=="none" && r.width>28 &&
       Math.abs(r.width-1.5*r.height)<2,"島絵の比率 "+node.dataset.isle);
   }
-  const items=[...dialog.querySelectorAll("#resultTitle,#kiiboWin,.score .seal,#resultMode,.earn,#localTitle,.reason,#resultChange,.skyBird,#bossPreview,#romajiGallery,#routeTitle,#routeNote,#resultPanel button")];
+  const items=[...dialog.querySelectorAll("#resultTitle,#kiiboWin,.score .seal,#resultMode,.earn,#localTitle,.reason,#summary,.skyBird,#bossPreview,#romajiGallery,#routeTitle,#routeNote,#resultPanel button")];
   const visible=items.filter(node=>box(node).width);
   for(const [i,node] of visible.entries()) {
     const r=box(node);
@@ -69,9 +74,9 @@ function layout(ui,no,branches) {
       check(node.scrollWidth<=node.clientWidth+1,"ボタンの文字幅");
     }
   }
-  if (no===17) {
+  if (no===17 || no===20) {
     const gallery=el("#romajiGallery");
-    check(gallery.children.length===12 && box(gallery.children[5]).top===box(gallery.children[0]).top,
+    check(gallery.children.length===12 && gallery.querySelectorAll("img").length===12 && box(gallery.children[5]).top===box(gallery.children[0]).top,
       "完成絵12点を6列に配置");
   }
   if (no===10) check(box(el("#bossPreview")).width && box(el(".skyBird")).width,"予告と星座");
