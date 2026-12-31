@@ -30,8 +30,8 @@ checkInChrome(async({seeds,send,load,run,read,key,tap,delay})=>{
   assert.equal(await level(),1);
   await tap("#prizes");
   await run(ui=>{
-    if(ui.text('#showcase [data-effect=kiibo] .progress b')!=="Lv.1" ||
-       ui.text('#showcase [data-effect=kiibo] .progress span')!=="次まで★6") throw Error("初期形態");
+    if(ui.text('#showcase [data-effect=kiibo] .progress')!=="Lv.1" ||
+       document.querySelector('#showcase [data-effect=kiibo] .starSymbol')) throw Error("初期形態");
     ui.click("#collection .close");ui.player(1);
     ui.play("#start","0-2",1);
     ui.cutin();

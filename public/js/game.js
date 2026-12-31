@@ -759,7 +759,7 @@ function drawCollection(total) {
   for(const item of items) {
     const effect=item.effect, steps=itemSteps[effect], level=itemLevel(effect,total);
     const current=companionForm(item,level);
-    const next=steps[level];
+    const max=level===steps.length;
     const card=document.createElement("div");
     card.setAttribute("role","listitem");
     card.dataset.effect=effect;
@@ -771,13 +771,11 @@ function drawCollection(total) {
     const [when,what]=collectionEffect(effect,level);
     const kind=effect==="kiibo" ? "mate" : effect==="pulse" ? "press" : "boost";
     const mark=kind==="boost" ? '<span class="odMark" aria-hidden="true"></span>' : "";
-    const carried=steps[level-1]>total ? "<small>旧版で取得済み</small>" : "";
-    const goal=next ? "<span>"+(level ? "次まで " : "解放まで ")+starHTML(next-total)+"</span>" :
-      '<span class="max">MAX</span>';
     card.innerHTML='<div class="rewardArt" aria-hidden="true">'+art+'</div>'+
       '<div class="rewardInfo"><div><b>'+current.name+'</b></div>'+
       '<div class="effect"><span class="trigger '+kind+'">'+mark+when+'</span><span>'+what+'</span></div>'+
-      '<div class="progress"><b>'+(level ? "Lv."+level : "未解放")+carried+'</b>'+goal+'</div></div>';
+      '<div class="progress"><b>'+(level ? "Lv."+level : "未解放")+'</b>'+
+      (max ? '<span class="max">（MAX）</span>' : '')+'</div></div>';
     if (effect==="kiibo") kiibo.mount(card.querySelector(".rewardArt"),level);
     if (current.watch && level) card.querySelector("canvas").style.setProperty("--art","url("+new URL(current.art,document.baseURI).href+")");
     list.append(card);

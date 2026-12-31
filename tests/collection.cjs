@@ -43,12 +43,10 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
         const effect=card.dataset.effect, steps=itemSteps[effect];
         const rank=steps.filter(at=>at<=n).length, next=steps[rank];
         const row='#showcase > [data-effect="'+effect+'"]';
-        const current=rank ? "Lv."+rank : "未解放";
-        const goal=next ? (rank?"次まで★":"解放まで★")+(next-n) : "MAX";
-        if(ui.text(row+" .progress b")!==current || ui.text(row+" .progress span")!==goal ||
-           card.querySelectorAll(".starSymbol").length!==Number(!!next) ||
+        const current=rank ? "Lv."+rank+(next?"":"（MAX）") : "未解放";
+        if(ui.text(row+" .progress")!==current || card.querySelector(".starSymbol") ||
            card.classList.contains("sealed")!==!rank || /で解放|合計|undefined/.test(card.textContent))
-          throw Error("現在と次までの不足 "+effect+" "+n);
+          throw Error("現在の段階 "+effect+" "+n);
         const [when,what]=effects[effect], [trigger,result]=card.querySelector(".effect").children;
         if(trigger.textContent!==when || !result.textContent.includes(Array.isArray(what) ? what[(rank||1)-1] : what) ||
            /OD|正解|Lv\./.test(result.textContent) || !!trigger.querySelector('.odMark[aria-hidden=true]')!==when.includes("OD"))
@@ -61,8 +59,7 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       drawCollection(24);
       drawShows(24);
       const row='#showcase > [data-effect="dragon"]';
-      if(ui.text(row+" .progress b")!=="Lv.2旧版で取得済み" ||
-         ui.text(row+" .progress span")!=="次まで★36") throw Error("旧版の取得済み段階");
+      if(ui.text(row+" .progress")!=="Lv.2" || $(row).textContent.includes("旧版")) throw Error("旧版の取得済み段階");
       if($$("#showChoices button").map(b=>b.id).join()!=="allWatch,dragonWatch,crownWatch,whaleWatch" ||
          !$("#dragonWatch em") || $("#crownWatch em")) throw Error("旧版の飛龍の鑑賞順");
     } finally {activeLevels=levels;}
