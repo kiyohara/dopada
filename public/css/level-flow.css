@@ -33,11 +33,10 @@
 }
 .portIsland dt {font-size:.9em}
 #islandBest {color:#ffe493; margin:0; font-size:1.24em; font-weight:900}
-#difficulty.combined p {margin:.55em 0; font-size:.96em; line-height:1.45; text-wrap:pretty}
+#difficulty.combined p {margin:.55em 0; font-size:.96em; line-height:1.45; text-wrap:wrap}
 #difficulty.combined #missionTopic {
   grid-column:1/-1; text-align:center; color:#93fff0; font-size:1.08em; font-weight:800; margin:.3em 0;
 }
-#difficulty .pickLevel > h2 + p {margin-right:42px; text-wrap:balance}
 #difficulty .pickLevel {text-align:left; padding-left:1.35em; border-left:1px solid #76c6ff47}
 #difficulty #difficultyTitle {font-size:1.48em; line-height:1.25; padding-right:44px; margin:0}
 #difficulty #modes {display:grid; gap:.72em; margin:.82em 0}
@@ -61,7 +60,7 @@
 #difficulty #modes b {font-size:1.22em; padding:0; margin:0}
 #difficulty #modes .tip {font-size:max(.76em,12px); border:1px solid; border-radius:1em; padding:.08em .45em; color:#85ffe2}
 #difficulty #modes small {margin-left:auto; color:#d5edff; font-size:max(.82em,12px)}
-#difficulty #modes .rule {color:#d2e8ff; font-size:max(.9em,13px); font-weight:600; text-wrap:pretty}
+#difficulty #modes .rule {color:#d2e8ff; font-size:max(.9em,13px); font-weight:600; text-wrap:wrap}
 #difficulty.combined .notice, #resultDetails.review .notice {font-size:max(.84em,13px); color:#bfd6ed; margin:.55em 0 0}
 #difficulty.combined .notice b {color:#fff}
 #difficulty #layoutOption {display:block; margin-top:.6em; font-size:.96em}
@@ -78,7 +77,6 @@
   #difficulty #mission {font-size:1.5em}
   .portIsland .history {margin:.2em 0; gap:.28em .55em; padding:.3em; font-size:.9em}
   #difficulty.combined #missionTip {grid-column:1/-1; text-align:center; margin:.25em 0 0}
-  #difficulty .pickLevel > h2 + p {margin-right:0}
   #difficulty .pickLevel {border-left:0; padding:0}
   #difficulty #difficultyTitle {padding:0; font-size:1.22em}
 }
@@ -89,7 +87,8 @@
   #difficulty .portIsland .isleArt {width:min(90%,38dvh)}
   #difficulty .sector, #difficulty #mission {padding:0}
   #difficulty #difficultyTitle {font-size:1.28em; padding-right:44px}
-  #difficulty .pickLevel > h2 + p {margin-right:42px}
+  /* 閉じるボタンと重なる先頭行だけを避ける。 */
+  #difficulty .pickLevel > h2 + p::before {content:""; float:right; width:42px; height:1em}
   #difficulty #modes {gap:9px; margin:.5em 0}
   #difficulty #modes button {padding:.3em .55em}
   #difficulty #modes button::after {top:.25em; right:.4em}

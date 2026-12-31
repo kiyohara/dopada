@@ -36,9 +36,9 @@
     <p class="dayLast">最後に練習した日　<b></b></p>
     <div class="dayChart" aria-hidden="true"></div>
     <p class="dayGrowth"></p>
-    <p>島の練習・ボス戦・指ガイド練習のいずれかを完走すると、1日分を記録します。無限演習場では規定100打で1日分です。</p>
-    <p>同じ日は1回だけ数えます。毎日続ける必要はありません。</p>
-    <p>練習日数が増えると、画面の両側に星座や流星が広がります。30日で天の川が完成した後も、日数の記録は続きます。</p>`;
+    <p class="wrapCopy">島の練習・<wbr>ボス戦・<wbr>指ガイド練習の<wbr>いずれかを<wbr>完走すると、<wbr>1日分を<wbr>記録します。<wbr>無限演習場では<wbr>規定100打で<wbr>1日分です。</p>
+    <p class="wrapCopy">同じ日は<wbr>1回だけ<wbr>数えます。<wbr>毎日続ける<wbr>必要はありません。</p>
+    <p class="wrapCopy">練習日数が<wbr>増えると、<wbr>画面の両側に<wbr>星座や流星が<wbr>広がります。<wbr>30日で<wbr>天の川が<wbr>完成した後も、<wbr>日数の記録は<wbr>続きます。</p>`;
   const sky=document.createElement("div");
   sky.id="daySky";
   sky.setAttribute("aria-hidden","true");

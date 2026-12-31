@@ -19,9 +19,9 @@ checkInChrome(async({load,seeds,read,run,tap,key,send,delay})=>{
       range.setEnd(node,start+phrase.length);
       const box=range.getBoundingClientRect(), bounds=p.getBoundingClientRect();
       if(box.width && box.left>=bounds.left-1 && box.right<=bounds.right+1 &&
-         box.height<=parseFloat(getComputedStyle(p).lineHeight)*1.5) return;
+         range.getClientRects().length===1) return;
     }
-    throw Error("中央の案内の折り返し "+innerWidth+" "+phrase);
+    throw Error("案内の折り返し "+innerWidth+" "+phrase);
   },selector,phrase);
   // 呼びかけの代表例を検出。文章の自然さや説明の正しさは実画面と併せて判断する。
   function inspect(where,text) {
@@ -54,6 +54,10 @@ checkInChrome(async({load,seeds,read,run,tap,key,send,delay})=>{
     await tap("#players .close");
     await tap("#openingStart");
     assert.deepEqual(await run(ui=>ui.data()),before);
+    await tap("#practiceDays");
+    await checkPhrase("#dayDetails","必要はありません。");
+    await checkPhrase("#dayDetails","規定100打で");
+    await key("Escape");
     await tap("#worlds");
     await checkPhrase("#destination","挑戦できる島へ移動します。");
     await key("Escape");
@@ -70,6 +74,8 @@ checkInChrome(async({load,seeds,read,run,tap,key,send,delay})=>{
         inspect("設定",await read('$("#guideSettings").innerText'));
       }
       if(box==="#customize") {
+        await checkPhrase("#customize > small","正確さ");
+        await checkPhrase("#customize > small","手に入ります。");
         assert.match(await read('$(".toneShelf p").innerText'),/試聴は無料.*購入時/);
         assert.match(await read('$("#shopStatus").innerText'),/お試しは無料/);
         for(const section of [".keyboard",".partnerSkins",".sets"]){
@@ -89,6 +95,30 @@ checkInChrome(async({load,seeds,read,run,tap,key,send,delay})=>{
         await key("Escape");
       }
       await key("Escape");
+    }
+    for (const [world,index] of [[2,8],[7,5]]) {
+      await run((ui,w,i)=>{choose(i,w,false);pickMode();},world,index);
+      if(world===2) {
+        await checkPhrase("#missionTip","ミスしたときに");
+        await checkPhrase("#missionTip","ローマ字で");
+      } else {
+        await checkPhrase("#modes [data-level='2'] .rule","一発正解2回以上");
+        await checkPhrase("#modes [data-level='3'] .rule","重点記号ごとに");
+      }
+      await run(()=>{
+        const intro=$(".pickLevel h2 + p"), range=new Range();
+        range.selectNodeContents(intro);
+        const lines=[...range.getClientRects()].filter(r=>r.width);
+        const right=Math.max(...lines.filter(r=>r.top===lines[0].top).map(r=>r.right));
+        const box=$(".pickLevel").getBoundingClientRect();
+        if(innerWidth===1194 && right<box.left+box.width*.75) throw Error("レベル説明の右余白");
+        const close=$("#difficulty .close").getBoundingClientRect();
+        if(lines.some(r=>r.top<close.bottom && r.right>close.left)) throw Error("閉じると説明の重なり");
+        for(const el of $$("#difficulty p,#modes .rule")) el.style.fontSize="150%";
+        if(difficulty.scrollWidth>difficulty.clientWidth+1) throw Error("説明の拡大で横溢れ");
+        for(const el of $$("#difficulty p,#modes .rule")) el.style.removeProperty("font-size");
+        difficulty.close();
+      });
     }
   }
   const tips=await run(()=>{
