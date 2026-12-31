@@ -73,9 +73,10 @@
   }
   @keyframes triumphJoin {from {translate:var(--side) var(--rise);opacity:.22}}
 }
-/* 横向きのタブレットでは上下二段に五つずつ。絵を説明の上に置いて行幅を確保。 */
+/* 横向きのタブレットでは五列に三段。絵を説明の上に置いて行幅を確保。 */
 @media(min-width:960px) and (min-aspect-ratio:6/5) {
-  #collection #showcase {grid-template-columns:repeat(5,minmax(0,1fr));font-size:clamp(14px,1.9dvh,18px)}
-  #collection #showcase > div {grid-template-columns:1fr;grid-template-rows:clamp(68px,12dvh,145px) 1fr}
-  #collection #showcase .rewardInfo {align-items:center;text-align:center}
+  #collection[open] {gap:.42em;padding-block:.65em}
+  #collection #showcase {grid-template-columns:repeat(5,minmax(0,1fr));font-size:clamp(13px,min(1.36vw,1.78dvh),18px)}
+  #collection #showcase > div {grid-template-columns:1fr;grid-template-rows:clamp(40px,19dvh - 81px,130px) 1fr}
+  #collection #showcase .rewardInfo {align-items:center;text-align:center;padding-block:.3em}
 }

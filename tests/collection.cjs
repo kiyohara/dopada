@@ -35,15 +35,35 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       rainbow:["ODが上がると","鍵盤とゲージが虹色に"], disco:["ODが上がると","光の球"],
       fireworks:["ODが最大のときに正解すると","花火が開く"],
       dragon:["ODで出番が来ると","炎"], whale:["ODで出番が来ると","ひれ"],
-      manta:["ODで出番が来ると","滑空"], lion:["ODで出番が来ると",["衝撃波","発光装甲","光の航跡","日食咆哮"]]
+      manta:["ODで出番が来ると","滑空"], lion:["ODで出番が来ると",["衝撃波","発光装甲","光の航跡","日食咆哮"]],
+      ensemble:["仲間が交代すると",["前の仲間が最大1体、星環に残る","前の仲間が最大2体、星環に残る"]],
+      nova:["ODが最大になると","左右に花の形の光が開く"],
+      diadem:["星冠のキーボが同行すると","冠に金色の光羽が加わる"],
+      aurora:["ODが最大になると","背景に極光が広がる"]
     };
     for(let n=0;n<=138;n++) {
       drawCollection(n);
-      for(const card of $$("#showcase > div")) {
+      // 総合戦と終幕は図鑑だけの記録。進化前後は同じ種類のカードにまとめる。
+      const entries=albumEntries(n).filter(p=>p.id!=="arena" && p.id!=="triumph");
+      const cards=$$("#showcase > div");
+      const kinds=[...new Set(entries.map(p=>p.id))].sort().join();
+      if(kinds!==Object.keys(itemSteps).sort().join() || kinds!==cards.map(c=>c.dataset.effect).sort().join())
+        throw Error("図鑑との種類の差・重複 "+n);
+      for(const card of cards) {
         const effect=card.dataset.effect, steps=itemSteps[effect];
         const rank=steps.filter(at=>at<=n).length, next=steps[rank];
+        const entry=entries.findLast(p=>p.id===effect && p.earned) || entries.find(p=>p.id===effect);
+        if(entry.earned!==!!rank || entry.rank!==(rank||1) || entry.name!==card.querySelector("b").textContent)
+          throw Error("図鑑との段階・名称の差 "+effect+" "+n);
+        const single=["nova","diadem","aurora"].includes(effect);
+        if(single || effect==="ensemble") {
+          const art="assets/"+(single ? effect : "ensemble-"+rank)+".svg";
+          if(rank ? entry.art!==art || card.querySelector("img")?.getAttribute("src")!==art :
+            card.querySelector("img") || !card.querySelector(".rewardArt svg"))
+            throw Error("特別演出の絵 "+effect+" "+n);
+        }
         const row='#showcase > [data-effect="'+effect+'"]';
-        const current=rank ? "Lv."+rank+(next?"":"（MAX）") : "未解放";
+        const current=!rank ? "未解放" : single ? "解放済み" : "Lv."+rank+(next?"":"（MAX）");
         if(ui.text(row+" .progress")!==current || card.querySelector(".starSymbol") ||
            card.classList.contains("sealed")!==!rank || /で解放|合計|undefined/.test(card.textContent))
           throw Error("現在の段階 "+effect+" "+n);
@@ -90,22 +110,23 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
   seeds[1].records={};
   seeds[0].course=2;
   for(const [width,height,total] of [[1194,834,33],[834,1194,17],[834,1194,28],[320,568,138],[568,320,138],[390,844,24],[568,320,32],[568,320,50],[390,844,42],[320,568,10],[320,568,38],[768,1024,60],[1194,834,105],[834,1194,110],
-    [960,640,65],[390,844,25],[390,844,26],[568,320,37],[568,320,38]]) {
+    [960,640,65],[390,844,25],[390,844,26],[568,320,37],[568,320,38],[1194,834,120],[834,1194,138],[1194,834,138]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     const order=total>60 ? await run(()=>worlds.flatMap(w=>w.stages.map(s=>s.id))) : ids;
     seeds[0].records=Object.fromEntries(order.slice(0,Math.ceil(total/3)).map((id,i)=>[id,Math.min(total-i*3,3)]));
     await load(true);
     const before=await run(ui=>JSON.stringify(ui.data()));
     await tap("#prizes");
-    await run((ui,total)=>{
+    await run(async(ui,total)=>{
       const el=s=>document.querySelector(s), list=el("#showcase");
+      await Promise.all([...list.querySelectorAll("img")].map(img=>img.decode()));
       if(el("#challenge").hidden!==(total%3===0)) throw Error("スター集めの対象有無 "+total);
       if(el("#collection").scrollWidth>el("#collection").clientWidth || list.scrollWidth>list.clientWidth ||
         el("#starGoal").getBoundingClientRect().bottom>list.getBoundingClientRect().top ||
         (innerWidth>=768 && list.scrollHeight>list.clientHeight)) throw Error("一覧の表示範囲");
       const timing={confetti:[2,2],sticks:[2,2],rainbow:[2,4],disco:[6,14],dragon:[2,2],
         fireworks:[8,20],whale:total>=38?[4,8]:total>=26?[5,10]:[6,14],manta:total>=38?[6,14]:[8,19],lion:[8,19]};
-      if(list.children.length!==11 || list.querySelector("button")) throw Error("アイテムと操作の分離");
+      if(list.children.length!==15 || list.querySelector("button")) throw Error("アイテムと操作の分離");
       const artwork={
         dragon:"dragon.svg",crown:total>=100?"dragon-iv.svg":total>=60?"dragon-iii.svg":"dragon-crown.svg",
         whale:total>=105?"whale-iv.svg":total>=75?"whale-iii.svg":total>=42?"whale-crown.svg":"whale.svg",
@@ -143,9 +164,21 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
            (when.querySelector(".odMark") && getComputedStyle(when.querySelector(".odMark")).backgroundImage!==getComputedStyle(mark).backgroundImage))
           throw Error("条件と効果の配置 "+card.dataset.effect+" "+innerWidth+"×"+innerHeight);
       }
+      if(list.scrollHeight-list.clientHeight-list.scrollTop>1) throw Error("一覧の末尾に到達できない");
       el("#dragonWatch").click();
       if(el("#dragonStill").open) throw Error("選択前に鑑賞");
     },total);
+    if(total>=120) {
+      await tap("#starBook");
+      await run(()=>{if(!$(".starVolume[open]")) throw Error("成長図鑑を開けない");});
+      await key("Escape");
+      await delay(45);
+      await run(ui=>{
+        ui.focus("#starBook");
+        const list=$("#showcase");
+        if(list.scrollHeight-list.clientHeight-list.scrollTop>1) throw Error("図鑑から一覧末尾への復帰");
+      });
+    }
     // 見出しを拡大して長い目標を折り返しても、閉じる操作を専用の列に残す。
     await run(()=>{
       const el=s=>document.querySelector(s), dialog=el("#collection");
