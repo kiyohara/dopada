@@ -19,8 +19,8 @@ checkInChrome(async({seeds,load,read,run,send,delay,key,tap})=>{
     });
   }
   const visible=()=>read('document.querySelector("dialog[open]")?.id');
-  async function play(retry=false) {
-    return run((ui,retry)=>{
+  async function play(retry=false,lag=0) {
+    return run((ui,retry,lag)=>{
       if (retry) ui.click("#repeatIsland");
       else {
         ui.click("#start");
@@ -36,12 +36,17 @@ checkInChrome(async({seeds,load,read,run,send,delay,key,tap})=>{
       window.arrivals=[];
       const observer=new MutationObserver(()=>{observer.disconnect();arrivals.push(performance.now()-start);});
       observer.observe(finish,{attributes:true,attributeFilter:["open"]});
-      if (round.twin) answer(round.sequence[round.count]);
-      else ui.press(ui.nextKey());
+      // 最終打から最初の描画機会までだけ遅延させる。
+      const raf=window.requestAnimationFrame;
+      if (lag) window.requestAnimationFrame=fn=>setTimeout(()=>raf.call(window,fn),lag);
+      try {
+        if (round.twin) answer(round.sequence[round.count]);
+        else ui.press(ui.nextKey());
+      } finally { window.requestAnimationFrame=raf; }
       if (!round.finished || !$("#islandFinish:modal") || finish.open) throw Error("完走の順序");
       ui.focus("#islandFinish");
       return ui.data();
-    },retry);
+    },retry,lag);
   }
   async function automatic(ms) {
     for (let i=0;i<60 && !await read("finish.open");i++) await delay(50);
@@ -54,7 +59,7 @@ checkInChrome(async({seeds,load,read,run,send,delay,key,tap})=>{
   await open({});
   const saved=await play();
   assert.equal(saved.profiles[0].records[ids[0]],1);
-  await automatic(800);
+  await automatic(1500);
   assert.deepEqual(await read("cues"),["finish"]);
   assert.deepEqual(await run(ui=>ui.data()),saved);
   assert.ok(await read('finish.contains(document.activeElement)'));
@@ -62,14 +67,17 @@ checkInChrome(async({seeds,load,read,run,send,delay,key,tap})=>{
   await key("Enter",true);
   await key("Enter");
   assert.equal(await visible(),"finish");
-  await delay(850);
+  await delay(1650);
   assert.equal(await read("arrivals.length"),1);
+  await play(true,430);
+  await automatic(1930);
   await play(true);
+  await delay(320);
   await read('Object.defineProperty(document,"hidden",{value:true,configurable:true}); document.dispatchEvent(new Event("visibilitychange"))');
   await delay(900);
   assert.equal(await visible(),"islandFinish");
   await read('delete document.hidden; document.dispatchEvent(new Event("visibilitychange"))');
-  await automatic(1700);
+  await automatic(2400);
 
   // 最後の世界で仲間の進化と全島クリアが同時に起こる。
   const almost=Object.fromEntries(ids.slice(0,45).map((id,i)=>[id,i<6?1:2]));
