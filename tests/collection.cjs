@@ -69,6 +69,10 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
         .filter(group=>group.length);
       const expected=groups.length ? ["集合ショー",
         ...groups.flatMap(g=>g.map((name,i)=>i===g.length-1 ? name : name+" 進化前"))] : [];
+      const lions=$$('#showChoices [id^="lion"] img').map(img=>img.getAttribute("src"));
+      const art=["i","ii","iii","iv"].slice(0,groups[3]?.length || 0).map(s=>"assets/lion-"+s+".svg");
+      if(lions.join()!==art.join() || $('#allWatch img[src*="/lion-"]')?.getAttribute("src")!==art.at(-1))
+        throw Error("獅子の鑑賞順と集合時の姿 "+n);
       const buttons=$$("#showChoices button");
       if(buttons.length!==expected.length || new Set(buttons.map(b=>b.id)).size!==buttons.length ||
         buttons.some((b,i)=>b.textContent!==expected[i])) throw Error("鑑賞順と形態名 "+n);
@@ -96,7 +100,7 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
         dragon:"dragon.svg",crown:total>=100?"dragon-iv.svg":total>=60?"dragon-iii.svg":"dragon-crown.svg",
         whale:total>=105?"whale-iv.svg":total>=75?"whale-iii.svg":total>=42?"whale-crown.svg":"whale.svg",
         manta:total>=110?"manta-iv.svg":total>=85?"manta-iii.svg":total>=50?"manta.svg":"manta-azure.svg",
-        lion:"lion.svg"
+        lion:total>=117?"lion-iv.svg":total>=95?"lion-iii.svg":total>=65?"lion-ii.svg":"lion-i.svg"
       };
       for(const panel of list.querySelectorAll(".companion.available canvas")) {
         const expected=document.createElement("div").style;
@@ -148,7 +152,7 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       const team=[total>=100?"dragon-iv.svg":total>=60?"dragon-iii.svg":total>=28?"dragon-crown.svg":"dragon.svg"];
       if(total>=15) team.push(total>=105?"whale-iv.svg":total>=75?"whale-iii.svg":total>=42?"whale-crown.svg":"whale.svg");
       if(total>=26) team.push(total>=110?"manta-iv.svg":total>=85?"manta-iii.svg":total>=50?"manta.svg":"manta-azure.svg");
-      if(total>=38) team.push("lion.svg");
+      if(total>=38) team.push(total>=117?"lion-iv.svg":total>=95?"lion-iii.svg":total>=65?"lion-ii.svg":"lion-i.svg");
       const preview=$$("#allWatch img").map(im=>im.src.split("/").pop());
       const current=$$("#showChoices button:not(#allWatch):not(:has(em)) img").map(im=>im.src.split("/").pop());
       if([names,preview,current].some(list=>list.join()!==team.join())) throw Error("集合と現役の並び "+names);
@@ -176,7 +180,8 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       await key("Enter");
       await run(ui=>{
         ui.focus("#lionStill .close");
-        if(ui.text("#lionStill h2")!=="天輪の獅子Lv.4" || ui.text("#lionStill .eyebrow").includes("進化前"))
+        if($("#lionStill img").src!==$("#lionWatch img").src ||
+           ui.text("#lionStill h2")!=="天輪の獅子Lv.4" || ui.text("#lionStill .eyebrow").includes("進化前"))
           throw Error("獅子の現在の姿の鑑賞");
       });
       await back("#lionWatch");
@@ -185,7 +190,8 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       await key("Enter");
       await run(ui=>{
         ui.focus("#lionStill .close");
-        if(ui.text("#lionStill h2")!=="天輪の獅子Lv.1" || !ui.text("#lionStill .eyebrow").includes("進化前"))
+        if($("#lionStill img").src!==$("#lionFirstWatch img").src ||
+           ui.text("#lionStill h2")!=="天輪の獅子Lv.1" || !ui.text("#lionStill .eyebrow").includes("進化前"))
           throw Error("獅子の進化前の鑑賞");
       });
       await back("#lionFirstWatch");

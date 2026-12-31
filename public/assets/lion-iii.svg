@@ -1,0 +1,218 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="580" viewBox="0 0 820 580" stroke-linejoin="round" stroke-linecap="round">
+  <title>天輪の獅子　光の航跡</title>
+  <defs>
+    <linearGradient id="armor" x2=".25" y2="1">
+      <stop stop-color="#b0d8fa"/><stop offset=".22" stop-color="#486395"/><stop offset=".42" stop-color="#202f57"/>
+      <stop offset=".72" stop-color="#101633"/><stop offset="1" stop-color="#070b20"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".32" y2="1">
+      <stop stop-color="#fffde3"/><stop offset=".16" stop-color="#ffe699"/><stop offset=".44" stop-color="#ffbe3c"/>
+      <stop offset=".68" stop-color="#d96b1e"/><stop offset=".9" stop-color="#75212a"/><stop offset="1" stop-color="#43162d"/>
+    </linearGradient>
+    <linearGradient id="fire" x2=".3" y2="1">
+      <stop stop-color="#fff8a0"/><stop offset=".27" stop-color="#ff843b"/><stop offset=".53" stop-color="#e33621"/>
+      <stop offset="1" stop-color="#570f31"/>
+    </linearGradient>
+    <linearGradient id="ivory" x2=".24" y2="1">
+      <stop stop-color="#fff"/><stop offset=".38" stop-color="#fff9df"/><stop offset=".65" stop-color="#f0c892"/>
+      <stop offset="1" stop-color="#8d5760"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".4" y2="1">
+      <stop stop-color="#fff"/><stop offset=".38" stop-color="#ffe97a"/><stop offset=".6" stop-color="#ff8240"/><stop offset="1" stop-color="#ffef92"/>
+    </linearGradient>
+    <radialGradient id="plasma">
+      <stop stop-color="#efffff"/><stop offset=".37" stop-color="#4bffff"/><stop offset="1" stop-color="#00a0dc"/>
+    </radialGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#ff7318" stop-opacity="0"/><stop offset=".82" stop-color="#ffba21" stop-opacity=".12"/>
+      <stop offset=".9" stop-color="#ff8620" stop-opacity=".5"/><stop offset="1" stop-color="#ff442a" stop-opacity="0"/>
+    </radialGradient>
+    <g id="spire">
+      <path d="M-13 -203L0 -274L13 -203L0 -182Z" fill="url(#fire)" stroke="#ffb968" stroke-width="2"/>
+      <path d="M0 -274L-13 -203L0 -215Z" fill="#fff7cd"/>
+      <path d="M0 -215L12 -204L0 -187L-12 -204Z" fill="url(#gold)" stroke="#fff3ac" stroke-width="2"/>
+      <path d="M0 -210L4 -204L0 -197L-4 -204Z" fill="#ffefd8"/>
+      <path d="M30 -200L42 -234L45 -197L35 -187Z" fill="url(#gold)" stroke="#fff2a1" stroke-width="2"/>
+    </g>
+    <g id="quadrant">
+      <use href="#spire"/><use href="#spire" transform="rotate(22.5)"/><use href="#spire" transform="rotate(45)"/><use href="#spire" transform="rotate(67.5)"/>
+    </g>
+    <g id="flare" fill="white">
+      <path d="M0 -25L3 -3L20 0L3 3L0 25L-3 3L-20 0L-3 -3Z"/>
+      <path d="M-8 -9L0 -2L8 -9L2 0L8 9L0 2L-8 9L-2 0Z"/>
+    </g>
+    <g id="lock">
+      <path d="M0 0Q-75 -76 -212 -26Q-153 -22 -116 16L-146 25Q-74 59 -11 36Z" fill="url(#gold)" stroke="#621f25" stroke-width="3"/>
+      <path d="M-212 -26Q-91 -45 -25 18Q-86 -12 -116 16Q-151 -16 -212 -26Z" fill="#ffdf77"/>
+      <path d="M-207 -27Q-99 -62 -31 -16Q-98 -48 -207 -27Z" fill="#fffde3"/>
+      <path d="M-133 25Q-82 35 -45 19L-68 35L-20 28Q-82 53 -133 25Z" fill="#f24621"/>
+      <path d="M-182 -24Q-133 -20 -99 2" fill="none" stroke="#fff3bc" stroke-width="2.5"/>
+    </g>
+    <g id="claw">
+      <path d="M-23 -5L-17 -30L10 -38L26 -17L24 8L3 22L-18 13Z" fill="url(#armor)" stroke="#090e26" stroke-width="3"/>
+      <path d="M-21 -8L-16 -27L9 -35L21 -18L6 -21Z" fill="url(#gold)"/>
+      <path d="M-10 2L3 -11L17 -5Q34 17 28 48Q15 27 -6 17Z" fill="url(#ivory)" stroke="#773b31" stroke-width="2"/>
+      <path d="M3 -9Q22 1 28 47L15 14L-6 6Z" fill="#fffff4"/>
+    </g>
+    <g id="paw">
+      <path d="M-77 -24Q-67 -102 17 -91Q74 -81 75 -10L51 18L-36 23Z" fill="url(#armor)" stroke="#0c1431" stroke-width="5"/>
+      <path d="M-77 -25Q-75 -109 13 -101Q51 -96 72 -53L14 -67L-44 -46L-50 -10Z" fill="url(#gold)" stroke="url(#rim)" stroke-width="3"/>
+      <path d="M-57 -65L-10 -92L23 -92L-5 -85Z" fill="#fff"/>
+      <path d="M-41 -45L-3 -61L43 -55L5 -51Z" fill="#6dffff"/>
+      <use href="#claw" transform="translate(51 -14) scale(.9)"/>
+      <use href="#claw" transform="translate(16 -3)"/>
+      <use href="#claw" transform="translate(-25 -1)"/>
+      <use href="#claw" transform="translate(-60 -12) scale(.82)"/>
+    </g>
+    <radialGradient id="spark">
+      <stop stop-color="#fff"/><stop offset=".17" stop-color="#fff59b"/><stop offset=".44" stop-color="#ff9f16" stop-opacity=".55"/><stop offset="1" stop-color="#ff930d" stop-opacity="0"/>
+    </radialGradient>
+    <g id="joint">
+      <path d="M-99 -16L-25 -56L40 -60L95 -19L24 1L-77 14Z" fill="url(#gold)" stroke="#fff1ac" stroke-width="5"/>
+      <path d="M-90 -16L-8 -43L79 -23L10 -8Z" fill="#101733"/>
+      <path d="M-76 -14L-8 -39L68 -23L-9 -20Z" fill="#ffdb43"/>
+      <path d="M-9 -58L14 -34L-10 -4L-37 -30Z" fill="#ff8a1c" stroke="white" stroke-width="4"/>
+      <circle cx="-10" cy="-30" r="73" fill="url(#spark)"/>
+      <use href="#flare" transform="translate(-10 -30) scale(1.3)"/>
+    </g>
+    <g id="guard">
+      <path d="M-96 -69L-53 -59L-59 -134L-8 -85L25 -9L-67 12Z" fill="url(#gold)" stroke="#fff0aa" stroke-width="4"/>
+      <path d="M-85 -62L-41 -49L-49 -117L-20 -76L0 -4L-62 -11Z" fill="url(#armor)"/>
+      <path d="M-78 -57L-27 -34L-41 -107L-21 -67L-10 -14L-60 -21Z" fill="#ffe44a"/>
+      <path d="M-96 -69L-53 -59L-45 -51ZM-59 -134L-8 -85L5 -56Z" fill="#fff"/>
+      <use href="#paw"/>
+      <use href="#joint" transform="translate(4 -44) scale(.86)"/>
+    </g>
+    <g id="diadem">
+      <path d="M467 151L384 29L517 100L554 130L595 96L689 29L638 149L574 196Z" fill="url(#gold)" stroke="#ffe894" stroke-width="4"/>
+      <path d="M402 48L513 111L561 163L484 143ZM672 54L631 136L589 163L609 107Z" fill="url(#armor)"/>
+      <path d="M411 56L528 141L484 126ZM671 51L614 133L633 125Z" fill="#ffec62" stroke="#fffcba" stroke-width="4"/>
+      <circle cx="458" cy="97" r="77" fill="url(#spark)"/>
+      <circle cx="644" cy="91" r="68" fill="url(#spark)"/>
+      <use href="#flare" transform="translate(458 97) scale(1.56)"/>
+      <use href="#flare" transform="translate(644 91) scale(1.2)"/>
+    </g>
+    <linearGradient id="wake">
+      <stop stop-color="#fc4541" stop-opacity="0"/><stop offset=".33" stop-color="#ff5b17"/>
+      <stop offset=".63" stop-color="#ffdb54"/><stop offset="1" stop-color="#fff9e1"/>
+    </linearGradient>
+    <g id="fragment">
+      <path d="M-62 0L0 -10L26 0L0 10Z" fill="url(#wake)"/>
+      <path d="M-62 0L0 -10L26 0Z" fill="#ffef9c"/>
+      <path d="M0 -10L26 0L0 10Z" fill="white"/>
+    </g>
+  </defs>
+  <!-- 両肩の軌道と、外側へほどける光片 -->
+  <path d="M11 13Q152 147 501 132L574 243Q152 204 11 13ZM10 258Q182 374 506 285L400 380Q156 402 10 258Z" fill="url(#wake)"/>
+  <path d="M30 37Q182 155 449 151M27 79Q208 204 389 181M23 266Q148 348 360 320" fill="none" stroke="#fffac2" stroke-width="5"/>
+  <path d="M24 195Q144 224 335 187M69 204Q144 238 292 220" fill="none" stroke="url(#wake)" stroke-width="9"/>
+  <use href="#fragment" transform="translate(189 66) rotate(18) scale(1.26)"/>
+  <use href="#fragment" transform="translate(254 83) rotate(15) scale(.6)"/>
+  <use href="#fragment" transform="translate(105 178) rotate(5) scale(.8)"/>
+  <use href="#fragment" transform="translate(64 340) rotate(22) scale(.72)"/>
+  <use href="#flare" transform="translate(127 106) scale(1.5)"/>
+  <g transform="translate(144 73) rotate(-6 320 220) scale(.8)">
+    <!-- 日輪の奥から弧を描く尾 -->
+    <path d="M233 321C21 352 -27 156 105 130" fill="none" stroke="#50142a" stroke-width="23"/>
+    <path d="M233 318C21 349 -27 153 105 127" fill="none" stroke="url(#gold)" stroke-width="16"/>
+    <path d="M230 313C31 333 -20 150 106 121" fill="none" stroke="#fff0a5" stroke-width="3"/>
+    <path d="M77 130Q91 66 194 64L153 87L175 90Q136 129 80 141Z" fill="url(#fire)" stroke="url(#rim)" stroke-width="3"/>
+    <path d="M81 130Q110 81 180 68L123 104L142 101Z" fill="url(#gold)"/>
+    <g transform="translate(317 285)">
+      <circle r="236" fill="url(#halo)"/>
+      <g fill="none">
+        <circle r="204" stroke="url(#gold)" stroke-width="22"/>
+        <circle r="214" stroke="url(#rim)" stroke-width="3"/>
+        <circle r="199" stroke="#442039" stroke-width="9"/>
+        <circle r="188" stroke="#ffefa4" stroke-width="2" stroke-dasharray="2 6"/>
+        <circle r="181" stroke="#fda768" stroke-width="1.5"/>
+      </g>
+      <use href="#quadrant"/><use href="#quadrant" transform="rotate(90)"/>
+      <use href="#quadrant" transform="rotate(180)"/><use href="#quadrant" transform="rotate(270)"/>
+      <circle r="192" fill="none" stroke="#50faff" stroke-width="6"/>
+      <circle r="193" fill="none" stroke="#efffff" stroke-width="2"/>
+    </g>
+    <!-- 後脚・胸郭と遠い側の前脚 -->
+    <path d="M469 198Q236 161 185 261Q160 309 207 366L145 397L128 453L188 446L281 391L324 350L478 405L568 306Z" fill="url(#armor)" stroke="#f1ba76" stroke-width="4"/>
+    <path d="M321 233Q235 186 188 279L191 312L239 270L284 270Z" fill="url(#gold)"/>
+    <path d="M199 312L235 286L285 291L269 327L220 348Z" fill="url(#armor)" stroke="#79c8f5" stroke-width="2"/>
+    <path d="M154 403L214 362L250 366L181 413L171 443L129 453Z" fill="url(#gold)"/>
+    <path d="M144 436L129 464L154 441L152 464L174 444L178 458L190 430Z" fill="url(#ivory)"/>
+    <path d="M562 302Q644 226 685 330L724 446L630 487L554 399Z" fill="url(#armor)" stroke="#e58133" stroke-width="5"/>
+    <path d="M615 367L672 317L717 421L661 393L617 418Z" fill="url(#gold)"/>
+    <use href="#guard" transform="translate(697 480) scale(-.94 .94) rotate(-7)"/>
+    <!-- 外側のたてがみ -->
+    <path d="M295 260Q335 63 536 82Q710 76 724 249L749 359L656 343L639 407L606 382L553 488L519 442L457 507L441 440L332 446Z" fill="url(#fire)" stroke="#ffbf5c" stroke-width="4"/>
+    <use href="#lock" transform="translate(596 167) rotate(134) scale(.82)"/>
+    <use href="#lock" transform="translate(640 221) rotate(170) scale(.67)"/>
+    <use href="#lock" transform="translate(626 238) rotate(198) scale(.73)"/>
+    <use href="#lock" transform="translate(644 282) rotate(221) scale(.62)"/>
+    <use href="#lock" transform="translate(606 303) rotate(249) scale(.82)"/>
+    <use href="#lock" transform="translate(568 319) rotate(268) scale(.98)"/>
+    <use href="#lock" transform="translate(535 324) rotate(-66) scale(1.03)"/>
+    <use href="#lock" transform="translate(491 286) rotate(-47) scale(1.12)"/>
+    <use href="#lock" transform="translate(463 233) rotate(-26) scale(1.23)"/>
+    <use href="#lock" transform="translate(450 203) rotate(-7) scale(1.13)"/>
+    <use href="#lock" transform="translate(482 185) rotate(11) scale(1.24)"/>
+    <use href="#lock" transform="translate(519 151) rotate(23) scale(1.03)"/>
+    <use href="#lock" transform="translate(544 149) rotate(41) scale(.82)"/>
+    <path d="M427 142L278 62L390 81L458 120ZM390 256L219 301L341 227ZM471 329L349 425L408 338L444 310ZM540 361L489 482L494 360Z" fill="url(#fire)" stroke="#ffdc91" stroke-width="2"/>
+    <path d="M371 164L282 128L380 143L421 167ZM371 276L298 305L383 254ZM528 392L512 437L518 380Z" fill="#a6ffff"/>
+    <path d="M305 314Q376 257 453 310L472 386L375 459L298 445L263 382Z" fill="url(#armor)" stroke="#44172b" stroke-width="4"/>
+    <path d="M280 357L313 301L381 287L412 301L349 318L284 393Z" fill="url(#gold)" stroke="#ffeca3" stroke-width="3"/>
+    <use href="#guard" transform="translate(326 447) rotate(-20) scale(1.19)"/>
+    <!-- 耳と額の装甲 -->
+    <path d="M453 180C363 160 356 51 423 76Q458 90 485 133L606 129Q663 27 689 109Q694 144 647 185Z" fill="url(#armor)" stroke="url(#gold)" stroke-width="12"/>
+    <path d="M447 145Q394 129 402 94Q432 98 458 143ZM637 145Q651 104 673 98Q678 136 637 145Z" fill="#090e25" stroke="#56749e" stroke-width="5"/>
+    <path d="M429 167Q480 74 599 108Q658 128 671 218L660 289L606 370L492 343L410 241Z" fill="url(#armor)" stroke="#32132a" stroke-width="6"/>
+    <path d="M427 175L469 128L521 111L469 166L444 225L390 262ZM607 134L654 158L694 234L649 207Z" fill="url(#armor)" stroke="#a7c9eb" stroke-width="2"/>
+    <path d="M486 135L469 163L545 178L569 149L553 111L532 112L509 136Z" fill="#7599bf"/>
+    <path d="M530 109L579 158L594 109L630 130L589 204L561 181Z" fill="url(#gold)"/>
+    <use href="#diadem" transform="translate(0 0)"/>
+    <path d="M545 149L517 29L590 139L581 185Z" fill="url(#ivory)" stroke="#ffbc46" stroke-width="3"/>
+    <path d="M517 29L570 138L581 185L592 132Z" fill="url(#plasma)"/>
+    <path d="M517 29L570 138L581 185" fill="none" stroke="#fff" stroke-width="3"/>
+    <!-- 頬の刃と眉庇 -->
+    <path d="M477 197L381 261L438 251L373 305L464 291L427 355L526 311ZM650 205L711 256L666 247L715 301L657 287L696 344L626 298Z" fill="url(#gold)" stroke="#fffbcb" stroke-width="3"/>
+    <path d="M483 234L402 289L497 274L430 334L513 306ZM656 249L702 287L657 272L687 320L640 285Z" fill="url(#fire)"/>
+    <path d="M458 158L573 200L632 152L669 165L644 234L584 273L489 238Z" fill="#070e27"/>
+    <path d="M559 209L494 174L403 158L374 123L512 142L572 184ZM594 209L598 173L633 142L697 116L679 158L630 173Z" fill="url(#gold)" stroke="#ffe388" stroke-width="3"/>
+    <path d="M376 124L512 142L564 180L505 156ZM606 170L632 143L692 120L669 143Z" fill="#fff9c9"/>
+    <path d="M407 156L496 174L559 209L464 187L418 221L440 175ZM600 204L641 164L679 158L653 173L670 200L641 185Z" fill="#bd4e20"/>
+    <path d="M470 188Q506 184 553 219Q496 238 470 188ZM605 218Q625 184 654 181Q651 222 605 218Z" fill="url(#plasma)" stroke="#19eeff" stroke-width="4"/>
+    <path d="M481 190L537 213M615 211L648 184" fill="none" stroke="#e2ffff" stroke-width="5"/>
+    <path d="M506 196L519 201L517 219ZM633 192L627 214L626 198Z" fill="#00458f"/>
+    <path d="M480 223L509 242L551 235L511 263ZM615 236L648 213L635 248Z" fill="#568ac2"/>
+    <path d="M576 165L603 197L611 242L583 271L547 242L564 202Z" fill="url(#ivory)"/>
+    <path d="M576 166L589 201L583 259L608 239L602 192Z" fill="#97a9bc"/>
+    <path d="M573 168L582 190L576 212L564 190Z" fill="url(#plasma)" stroke="white" stroke-width="2"/>
+    <!-- 口元・牙 -->
+    <path d="M477 261L504 329L557 379L615 359L649 280L596 275Z" fill="#0b0f24" stroke="#251127" stroke-width="5"/>
+    <path d="M488 301L566 350L636 308L624 369L553 435L505 366Z" fill="url(#fire)" stroke="#fcb540" stroke-width="3"/>
+    <path d="M513 338L553 425L551 365L617 355L558 392L574 361Z" fill="#981b22"/>
+    <path d="M516 319L566 305L613 315L631 306L615 346L554 351L522 341Z" fill="url(#ivory)"/>
+    <path d="M521 313Q569 293 619 318L595 330L553 331Z" fill="#9e2131"/>
+    <path d="M523 315L530 292L542 319ZM595 316L607 295L610 317Z" fill="white"/>
+    <path d="M502 280L533 294L520 348Q503 332 502 280ZM612 289L634 276Q640 316 614 347Z" fill="url(#ivory)" stroke="#ffefcb" stroke-width="3"/>
+    <path d="M477 274L498 252L549 233L583 257L612 230L644 244L658 273L640 290L609 297L579 286L546 303L499 291Z" fill="url(#ivory)" stroke="#69352f" stroke-width="3"/>
+    <path d="M480 274L523 276L563 262L578 285L544 297L497 287ZM603 261L634 268L650 263L639 287L610 292L582 283Z" fill="#cb9865"/>
+    <path d="M548 237L581 231L615 235L607 255L580 274L553 261Z" fill="url(#armor)" stroke="#0b1022" stroke-width="4"/>
+    <path d="M552 239L578 235L605 238L574 243Z" fill="#e8f9ff"/>
+    <path d="M579 271V284L548 298M579 284L611 295" fill="none" stroke="#271925" stroke-width="5"/>
+    <g stroke="#fff4d2" fill="none" stroke-width="2.5">
+      <path d="M512 259L376 240M513 268L363 282M522 278L406 323M632 253L728 222M638 261L752 258M639 274L732 297"/>
+    </g>
+    <use href="#flare" transform="translate(171 139) scale(1.25)"/>
+    <use href="#flare" transform="translate(377 124) scale(.84)"/>
+    <use href="#flare" transform="translate(288 376) scale(.72)"/>
+    <use href="#flare" transform="translate(721 401) scale(.62)"/>
+    <use href="#flare" transform="translate(588 65) scale(.54)"/>
+  </g>
+  <path d="M23 532Q256 596 485 402Q224 519 23 532Z" fill="url(#wake)"/>
+  <path d="M43 532Q293 553 472 412M136 563Q273 561 382 495" fill="none" stroke="#ffefa6" stroke-width="5"/>
+  <use href="#fragment" transform="translate(105 466) rotate(-8) scale(1.52)"/>
+  <use href="#fragment" transform="translate(186 446) rotate(-14) scale(.8)"/>
+  <use href="#fragment" transform="translate(43 420) rotate(-5) scale(.58)"/>
+  <use href="#flare" transform="translate(266 512) scale(1.55)"/>
+  <use href="#flare" transform="translate(76 469)"/>
+</svg>

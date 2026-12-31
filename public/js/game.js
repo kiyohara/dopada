@@ -100,18 +100,21 @@ const prizes = [
   { name:"天空のクジラ", effect:"whale", art:"assets/whale.svg", watch:"watchWhale" },
   { name:"天冠の飛龍", effect:"crown", art:"assets/dragon-crown.svg", watch:"watchCrown" },
   { name:"蒼穹のマンタ", effect:"manta", art:"assets/manta-azure.svg", watch:"watchManta" },
-  { name:"天輪の獅子", effect:"lion", art:"assets/lion.svg", watch:"watchLion" },
+  { name:"天輪の獅子", effect:"lion", art:"assets/lion-i.svg", watch:"watchLion" },
 ].map(p => ({ ...p, stars:p.effect === "crown" ? itemSteps.dragon[1] : itemSteps[p.effect][0] }));
 const evolvedForm = {
+  lion:{art:"assets/lion-ii.svg"},
   whale:{name:"星海のクジラ",art:"assets/whale-crown.svg"},
   manta:{name:"星環のマンタ",art:"assets/manta.svg"},
 };
 const finalForm = {
+  lion:{art:"assets/lion-iii.svg"},
   crown:{name:"日輪の飛龍",art:"assets/dragon-iii.svg"},
   whale:{name:"極光のクジラ",art:"assets/whale-iii.svg"},
   manta:{name:"天球のマンタ",art:"assets/manta-iii.svg"},
 };
 const fourthForm = {
+  lion:{art:"assets/lion-iv.svg"},
   crown:{name:"星核の飛龍",art:"assets/dragon-iv.svg"},
   whale:{name:"銀河のクジラ",art:"assets/whale-iv.svg"},
   manta:{name:"双極のマンタ",art:"assets/manta-iv.svg"},
@@ -128,7 +131,6 @@ function companionForm(p,rank) {
     return {...p,art:art[p.effect]};
   }
   if (p.effect==="kiibo" && rank>1) return {...p,name:kiiboNames[rank-1],stars:itemSteps.kiibo[rank-1],rank};
-  if (p.effect==="lion" && rank>1) return {...p,stars:itemSteps.lion[rank-1],rank};
   if (p.effect==="dragon" && rank>=2) p=prizes.find(item=>item.effect==="crown");
   const form = rank===4 ? fourthForm[p.effect] : rank===3 ? finalForm[p.effect] : rank===2 ? evolvedForm[p.effect] : null;
   if (!form) return p;

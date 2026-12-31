@@ -81,6 +81,11 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
         }
         if(!panel.querySelector(".folioArt").offsetHeight || when.getBoundingClientRect().bottom>what.getBoundingClientRect().top+1)
           throw Error("絵と説明の位置 "+label);
+        if(item==="lion") {
+          const file="/assets/lion-"+["","i","ii","iii","iv"][rank]+".svg";
+          if(!card.querySelector("img").src.endsWith(file) || !panel.querySelector("img").src.endsWith(file))
+            throw Error("獅子の図鑑と再演 "+label);
+        }
         if(item==="pulse" && (trigger!=="発生条件正解するたびに" ||
             rank==="2" && !effect.includes("同じ段の隣のキー"))) throw Error("波紋のきっかけと範囲 "+label);
         if(["dragon","whale","lion","manta","kiibo"].includes(item) &&
@@ -115,7 +120,7 @@ checkInChrome(async({send,read,run,seeds,load,key,tap,delay})=>{
         if ($(".folioCutin[data-effect=lion]")) {
           const img=$(".folioCutin img");
           await img.decode();
-          if(!img.src.endsWith("/assets/lion.svg") || img.src!==$('.folioCard[data-item=lion][data-rank="4"] img').src)
+          if(!img.src.endsWith("/assets/lion-iv.svg") || img.src!==$('.folioCard[data-item=lion][data-rank="4"] img').src)
             throw Error("獅子の再演");
         }
         if ($(".folioCutin[data-effect=pulse]")) {
