@@ -14,7 +14,10 @@
   background:linear-gradient(transparent 80%,#03091c);
 }
 #finale .finalePartner { position:absolute; top:50%; left:50%; width:32vmin; transform:translate(-50%,-50%) }
-#finale .finaleCaption { align-self:center; text-align:center; padding:0 6px }
+/* 全場面の字幕を同じ枠に重ね、回転・折り返し後も一番高い字幕の分を確保する。 */
+#finale .finaleCaption { display:grid; align-items:center; text-align:center; padding:0 6px }
+#finale .finaleCaption > div { grid-area:1 / 1 }
+#finale .finaleCaption > div:not(:first-child) { visibility:hidden }
 #finale strong {
   display:flex; align-items:center; justify-content:center; gap:1em; font-size:clamp(14px,2.3vmin,23px);
   color:var(--glint); letter-spacing:.13em;

@@ -202,9 +202,7 @@
         <canvas></canvas><div class="finalePartner"></div>
         <img class="finaleSignal" src="assets/finale-signal.svg" alt="" hidden>
       </div>
-      <div class="finaleCaption" aria-live="polite" aria-atomic="true">
-        <strong></strong><h2></h2><p></p>
-      </div>
+      <div class="finaleCaption" aria-live="polite" aria-atomic="true"></div>
       <div class="finaleActions">
         <button type="button" data-action="skip">スキップ</button>
         <button type="button" data-action="close" hidden>戻る</button>
@@ -226,6 +224,22 @@
       gold?[["完全達成　",starValue(islands*3)],"全"+islands+"島でマスター！","次はアリーナで、通信戦の自己ベストに挑戦。"]:
            ["全"+regions+"世界　踏破","全"+islands+"島クリア！","各島でマスターに再挑戦。すべてそろうと星の冠が輝く。"]
     ];
+    const caption=find(".finaleCaption");
+    const pages=captions.map(([stamp,title,note],part)=>{
+      const page=document.createElement("div");
+      page.innerHTML="<strong></strong><h2></h2><p></p>";
+      page.querySelector("strong").append(...(Array.isArray(stamp) ? stamp : [stamp]));
+      page.querySelector("h2").append(...levelParts(title));
+      const text=page.querySelector("p");
+      text.append(...levelParts(note));
+      if(part===2) {
+        const hint=document.createElement("span");
+        hint.textContent="信号を受信！　アリーナ「星雲の通信塔」へ。";
+        text.append(hint);
+      }
+      return page;
+    });
+    caption.append(...pages);
     const motion=matchMedia("(prefers-reduced-motion: reduce)");
     const events=new AbortController(), {signal}=events;
     let frame,started,hiddenAt,last,lock,scene,closed=false;
@@ -239,16 +253,9 @@
       if(part===scene) return;
       scene=part;
       model.dataset.motion=["boost","cheer","win"][part];
-      const [stamp,title,note]=captions[part];
-      find("strong").replaceChildren(...(Array.isArray(stamp) ? stamp : [stamp]));
-      find("h2").replaceChildren(...levelParts(title));
-      find("p").replaceChildren(...levelParts(note));
+      // 先頭の字幕だけを表示し、読み上げる。
+      caption.prepend(pages[part]);
       find(".finaleSignal").hidden=part!==2;
-      if(part===2) {
-        const hint=document.createElement("span");
-        hint.textContent="信号を受信！　アリーナ「星雲の通信塔」へ。";
-        find("p").append(hint);
-      }
     }
     function stopAnimation(skipped) {
       cancelAnimationFrame(frame);
