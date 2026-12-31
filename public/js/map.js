@@ -201,6 +201,7 @@ function updateMapLink() {
   // 旧順で先にクリアした島から、下の未達の島へ案内する場合もある。
   const below = next.w < world || (next.w === world && next.i < selected);
   link.textContent = (same ? "次へ　" : below ? "↓　" : "↑　")+label;
+  link.setAttribute("aria-label",same ? link.textContent : "次へ　"+link.textContent);
   link.onclick = () => {
     choose(next.i,next.w);
     $('.island[aria-pressed="true"]').focus({preventScroll:true});
@@ -216,9 +217,7 @@ new ResizeObserver(([entry]) => {
   mapWidth = width;
 }).observe(document.getElementById("map"));
 
-// 地域への近道を、地図の決定操作と同じ場所にまとめる。
 const atlasLink=document.getElementById("worlds");
-document.getElementById("start").before(atlasLink,document.getElementById("lab"));
 // ポインタで開いた案内は、閉じた後に Enter で再び開かないよう、
 // モーダルが記憶する復帰先を決定ボタンにする。Tab からの操作は元の場所に戻す。
 for (const button of [atlasLink,document.getElementById("help")]) {

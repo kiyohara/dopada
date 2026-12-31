@@ -16,9 +16,9 @@ body:not(.playing) header svg { min-width:1.2em; min-height:1.2em }
 #world {
   --rail:48px;
   position:absolute; inset:var(--bar) 0 0;
-  display:grid; grid-template-rows:minmax(0,1fr) auto; grid-template-columns:100%;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto; grid-template-columns:100%;
 }
-#map, #altitudeRail { grid-area:1/1; position:relative; min-height:0 }
+#map, #altitudeRail { grid-area:2/1; position:relative; min-height:0 }
 #map {
   overflow-x:hidden; overflow-y:auto;
   overscroll-behavior:none; overflow-anchor:none; scrollbar-width:none;
@@ -50,12 +50,7 @@ body:not(.playing) header svg { min-width:1.2em; min-height:1.2em }
   filter:drop-shadow(0 1px 2px #04214d); pointer-events:none }
 #roads .lit { stroke:#fff4a0; stroke-dasharray:none }
 #altitudeRail { width:var(--rail); justify-self:end }
-#nextBand {
-  min-height:40px; font-size:.85em; white-space:nowrap;
-  padding:0 1.3em; color:var(--mint); border:1px solid; border-radius:24px;
-  background:#081935eb; box-shadow:0 4px 14px #02153655;
-}
-.travel #brief button { visibility:hidden }
+.travel #mapActions, .travel #brief button { visibility:hidden }
 #skipTrip { font-size:clamp(16px,1.65rem,24px); min-height:44px; border:1px solid var(--mint) }
 .island {
   position:absolute; transform:translate(-50%,-50%); width:min(31%,46cqh); aspect-ratio:3/2;
@@ -89,14 +84,15 @@ button.island:active:not(:disabled) { scale:1 }
 @container (height < 320px) and (width < 430px) {
   #islands .label {grid-template-columns:auto; padding:1px 4px; line-height:1.1}
 }
+@container (height < 220px) and (width < 430px) {
+  #islands .label {top:72%}
+}
 @container (height < 320px) and (430px <= width < 520px) {
   .island.triple .mapTopic {grid-column:1}
   .island.triple .mapStars {grid-row:1/3; grid-column:2}
   .island.triple .levelName::before {display:block; margin:auto}
 }
 @media (max-width:560px) and (orientation:landscape) {
-  #world #brief {padding-block:2px 4px; row-gap:4px}
-  #world #brief .details {display:block}
   #brief .mapName {justify-content:center}
   #brief #desc {text-align:center}
 }
@@ -122,12 +118,12 @@ button.island:active:not(:disabled) { scale:1 }
   body:not(.travel) .island:hover .isleArt { transform:translateY(-3%) scale(1.05) }
 }
 #brief {
-  display:flex; align-items:center; gap:2.3vw; border-top:1px solid #90e8ff66;
+  display:flex; align-items:center; justify-content:center; gap:2.3vw; border-top:1px solid #90e8ff66;
   padding:clamp(12px,2dvh,26px) 3vw max(2dvh,env(safe-area-inset-bottom),14px);
   background:linear-gradient(110deg,#123454,#071831 70%);
   font-size:clamp(14px,min(1.58vw,2.4dvh),23px);
 }
-.details { flex:1 }
+.details { flex:0 1 auto; min-width:0 }
 #stageNo { font-size:.75em }
 .mapName { display:flex; align-items:center; gap:.9em; margin:.18em 0; min-height:40px }
 .mapName h2 { font-size:1.57em; line-height:1.35; white-space:nowrap }
@@ -156,7 +152,6 @@ button.island:active:not(:disabled) { scale:1 }
 @media(max-width:950px) {
   #nickname { max-width:8em }
   .mapName { gap:.5em }
-  #nextBand { padding-inline:.78em }
   #brief { font-size:14px }
   #desc { min-height:3em }
   #start { min-width:8em; padding-inline:1em }
@@ -170,8 +165,6 @@ button.island:active:not(:disabled) { scale:1 }
   body:not(.playing) header :is(.square,.slate,#player) { padding:0 .3em; height:44px; margin:0 }
   #brand { grid-area:brand; font-size:clamp(18px,4vw,26px) }
   #player { grid-area:player }
-  #worlds { grid-area:atlas }
-  #lab { grid-area:lab }
   #prizes { grid-area:prizes }
   #shareGame { grid-area:qr }
   #sound { grid-area:sound }
@@ -195,22 +188,23 @@ button.island:active:not(:disabled) { scale:1 }
     grid-template-columns:1fr 24px 1fr clamp(23px,100vw - 297px,46px) repeat(3,44px); gap:3px;
     grid-template-areas:"brand brand player player qr sound help" "atlas lab lab prizes prizes prizes prizes";
   }
-  #worlds svg { display:none }
   #brand { font-size:4vw }
-  body:not(.playing) header :is(#lab,#worlds) {font-size:12px;padding:0 2px}
   #stageNo { display:none }
   .mapName h2 { font-size:1.17em }
   .island { font-size:12px }
-  #nextBand { margin-left:auto }
+}
+@media(max-width:560px) and (max-height:600px) {
+  #brief {padding-block:5px 8px}
+  .mapName {min-height:0; margin:0}
+  #desc {min-height:0}
 }
 @media(max-height:550px) and (orientation:landscape) {
   /* 幅560px以下は2行のヘッダの高さを維持する。 */
   @media(min-width:561px) { body:not(.playing) { --bar:52px } }
-  #brief { display:flex; min-height:0; font-size:12px; padding-block:6px 10px }
+  #brief { display:flex; min-height:0; font-size:12px; padding-block:3px 6px }
   #stageNo { display:none }
-  .mapName { min-height:32px }
+  .mapName { min-height:0; margin:0 }
   #desc { min-height:0 }
-  #nextBand { min-height:32px; font-size:12px }
   .island { width:min(30%,35cqh) }
   .island:only-child { width:min(58%,54cqh) }
 }
@@ -221,8 +215,6 @@ button.island:active:not(:disabled) { scale:1 }
   body:not(.playing) header :is(.slate,#player) { font-size:12px }
   #brand { font-size:16px }
   #brand svg { display:none }
-  #worlds { margin-left:0 }
-  #worlds svg { display:none }
 }
 
 @media(max-height:550px) and (min-width:561px) and (max-width:635px) {
