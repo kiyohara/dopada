@@ -59,7 +59,6 @@
     rail.setAttribute("aria-valuemin","0");
     rail.innerHTML='<span class="altitudeScale" aria-hidden="true"><i></i></span>'+
       '<span class="altitudeThumb" aria-hidden="true"></span>';
-    const surface=document.getElementById("mapSurface");
     const scale=rail.firstElementChild, fill=scale.firstElementChild, thumb=rail.lastElementChild;
     let limit=0, track=0, height=0, pointer=null, origin=0, lastTop=-1, replayEnd=0;
     let timer, touching=false, anchored=map.scrollTop;
@@ -77,13 +76,11 @@
       clearTimeout(timer);
       if (!touching && !moving && pointer===null && anchored!==top) timer=setTimeout(settle,140);
     }
-    let regions=[], surfaceTop=0;
+    let regions=[];
     function paint(top) {
       const value=Math.round(clamp(top,limit));
       if (value===lastTop) return;
       lastTop=value;
-      // 航路の前景だけをメニューの下で切る。背景はネイティブスクロールに任せる。
-      if (surface) surface.style.clipPath="inset("+Math.max(0,value-surfaceTop)+"px 0 0)";
       const ratio=limit ? value/limit : 1;
       thumb.style.transform="translate3d(-50%,"+track*ratio+"px,0)";
       fill.style.transform="scaleY("+(1-ratio)+")";
@@ -110,7 +107,6 @@
       const view=viewport(map), nextTrack=scale.getBoundingClientRect().height;
       if (view.h!==height || nextTrack!==track) release();
       height=view.h;
-      surfaceTop=journey.offsetTop-(map.clientHeight-height);
       track=nextTrack;
       limit=height && track && nodes.length>1 ? Math.max(0,view.maxY) : 0;
       rail.setAttribute("aria-valuemax",limit);

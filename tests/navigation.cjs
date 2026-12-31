@@ -126,6 +126,21 @@ checkInChrome(async({send,read,run,load,seeds,key,tap,delay})=>{
       checkFooter("つづきから");
       attempts().delete(last);
       records[last]=previous;
+      // 2段目に実際のキーボと島札を通す。絵は見えても隙間のタップ先は地図だけ。
+      const map=$("#map"),y=$("#mapActions").getBoundingClientRect().bottom-16;
+      for(const [i,part] of [[0,"#kiiboTap"],[2,".island[aria-pressed=true] .label"]]) {
+        choose(i,1,false);
+        const el=$(part),r=el.getBoundingClientRect(),x=r.x+r.width/2;
+        map.scrollTop+=r.y+r.height/2-y;
+        anchorAscent();
+        const stack=document.elementsFromPoint(x,y);
+        if(stack[0]!==map || !stack.includes(el)) throw Error(innerWidth+"px メニュー背後の表示と操作 "+part);
+      }
+      for(const b of $$("#mapActions button:not([hidden])")) {
+        const r=b.getBoundingClientRect();
+        if(!b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
+          throw Error(innerWidth+"px 地図より移動ボタンを優先 "+b.id);
+      }
     });
   }
   for(const [width,height] of [[320,480],[320,568],[390,320],[425,330]]) {
@@ -140,12 +155,8 @@ checkInChrome(async({send,read,run,load,seeds,key,tap,delay})=>{
       const actual=await run((ui,rail)=>{
         const map=$("#map").getBoundingClientRect(),node=$(".island[aria-pressed=true]");
         const label=node.querySelector(".label").getBoundingClientRect();
-        // 地図上端は空でつなぎ、スクロール後も前景の操作域はメニューに入れない。
-        const surface=$("#mapSurface"), edge=parseFloat(getComputedStyle(surface).clipPath.slice(6));
-        if(Math.abs(surface.getBoundingClientRect().top+edge-rail.top)>1 ||
-           !document.elementsFromPoint(map.width/2,rail.top-4).includes($("#map")) ||
-           document.elementsFromPoint(map.width/2,rail.top-4).includes(surface))
-          throw Error(innerWidth+"px 移動ボタンの背後に島が入り込んだ");
+        if(document.elementFromPoint(map.width/2,rail.top-4)!==$("#map"))
+          throw Error(innerWidth+"px メニューの隙間で地図を操作できない");
         if($("#mapActions").getBoundingClientRect().bottom!==rail.top || map.bottom!==rail.bottom || label.bottom>map.bottom+1 ||
             node.getBoundingClientRect().top<rail.top-1 ||
             !node.contains(document.elementFromPoint(label.x+label.width/2,label.y+label.height/2)))
@@ -156,7 +167,7 @@ checkInChrome(async({send,read,run,load,seeds,key,tap,delay})=>{
       else assert.notEqual(actual,ids.at(-1));
     };
     await visible(ids.at(-1));
-    await send("Input.dispatchMouseEvent",{type:"mouseWheel",x:32,y:(rail.top+rail.bottom)/2,deltaX:0,deltaY:400});
+    await send("Input.dispatchMouseEvent",{type:"mouseWheel",x:width/2,y:rail.top-16,deltaX:0,deltaY:400});
     await visible();
     for(const [y,target] of [[rail.top+3,ids.at(-1)],[rail.bottom-3,ids[0]],[rail.top+3,ids.at(-1)]]) {
       for(const type of ["mousePressed","mouseReleased"])
