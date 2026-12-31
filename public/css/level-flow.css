@@ -134,7 +134,7 @@
 #rewardWarning {font-size:max(.86em,13px); color:#ffdfac}
 
 @media (min-width:861px) and (min-aspect-ratio:1/1) {
-  #resultScore:has(#romajiGallery:not([hidden]),.skyBird) #resultMode {font-size:min(2.12em,3.12vw)}
+  #resultScore #resultMode {font-size:min(2.12em,3.12vw)}
 }
 
 /* 詳細。今回の記録、自己最高と目標、全島の合計を区切る。 */

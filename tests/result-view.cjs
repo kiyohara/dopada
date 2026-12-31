@@ -36,6 +36,11 @@ function layout(ui,no,branches) {
     "成績のはみ出し "+(dialog.scrollWidth-dialog.clientWidth)+" / "+(dialog.scrollHeight-dialog.clientHeight));
   const routes=el("#routes");
   check(routes.children.length===branches,"進路数");
+  const local=box(el("#resultScore .local")), away=box(el("#resultActions"));
+  check(local.top>=box(el("#resultMore")).bottom && local.bottom<=box(el("#resultScore")).bottom+1,
+    "成績の下にこの島の操作");
+  check(local.right<=away.left+1 || local.bottom<=away.top+1,"行き先と同じ島の操作を分離");
+  check(el("#routeTitle").checkVisibility()===!!branches,"進路のないときは見出しを省略");
   const hero=box(el("#kiiboWin"));
   check(hero.width>=68,"相棒の大きさ");
   check(parseFloat(getComputedStyle(el("#resultMode")).fontSize)>parseFloat(getComputedStyle(el("#earned")).fontSize),"クリア名の強調");

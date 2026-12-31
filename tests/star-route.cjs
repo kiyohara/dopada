@@ -45,6 +45,10 @@ checkInChrome(async({run,read,load,seeds,key,tap,send,delay})=>{
   async function travel(n,level,keyboard) {
     const before=await read("records");
     if(keyboard) {
+      for(const selector of ["#routes button","#routes button:nth-child(2)"]) {
+        await key("ArrowDown");
+        await run((ui,s)=>ui.focus(s),selector);
+      }
       await key("ArrowDown");
       assert.equal(await read("document.activeElement.id"),"starRoute");
       await key("Enter",true);
