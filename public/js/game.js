@@ -1349,10 +1349,13 @@ function flashStart() {
   startCue.hidden=false;
   cueTimer=setTimeout(clearStartCue,600);
 }
-function startWithCountdown(mode,boss=false) {
-  const begin=prepareStage(false,mode,false,boss);
+function startWithCountdown(mode,boss=false,recording=null,onStart) {
+  const begin=prepareStage(false,mode,false,boss,recording);
   if (!begin) return;
-  round.pendingStart=begin;
+  round.pendingStart=()=>{
+    begin();
+    onStart?.();
+  };
   $("#target").replaceChildren();
   $("#returnGuide").hidden=true;
   $("#finger").textContent=$("#message").textContent="";
@@ -2128,8 +2131,7 @@ function playIslandFinish(done) {
     if (timer!=null) remaining-=performance.now()-started;
     frame=timer=null;
   }
-  function advance(event) {
-    if (!dialog.isConnected) return;
+  function dismiss() {
     pause();
     document.removeEventListener("visibilitychange",visibility);
     if (home) {
@@ -2138,6 +2140,10 @@ function playIslandFinish(done) {
     }
     dialog.close();
     dialog.remove();
+  }
+  function advance(event) {
+    if (!dialog.isConnected) return;
+    dismiss();
     if (played!==round) return;
     if (bird) $("#resultScore").append(bird);
     if (event) {
@@ -2170,6 +2176,7 @@ function playIslandFinish(done) {
   dialog.showModal();
   document.addEventListener("visibilitychange",visibility);
   visibility();
+  return dismiss;
 }
 
 function complete() {

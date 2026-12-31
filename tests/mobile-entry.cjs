@@ -109,8 +109,14 @@ checkInChrome(async({send,read,load,key,tap,seeds,delay})=>{
   await send("Page.reload");
   await wait('document.querySelector("#replayViewer")?.open');
   await tap("#viewerPlay");await key("Escape");
-  assert.ok(await read('$("#replayViewer").open && !$("#mobileEntry").open'));
+  assert.ok(await read('$("#replayViewer").open && !$("#mobileEntry").open && startCue.hidden && !round'));
   await tap("#viewerPlay");
+  for(const cue of ["3","2","1","START!"]) {
+    await wait('startCue.checkVisibility() && startCue.textContent==="'+cue+'"');
+    if(cue!=="START!") assert.ok(await read('round.count===0 && round.since==null'));
+  }
+  await wait('$("#islandFinish:modal .finishWord")?.checkVisibility()');
+  assert.ok(await read('round.finished && round.count===100 && Math.round(round.time)===990 && !$("#replayViewer").open'));
   await wait('$("#replayViewer").open && $("#viewerNotice").textContent.includes("再生完了")');
   assert.ok(await read('!$("#opening") && !$("#mobileEntry").open && !accesses.length && !copies.length && !shares.length'));
   await read('$("#viewerBack").scrollIntoView({block:"nearest"})');

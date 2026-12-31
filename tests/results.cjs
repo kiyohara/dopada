@@ -271,7 +271,11 @@ async function load(seed=false,{mute=true,opening=false,countdown=false,islandFi
       // 成績を同期で検査する場合も完走画面を実際に開き、タップで送る。自動送りは island-finish.cjs で検査。
       if(!islandFinish) await read(`(()=>{
         const play=playIslandFinish;
-        window.playIslandFinish=done=>{ play(done); document.querySelector("#islandFinish").click(); };
+        window.playIslandFinish=done=>{
+          const dismiss=play(done);
+          if(!round.playback) document.querySelector("#islandFinish").click();
+          return dismiss;
+        };
       })()`);
       if(!opening) await enterMap();
       await read("window.ui=("+harness.toString()+")("+JSON.stringify(storage)+","+JSON.stringify([...prizes,...upgrades])+","+mute+");true");

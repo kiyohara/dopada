@@ -1,5 +1,6 @@
 /* ボスの星座と練習の操作を隠さず、再生中の操作だけを上端に置く。 */
 .replaying header {display:none}
+.replaying #startCue.go {top:calc(max(5px,1.25dvh) + 56px)}
 #bossMenu p:last-of-type {font-size:.83em;color:#bed0e8;margin-bottom:0}
 #replayBar {
   position:fixed; z-index:12; inset:max(5px,1.25dvh) auto auto 50%; transform:translateX(-50%);

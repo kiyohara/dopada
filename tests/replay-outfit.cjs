@@ -80,7 +80,7 @@ checkInChrome(async({seeds,load,send,read,run,delay,key})=>{
   await read('$("#viewerPlay").click()');
   assert.deepEqual(await read(look),outfit);
   assert.equal(await read("round.dayStage"),9);
-  for(let i=0;i<100 && !await read('$("#replayViewer").open');i++) await delay(50);
+  for(let i=0;i<160 && !await read('$("#replayViewer").open');i++) await delay(50);
   const summary=await read('$("#viewerNotice").textContent');
   assert.equal(await read('$("#viewerNotice .starSymbol")?.parentElement.textContent'),"0");
   for(const word of ["正解 100打","最高コンボ 100","双星のクエーサー","紫星雲","猫","外周 9"])
@@ -94,7 +94,8 @@ checkInChrome(async({seeds,load,send,read,run,delay,key})=>{
     };
     $("#viewerSound").click()`);
   assert.deepEqual(await read(look),outfit);
-  for(let n=0;n<30 && !await read("recordedTones.length");n++) await delay(20);
+  assert(await read('startCue.textContent==="3" && !recordedTones.length'));
+  for(let n=0;n<180 && !await read("recordedTones.length");n++) await delay(20);
   assert(await read("recordedTones.length && recordedTones.every(t=>t==='cat')"));
   await read("replay.stop()");
   assert.equal(await read("dopa.tone()"),"wood");

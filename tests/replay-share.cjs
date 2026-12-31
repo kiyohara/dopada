@@ -71,7 +71,7 @@ async function receive(ctx,url,expected) {
       return move(mode,from,to);
     };
     $("#viewerSound").click();
-    if (!startCue.hidden || round.pendingStart || round.since==null) throw Error("共有再生に開始待ち");
+    if (startCue.hidden || startCue.textContent!=="3" || !round.pendingStart || round.since!=null) throw Error("共有再生の開始待ち");
   });
   assert.ok(await read('round.stars===138 && !$("#bossHud") && $("#progress").getAttribute("aria-valuemax")==="431" && $("#remaining").textContent.includes("打")'));
   let completed=false;
@@ -83,7 +83,7 @@ async function receive(ctx,url,expected) {
       assert.equal(state[1],1);
       assert.ok(state[2]===expected.typed);
       assert.equal(state[3],expected.events.at(-1)[0]);
-      assert.ok(await read('!$("#islandFinish") && !$("#bossResult").open'),"共有再生に実戦の成績を出さない");
+      assert.ok(await read('$("#islandFinish:modal .finishWord")?.innerText==="FINISH!" && !$("#bossResult").open'),"共有再生は完走表示のみ");
       assert.equal(state[4],"X");
       assert.ok(state[5]>=expected.typed.length);
       assert.match(state[6],/^残り\s*0打$/);
