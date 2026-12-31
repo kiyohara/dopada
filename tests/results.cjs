@@ -68,7 +68,7 @@ function harness(storage,prizes,mute) {
   const visible=s=>{
     const node=el(s), r=node.getBoundingClientRect();
     check(r.width>0 && r.height>0 && r.top>=-1 && r.left>=-1 && r.right<=innerWidth+1 &&
-      r.bottom<=innerHeight+1 && getComputedStyle(node).visibility==="visible","表示範囲 "+s);
+      r.bottom<=innerHeight+1 && getComputedStyle(node).visibility==="visible","表示範囲 "+s+" "+innerWidth+"×"+innerHeight+" "+[r.left,r.top,r.right,r.bottom]);
   };
   const click=s=>{
     const b=el(s);
@@ -207,7 +207,7 @@ function harness(storage,prizes,mute) {
     const {score,mode,best,gain,n,total,unlock}=finished;
     const highest=Math.max(best,score);
     const repeatOnly=highest===3 || highest+1===mode;
-    initial ??= repeatOnly ? "#repeatIsland" : "#again";
+    initial ??= score<mode ? "#repeatIsland" : highest===3 ? "#routes button" : "#again";
     check(!el("#finish.cutin") && el("#unlockCutin").hidden && !el("#resultPanel").hidden &&
       !el("#unlockArt").hasAttribute("src") && !el("#unlockCutin").dataset.effect &&
       el("#finish").getAttribute("aria-labelledby")==="resultTitle","通常結果へ");
@@ -421,6 +421,11 @@ async function thresholds() {
     if(!ui.detailText("#resultBest").includes("更新！")) throw Error("記録更新");
   });
   await delay(450);
+  // マスター達成後は未クリアの2島が先。再挑戦を明示的に選んで開始する。
+  await key("ArrowRight");
+  await run(ui=>ui.focus("#routes button:nth-child(2)"));
+  await key("ArrowRight");
+  await run(ui=>ui.focus("#repeatIsland"));
   await key("Enter");
   await run(ui=>{
     if(document.querySelector("dialog[open]") || round.count!==0 || round.hint!=="none") throw Error("Enterでの即再挑戦");

@@ -121,7 +121,7 @@ async function exercise({send,run,load,key,tap,delay,seeds}) {
   // 初回の★1を★3に更新したときも純増は2。英字達成をもう一度祝わない。
   await run((ui,id)=>{
     ui.play("#start",id,3);
-    ui.result("#repeatIsland");
+    ui.result("#routes button");
     if(document.querySelector("#finish.twinComplete") || /全15島|英字26/.test(ui.text("#summary")))
       throw Error("記録更新時の誤祝い");
     ui.click("#return"); ui.map(17,id);

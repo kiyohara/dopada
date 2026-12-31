@@ -67,7 +67,7 @@ function install(ui,kana,spellings,words) {
     const {profiles,current}=ui.data();
     const records=profiles[current].records;
     check(ui.text("#routes strong")===(records["romaji-word"]?"星結びの庭":"ことばの星都"),"次の行き先");
-    ui.focus(first ? "#routes button" : records["romaji-"+(stage===16?"kana":"word")]===3 ? "#repeatIsland" : "#again");
+    ui.focus(first || records["romaji-"+(stage===16?"kana":"word")]===3 ? "#routes button" : "#again");
     check(el("#romajiGallery").checkVisibility()===(stage===17),"結果と完成絵の分離");
   }
   function play(stage,mode,start=0,stop=stage===16?24:48,mistakes=0,first=false,growth=0) {

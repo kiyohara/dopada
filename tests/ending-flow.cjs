@@ -63,6 +63,7 @@ checkInChrome(async({seeds,read,run,load,delay,key,send})=>{
       assert.equal(await read("finish.open && finish.contains(document.activeElement)"),true);
       assert.equal(await run(ui=>JSON.stringify(ui.data())),final[1]);
     }
+    await run((ui,target)=>ui.focus(target),n===84?"#starRoute":!expect && n<full?"#again":"#return");
     await load();
     assert.equal(await kind(),"");
     await run(ui=>{ui.click("#prizes");ui.click("#theater");});

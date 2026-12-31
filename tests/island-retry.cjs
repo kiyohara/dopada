@@ -37,7 +37,7 @@ checkInChrome(async({read,send,load,seeds,run,tap,key,delay})=>{
       observer.observe($("#world"),{attributes:true,attributeOldValue:true,attributeFilter:["hidden"]});
       observer.observe($("#difficulty"),{attributes:true,attributeFilter:["open"]});
       window.beforeRetry={seen,observer,save,round,key:id(),other:attempts().get("0-0")};
-      $("#repeatIsland").focus();
+      if(n===6) ui.focus("#repeatIsland");
     },n);
     await delay(450);
     if(n===29) await tap("#repeatIsland");

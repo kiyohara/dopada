@@ -40,7 +40,10 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
     assert.equal(await shown(".celebrateAccuracy"),false);
     assert.equal(await visibleText("#earned"),"★+1");
     assert.equal(await visibleText("#coins"),"+72");
-    assert.equal(await visibleText("#repeatIsland"),"ノーマルに再挑戦");
+    assert.equal(await visibleText("#resultScore .earn + #resultMore"),"詳しい成績");
+    assert.equal(await visibleText("#resultActions #routes + .local em"),"この島");
+    assert.equal(await visibleText(".local #repeatIsland"),"ノーマルに再挑戦");
+    assert.equal(await visibleText(".local #repeatIsland + #again"),"ハードに挑戦");
     assert.equal(await shown("#encoreStart"),false);
     assert.ok(await shown("#resultChange .isleArt[data-isle]"));
     assert.ok(await visibleText("#summary strong"));
@@ -67,7 +70,7 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
   async function retryFourth(mode,index) {
     assert.equal(await visibleText("#routes small"),"第5島");
     assert.deepEqual(await read('[...document.querySelectorAll("#routes kbd")].map(k=>k.innerText)'),["g","h"]);
-    assert.equal(await visibleText("#again"),"第4島で"+mode+"に挑戦");
+    assert.equal(await visibleText("#again"),mode+"に挑戦");
     assert.equal(await visibleText("#repeatIsland"),(index===2?"ノーマル":"ハード")+"に再挑戦");
     await run((ui,n)=>{
       ui.click("#again");
@@ -98,7 +101,7 @@ checkInChrome(async({send,read,run,seeds,load,key,delay})=>{
   await finish(10,12);
   assert.equal(await shown("#bossPreview"),false);
   await finish(1,1,1,2);
-  assert.equal(await visibleText("#again"),"第1島でマスターに挑戦");
+  assert.equal(await visibleText("#again"),"マスターに挑戦");
   await run(ui=>{ui.focus("#again");ui.click("#resultMore");});
   assert.equal(await visibleText("#resultBest"),"ハード");
   assert.equal(await visibleText("#resultStars"),"2（+0）");

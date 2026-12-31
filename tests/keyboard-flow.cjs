@@ -70,10 +70,12 @@ checkInChrome(async ({read,run,key,load,send,seeds,delay,tap})=>{
   await key("ArrowLeft");
   await focus("#resultMore");
   await key("ArrowLeft");
-  await focus("#repeatIsland");
-  await key("ArrowLeft");
   await focus("#return");
   await key("ArrowLeft");
+  await focus("#again");
+  await key("ArrowLeft");
+  await focus("#repeatIsland");
+  await key("ArrowRight");
   await focus("#again");
   await enter();
   await focus("#modes button:nth-child(2)");

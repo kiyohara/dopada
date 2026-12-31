@@ -64,13 +64,13 @@ function exercise(reduce) {
     for (const a of effects(dialog)) a.finish();
     check(alpha()===1 && alpha("::backdrop")===1,"結果が透明なまま");
   }
-  function result(retry) {
+  function result(retry,pair) {
     check(dialog.open && cut.hidden && !panel.hidden && !dialog.classList.contains("cutin"),
       "結果が飛ばされた");
     solid();
     check(!cut.dataset.effect && !effects(cut).length && !el("#unlockArt").hasAttribute("src"),
       "解放演出の残留");
-    check(document.activeElement===el(retry?(el("#again").hidden?"#repeatIsland":"#again"):"#routes button"),"結果のフォーカス");
+    check(document.activeElement===el(pair?"#starRoute":retry?"#again":"#routes button"),"結果のフォーカス");
   }
 
   check(matchMedia("(prefers-reduced-motion: reduce)").matches===reduce,"視差設定");
@@ -111,10 +111,10 @@ function exercise(reduce) {
           tap(el("#again"));
         }
       }
-      result(retry || pair);
+      result(retry,pair);
       settle();
       for (let i=0;i<6;i++) key("j");
-      result(retry || pair);
+      result(retry,pair);
       check(writes===before+1 && el("#count").textContent==="24","終了後の重複処理");
       el(retry ? "#return" : "#repeatIsland").click();
       check(!dialog.open && !effects(dialog).length,"閉じた結果の演出が継続");
