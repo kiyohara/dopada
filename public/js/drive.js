@@ -205,7 +205,7 @@ const drawConstellation=(()=>{
     });
     bird.querySelector("span").textContent="星 "+n+" / 10";
     if (n===10) {
-      // 採点やダイアログを待たせない。解放中は成績パネルごと非表示。
+      // 完成形は完走表示で使い、続いて成績パネルに戻す。
       bird.removeAttribute("aria-hidden");
       bird.setAttribute("role","img");
       bird.setAttribute("aria-label","10個の星で"+skies[world].name+"の星座が完成");

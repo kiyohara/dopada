@@ -100,7 +100,10 @@ async function exercise(source) {
   const finalCount = voices;
   cue("finish");
   check(voices === finalCount && timers.size===1,"祝奏二重開始");
+  const finaleVoices=new Set(active);
   cue("unlock");
+  const rewardTimes=[...active].filter(v=>!finaleVoices.has(v)).map(v=>v.at-time);
+  check(Math.abs(Math.min(...rewardTimes)-1.29)<.001,"完走音から解放の合図まで");
   const unlocked = voices;
   cue("unlock"); cue("resume",{active:false});
   check(unlocked>finalCount && voices===unlocked,"解放の重複");

@@ -26,7 +26,7 @@ function advance(ui,until,quiet=false){
       bird.querySelectorAll(".lit .birdLine").length===Math.max(n-21,0),"星と線");
     if(quiet) check(!bird.getAnimations({subtree:true}).length,"静止表示");
     if(n!==30) check(bird.parentElement===el("#run") && ui.text(".skyBird")==="星"+(n-20)+"/10","観測窓");
-    else check(el("#finish:modal #resultScore .skyBird[role=img]") && el("#earned"),"最終打で完成");
+    else check(el("#finish:modal :is(#unlockFinish,#resultScore) .skyBird[role=img]")===bird && el("#earned"),"最終打で完成");
   }
 }
 
@@ -84,7 +84,7 @@ checkInChrome(async({seeds,load,send,read,run,delay})=>{
   await run(advance,30);
   await run(ui=>{
     ui.focus("#unlockCutin");
-    if(document.querySelector(".skyBird").getClientRects().length) throw Error("解放と重複");
+    if(document.querySelectorAll(".skyBird").length!==1 || !document.querySelector("#unlockFinish .skyBird .birdGlass").checkVisibility()) throw Error("解放時の完成星座");
     ui.click("#unlockCutin");
   });
   await delay(1500);
