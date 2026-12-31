@@ -172,7 +172,7 @@ checkInChrome(async ({send,load,seeds,read,run,key,tap,delay})=>{
   seeds[0].bossReplay=first;
   await load(true);
   await run(ui=>{
-    ui.click("#player");ui.click("#resetPlayer");ui.click("#resetConfirm");
+    ui.click("#player");ui.click("#profiles [aria-pressed=true] + .managePlayer");ui.click("#resetPlayer");ui.click("#resetConfirm");
     if(ui.data().profiles[0].bossReplay) throw Error("リセットで残留");
   });
   console.log("分離・削除と取消・保存失敗・異常値・プレイヤーリセット OK");

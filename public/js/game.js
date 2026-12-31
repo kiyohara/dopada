@@ -329,10 +329,13 @@ activeLevels=(effect,stars,rank)=>{
   if (!round?.levels || round.stars!==stars || round.finished && !round.playback) return rank;
   return round.levels[effect] ?? (round.playback && round.playback.v<3 ? 0 : rank);
 };
-const sessions = new Map();
+// プレイヤーと同じ並びで中断分を持ち、削除時に同じ行を詰める。
+const sessions = [];
 function attempts() {
-  if (!sessions.has(current)) sessions.set(current,new Map());
-  return sessions.get(current);
+  return sessions[current] ??= new Map();
+}
+function afterRemoval(index) {
+  return index===current ? 0 : index<current ? current-1 : current;
 }
 // 項目の並びや空白だけが違う再保存は競合にしない。プレイヤーの順番は区別する。
 function sameSave(raw,previous) {
@@ -361,7 +364,7 @@ function movedLocation(raw) {
   player.world = previous.world;
   if (sameSave(JSON.stringify(after),lastSave)) return {index,location};
 }
-function writeProfiles(next, action = "save") {
+function writeProfiles(next, action = "save", target = current) {
   if (receivingReplay) return false;
   // 全員分をまとめて保存するので、消去・切替・クリアのどれでも直前に照合する。
   // 読み書きの失敗と競合は区別し、失敗だけなら次回も保存を試みる。
@@ -382,21 +385,23 @@ function writeProfiles(next, action = "save") {
     }
     return false;
   }
-  // 切替の保存失敗後は保存上の人と操作中の人が異なる。明示選択や初期化で
-  // 位置を上書きしてよいのは、実際に操作している人に限る。
-  const inherit = moved && (action === "save" || moved.index !== current);
+  // 表示中と管理対象、保存時のプレイヤーは異なることがある。
+  // 削除前の行番号で別タブの移動を反映し、保存に成功してから手元も更新する。
+  const remove = action === "remove";
+  const inherit = moved && (action === "save" || moved.index !== target);
   const stored = parseSave(raw)?.profiles;
   let output = next;
-  if ((action === "select" || action === "reset") && Array.isArray(stored) &&
+  if ((action === "select" || action === "reset" || remove) && Array.isArray(stored) &&
       stored.length === next.length && stored.every((p,i) => p?.name === next[i].name)) {
-    // 選択・初期化で、読込時に計算し直した他の人の世界番号などを書き出さない。
+    // 読込時に計算し直した他の人の世界番号などを書き出さない。
     output = stored.slice();
-    output[current] = next[current];
+    if (!remove) output[target] = next[target];
   } else if (inherit) {
     output = next.slice();
     output[moved.index] = {...next[moved.index],...moved.location};
   }
-  const json = JSON.stringify({profiles:output,current});
+  if (remove) output = output.filter((_,i)=>i!==target);
+  const json = JSON.stringify({profiles:output,current:remove ? afterRemoval(target) : current});
   localStorage.setItem(saveKey,json);
   if (inherit) {
     Object.assign(profiles[moved.index],moved.location);
@@ -412,7 +417,7 @@ function save(action) {
   catch { /* 保存できない環境ではこのページ内でのみ記録する */ }
 }
 function switchPlayer(index, persist = true) {
-  if (resetDialog.open) return;
+  if (resetScope.open || resetDialog.open) return;
   current = index;
   ({ records,world } = profiles[index]);
   $("#showcase").replaceChildren();
@@ -423,48 +428,67 @@ function switchPlayer(index, persist = true) {
   if (persist) save();
   restoreMap();
 }
-const resetDialog = $("#resetDialog");
-let resetTarget = null;
+const resetScope = $("#resetScope"), resetDialog = $("#resetDialog");
+let managed = null, resetTarget = null;
 function playerLabel(index) {
   const {name}=profiles[index];
   return profiles.some((p,i)=>i!==index && p.name===name) ? name+"（"+(index+1)+"番目）" : name;
 }
+function managePlayer(event,index) {
+  if (!players.open || resetScope.open || resetDialog.open) return;
+  managed = profiles[index];
+  $("#managedPlayer").replaceChildren(playerLabel(index)+"　",starValue(starCount(managed.records)));
+  $("#deletePlayer").disabled = profiles.length===1;
+  $("#lastPlayer").hidden = profiles.length!==1;
+  event.currentTarget.focus({preventScroll:true});
+  guardRepeat(event,resetScope);
+  resetScope.showModal();
+}
 function askReset(event) {
-  if (!players.open || resetDialog.open) return;
+  const index = profiles.indexOf(managed);
+  if (!players.open || !resetScope.open || resetDialog.open || index<0) return;
   const islands = event.currentTarget === $("#resetIslands");
-  resetTarget = {player:profiles[current],islands};
-  $("#resetTitle").textContent = islands ? "島の進行をやり直しますか？" : "すべてやり直しますか？";
-  $("#resetTarget").replaceChildren(playerLabel(current)+"　",starValue(starCount()));
-  $("#resetWarning span").textContent = islands
-    ? "島の進行、スター、仲間や演出の成長、中断中の練習と戦いが消えます。ドパ、購入品、装備、練習日数とその報酬は残ります。ボスの自己ベスト、完走記録、リプレイは再解放後に使えます。"
+  const remove = event.currentTarget === $("#deletePlayer");
+  if (remove && profiles.length===1) return;
+  resetTarget = {player:managed,index,islands,remove};
+  $("#resetTitle").textContent = remove ? "プレイヤーを削除しますか？" :
+    islands ? "島の進行をやり直しますか？" : "すべてやり直しますか？";
+  $("#resetTarget").replaceChildren(playerLabel(index)+"　",starValue(starCount(managed.records)));
+  $("#resetWarning span").textContent = remove
+    ? "名前とすべての記録が消えます。島の進行、スター、成績、リプレイ、中断分、練習日数と報酬、ドパ、購入品、装備も失われます。"+
+      (index===current ? "削除後は一覧の先頭の人に切り替わります。" : "選択中の人は変わりません。")
+    : islands ? "島の進行、スター、仲間や演出の成長、中断中の練習と戦いが消えます。ドパ、購入品、装備、練習日数とその報酬は残ります。ボスの自己ベスト、完走記録、リプレイは再解放後に使えます。"
     : "このプレイヤーは名前だけが残ります。島の進行、スター、成長、練習日数と報酬、成績、リプレイ、中断中の練習と戦い、ドパ、購入品、装備が消えます。";
-  $("#resetConfirm").textContent = islands ? "島の進行を消す" : "全記録を消す";
+  $("#resetConfirm").textContent = remove ? "削除する" : islands ? "島の進行を消す" : "全記録を消す";
   $("#resetError").hidden = true;
   event.currentTarget.focus({preventScroll:true});
   guardRepeat(event,$("#resetConfirm"));
   resetDialog.showModal();
   $("#resetCancel").focus();
 }
-$("#resetIslands").onclick = $("#resetPlayer").onclick = askReset;
+$("#resetIslands").onclick = $("#resetPlayer").onclick = $("#deletePlayer").onclick = askReset;
+resetScope.onclose = () => {
+  if (!resetScope.open) managed = null;
+};
 $("#resetCancel").onclick = () => resetDialog.close();
 resetDialog.onclose = () => {
   if (!resetDialog.open) resetTarget = null;
 };
-$("#resetConfirm").onclick = () => {
-  if (!resetDialog.open || !players.open || resetTarget?.player !== profiles[current]) return;
+$("#resetConfirm").onclick = event => {
+  if (!resetDialog.open || !resetScope.open || !players.open || !resetTarget) return;
+  const {player,index,islands,remove} = resetTarget;
+  if (player!==managed || profiles[index]!==player || (remove && profiles.length===1)) return;
   // 保存できるまで、島の進行も中断した練習もそのまま残す。
-  const {player,islands} = resetTarget;
-  const fresh = makePlayer(player.name);
+  const updated = profiles.slice();
+  if (!remove) updated[index] = makePlayer(player.name);
   if (islands) {
     const {days,dopa,bossBest,bossClears} = player;
-    Object.assign(fresh,{days,dopa,bossBest,bossClears},battleReplays(player,maxStars));
+    Object.assign(updated[index],{days,dopa,bossBest,bossClears},battleReplays(player,maxStars));
     // 旧戦を持つ人は再び10島に到達したときに戻す。再到達前の再初期化でも保持する。
-    fresh.newRoute = bossReady("eclipse1") ? false : player.newRoute;
+    updated[index].newRoute = !player.newRoute && clearedThrough(10,player.records) ? false : player.newRoute;
   }
-  const updated = profiles.slice();
-  updated[current] = fresh;
   try {
-    if (!writeProfiles(updated,"reset")) {
+    if (!writeProfiles(updated,remove ? "remove" : "reset",index)) {
       $("#resetError").textContent = conflictNotice;
       $("#resetError").hidden = false;
       $("#resetCancel").focus();
@@ -476,16 +500,29 @@ $("#resetConfirm").onclick = () => {
     $("#resetCancel").focus();
     return;
   }
-  profiles[current] = fresh;
-  sessions.delete(current);
-  opened = [];
+  const active = index===current;
+  if (remove) {
+    current = afterRemoval(index);
+    profiles.splice(index,1);
+    sessions.splice(index,1);
+  } else {
+    profiles[index] = updated[index];
+    delete sessions[index];
+  }
+  guardRepeat(event,document);
   resetDialog.close();
-  switchPlayer(current,false);
-  $("#start").focus({preventScroll:true});
+  resetScope.close();
+  if (active) {
+    opened = [];
+    switchPlayer(current,false);
+    $("#start").focus({preventScroll:true});
+  } else {
+    drawProfiles();
+    $("#players .close").focus({preventScroll:true});
+  }
 };
-$("#player").onclick = () => {
+function drawProfiles() {
   $("#profiles").replaceChildren();
-  $("#selectedPlayer strong").textContent = playerLabel(current);
   profiles.forEach((p,i) => {
     const button = document.createElement("button");
     button.className = "slate";
@@ -495,8 +532,20 @@ $("#player").onclick = () => {
     total.append(starValue(starCount(p.records)));
     button.append(total);
     button.onclick = () => switchPlayer(i);
-    $("#profiles").append(button);
+    const menu = document.createElement("button");
+    menu.className = "managePlayer";
+    menu.textContent = "管理";
+    menu.setAttribute("aria-label",playerLabel(i)+"の管理");
+    menu.setAttribute("aria-haspopup","dialog");
+    menu.onclick = event => managePlayer(event,i);
+    const row = document.createElement("div");
+    row.className = "profileRow";
+    row.append(button,menu);
+    $("#profiles").append(row);
   });
+}
+$("#player").onclick = () => {
+  drawProfiles();
   $("#newName").value = "";
   $("#newName").setCustomValidity("");
   players.showModal();
@@ -504,7 +553,7 @@ $("#player").onclick = () => {
 $("#newName").oninput = event => event.target.setCustomValidity("");
 $("#addPlayer").onsubmit = event => {
   event.preventDefault();
-  if (resetDialog.open) return;
+  if (resetScope.open || resetDialog.open) return;
   const input = $("#newName"), name = input.value.trim();
   if (!name || profiles.some(p => p.name === name)) {
     input.setCustomValidity("新しい名前を入力してください");

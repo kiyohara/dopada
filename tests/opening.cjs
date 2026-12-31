@@ -114,7 +114,7 @@ checkInChrome(async({read,send,tap,key,delay})=>{
   await key("Escape");
   await tap("#openingPlayer");
   assert.ok(await read("players.open"));
-  await tap("#profiles button:nth-child(2)");
+  await tap("#profiles .profileRow:nth-child(2) [aria-pressed]");
   await delay(60);
   assert.deepEqual(await read(`[current,document.activeElement.id,$(".launchPilot").dataset.level,
     ...Array.from($$(".launchCrew img"),n=>n.getAttribute("src"))]`),[1,"openingStart","2","assets/dragon.svg"]);
@@ -131,7 +131,7 @@ checkInChrome(async({read,send,tap,key,delay})=>{
   await tap("#brand");
   assert.ok(await read('$("#opening").open && document.activeElement===$("#openingStart")'));
   await tap("#openingPlayer");
-  await tap("#profiles button:nth-child(2)");
+  await tap("#profiles .profileRow:nth-child(2) [aria-pressed]");
   await delay(60);
   await qr(false);
   await key("Escape");

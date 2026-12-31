@@ -53,7 +53,7 @@ checkInChrome(async({seeds,send,run,load,key})=>{
     const wallet=ui.data().profiles[0].dopa;
     if(wallet.balance!==64 || wallet.owned.length!==2 || document.body.dataset.partner!=="sun" ||
       document.body.dataset.keyboard!=="aurora") throw Error("再挑戦と再起動 "+wallet.balance);
-    ui.click("#player");ui.click("#resetPlayer");ui.click("#resetConfirm");
+    ui.click("#player");ui.click("#profiles [aria-pressed=true] + .managePlayer");ui.click("#resetPlayer");ui.click("#resetConfirm");
     if(ui.data().profiles[0].dopa || document.body.dataset.partner!=="default" ||
       ui.data().profiles[1].records["0-0"]!==3) throw Error("個別消去");
   });

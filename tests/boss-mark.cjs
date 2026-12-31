@@ -58,7 +58,7 @@ checkInChrome(async({seeds,load,run,read,send,delay,tap,key})=>{
   await run(ui=>{
     ui.click("#bossGate");ui.click("#bossModes button");ui.click("#back");ui.click("#bossLeave");
     if(!$("#bossGate").getAttribute("aria-label").includes("完走済み　つづきあり")) throw Error("再挑戦の続き");
-    ui.click("#player");ui.click("#resetPlayer");ui.click("#resetConfirm");
+    ui.click("#player");ui.click("#profiles [aria-pressed=true] + .managePlayer");ui.click("#resetPlayer");ui.click("#resetConfirm");
   });
   assert.deepEqual(await marks(),[]);
   assert.ok(await read('!ui.data().profiles[1].bossClears && $("#bossGate").hidden'));

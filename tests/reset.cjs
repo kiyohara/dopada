@@ -23,6 +23,7 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
   const original = await run(ui=>ui.data());
   async function confirmScreen() {
     await run(ui=>{
+      if (!document.querySelector("#resetScope").open) ui.click("#profiles [aria-pressed=true] + .managePlayer");
       ui.click("#resetPlayer");
       ui.focus("#resetCancel");
       if (ui.text("#resetTarget")!=="Test1★13" || !ui.text("#resetWarning").includes("戻せません"))
@@ -47,7 +48,7 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
       ui.focus("#resetCancel");
       if (!document.querySelector("#resetDialog[open]") || document.querySelector("#resetError").hidden)
         throw Error("保存失敗の表示");
-      ui.click("#resetCancel"); ui.click("#players .close"); ui.map(13,"1-0");
+      ui.click("#resetCancel"); ui.click("#resetScope .close"); ui.click("#players .close"); ui.map(13,"1-0");
       ui.click("#start"); ui.click("#continue");
       if (ui.text("#count")!=="2") throw Error("保存失敗で練習消失");
       ui.click("#back");
@@ -122,6 +123,7 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
     await tap("#brand");
     await tap("#openingPlayer");
     const point=await run(ui=>{
+      ui.click("#profiles [aria-pressed=true] + .managePlayer");
       const a=document.querySelector("#resetPlayer").getBoundingClientRect();
       ui.click("#resetPlayer");
       const b=document.querySelector("#resetConfirm").getBoundingClientRect();
@@ -159,6 +161,7 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
     if (ui.data().profiles[0].records["0-0"]!==3 || document.querySelector("#resetError").hidden)
       throw Error("別のタブの更新を上書き");
     ui.click("#resetCancel");
+    ui.click("#resetScope .close");
     ui.click("#profiles button:first-child");
     if(ui.text("#nickname")!=="Test0" || ui.data().profiles[0].records["0-0"]!==3)
       throw Error("取消後に別のタブの記録が消失");
@@ -171,7 +174,7 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
       const original=Storage.prototype[method];
       Storage.prototype[method]=()=>{ throw new Error("一時的に利用不可"); };
       try {
-        ui.click("#player"); ui.click("#profiles button:nth-child(2)");
+        ui.click("#player"); ui.click("#profiles .profileRow:nth-child(2) [aria-pressed]");
       } finally { Storage.prototype[method]=original; }
       if (ui.data().current!==0 || ui.text("#nickname")!=="Test1" ||
           document.querySelector("#brief [role=alert]")) throw Error("一時障害での切替 "+method);
@@ -188,11 +191,11 @@ checkInChrome(async ({send,read,run,load,seeds,key,tap,delay})=>{
   await run(ui=>{
     ui.click("#bossGate"); ui.click("#bossModes button"); ui.press(ui.nextKey());
     ui.click("#back"); ui.click("#bossLeave");
-    ui.click("#player"); ui.click("#resetPlayer"); ui.click("#resetCancel"); ui.click("#players .close");
+    ui.click("#player"); ui.click("#profiles [aria-pressed=true] + .managePlayer"); ui.click("#resetPlayer"); ui.click("#resetCancel"); ui.click("#resetScope .close"); ui.click("#players .close");
     ui.click("#bossGate"); ui.click("#bossContinue");
     if(ui.text("#count")!=="1") throw Error("取消後のボス戦");
     ui.click("#back"); ui.click("#bossLeave");
-    ui.click("#player"); ui.click("#resetPlayer"); ui.click("#resetConfirm");
+    ui.click("#player"); ui.click("#profiles [aria-pressed=true] + .managePlayer"); ui.click("#resetPlayer"); ui.click("#resetConfirm");
     ui.map(0);
     if(!document.querySelector("#bossGate").hidden) throw Error("消去後のボス戦");
   });

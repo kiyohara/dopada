@@ -57,7 +57,7 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
     };
     const resetOther=async()=>{
       await run(()=>{
-        for (const s of ["#player","#resetPlayer","#resetConfirm"]) peer.document.querySelector(s).click();
+        for (const s of ["#player","#profiles [aria-pressed=true] + .managePlayer","#resetPlayer","#resetConfirm"]) peer.document.querySelector(s).click();
       });
       await wait('window.ui.data().profiles[0].records["0-0"]===undefined');
       const clean=await run(ui=>ui.data());
@@ -68,7 +68,7 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
     await openTabs();
     const original=await run(ui=>ui.data());
     const clean=await resetOther();
-    await run(ui=>{ ui.click("#player"); ui.click("#profiles button:nth-child(2)"); });
+    await run(ui=>{ ui.click("#player"); ui.click("#profiles .profileRow:nth-child(2) [aria-pressed]"); });
     assert.deepEqual(await run(ui=>ui.data()),clean,"別タブの切替で記録が復活");
     const warning=section=>run((ui,section)=>{
       const notes=document.querySelectorAll(section+' [role="alert"]');
@@ -76,10 +76,10 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
     },section);
     assert.ok(await warning("#brief"));
     await run(ui=>{
-      ui.click("#player"); ui.click("#resetPlayer"); ui.click("#resetConfirm");
+      ui.click("#player"); ui.click("#profiles [aria-pressed=true] + .managePlayer");ui.click("#resetPlayer"); ui.click("#resetConfirm");
       ui.focus("#resetCancel");
       if (!ui.text("#resetError").includes("読み直")) throw Error("消去の再試行で競合を見逃した");
-      ui.click("#resetCancel"); ui.click("#players .close");
+      ui.click("#resetCancel"); ui.click("#resetScope .close"); ui.click("#players .close");
     });
     assert.deepEqual(await run(ui=>ui.data()),clean);
     // 他の画面で元と等しい値に戻っても、一度競合したタブは再読込まで保存しない。
@@ -101,7 +101,7 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
     for (const action of ["#resetPlayer","#resetIslands"]) for (const progress of [false,true]) {
       await openTabs();
       await run((ui,progress,action)=>{
-        ui.click("#player"); ui.click(action);
+        ui.click("#player"); ui.click("#profiles [aria-pressed=true] + .managePlayer"); ui.click(action);
         const other=ui.data();
         other.profiles[0].lastIsland="0-2";
         if(progress) other.profiles[0].records["0-2"]=2;
@@ -121,6 +121,36 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
       await read("peer.close()");
     }
 
+    // 管理中に相手の進捗が変われば削除を止める。位置だけならそのまま引き継ぐ。
+    for (const progress of [true,false]) {
+      await openTabs();
+      await run((ui,progress)=>{
+        ui.click("#player");
+        ui.click(".profileRow:nth-child(2) .managePlayer");
+        ui.click("#deletePlayer");
+        const other=ui.data();
+        if (progress) other.profiles[1].records["0-1"]=2;
+        else other.profiles[0].lastIsland="0-2";
+        peer.localStorage.setItem("dopada.profiles.v4",JSON.stringify(other));
+      },progress);
+      const latest=await run(ui=>ui.data());
+      await run(ui=>ui.click("#resetConfirm"));
+      if (progress) {
+        assert.deepEqual(await run(ui=>ui.data()),latest);
+        assert.ok(await read('$("#resetError").textContent.includes("読み直")'));
+      } else {
+        const remaining={current:0,profiles:[latest.profiles[0]]};
+        assert.deepEqual(await run(ui=>ui.data()),remaining);
+        await run(()=>{
+          const el=s=>peer.document.querySelector(s);
+          el("#player").click();
+          el(".profileRow:nth-child(2) [aria-pressed]").click();
+        });
+        assert.deepEqual(await run(ui=>ui.data()),remaining,"古いタブで削除した人が復活");
+      }
+      await read("peer.close()");
+    }
+
     // 実際の島ボタンで位置だけを変更。別世界なら world も変わる。
     const initial=seeds[0], otherPlayer=seeds[1];
     // 14島クリア後に最初の世界に戻った人。読込時の world 再計算を保存に混ぜない。
@@ -129,7 +159,7 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
       seeds[0]={...initial,lastIsland:"0-0",records:{"0-0":1,"0-1":1,"0-2":1,"0-3":1,"0-4":1}};
       await openTabs(5);
       await run((ui,island,reset)=>{
-        if (reset) {ui.click("#player");ui.click("#resetPlayer");}
+        if (reset) {ui.click("#player");ui.click("#profiles [aria-pressed=true] + .managePlayer");ui.click("#resetPlayer");}
         else {ui.click("#start");ui.click("#modes button:nth-child(2)");ui.press(ui.nextKey());}
         peer.document.querySelector('[data-stage="'+island+'"]').click();
       },island,reset);
@@ -206,14 +236,14 @@ checkInChrome(async ({send,read,run,load,key,seeds,delay})=>{
         const set=Storage.prototype.setItem;
         try {
           Storage.prototype.setItem=()=>{throw Error("quota");};
-          ui.click("#player");ui.click("#profiles button:nth-child(2)");
+          ui.click("#player");ui.click("#profiles .profileRow:nth-child(2) [aria-pressed]");
         } finally { Storage.prototype.setItem=set; }
         if(current!==1 || ui.data().current!==0) throw Error("切替保存の失敗を再現できない");
         peer.document.querySelector('[data-stage="0-2"]').click();
         const first=ui.data().profiles[0];
         if(first.lastIsland!=="0-2") throw Error("別タブの移動");
         if(reset) {
-          ui.click("#player");ui.click("#resetPlayer");ui.click("#resetConfirm");
+          ui.click("#player");ui.click("#profiles [aria-pressed=true] + .managePlayer");ui.click("#resetPlayer");ui.click("#resetConfirm");
         } else {
           ui.click('[data-stage="0-3"]');
           ui.click("#wallet");ui.click("[data-item=classic]");ui.click("#customize .close");

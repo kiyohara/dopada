@@ -59,7 +59,7 @@ checkInChrome(async({run,load,seeds,key,delay})=>{
   await load();
   await run((ui,next)=>{
     ui.map(2,next);
-    ui.click("#player");ui.click("#resetPlayer");ui.click("#resetConfirm");
+    ui.click("#player");ui.click("#profiles [aria-pressed=true] + .managePlayer");ui.click("#resetPlayer");ui.click("#resetConfirm");
   },next);
   await load();
   await run(ui=>ui.map(0,"0-0"));

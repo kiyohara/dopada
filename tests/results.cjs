@@ -97,7 +97,7 @@ function harness(storage,prizes,mute) {
     if(island!=null) check(el('#islands [aria-pressed="true"]')?.dataset.stage===island,"戻り先 "+island);
   }
   function player(i) {
-    click("#player"); click("#profiles button:nth-child("+(i+1)+")");
+    click("#player"); click("#profiles .profileRow:nth-child("+(i+1)+") [aria-pressed]");
     check(data().current===i && text("#nickname")==="Test"+i,"プレイヤー変更");
   }
   let finished;

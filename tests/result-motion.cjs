@@ -74,7 +74,7 @@ function exercise(reduce) {
   for (const pair of [false,true]) {
     if(pair) {
       el("#player").click();
-      el("#profiles button:nth-child(2)").click();
+      el("#profiles .profileRow:nth-child(2) [aria-pressed]").click();
     }
     const b=el(pair?'[data-stage="extra-pair"]':'[data-stage="0-1"]');
     if(b.getAttribute("aria-pressed")!=="true") b.click();
