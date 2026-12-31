@@ -24,6 +24,17 @@
   .replaying:has(#replayBar img:not([hidden])) #startCue:not(.go) {
     font-size:min(7.5dvh,112px); translate:0 1dvh;
   }
+  /* かなは横幅いっぱいを使うので、合図はその下のキー列の左へ。 */
+  .replaying.reading:has(#replayBar img:not([hidden])) #startCue.go {
+    position:absolute; top:auto; bottom:0; left:12%; font-size:min(3.5vw,4.4dvh,42px);
+  }
+}
+@media(orientation:landscape) and (max-height:440px) {
+  /* 低い画面では読みの帯を少し詰めて、停止バーと鍵盤下の星座の両方を空ける。 */
+  .replaying.reading:has(#replayBar img:not([hidden])) #run {
+    padding-top:max(17dvh,72px);
+    --reading-height:clamp(12dvh,30dvh - 58px,16dvh);
+  }
 }
 #replayTime {font-variant-numeric:tabular-nums;color:#cfe1ff;min-width:4em;text-align:right}
 #replayStatus {min-width:5em;text-align:center}
