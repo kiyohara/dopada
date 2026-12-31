@@ -92,7 +92,7 @@ checkInChrome(async({send,read,run,load,seeds,key,tap,delay})=>{
   seeds.splice(0,seeds.length,{name:"Test",course:2,newRoute:true,
     records:Object.fromEntries(ids.map(id=>[id,3])),lastIsland:ids.at(-1)});
   await load(true);
-  for(const [width,height] of [[1194,834],[834,1194],[320,568],[390,844],[390,320],[568,320]]) {
+  for(const [width,height] of [[1194,834],[834,1194],[320,568],[390,844],[320,320],[360,320],[375,320],[390,320],[568,320]]) {
     await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:true});
     await run(()=>{
       let initial;
@@ -109,6 +109,12 @@ checkInChrome(async({send,read,run,load,seeds,key,tap,delay})=>{
         choose(i,w,false);
         if(id()!==s.id) throw Error("島を選べない "+s.id);
         checkFooter("再挑戦");
+        if(innerHeight===320) {
+          centerAscent(id());
+          const label=$('.island[aria-pressed="true"] .label').getBoundingClientRect();
+          if(label.bottom>$("#map").getBoundingClientRect().bottom)
+            throw Error(innerWidth+"px 島札の自己最高が地図下部に隠れた "+id());
+        }
       }
       // 最後の島だけ未クリア・中断中に切り替え、ボタン名が最長でも同じ位置に収まること。
       const last=id(),previous=records[last];
