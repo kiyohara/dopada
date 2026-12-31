@@ -59,7 +59,7 @@
 | --- | --- | --- |
 | [島の練習内容](../game/visuals.md#島を選ぶ前と後の案内) | `game.js` の `islandTopic` を使う島札・レベル選択・成績を全46島で照合。未クリアと再訪で、島札の練習内容、選択先、入力例と助言、自己最高レベル、フォーカスを確認。低い横画面でも島札が世界名や現在地、縮尺地図に重ならず、レベルにフォーカスが移った後も練習例が見えるかを確認 | island-caps、lower-branch、level-flow |
 | レベル選択のキー案内 | `focus.js`、`focus.css`。島とボスでキー操作とタップ・マウス操作を切り替え、ボタンの位置、選択、読み上げ、「結果に戻る」を確認。放置、ポインターの微動、合成クリック、修飾キー単独、練習の打鍵では案内が切り替わらないことも確かめる | menu-input、keyboard-flow、level-flow、island-retry、arena |
-| [地図のキーボ](../../tests/map-kiibo.cjs) | `kiibo.js`。クリックとタップをドラッグ・飛行・島選択と区別する。狭い縦横で連打時の吹き出しの数、現在地・世界名・島名・メニューとの重なり、自動消去を確認。動きの低減時の反応、矢印操作と復帰、保存内容を確認。キーボにフォーカスしてスクロールした直後の決定で島を開かない | map-kiibo、kiibo、map-scroll |
+| [地図のキーボ](../../tests/map-kiibo.cjs) | `kiibo.js`。クリックとタップをドラッグ・飛行・島選択と区別する。視線の助言は「画面を見たまま打つ」と表示され、初回の指の置き方の案内と一致するか。狭い縦横で連打時の吹き出しの数、現在地・世界名・島名・メニューとの重なり、自動消去を確認。動きの低減時の反応、矢印操作と復帰、保存内容を確認。キーボにフォーカスしてスクロールした直後の決定で島を開かない | map-kiibo、kiibo、map-scroll |
 | [島の説明とキー枠](../game/visuals.md#島の説明に添えるキー枠) | `game.js` の地図・レベル選択と `celebrate.js` の成績・進路で、同じキーの表記を照合する。全島で例と本文を区別し、分岐・合流・新世界・再訪時もタップ先と読み上げを確認。狭幅では別綴り、大小の混在、記号と実空白を含む例の折り返しと操作位置を見る | island-caps、result-sides |
 | 地図・分岐 | `map.js` の島配置と中央選択、`ascent.js` の高度計と移動、`horizon.js` の遠景。解放前の露出、タッチ中の選択、回転、到着とスキップを区別 | route-pick、lower-branch、opening、ascent、ascent-motion、horizon、nebula、map-scroll、meteors、routes、resume-island、guide-ui、keyboard-flow、flight-controls、island-contract、world-vista |
 | 英数字・指と入力 | `game.js` の `questions`、`keyboard.js` のキー表示と誤打、`focus.js` のプレイ中メニュー。F・J の突起と最初の2打、往復から単打への移行、同字連続、Shift両側を確認 | curriculum、twin-bridge、stages、return-motion、key-feedback、digit-input、group-target、press、focus、hands、hand-layout、hand-rotation、input-cost |

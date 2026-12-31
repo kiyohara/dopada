@@ -92,7 +92,7 @@ const kiibo = (() => {
   // 絵は選択中の島に同行。操作面だけを同じ航路上に置き、島のボタンから独立させる。
   const tap=document.getElementById("kiiboTap"), tip=document.getElementById("kiiboTip");
   const viewport=document.getElementById("map"), journey=document.getElementById("journey");
-  const tips=["f と j の突起が目印","打ったら指をホームへ","目線は次のキーへ","連打は一打ずつ指を離す"];
+  const tips=["f と j の突起が目印","打ったら指をホームへ","画面を見たまま打つ","連打は一打ずつ指を離す"];
   let replies=0, dismiss, press;
   function clearTip() {
     press=null;

@@ -60,12 +60,13 @@ checkInChrome(async({send,seeds,load,read,run,key,tap,delay})=>{
   await key("ArrowRight");
   assert.equal(await read("id()"),"0-2");
   const before=await saved();
-  for(const [width,height] of [[834,1194],[320,568],[568,320],[1194,834]]) {
+  for(const [width,height] of [[320,568],[834,1194],[568,320],[1194,834]]) {
     await size(width,height);
     await delay(120);
     await tap("#kiiboTap");
     if(!await line()) await tap("#kiiboTap");
     await run(checkTip);
+    if(width===320) assert.equal(await line(),"画面を見たまま打つ");
     assert.ok(await read('!$("#kiiboMap").getAnimations({subtree:true}).length && !$("#kiiboTap").getAnimations({subtree:true}).length'));
     assert.equal(await saved(),before);
   }
