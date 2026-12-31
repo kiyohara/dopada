@@ -125,7 +125,7 @@ function companionRank(effect,total) {
 }
 const lionPowers=["","登場","発光装甲","光の航跡","日食咆哮"];
 function companionForm(p,rank) {
-  if (p.timing) {
+  if (p.special) {
     const art={ensemble:rank===2?"assets/ensemble-2.svg":"assets/ensemble-1.svg",
       nova:"assets/nova.svg",diadem:"assets/diadem.svg",aurora:"assets/aurora.svg"};
     return {...p,art:art[p.effect]};
@@ -147,11 +147,11 @@ const growingItems = [
   {effect:"pulse",name:"鍵盤の波紋"},
 ];
 const specials = [
-  {effect:"ensemble",name:"星空の共演",timing:"仲間が交代すると共演"},
-  {effect:"nova",name:"星雲の大花火",timing:"OD MAX で大花火が輝く"},
-  {effect:"diadem",name:"キーボの特別な冠",timing:"キーボが特別な姿に"},
-  {effect:"aurora",name:"極光の星空",timing:"OD MAX で背景が変化"},
-];
+  {effect:"ensemble",name:"星空の共演"},
+  {effect:"nova",name:"星雲の大花火"},
+  {effect:"diadem",name:"キーボの特別な冠"},
+  {effect:"aurora",name:"極光の星空"},
+].map(p=>({...p,special:true}));
 const milestones = [...growingItems,prizes.find(p=>p.effect==="rainbow"),...specials].flatMap(p =>
   itemSteps[p.effect].map((stars,i) => ({...companionForm(p,i+1),stars,rank:i+1}))
 ).sort((a,b) => a.stars-b.stars);
@@ -683,16 +683,12 @@ function entryLevels(prize,total) {
   };
   return [level(false),level(true)];
 }
-function timingLabel(prize,total,announce=false) {
-  if (prize.timing) return prize.timing;
+function timingLabel(prize,total) {
   if (prize.effect==="kiibo") return "いつも一緒";
   if (prize.effect==="pulse") return "正解するたびに光る";
   if (prize.watch && prize.rank && prize.rank<companionRank(prize.effect,total)) return "進化前・個別鑑賞のみ";
   const [normal,arena]=entryLevels(prize,total);
   if (!normal) return "進化前・個別鑑賞のみ";
-  if (announce && prize.watch) return normal===arena ?
-    "通常練習・アリーナともに\nオーバードライブが Lv."+normal+" になると登場" :
-    "オーバードライブでの登場条件\n通常練習 Lv."+normal+"　／　アリーナ Lv."+arena;
   return "通常練習 OD Lv."+normal+"　アリーナ OD Lv."+arena;
 }
 function rewardArt(effect,rank) {
@@ -704,7 +700,7 @@ function albumEntries(total) {
     const earned=earnedRank(p,total);
     const former=(p.watch || p.effect==="kiibo") && p.rank<companionRank(p.effect,total);
     const trigger=former ? (p.watch ? "進化前・個別鑑賞のみ" : "進化前・図鑑での再演のみ") :
-      p.timing ? "" : cardTiming(p,total);
+      p.special ? "" : cardTiming(p,total);
     return {id:p.effect==="crown" ? "dragon" : p.effect,at:p.stars,rank:p.rank,name:p.name,trigger,
       art:p.art || "",earned,former,carried:earned && p.stars>total};
   });
@@ -728,7 +724,7 @@ function cardTiming(item,total) {
     "通常練習・アリーナ\nLv."+normal+"から"+(hit ? "（正解時）" : "") :
     "通常練習 Lv."+normal+"\nアリーナ Lv."+arena);
 }
-// 一覧では条件と画面で起きることを分ける。編成ごとの詳細なODは図鑑の再演へ。
+// 一覧と解放では条件と画面で起きることを分ける。編成ごとの詳細なODは図鑑の再演へ。
 function collectionEffect(effect,level) {
   const up="ODが上がると", hit="OD上昇後に<wbr>正解すると", turn="ODで<wbr>出番が来ると";
   const rank=level || 1;
@@ -743,13 +739,25 @@ function collectionEffect(effect,level) {
     case "rainbow": return [up,"鍵盤とゲージが<wbr>虹色に"];
     case "disco": return [up,rank>1 ? "回る光の球が<wbr>増える" : "光の球が回る"];
     case "fireworks": return ["ODが<wbr>最大のときに<wbr>正解すると","花火が開く"];
+    case "crown":
     case "dragon": return [turn,"炎を吐いて舞う"];
     case "whale": return [turn,"ひれを広げて<wbr>空を泳ぐ"];
     case "manta": return [turn,"翼を波打たせて<wbr>滑空"];
     case "lion": return [turn,[
       "跳び込んで<wbr>衝撃波を放つ","発光装甲が輝く","光の航跡を<wbr>引いて跳ぶ","日食咆哮で<wbr>大きな衝撃波"
     ][rank-1]];
+    case "ensemble": return ["仲間が交代すると","前の仲間が最大"+rank+"体、星環に残る"];
+    case "nova": return ["ODが最大になると","左右に花の形の光が開く"];
+    case "diadem": return ["星冠のキーボが同行すると","冠に金色の光羽が加わる"];
+    case "aurora": return ["ODが最大になると","背景に極光が広がる"];
   }
+}
+// ゲーム内の定型文だけを使用。印と略称を合わせて一度だけ読み上げる。
+function effectMarkup(effect,level) {
+  const [when,what]=collectionEffect(effect,level);
+  const kind=effect==="kiibo" ? "mate" : effect==="pulse" ? "press" : "boost";
+  const od='<span role="img" aria-label="オーバードライブ"><span class="odMark" aria-hidden="true"></span>OD</span>';
+  return '<span class="trigger '+kind+'">'+when.replace("OD",od)+'</span><span>'+what+'</span>';
 }
 function drawCollection(total) {
   const list=$("#showcase");
@@ -768,12 +776,9 @@ function drawCollection(total) {
     const art=effect==="kiibo" ? "" : !level ? icon("lock") : prizes.includes(item) ?
       '<canvas width="420" height="254" data-effect="'+current.effect+'"></canvas>' :
       '<img alt="" src="'+rewardArt(effect,level)+'">';
-    const [when,what]=collectionEffect(effect,level);
-    const kind=effect==="kiibo" ? "mate" : effect==="pulse" ? "press" : "boost";
-    const mark=kind==="boost" ? '<span class="odMark" aria-hidden="true"></span>' : "";
     card.innerHTML='<div class="rewardArt" aria-hidden="true">'+art+'</div>'+
       '<div class="rewardInfo"><div><b>'+current.name+'</b></div>'+
-      '<div class="effect"><span class="trigger '+kind+'">'+mark+when+'</span><span>'+what+'</span></div>'+
+      '<div class="effect">'+effectMarkup(effect,level)+'</div>'+
       '<div class="progress"><b>'+(level ? "Lv."+level : "未解放")+'</b>'+
       (max ? '<span class="max">（MAX）</span>' : '')+'</div></div>';
     if (effect==="kiibo") kiibo.mount(card.querySelector(".rewardArt"),level);
@@ -1681,6 +1686,9 @@ function starTip(r,score,best) {
 let opened = [];
 const cutin = $("#unlockCutin"), panel = $("#resultPanel");
 let ignoreTapUntil = 0;
+function unlockRank(p) {
+  return p.special && itemSteps[p.effect].length===1 ? "" : "Lv."+p.rank;
+}
 function setUnlock(prize, others = [], quiet = false) {
   const banner = $("#unlockFinish");
   const bird = banner.querySelector(".skyBird");
@@ -1690,14 +1698,20 @@ function setUnlock(prize, others = [], quiet = false) {
   else banner.removeAttribute("aria-label");
   const extra = $("#unlockMore");
   const rank = $("#unlockRank");
-  rank.hidden = !prize?.watch;
-  rank.textContent = prize?.watch ? "Lv."+prize.rank : "";
+  rank.textContent = prize ? unlockRank(prize) : "";
+  rank.hidden = !rank.textContent;
   const partner = prize?.effect==="kiibo";
   $("#unlockArt").hidden=partner;
   kiibo.evolve(partner ? prize.rank : 0);
   extra.hidden = !others.length;
-  extra.replaceChildren(...others.flatMap((p,i)=>[i?"　＋　":"",starValue(p.stars),"　"+rewardTitle(p),
-    p.watch ? "\n"+timingLabel(p,starCount(),true) : ""]));
+  extra.replaceChildren(...others.map(p=>{
+    const row=document.createElement("span");
+    row.innerHTML=effectMarkup(p.effect,p.rank);
+    const title=document.createElement("b");
+    title.append(starValue(p.stars)," "+p.name+" "+unlockRank(p));
+    row.prepend(title);
+    return row;
+  }));
   cutin.hidden = !prize;
   panel.hidden = !!prize;
   if (!prize && finish.open) kiibo.win();
@@ -1707,15 +1721,12 @@ function setUnlock(prize, others = [], quiet = false) {
   if (prize) {
     cutin.dataset.effect = prize.effect;
     const evolved = prize.effect === "crown" || (prize.watch && prize.rank>1);
-    const title = prize.effect==="lion" ? (prize.rank===1 ? "新しい仲間" : lionPowers[prize.rank]+"を解放") :
+    const title = prize.effect==="lion" ? (prize.rank===1 ? "新しい仲間" : "レベルアップ") :
       partner ? "キーボが進化" : evolved ? ({crown:"飛龍",manta:"マンタ",whale:"クジラ"}[prize.effect]+"が進化") : prize.rank > 1 ? "レベルアップ" : "新規解放";
     if (!partner) $("#unlockArt").src = prize.art || rewardArt(prize.effect,prize.rank);
     $("#unlockLabel").replaceChildren(title+"　条件 ",starValue(prize.stars));
     $("#unlockName").textContent = prize.name;
-    const prefix = prize.watch || rewardTitle(prize) === prize.name ? "" : "Lv."+prize.rank+"　／　";
-    const at = partner ? (prize.rank===4 ? "星の冠が輝く！" : prize.rank===2 ? "翼を手に入れた！" : "ガラスの翼が輝く！") :
-      (prize.rank>1 && !evolved ? "上限アップ　" : "")+timingLabel(prize,starCount(),true);
-    $("#unlockLevel").textContent = prefix+at;
+    $("#unlockLevel").innerHTML = effectMarkup(prize.effect,prize.rank);
   } else {
     delete cutin.dataset.effect;
     $("#unlockArt").removeAttribute("src");

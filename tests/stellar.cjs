@@ -121,7 +121,7 @@ async function rewards({run,load,key,delay},setup) {
   await run(ui=>{
     ui.cutin();
     if(!document.querySelector("#unlockMore").checkVisibility() ||
-      ui.text("#unlockMore")!=="★13サイリウムLv.2") throw Error("★13も同時に通知");
+      ui.text("#unlockMore")!=="★13サイリウムLv.2OD上昇後に正解すると左右の光が揺れる") throw Error("★13も同時に通知");
   });
   await key("Enter",true);
   await run(ui=>{
