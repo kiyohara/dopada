@@ -7,7 +7,6 @@
   #collection #showcase:has(> :nth-child(11)) {
     grid-template-columns:repeat(6,minmax(0,1fr)); font-size:clamp(13px,min(1.36vw,1.78dvh),18px)
   }
-  #collection #showcase .rewardRank {flex-wrap:wrap;gap:.25em}
 }
 @media(max-width:680px),(max-height:500px) {
   #collection .showOptions {gap:.32em}

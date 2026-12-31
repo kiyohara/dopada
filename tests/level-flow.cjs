@@ -102,7 +102,7 @@ checkInChrome(async({send,read,run,load,seeds,key})=>{
   }
   function symbolChallenge(ui,best) {
     ui.click("#prizes");
-    if(ui.text("#starGoal .levelName")!=="マスター") throw Error("全島達成直前の説明");
+    if(!ui.text("#starGoal").startsWith("合計★"+(135+best)) || !$("#prizes").ariaLabel.includes("全島マスターまで あと"+(3-best)+"スター")) throw Error("全島達成直前の説明");
     ui.click("#collection .close");
     ui.click("#start");
     ui.click("#modes button:last-child");

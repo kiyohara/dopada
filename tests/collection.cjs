@@ -28,19 +28,31 @@ async function preview(ui) {
 checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
   await load(true);
   await run(ui=>{
-    const powers=["","","発光装甲","光の航跡","日食咆哮"];
+    const effects={
+      kiibo:["いつも一緒","打鍵に合わせて応援"],
+      pulse:["正解のたびに",["押したキー","同じ段","上下","約3キー先","二重","左右","後を追う","鍵盤全体"]],
+      confetti:["OD上昇後に正解すると","紙吹雪が舞う"], sticks:["OD上昇後に正解すると","左右の光が揺れる"],
+      rainbow:["ODが上がると","鍵盤とゲージが虹色に"], disco:["ODが上がると","光の球"],
+      fireworks:["ODが最大のときに正解すると","花火が開く"],
+      dragon:["ODで出番が来ると","炎"], whale:["ODで出番が来ると","ひれ"],
+      manta:["ODで出番が来ると","滑空"], lion:["ODで出番が来ると",["衝撃波","発光装甲","光の航跡","日食咆哮"]]
+    };
     for(let n=0;n<=138;n++) {
       drawCollection(n);
       for(const card of $$("#showcase > div")) {
         const effect=card.dataset.effect, steps=itemSteps[effect];
-        const rank=steps.filter(at=>at<=n).length, at=steps[rank-1], next=steps[rank];
+        const rank=steps.filter(at=>at<=n).length, next=steps[rank];
         const row='#showcase > [data-effect="'+effect+'"]';
-        const power=i=>effect==="lion" ? powers[i] : "";
-        const current=rank ? "Lv."+rank+(at ? "★"+at+"で解放" : "はじめから") : "未解放";
-        const goal=next ? "次はLv."+(rank+1)+power(rank+1)+"合計★"+next+"あと★"+(next-n) : "MAX";
-        if(ui.text(row+" .rewardRank")!==current || ui.text(row+" .rewardGoal")!==goal ||
-           !card.querySelector(".rewardInfo > div").textContent.includes(power(rank)))
-          throw Error("解放条件・次の合計と不足 "+effect+" "+n);
+        const current=rank ? "Lv."+rank : "未解放";
+        const goal=next ? (rank?"次まで★":"解放まで★")+(next-n) : "MAX";
+        if(ui.text(row+" .progress b")!==current || ui.text(row+" .progress span")!==goal ||
+           card.querySelectorAll(".starSymbol").length!==Number(!!next) ||
+           card.classList.contains("sealed")!==!rank || /で解放|合計|undefined/.test(card.textContent))
+          throw Error("現在と次までの不足 "+effect+" "+n);
+        const [when,what]=effects[effect], [trigger,result]=card.querySelector(".effect").children;
+        if(trigger.textContent!==when || !result.textContent.includes(Array.isArray(what) ? what[(rank||1)-1] : what) ||
+           /OD|正解|Lv\./.test(result.textContent) || !!trigger.querySelector('.odMark[aria-hidden=true]')!==when.includes("OD"))
+          throw Error("条件と効果 "+effect+" "+n);
       }
     }
     const levels=activeLevels;
@@ -49,8 +61,8 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       drawCollection(24);
       drawShows(24);
       const row='#showcase > [data-effect="dragon"]';
-      if(ui.text(row+" .rewardRank")!=="Lv.2★28で解放（旧版で取得済み）" ||
-         ui.text(row+" .rewardGoal")!=="次はLv.3合計★60あと★36") throw Error("旧版の取得済み段階");
+      if(ui.text(row+" .progress b")!=="Lv.2旧版で取得済み" ||
+         ui.text(row+" .progress span")!=="次まで★36") throw Error("旧版の取得済み段階");
       if($$("#showChoices button").map(b=>b.id).join()!=="allWatch,dragonWatch,crownWatch,whaleWatch" ||
          !$("#dragonWatch em") || $("#crownWatch em")) throw Error("旧版の飛龍の鑑賞順");
     } finally {activeLevels=levels;}
@@ -112,18 +124,26 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       }
       const partner=list.querySelector('[data-effect="kiibo"]');
       const rank=total>=70?4:total>=20?3:total>=6?2:1;
-      if(!partner.querySelector(".kiiboArt") || !partner.textContent.includes("Lv."+rank) ||
-         !ui.text('#showcase [data-effect="kiibo"]').includes(rank===1?"はじめから":"★"+(rank===2?6:rank===3?20:70)+"で解放")) throw Error("相棒の進化条件");
-      if(ui.text("#showcase [data-effect=kiibo] .rewardTiming")!=="いつも一緒" ||
-         ui.text("#showcase [data-effect=pulse] .rewardTiming")!=="正解するたびに光る") throw Error("固有の出番");
+      if(!partner.querySelector(".kiiboArt") || !partner.textContent.includes("Lv."+rank)) throw Error("相棒の進化");
+      const entries=albumEntries(total);
       for(const [effect,[normal,arena]] of Object.entries(timing)) {
-        const card=list.querySelector('[data-effect="'+effect+'"]');
-        card.scrollIntoView({block:"nearest"});
-        const r=card.getBoundingClientRect(), box=list.getBoundingClientRect();
+        const item=entries.findLast(p=>p.id===effect && p.earned) || entries.find(p=>p.id===effect);
         const trigger=normal===arena ? "通常練習・アリーナ\nLv."+normal+"から"+(effect==="dragon" ? "" : "（正解時）") :
           "通常練習 Lv."+normal+"\nアリーナ Lv."+arena;
-        if(r.top<box.top-1 || r.bottom>box.bottom+1 || card.scrollWidth>card.clientWidth ||
-          card.querySelector(".rewardTiming").innerText!=="オーバードライブ\n"+trigger) throw Error("項目と発動 "+effect+" "+innerWidth);
+        if(item.trigger!=="オーバードライブ\n"+trigger) throw Error("図鑑の出番 "+effect+" "+total);
+      }
+      const mark=el("#starRule .odMark");
+      if(!mark || mark.ariaHidden!=="true" || !ui.text("#starRule").includes("ODはオーバードライブ") ||
+        !getComputedStyle(mark).backgroundImage.includes("od-mark.svg")) throw Error("ODの凡例");
+      for(const card of list.children) {
+        card.scrollIntoView({block:"nearest"});
+        const r=card.getBoundingClientRect(), box=list.getBoundingClientRect();
+        const [when,what]=card.querySelector(".effect").children;
+        if(r.top<box.top-1 || r.bottom>box.bottom+1 || card.scrollWidth>card.clientWidth+1 ||
+           card.scrollHeight>card.clientHeight+1 || when.getBoundingClientRect().bottom>what.getBoundingClientRect().top+1 ||
+           [...card.querySelectorAll(".effect > span,.progress")].some(node=>!node.offsetHeight || node.scrollWidth>node.clientWidth+1) ||
+           (when.querySelector(".odMark") && getComputedStyle(when.querySelector(".odMark")).backgroundImage!==getComputedStyle(mark).backgroundImage))
+          throw Error("条件と効果の配置 "+card.dataset.effect+" "+innerWidth+"×"+innerHeight);
       }
       el("#dragonWatch").click();
       if(el("#dragonStill").open) throw Error("選択前に鑑賞");

@@ -116,8 +116,16 @@
   100% { opacity:0; transform:translateX(calc(55vw + 100%)) skew(-21deg) }
 }
 body:has(#finish[open]) #levelUp { visibility:hidden }
+.odMark {
+  display:inline-block; width:1.85em; aspect-ratio:1; vertical-align:middle; margin-right:.18em;
+  background:url(../assets/od-mark.svg) center / contain no-repeat;
+}
+#drive .odMark {
+  position:absolute; width:var(--od-size); top:50%; left:.42rem; transform:translateY(-50%);
+}
 #drive {
-  width:max-content; min-width:18rem; max-width:100%; display:grid; gap:.18rem;
+  --od-size:max(26px,2.7rem); padding-left:calc(var(--od-size) + .8rem);
+  width:max-content; min-width:calc(18rem + var(--od-size)); max-width:100%; display:grid; gap:.18rem;
   font-size:max(10px,1.15rem); font-variant-numeric:tabular-nums;
   background:linear-gradient(115deg,#152847,#030f25 70%); pointer-events:none; white-space:nowrap;
 }
@@ -136,12 +144,12 @@ body:has(#finish[open]) #levelUp { visibility:hidden }
   body:has(#resonance[data-pulse="up"]) #levelUp.hit { opacity:1 }
   #gauge i { transition:none }
 }
-@media(max-width:700px), (max-height:450px) {
+@media(max-width:700px), (max-height:520px) {
   #drive>div:first-child { font-size:0 }
   #drive>div:first-child::before { content:"OD"; font:800 10px Arial,sans-serif; margin-right:.35em }
   #drive b { margin:0 }
   #drive #lv { font-size:max(12px,2rem) }
-  #drive { padding:3px 5px; min-width:max(80px,16rem) }
+  #drive { --od-size:22px; padding:3px 5px 3px 27px; min-width:max(98px,16rem) }
 }
 
 /* 文章表示の低い横画面では進行バーとの間に弾む余白も残す。 */

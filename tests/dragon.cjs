@@ -96,10 +96,10 @@ async function exercise(gl,reduce) {
       const text=card.textContent.replace(/\s+/g,"");
       const current=effect==="dragon" ? total<28 : effect!=="crown" || unlocked;
       if(current) {
-        const field=card.querySelector(unlocked?".rewardRank":".rewardGoal");
-        const at=effect==="disco" && total>=18 ? 18 : need;
-        check(text.includes(name) && field.querySelector(".starSymbol") && (unlocked ?
-          field.textContent.includes(at+"で解放") : text.includes("合計"+need+"あと"+(need-total))) &&
+        const field=card.querySelector(".progress");
+        const rank=effect==="crown" || effect==="disco" && total>=18 ? 2 : 1;
+        check(text.includes(name) && (unlocked ? field.querySelector("b").textContent==="Lv."+rank :
+          field.querySelector(".starSymbol") && text.includes("解放まで"+(need-total))) &&
           card.classList.contains(unlocked?"available":"sealed"),"解放 "+effect);
         if(!unlocked) check(!card.querySelector("canvas,img"),"未解放の画像 "+effect);
       }
@@ -108,9 +108,7 @@ async function exercise(gl,reduce) {
       check(!!get("#showChoices "+watch)===unlocked && !!get(watch)===unlocked,"鑑賞ボタン "+effect);
       if(!unlocked) continue;
       if(current) {
-        const label="オーバードライブ通常練習"+(effect==="dragon" || effect==="crown" ?
-          "・アリーナLv.2から" : "Lv."+(effect==="whale" ? total>=26?5:6 : 8));
-        check(canvas?.dataset.effect===effect && text.includes(label),"発動時点 "+effect+" "+text);
+        check(canvas?.dataset.effect===effect && text.includes("ODで出番が来ると"),"登場条件 "+effect+" "+text);
         if(!gl) check(canvas.classList.contains(effect+"Still") &&
           getComputedStyle(canvas).backgroundImage.includes(file+".svg"),"代替カード "+effect);
       } else check(get(watch).textContent.includes("進化前"),"進化前の表示");

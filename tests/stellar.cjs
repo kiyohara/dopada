@@ -147,14 +147,14 @@ async function rewards({run,load,key,delay},setup) {
         throw Error("地図の次の目標 "+ui.text("#nextReward"));
       if(ui.text("#prizes")!=="★"+total+"コレクション"+next[total]) throw Error("コレクション入口");
       ui.click("#nextReward");
-      if(ui.text("#collectionTitle")!=="コレクション" || !ui.text("#starRule").includes("全"+islandCount+"島で最大★"+maxStars) ||
+      if(ui.text("#collectionTitle")!=="コレクション" || !ui.text("#starSum").includes("全"+islandCount+"島で最大★"+maxStars) ||
         el("#showcase").children.length!==11) throw Error("コレクションと★上限");
       for(const [effect,steps] of Object.entries(levels)) {
         const row='#showcase > [data-effect="'+effect+'"]';
         const n=steps.filter(t=>t<=total).length;
-        if(!el(row)?.checkVisibility() || ui.text(row+" strong")!==(n?"Lv."+n:"未解放") ||
-          ui.text(row+" .rewardGoal")!==(steps[n] ?
-            "次はLv."+(n+1)+"合計★"+steps[n]+"あと★"+(steps[n]-total) : "MAX"))
+        if(!el(row)?.checkVisibility() || ui.text(row+" .progress b")!==(n?"Lv."+n:"未解放") ||
+          ui.text(row+" .progress span")!==(steps[n] ?
+            (n?"次まで★":"解放まで★")+(steps[n]-total) : "MAX"))
           throw Error("コレクション ★"+total+" "+effect+" "+el(row)?.textContent);
       }
       if(!!el("#dragonWatch")!==(total>=8) || !!el("#crownWatch")!==(total>=28))

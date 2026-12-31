@@ -18,6 +18,10 @@ function exercise(ui,id,total) {
     ui.click("#start");
     ui.click("#modes button");
   }
+  const mark=el('#drive .odMark[aria-hidden=true]');
+  check(mark?.offsetWidth && getComputedStyle(mark).backgroundImage.includes("od-mark.svg") &&
+    getComputedStyle(mark).backgroundImage===getComputedStyle(el("#starRule .odMark")).backgroundImage &&
+    el("#gauge").getAttribute("role")==="meter" && el("#gauge").ariaLabel==="オーバードライブ","ODの印と読み上げ");
   let count=0,combo=0,best=0;
   function state(type) {
     const cue=events.at(-1);
@@ -35,7 +39,8 @@ function exercise(ui,id,total) {
       ui.text("#lv")==="Lv."+od+(od===8?"MAX":"") &&
       ui.text("#combo")===combo+"COMBO","表示 "+count);
     const span=od===8 ? steps[7]-steps[6] : steps[od]-steps[od-1], charge=od===8?span:count-steps[od-1];
-    check(+el("#gauge").getAttribute("aria-valuenow")===charge &&
+    check(el("#gauge").getAttribute("aria-valuetext").startsWith("Lv."+od) &&
+      +el("#gauge").getAttribute("aria-valuenow")===charge &&
       +el("#gauge").getAttribute("aria-valuemax")===span &&
       Math.abs(parseFloat(el("#gauge i").style.width)-100*charge/span)<.001,"ゲージ "+count);
     if(type==="hit") {
