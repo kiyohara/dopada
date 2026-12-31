@@ -207,9 +207,9 @@ function harness(storage,prizes,mute) {
       !el("#unlockArt").hasAttribute("src") && !el("#unlockCutin").dataset.effect &&
       el("#finish").getAttribute("aria-labelledby")==="resultTitle","通常結果へ");
     focus(initial);
-    for(const id of ["resultScore","resultChange","resultActions"]) check(el("#resultPanel #"+id),"結果区分 "+id);
+    for(const id of ["resultScore","resultActions"]) check(el("#resultPanel #"+id),"結果区分 "+id);
     for(const s of ["#resultTitle","#resultMode","#repeatIsland","#return","#resultMore",initial,
-      "#summary","#earned","#coins"]) visible(s);
+      "#resultTitle .isleArt","#earned","#coins"]) visible(s);
     const labels=["","ノーマル","ハード","マスター"];
     check(text("#earned")==="★+"+gain && text("#resultMode")===labels[score]+"クリア" &&
       text("#repeatIsland")===labels[mode]+"に再挑戦","今回のクリアと報酬 "+score);
@@ -447,10 +447,10 @@ async function bridgeMilestone() {
   await run((ui,index)=>{
     ui.player(index); ui.map(42,"extra-twin-bridge");
     ui.play("#start","extra-twin-bridge",3); ui.result("#routes button");
-    if(!document.querySelector("#finish.twinComplete") || !ui.text("#summary").includes("双子星の橋をクリア3段の総復習") ||
+    if(!document.querySelector("#finish.twinComplete") || ui.text("#resultTitle",true)!=="第15島双子星の橋" || !document.querySelector("#summary").hidden ||
       !ui.text("#routeTitle").includes("星を描く島") || /全\d+島クリア/.test(ui.text("#summary")) || ui.text("#routes strong")!=="星を描く島") throw Error("橋の初回");
     ui.play("#repeatIsland","extra-twin-bridge",3); ui.result();
-    if(document.querySelector("#finish.twinComplete") || !document.querySelector("#summary").checkVisibility() || ui.text("#routes strong")!=="星を描く島") throw Error("橋の再挑戦");
+    if(document.querySelector("#finish.twinComplete") || document.querySelector("#summary").checkVisibility() || ui.text("#resultTitle",true)!=="第15島双子星の橋" || ui.text("#routes strong")!=="星を描く島") throw Error("橋の再挑戦");
     ui.click("#return"); ui.map(45,"extra-twin-bridge");
   },index);
   await load();

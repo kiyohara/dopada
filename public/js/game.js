@@ -227,11 +227,11 @@ function islandParts(text) {
   });
 }
 // 地図・レベル選択・成績で同じ島の練習内容を使う。
-function islandTopic(s,i,w,{completed}={}) {
+function islandTopic(s,i,w) {
   if (!worlds[w].linear && branches.includes(i)) {
     const letters=s.keys || [...new Set(s.steps.map(pair=>pair[0]))].join("");
     const finger=["","中指","薬指","小指"][i];
-    return finger+(completed ? "の練習" : "")+"　"+[...letters.toLowerCase()].join("　");
+    return finger+"　"+[...letters.toLowerCase()].join("　");
   }
   return ({"0-0":"人さし指の練習　f　j","0-4":"中段10キー　g　h","1-0":"上段4キー　r　u　t　y","1-4":"上段10キー",
     "extra-lower":"下段4キー　v　m　b　n","extra-lower-all":"下段7キー　z　x　c",
@@ -2167,7 +2167,7 @@ function complete() {
   const prize = passed.find(p => p.rank === 1) || passed.find(p => p.watch) || passed[0];
   const prizeButton = $("#prizeResult");
   prizeButton.classList.toggle("discovered",!!prize);
-  prizeButton.hidden = $("#resultChange").hidden = false;
+  prizeButton.hidden = false;
   const news = passed.map(p => rewardTitle(p)+(p.rank === 1 ? " 解放！" : " 達成！")).join("　");
   prizeButton.innerHTML = "<b></b><span></span>"+icon("go");
   prizeButton.querySelector("b").textContent="コレクション";
@@ -2463,7 +2463,7 @@ function closeResult() {
   finish.close();
   finish.classList.remove("twinComplete","allComplete");
   $("#routes").replaceChildren();
-  delete $("#resultChange .isleArt").dataset.isle;
+  delete $("#resultTitle .isleArt").dataset.isle;
 }
 function returnToMap() {
   closeResult();

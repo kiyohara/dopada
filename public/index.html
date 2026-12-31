@@ -805,7 +805,10 @@
     </button>
     <div id="resultPanel">
       <section id="resultScore" aria-labelledby="resultTitle">
-        <h2 id="resultTitle"></h2>
+        <h2 id="resultTitle">
+          <span class="worldVista" aria-hidden="true"><span class="isleArt"></span></span>
+          <span class="islandName"></span>
+        </h2>
         <div class="headline">
           <div id="rank"></div>
           <div class="score">
@@ -817,10 +820,7 @@
         </div>
         <div class="reason" hidden><b></b><span></span></div>
         <p id="rewardWarning" role="status" hidden>未保存。スターは画面上のみ、ドパは加算されていません。</p>
-        <div id="resultChange">
-          <span class="worldVista" aria-hidden="true"><span class="isleArt"></span></span>
-          <div id="summary"><strong></strong><span></span></div>
-        </div>
+        <p id="summary" hidden></p>
         <p id="bossPreview" hidden>第12島までの全島クリアで、任意のボス戦「星をのむ巨影」へ。</p>
         <div id="romajiGallery" hidden></div>
         <div class="local" role="group" aria-labelledby="localTitle resultTitle">

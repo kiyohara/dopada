@@ -35,8 +35,8 @@ function attempt(ui,miss,elapsed,expected,mode=3,score=expected?2:3) {
   const badge=el("#resultMode");
   if(badge.scrollWidth>badge.clientWidth+1 || badge.getBoundingClientRect().height>2*parseFloat(getComputedStyle(badge).lineHeight)+1)
     throw Error("クリアの表示幅 "+innerWidth+" "+badge.innerText);
-  if(el("#summary strong").innerText!=="はじまりの島を"+(score===mode?"クリア":"完走"))
-    throw Error("今回の達成と左見出しの不一致");
+  if(ui.text("#resultTitle",true)!=="第1島はじまりの島" || !el("#summary").hidden)
+    throw Error("達成・未達共通の島見出し");
   if(mode===1 && (!ui.detailText(".celebrateAccuracy").includes("100%") ||
       !ui.detailText("#record").includes("集計外"))) throw Error("ノーマル満点と獲得の区別");
   if(!el("#again").hidden) throw Error("取得済みの★を次の目標にしない");

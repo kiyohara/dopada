@@ -25,7 +25,7 @@ checkInChrome(async({seeds,send,read,load,run,delay})=>{
     for(let i=0;i<40 && !round.finished;i++) answer(round.sequence[round.count]);
     if($("#finish").classList.contains("cutin")) ui.click("#unlockCutin");
   });
-  assert.ok(await read(`$('#resultChange .isleArt').dataset.isle==="twin-40" &&
+  assert.ok(await read(`$('#resultTitle .isleArt').dataset.isle==="twin-40" &&
     $("#routeNote").innerText.includes(worlds[7].name) &&
     getComputedStyle($('#routes .isleArt[data-isle="symbol-41"]')).backgroundImage.includes("symbol-isles.svg")`));
   await run(ui=>ui.click("#return"));

@@ -40,15 +40,13 @@ checkInChrome(async({run,send,seeds,load})=>{
       if(!cutin.hidden) ui.click("#unlockCutin");
       document.querySelector("#finale[open]")?.close();
       check(finish.open && round.finished && !round.mistakes,"完走");
-      check(art($("#resultChange .isleArt"))===before && text("#summary strong")===current.name+"をクリア","左の島");
-      check(text("#resultTitle").startsWith("第"+no+"島") && text(".local em")==="この島" &&
+      check(art($("#resultTitle .isleArt"))===before && text("#resultTitle")==="第"+no+"島"+current.name,"左の島");
+      check(text(".local em")==="この島" &&
         text(".local #repeatIsland + #again")==="ハードに挑戦","上位難易度の対象");
-      const skills=["人さし指の練習fj","中指の練習dk","薬指の練習sl","小指の練習a;","中段10キーgh",
-        "上段4キーruty","中指の練習ei","薬指の練習wo","小指の練習qp","上段10キー","下段4キーvmbn","下段7キーzxc"];
-      const practice=skills[no-1] || (no===15?"3段の総復習":current.practice);
-      check(text("#summary span").startsWith(practice.replace(/\s+/g,"")),"練習内容");
-      caps($("#summary"),no);
-      check(!/次の|への道|新しい世界|順番|あと\d島/.test(text("#summary")),"左に進路");
+      const milestone=no===12 ? "英字26キー達成！" : no===46 ? "全46島クリア！" : "";
+      check($("#summary").hidden===!milestone && $("#summary").textContent===milestone,"節目だけを表示");
+      check(!$("#resultChange") && !$("#resultScore kbd") &&
+        $("#resultScore").innerText.split(current.name).length===2,"島の紹介を重複させない");
       const cards=$$("#routes button");
       check(cards.length===choices.length,"選択肢数");
       check($("#starRoute").hidden===!!choices.length,"初回のスター集めは全島完走時のみ");
@@ -79,5 +77,5 @@ checkInChrome(async({run,send,seeds,load})=>{
       choices.forEach((n,i)=>check(pictures[i]===mapArt(islands[n-1]),"右の絵 第"+n+"島"));
     },no,choices);
   }
-  console.log("全46島の今回の絵・内容、分岐・合流、新世界、カード全件と地図、移動と終点 OK");
+  console.log("全46島の見出しの絵・島名と節目、分岐・合流、新世界、カード全件と地図、移動と終点 OK");
 });
