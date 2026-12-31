@@ -127,6 +127,13 @@ button.island:active:not(:disabled) { scale:1 }
   border-radius:.45em; padding:.25em .86em 1em; white-space:nowrap; font-size:.82em; font-weight:900;
   clip-path:polygon(0 0,100% 0,100% 70%,63% 70%,50% 100%,37% 70%,0 70%);
 }
+/* 最初の島だけを大きく見せるとき、低い地図では世界名の下から島の左へ旗を移す。 */
+@container (height < 240px) {
+  .island:only-child[aria-pressed=true]::after {
+    right:calc(100% + .3em); bottom:62%; padding:.26em 1.15em .26em .65em;
+    clip-path:polygon(0 0,86% 0,86% 25%,100% 50%,86% 75%,86% 100%,0 100%);
+  }
+}
 .island .shatter { top:50% }
 @media (hover:hover) {
   body:not(.travel) .island:hover .isleArt { transform:translateY(-3%) scale(1.05) }
