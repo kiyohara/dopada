@@ -1961,10 +1961,16 @@ function playIslandFinish(done) {
   dialog.append(word);
   document.body.append(dialog);
 
-  let timer, started, remaining=last ? 1600 : 800;
+  let frame, timer, started, remaining=last ? 1600 : 1500;
+  function pause() {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+    if (timer!=null) remaining-=performance.now()-started;
+    frame=timer=null;
+  }
   function advance(event) {
     if (!dialog.isConnected) return;
-    clearTimeout(timer);
+    pause();
     document.removeEventListener("visibilitychange",visibility);
     dialog.close();
     dialog.remove();
@@ -1977,14 +1983,17 @@ function playIslandFinish(done) {
     done();
   }
   function visibility() {
-    if (document.hidden && timer!=null) {
-      clearTimeout(timer);
-      remaining-=performance.now()-started;
-      timer=null;
-    } else if (!document.hidden && timer==null) {
-      started=performance.now();
-      timer=setTimeout(advance,remaining);
-    }
+    if (document.hidden) return pause();
+    if (frame!=null || timer!=null) return;
+    // 初回とタブ復帰時は、描画の機会を一度挟んでから表示時間を計る。
+    frame=requestAnimationFrame(()=>{
+      frame=requestAnimationFrame(()=>{
+        frame=null;
+        if (document.hidden) return;
+        started=performance.now();
+        timer=setTimeout(advance,remaining);
+      });
+    });
   }
   dialog.onclick=advance;
   dialog.oncancel=event=>{event.preventDefault();advance(event);};

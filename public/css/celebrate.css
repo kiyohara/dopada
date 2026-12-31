@@ -13,7 +13,10 @@
     linear-gradient(155deg,#0d2346f7,#071630fa 65%,#101d40f7);
   box-shadow:inset 0 2px #c1fcff40,inset 0 -3px #27518566,0 1em 4em #000b25;
 }
-#finish.islandResult:not(.cutin)::backdrop,#resultDetails::backdrop {background:#020a20cf}
+#finish.islandResult:not(.cutin)::backdrop {
+  background:linear-gradient(#020a20ad,#020a20ad),#050d29 url(../assets/cinema-orbit.svg) center/cover no-repeat;
+}
+#resultDetails::backdrop {background:#020a20cf}
 #resultPanel {
   display:grid; grid-template-columns:minmax(0,55fr) minmax(0,45fr);
   row-gap:var(--gap); padding:calc(1.55 * var(--gap)) var(--pad) var(--gap);

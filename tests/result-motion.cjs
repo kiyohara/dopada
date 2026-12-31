@@ -26,6 +26,11 @@ function exercise(reduce) {
     document.activeElement.dispatchEvent(event);
     return event.defaultPrevented;
   }
+  function solid() {
+    const color=getComputedStyle(dialog,"::backdrop").backgroundColor;
+    check(alpha()===1 && alpha("::backdrop")===1 && color.startsWith("rgb("),
+      "完走からの切替時に練習画面が透ける");
+  }
   function sampleLastHit(pair) {
     const face = target.children[pair ? 1 : 0];
     const hit = effects(target), opening = effects(dialog);
@@ -33,6 +38,7 @@ function exercise(reduce) {
     check(dialog.matches(":modal") && face.checkVisibility({opacityProperty:true,visibilityProperty:true}),
       "最終打の表示とモーダル");
     check(opening.every(a=>Number.isFinite(a.effect.getComputedTiming().endTime)),"終わらない演出");
+    solid();
     if (reduce) {
       check(!opening.length && alpha()===1 && alpha("::backdrop")===1,"低減時の待ち・動き");
       check(hit.some(a=>a.animationName==="keyFlash" && a.effect.target===face),"最後の光");
@@ -45,16 +51,14 @@ function exercise(reduce) {
       return face.getBoundingClientRect().top;
     };
     const rest = seek(0);
-    check(alpha()<.05 && alpha("::backdrop")<.05,"開始時に結果が重なる");
+    solid();
     const down = seek(press.effect.getTiming().duration*.28);
-    check(down>rest+1 && alpha()<.05 && alpha("::backdrop")<.05,"沈み込みが見えない");
+    check(down>rest+1,"最後のキーの沈み込み");
+    solid();
     seek(100);
-    check(alpha()<.1 && alpha("::backdrop")<.1,"最終打の途中で隠れる");
-    if (pair) {
-      // 単打は登場中に操作し、2文字では装飾が続いていても結果が読めるかを検査。
-      seek(500);
-      check(alpha()>.95 && alpha("::backdrop")>.95,"結果の登場が遅い");
-    }
+    solid();
+    seek(500);
+    solid();
   }
   function settle() {
     for (const a of effects(dialog)) a.finish();
@@ -63,6 +67,7 @@ function exercise(reduce) {
   function result(retry) {
     check(dialog.open && cut.hidden && !panel.hidden && !dialog.classList.contains("cutin"),
       "結果が飛ばされた");
+    solid();
     check(!cut.dataset.effect && !effects(cut).length && !el("#unlockArt").hasAttribute("src"),
       "解放演出の残留");
     check(document.activeElement===el(retry?(el("#again").hidden?"#repeatIsland":"#again"):"#routes button"),"結果のフォーカス");
