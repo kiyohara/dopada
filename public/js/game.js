@@ -804,11 +804,10 @@ function drawShows(total) {
   const earned=milestones.filter(p=>p.watch && earnedRank(p,total));
   const forms=drivePartners(total).map(effect=>earned
     .filter(p=>p.effect===effect || (effect==="crown" && p.effect==="dragon"))
-    .sort((a,b)=>b.rank-a.rank));
-  const team=forms.map(group=>group[0]);
-  const history=forms.flatMap(group=>group.slice(1));
-  for(const prize of [null,...team,...history]) {
-    const former=history.includes(prize);
+    .sort((a,b)=>a.rank-b.rank));
+  const team=forms.map(group=>group.at(-1));
+  for(const prize of [null,...forms.flat()]) {
+    const former=prize && !team.includes(prize);
     const button=document.createElement("button");
     const suffix=!former || prize.effect==="dragon" ? "" : prize.rank===3 ? "Third" : prize.rank===2 ? "Second" : "First";
     button.id=(prize?.effect || "all")+suffix+"Watch";

@@ -47,9 +47,12 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
     try {
       activeLevels=(effect,n,rank)=>effect==="dragon" ? 2 : rank;
       drawCollection(24);
+      drawShows(24);
       const row='#showcase > [data-effect="dragon"]';
       if(ui.text(row+" .rewardRank")!=="Lv.2★28で解放（旧版で取得済み）" ||
          ui.text(row+" .rewardGoal")!=="次はLv.3合計★60あと★36") throw Error("旧版の取得済み段階");
+      if($$("#showChoices button").map(b=>b.id).join()!=="allWatch,dragonWatch,crownWatch,whaleWatch" ||
+         !$("#dragonWatch em") || $("#crownWatch em")) throw Error("旧版の飛龍の鑑賞順");
     } finally {activeLevels=levels;}
   });
   // 種別ごとの解放順を固定し、獅子の同名4形態も区別する。
@@ -62,10 +65,10 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
     ];
     for(let n=0;n<=138;n++) {
       drawShows(n);
-      const groups=forms.map(group=>group.filter(([at])=>at<=n).map(([,name],i)=>name+" Lv."+(i+1)).reverse())
+      const groups=forms.map(group=>group.filter(([at])=>at<=n).map(([,name],i)=>name+" Lv."+(i+1)))
         .filter(group=>group.length);
-      const expected=groups.length ? ["集合ショー",...groups.map(g=>g[0]),
-        ...groups.flatMap(g=>g.slice(1).map(name=>name+" 進化前"))] : [];
+      const expected=groups.length ? ["集合ショー",
+        ...groups.flatMap(g=>g.map((name,i)=>i===g.length-1 ? name : name+" 進化前"))] : [];
       const buttons=$$("#showChoices button");
       if(buttons.length!==expected.length || new Set(buttons.map(b=>b.id)).size!==buttons.length ||
         buttons.some((b,i)=>b.textContent!==expected[i])) throw Error("鑑賞順と形態名 "+n);
@@ -147,7 +150,7 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       if(total>=26) team.push(total>=110?"manta-iv.svg":total>=85?"manta-iii.svg":total>=50?"manta.svg":"manta-azure.svg");
       if(total>=38) team.push("lion.svg");
       const preview=$$("#allWatch img").map(im=>im.src.split("/").pop());
-      const current=$$("#showChoices button:not(#allWatch) img").slice(0,team.length).map(im=>im.src.split("/").pop());
+      const current=$$("#showChoices button:not(#allWatch):not(:has(em)) img").map(im=>im.src.split("/").pop());
       if([names,preview,current].some(list=>list.join()!==team.join())) throw Error("集合と現役の並び "+names);
     },total);
     async function back(selector) {
@@ -173,10 +176,20 @@ checkInChrome(async({send,run,seeds,load,delay,key,tap})=>{
       await key("Enter");
       await run(ui=>{
         ui.focus("#lionStill .close");
+        if(ui.text("#lionStill h2")!=="天輪の獅子Lv.4" || ui.text("#lionStill .eyebrow").includes("進化前"))
+          throw Error("獅子の現在の姿の鑑賞");
+      });
+      await back("#lionWatch");
+      for(let i=0;i<3;i++) await key("ArrowUp");
+      await run(ui=>ui.focus("#lionFirstWatch"));
+      await key("Enter");
+      await run(ui=>{
+        ui.focus("#lionStill .close");
         if(ui.text("#lionStill h2")!=="天輪の獅子Lv.1" || !ui.text("#lionStill .eyebrow").includes("進化前"))
           throw Error("獅子の進化前の鑑賞");
       });
       await back("#lionFirstWatch");
+      for(let i=0;i<3;i++) await key("ArrowDown");
     }
     for(let i=0;i<(total===138?4:2);i++) await key("ArrowDown");
     await run(ui=>ui.focus("#allWatch"));
