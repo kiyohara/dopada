@@ -12,9 +12,19 @@
 }
 #replayBar b {font-size:.84em;letter-spacing:.13em;color:var(--mint)}
 #replayBar img {width:6.2em; aspect-ratio:1028/208}
-@media(max-width:540px) {
+@media(max-width:560px) {
   #replayBar img:not([hidden]) + b {display:none}
   #replayBar img {width:min(21vw,6em)}
+}
+/* 文章表示では右上のコンボ欄を空け、最長の時計でもロゴ側で幅を吸収する。 */
+@media(max-width:500px) {
+  .reading #replayBar:has(img:not([hidden])) {
+    left:5px; right:calc(5vw + 74px); transform:none;
+    justify-content:space-between; gap:.25em; padding-left:.5em;
+  }
+  .reading #replayBar img {min-width:0}
+  .reading #replayBar:has(img:not([hidden])) #replayStatus {min-width:4em}
+  .reading #replayBar:has(img:not([hidden])) #stopReplay {padding-inline:.65em}
 }
 /* 共有再生の横画面では、バーとお題の間に合図を挟まず左の余白へ。 */
 @media(orientation:landscape) {

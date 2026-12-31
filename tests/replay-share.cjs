@@ -119,9 +119,19 @@ async function receive(ctx,url,expected) {
   assert.ok(await read('!location.hash && $("#replayViewer").open && !staleCue && !writes && !localStorage.length && !attempts().size && !starCount()'));
   await read('$("#viewerPlay").click();$("#stopReplay").click();true');
   assert.ok(await read('$("#replayViewer").open && !round && !writes && !starts && !voices.size'));
+  await send("Emulation.setDeviceMetricsOverride",{width:375,height:320,deviceScaleFactor:1,mobile:true});
   await read('$("#viewerSound").click();true');
-  await delay(120);
+  // カウント中はかなをまだ表示しない。出題が始まった状態で測る。
+  for(let i=0;i<100 && !await read('$("#romajiReading").offsetWidth');i++) await delay(30);
+  await run(()=>{
+    const box=s=>$(s).getBoundingClientRect(), bar=box("#replayBar");
+    if(bar.left<0 || bar.right>box("#combo").left || !box("#romajiReading").width ||
+       bar.bottom>box("#romajiReading").top ||
+       !box("#replayBar img").width || box("#replayTime").right>box("#stopReplay").left)
+      throw Error("共有の物語戦で停止バーとコンボ・かなを分離");
+  });
   await read('$("#stopReplay").click();true');
+  await send("Emulation.clearDeviceMetricsOverride");
   assert.ok(await read('!voices.size && !writes && !reads'));
   await read('$("#viewerSound").click();true');
   await delay(120);
