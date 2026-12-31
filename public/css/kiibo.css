@@ -2,9 +2,10 @@
   display:block; pointer-events:none; user-select:none; aspect-ratio:1;
   line-height:0; letter-spacing:normal; isolation:isolate;
 }
-#kiiboMap {position:absolute; left:68%; top:-12%; width:min(36%,13cqh); z-index:2}
+/* 小さな島でも、キーボの中心を島の中心からタップ半径22px＋余白だけ離す。 */
+#kiiboMap {position:absolute; left:max(68%,32% + 24px); top:-12%; width:min(36%,13cqh); z-index:2}
 .island:only-child #kiiboMap {width:min(33%,18cqh)}
-#kiiboMap.inward {left:58%}
+#kiiboMap.inward {left:max(58%,32% + 24px)}
 .ascentBeacon #kiiboMap {left:0;top:0;width:min(10cqw,13cqh)}
 #kiiboTap {
   position:absolute; z-index:2; aspect-ratio:1; transform:translate(-50%,-50%);
