@@ -20,6 +20,12 @@ checkInChrome(async({load,seeds,run,read,key,delay,send})=>{
     assert.ok(await read('document.querySelector("'+result+'").open'),result);
     await delay(350);
     if(boss) await key("ArrowRight");
+    else {
+      // 自己最高がマスターの再訪は次の島が初期選択。今回の再挑戦を選び直す。
+      await run(ui=>ui.focus("#routes button"));
+      await key("ArrowLeft");
+      await run(ui=>ui.focus("#repeatIsland"));
+    }
     await key("Enter");
     if(boss) assert.ok(await read('$("#bossMenu").open'),"模擬戦の選択");
     else assert.ok(await read('!$("dialog[open]") && !$("#run").hidden && round.hint==="always" && round.count===0'),"通常島の即再挑戦");
